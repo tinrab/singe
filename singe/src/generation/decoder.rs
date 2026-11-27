@@ -21,7 +21,28 @@ pub trait Decoder {
     fn reset(&mut self);
 
     // Forgets one sequence and frees what it holds, so its row can start another while the others run.
-    fn release(&mut self, sequence: usize) -> Result<()>;
+    // `tokens` are the sequence's tokens from the start, as far as the host knows them, which a decoder that shares prefixes indexes its full pages by.
+    fn release(&mut self, sequence: usize, tokens: &[i64]) -> Result<()>;
+
+    // Gives a sequence that holds nothing yet the cached pages that start `tokens`, short of its last token, and returns how many tokens they hold, which its first step then skips.
+    fn attach(&mut self, _sequence: usize, _tokens: &[i64]) -> Result<usize> {
+        Ok(0)
+    }
+
+    // Returns the slots per cache page when sequences share the pages of prompts that start alike, or `None` when they don't.
+    fn shared_page_size(&self) -> Option<usize> {
+        None
+    }
+
+    // Returns the cache pages a step can still take, or `None` when the decoder doesn't count them.
+    fn free_pages(&self) -> Option<usize> {
+        None
+    }
+
+    // Returns how many more cache pages `sequence` takes to hold `added` more tokens.
+    fn pages_needed(&self, _sequence: usize, _added: usize) -> Result<usize> {
+        Ok(0)
+    }
 
     // The most extra tokens a step may read, past one token per row, or `None` when a step takes whatever it is given, and a whole prompt reads in one step.
     fn largest_chunk(&self) -> Option<usize> {
@@ -53,8 +74,24 @@ impl<D: Decoder + ?Sized> Decoder for Box<D> {
         (**self).reset();
     }
 
-    fn release(&mut self, sequence: usize) -> Result<()> {
-        (**self).release(sequence)
+    fn release(&mut self, sequence: usize, tokens: &[i64]) -> Result<()> {
+        (**self).release(sequence, tokens)
+    }
+
+    fn attach(&mut self, sequence: usize, tokens: &[i64]) -> Result<usize> {
+        (**self).attach(sequence, tokens)
+    }
+
+    fn shared_page_size(&self) -> Option<usize> {
+        (**self).shared_page_size()
+    }
+
+    fn free_pages(&self) -> Option<usize> {
+        (**self).free_pages()
+    }
+
+    fn pages_needed(&self, sequence: usize, added: usize) -> Result<usize> {
+        (**self).pages_needed(sequence, added)
     }
 
     fn largest_chunk(&self) -> Option<usize> {

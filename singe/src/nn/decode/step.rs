@@ -1,4 +1,7 @@
-use std::iter;
+use std::{
+    collections::{BTreeMap, HashMap},
+    iter, mem,
+};
 
 use crate::{
     data_type::DataType,
@@ -197,45 +200,242 @@ pub struct PageLayout {
     pub table_length: i64,
 }
 
+// The prefix id the first page of every sequence names as its parent.
+const ROOT: u64 = 0;
+
 // Hands out cache pages to sequences, and writes each step's paging tensors.
-// A sequence takes free pages in increasing order from page zero.
+//
+// Each page counts the sequences that hold it, so sequences can share pages.
+// A table that shares prefixes indexes every full page whose tokens the host knows, so a sequence that starts with the same tokens attaches the page instead of writing its own.
+// A free page is empty, or indexed and evictable; empty pages are taken first, then the evictable one released longest ago, which leaves the index.
 #[derive(Debug, Clone)]
 pub struct PageTable {
     page_size: i64,
     capacity: i64,
-    // The pages sequences can hold, and after them one scratch page, which held and idle rows and padding write to and nothing reads as a sequence's key.
+    // The pages sequences can hold, and after them one scratch page, which held and idle rows and padding write to and read, and no sequence holds.
     pool: i64,
     // The most tokens a step may be padded by, which the step's page table makes room for.
     padding: i64,
-    free: Vec<i64>,
+    pages: PagePool,
+    index: Option<PrefixIndex>,
     sequences: Vec<SequencePaging>,
+    // Changes whenever the table does, so a step planned before a change can't be committed after it.
+    version: u64,
 }
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone)]
 struct SequencePaging {
     pages: Vec<i64>,
     length: i64,
+    // The prefix id of each full page from the start that the index names, in order.
+    prefixes: Vec<u64>,
+    // The tokens after the pages `prefixes` names, or `None` once one of them was chosen on the device, until the sequence is released.
+    tail: Option<Vec<i64>>,
 }
 
-impl SequencePaging {
-    // Returns the page and slot of `position`, taking a free page when it starts a new one.
-    fn place(&mut self, position: i64, table: &mut PageAllocator<'_>) -> Result<(i64, i64)> {
-        let page = usize::try_from(position / table.page_size)
-            .map_err(|_| Error::out_of_range("decoder cache page"))?;
-        if page == self.pages.len() {
-            let fresh = table
-                .free
-                .pop()
-                .ok_or_else(|| Error::out_of_range("decoder cache pages"))?;
-            self.pages.push(fresh);
+impl Default for SequencePaging {
+    fn default() -> Self {
+        Self {
+            pages: Vec::new(),
+            length: 0,
+            prefixes: Vec::new(),
+            tail: Some(Vec::new()),
         }
-        Ok((self.pages[page], position % table.page_size))
     }
 }
 
-struct PageAllocator<'a> {
-    page_size: i64,
-    free: &'a mut Vec<i64>,
+impl SequencePaging {
+    // Adds the step's `tokens` to the tail, indexing each page they fill.
+    fn extend_tail(&mut self, index: &mut PrefixIndex, page_size: usize, tokens: &[i64]) {
+        for &token in tokens {
+            let Some(tail) = &mut self.tail else {
+                return;
+            };
+            if token < 0 {
+                self.tail = None;
+                return;
+            }
+
+            tail.push(token);
+            if tail.len() == page_size {
+                let full = mem::take(tail);
+                self.name_next(index, full);
+            }
+        }
+    }
+
+    // Indexes the first full page the index doesn't name for this sequence, which holds `tokens`.
+    fn name_next(&mut self, index: &mut PrefixIndex, tokens: Vec<i64>) {
+        let parent = self.prefixes.last().copied().unwrap_or(ROOT);
+        let page = self.pages[self.prefixes.len()];
+        self.prefixes
+            .push(index.insert(PageKey { parent, tokens }, page));
+    }
+}
+
+// Counts each page's holders, and keeps the pages nobody holds: empty, or indexed and evictable.
+#[derive(Debug, Clone)]
+struct PagePool {
+    holders: Vec<u32>,
+    empty: Vec<i64>,
+    // Indexed pages nobody holds, by the release that freed them.
+    evictable: BTreeMap<u64, i64>,
+    released: Vec<Option<u64>>,
+    releases: u64,
+}
+
+impl PagePool {
+    fn create(pool: i64) -> Result<Self> {
+        let count =
+            usize::try_from(pool).map_err(|_| Error::out_of_range("decoder cache pages"))?;
+        Ok(Self {
+            holders: vec![0; count],
+            empty: (0..pool).rev().collect(),
+            evictable: BTreeMap::new(),
+            released: vec![None; count],
+            releases: 0,
+        })
+    }
+
+    fn reset(&mut self, pool: i64) {
+        self.holders.fill(0);
+        self.released.fill(None);
+        self.evictable.clear();
+        self.empty = (0..pool).rev().collect();
+    }
+
+    fn free(&self) -> usize {
+        self.empty.len() + self.evictable.len()
+    }
+
+    // Returns the `count` pages taking them would give, in order.
+    fn peek(&self, count: usize) -> Result<Vec<i64>> {
+        if count > self.free() {
+            return Err(Error::CacheFull);
+        }
+        Ok(self
+            .empty
+            .iter()
+            .rev()
+            .chain(self.evictable.values())
+            .take(count)
+            .copied()
+            .collect())
+    }
+
+    // Takes `page`, the next `peek` gave, for one holder, and returns whether it was evictable.
+    fn take(&mut self, page: i64) -> Result<bool> {
+        let slot = page_slot(page)?;
+        let evicted = if let Some(released) = self.released[slot].take() {
+            self.evictable.remove(&released);
+            true
+        } else if self.empty.last() == Some(&page) {
+            self.empty.pop();
+            false
+        } else {
+            return Err(Error::invalid_argument(
+                "a planned decode step takes a page that is not free",
+            ));
+        };
+        self.holders[slot] = 1;
+        Ok(evicted)
+    }
+
+    // Adds a holder to an indexed page.
+    fn hold(&mut self, page: i64) -> Result<()> {
+        let slot = page_slot(page)?;
+        if let Some(released) = self.released[slot].take() {
+            self.evictable.remove(&released);
+        }
+
+        self.holders[slot] += 1;
+        Ok(())
+    }
+
+    // Drops a holder, and frees the page once nobody holds it: evictable if it is indexed, else empty.
+    fn drop_holder(&mut self, page: i64, indexed: bool) -> Result<()> {
+        let slot = page_slot(page)?;
+        self.holders[slot] = self.holders[slot]
+            .checked_sub(1)
+            .ok_or_else(|| Error::invalid_argument("a sequence lets go of a page nothing holds"))?;
+        if self.holders[slot] > 0 {
+            return Ok(());
+        }
+
+        if indexed {
+            self.releases += 1;
+            self.evictable.insert(self.releases, page);
+            self.released[slot] = Some(self.releases);
+        } else {
+            self.empty.push(page);
+        }
+        Ok(())
+    }
+}
+
+fn page_slot(page: i64) -> Result<usize> {
+    usize::try_from(page).map_err(|_| Error::out_of_range("decoder cache page"))
+}
+
+// A full page's identity: the prefix id of the page before it, and its own tokens.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+struct PageKey {
+    parent: u64,
+    tokens: Vec<i64>,
+}
+
+// The indexed pages, by key, each with a prefix id that no other page ever takes.
+#[derive(Debug, Clone, Default)]
+struct PrefixIndex {
+    pages: HashMap<PageKey, (i64, u64)>,
+    keys: HashMap<i64, PageKey>,
+    last_id: u64,
+}
+
+impl PrefixIndex {
+    fn find(&self, key: &PageKey) -> Option<(i64, u64)> {
+        self.pages.get(key).copied()
+    }
+
+    // Indexes `page` under `key` unless another page has it, and returns the prefix id `key` names.
+    fn insert(&mut self, key: PageKey, page: i64) -> u64 {
+        if let Some(&(_, id)) = self.pages.get(&key) {
+            return id;
+        }
+
+        self.last_id += 1;
+        self.keys.insert(page, key.clone());
+        self.pages.insert(key, (page, self.last_id));
+        self.last_id
+    }
+
+    fn forget(&mut self, page: i64) {
+        if let Some(key) = self.keys.remove(&page) {
+            self.pages.remove(&key);
+        }
+    }
+
+    fn contains(&self, page: i64) -> bool {
+        self.keys.contains_key(&page)
+    }
+}
+
+// A step a page table planned, which changes the table only once committed.
+#[derive(Debug)]
+pub struct PlannedStep {
+    step: DecodeStep,
+    version: u64,
+    // The pages each sequence takes, in order.
+    taken: Vec<Vec<i64>>,
+    // The tokens each sequence adds.
+    tokens: Vec<Vec<i64>>,
+}
+
+impl PlannedStep {
+    #[must_use]
+    pub const fn step(&self) -> &DecodeStep {
+        &self.step
+    }
 }
 
 impl PageTable {
@@ -249,10 +449,10 @@ impl PageTable {
         let pool = count
             .checked_mul((capacity - 1) / page_size + 1)
             .ok_or_else(|| Error::out_of_range("page table size"))?;
-        Ok(Self::with_pool(sequences, capacity, page_size, pool))
+        Self::with_pool(sequences, capacity, page_size, pool)
     }
 
-    // Plans sequences as `create` does, sharing pages that hold `cache_tokens` tokens, so a cache can hold less than every sequence's capacity at once.
+    // Plans sequences as `create` does, over a pool of pages that hold `cache_tokens` tokens, so a cache can hold less than every sequence's capacity at once.
     pub fn create_shared(
         sequences: usize,
         capacity: i64,
@@ -262,25 +462,25 @@ impl PageTable {
         if sequences == 0 || capacity <= 0 || page_size <= 0 || cache_tokens <= 0 {
             return Err(Error::invalid_argument("page table size"));
         }
-        Ok(Self::with_pool(
+        Self::with_pool(
             sequences,
             capacity,
             page_size,
             (cache_tokens - 1) / page_size + 1,
-        ))
+        )
     }
 
-    fn with_pool(sequences: usize, capacity: i64, page_size: i64, pool: i64) -> Self {
-        let mut plan = Self {
+    fn with_pool(sequences: usize, capacity: i64, page_size: i64, pool: i64) -> Result<Self> {
+        Ok(Self {
             page_size,
             capacity,
             pool,
             padding: 0,
-            free: Vec::new(),
+            pages: PagePool::create(pool)?,
+            index: None,
             sequences: vec![SequencePaging::default(); sequences],
-        };
-        plan.reset();
-        plan
+            version: 0,
+        })
     }
 
     // Lets a step be padded by up to `padding` tokens, which lengthens every step's page table.
@@ -289,47 +489,153 @@ impl PageTable {
         Ok(self)
     }
 
-    // Forgets every sequence, so the next step starts at position zero.
-    // The cache keeps its contents, which a sequence's lengths hide.
+    // Indexes full pages, so sequences that start with the same tokens share them.
+    // Every step's page table then has room for each sequence's full capacity, since sequences may list the same pages.
+    #[must_use]
+    pub fn with_shared_prefixes(mut self) -> Self {
+        self.index = Some(PrefixIndex::default());
+        self
+    }
+
+    // Returns whether sequences share the pages of prefixes they have in common.
+    #[must_use]
+    pub const fn shares_prefixes(&self) -> bool {
+        self.index.is_some()
+    }
+
+    // Forgets every sequence and every indexed page, so the next step starts at position zero.
+    // The cache keeps its contents, which the sequences' lengths hide.
     pub fn reset(&mut self) {
-        self.free = (0..self.pool).rev().collect();
+        self.pages.reset(self.pool);
+        if let Some(index) = &mut self.index {
+            *index = PrefixIndex::default();
+        }
+
         for sequence in &mut self.sequences {
             *sequence = SequencePaging::default();
         }
+
+        self.version += 1;
+    }
+
+    // Takes the longest run of indexed pages that starts `tokens` and leaves at least its last token out, for a sequence that holds nothing yet, and returns how many tokens they hold.
+    // The sequence then continues after them; a table that doesn't share prefixes covers nothing.
+    pub fn attach(&mut self, sequence: usize, tokens: &[i64]) -> Result<usize> {
+        let Some(index) = &self.index else {
+            return Ok(0);
+        };
+
+        let page_size =
+            usize::try_from(self.page_size).map_err(|_| Error::out_of_range("page size"))?;
+        let capacity = usize::try_from(self.capacity)
+            .map_err(|_| Error::out_of_range("decoder cache capacity"))?;
+        let paging = self
+            .sequences
+            .get_mut(sequence)
+            .ok_or_else(|| Error::out_of_range("decoder sequence"))?;
+        if paging.length != 0 || !paging.pages.is_empty() {
+            return Err(Error::invalid_argument(
+                "a sequence attaches cached pages only before its first step",
+            ));
+        }
+
+        let limit = tokens.len().saturating_sub(1).min(capacity) / page_size;
+        let mut parent = ROOT;
+        for tokens in tokens.chunks_exact(page_size).take(limit) {
+            let key = PageKey {
+                parent,
+                tokens: tokens.to_vec(),
+            };
+            let Some((page, id)) = index.find(&key) else {
+                break;
+            };
+            self.pages.hold(page)?;
+            paging.pages.push(page);
+            paging.prefixes.push(id);
+            parent = id;
+        }
+
+        let covered = paging.pages.len() * page_size;
+        paging.length =
+            i64::try_from(covered).map_err(|_| Error::out_of_range("decoder sequence length"))?;
+        self.version += 1;
+        Ok(covered)
     }
 
     // Forgets one sequence and returns its pages, so its row starts over at position zero and others can take them.
-    // The cache keeps their contents, which the next holder's lengths hide.
-    pub fn release(&mut self, sequence: usize) -> Result<()> {
-        let sequence = self
-            .sequences
-            .get_mut(sequence)
-            .ok_or_else(|| Error::out_of_range("decoder sequence"))?;
-        self.free.extend(sequence.pages.drain(..).rev());
-        sequence.length = 0;
+    // `tokens` are the sequence's tokens from the start, as far as the host knows them; a table that shares prefixes indexes each full page they cover before letting it go.
+    pub fn release(&mut self, sequence: usize, tokens: &[i64]) -> Result<()> {
+        let page_size =
+            usize::try_from(self.page_size).map_err(|_| Error::out_of_range("page size"))?;
+        let mut paging = mem::take(
+            self.sequences
+                .get_mut(sequence)
+                .ok_or_else(|| Error::out_of_range("decoder sequence"))?,
+        );
+        if let Some(index) = &mut self.index {
+            let length = usize::try_from(paging.length)
+                .map_err(|_| Error::out_of_range("decoder sequence length"))?;
+            let full = length.min(tokens.len()) / page_size;
+            while paging.prefixes.len() < full {
+                let start = paging.prefixes.len() * page_size;
+                let tokens = &tokens[start..start + page_size];
+                if tokens.iter().any(|&token| token < 0) {
+                    break;
+                }
+
+                paging.name_next(index, tokens.to_vec());
+            }
+        }
+
+        for &page in paging.pages.iter().rev() {
+            let indexed = self
+                .index
+                .as_ref()
+                .is_some_and(|index| index.contains(page));
+            self.pages.drop_holder(page, indexed)?;
+        }
+
+        self.version += 1;
         Ok(())
     }
 
+    // Shortens a sequence to `length` tokens, freeing the pages past it, as speculative decoding drops the tokens it rejected.
     pub fn truncate(&mut self, sequence: usize, length: i64) -> Result<()> {
+        if self.shares_prefixes() {
+            return Err(Error::invalid_argument(
+                "a page table that shares prefixes doesn't truncate sequences",
+            ));
+        }
+
         let page_size = self.page_size;
-        let sequence = self
+        let paging = self
             .sequences
             .get_mut(sequence)
             .ok_or_else(|| Error::out_of_range("decoder sequence"))?;
-        if length < 0 || length > sequence.length {
+        if length < 0 || length > paging.length {
             return Err(Error::out_of_range("decoder sequence length"));
         }
 
         let kept = usize::try_from((length + page_size - 1) / page_size)
             .map_err(|_| Error::out_of_range("decoder cache pages"))?;
-        self.free.extend(sequence.pages.drain(kept..).rev());
-        sequence.length = length;
+        for page in paging.pages.drain(kept..).rev() {
+            self.pages.drop_holder(page, false)?;
+        }
+
+        paging.length = length;
+        self.version += 1;
         Ok(())
     }
 
     // Returns the pages to copy so that each sequence holds what `parents[sequence]` holds, as beam search continues each row from its parent's: the parents' pages, and the pages they go to, in order.
     // A sequence must be as long as its parent; one that is its own parent copies nothing.
     pub fn parent_pages(&self, parents: &[usize]) -> Result<(Vec<i64>, Vec<i64>)> {
+        if self.shares_prefixes() {
+            return Err(Error::invalid_argument(
+                "a page table that shares prefixes doesn't copy pages between sequences",
+            ));
+        }
+
         if parents.len() != self.sequences.len() {
             return Err(Error::invalid_argument("one parent per decoder sequence"));
         }
@@ -358,10 +664,27 @@ impl PageTable {
         Ok((from, to))
     }
 
-    // Returns the pages no sequence holds.
+    // Returns the pages a step can take: the empty ones and the evictable ones.
     #[must_use]
-    pub const fn free_pages(&self) -> usize {
-        self.free.len()
+    pub fn free_pages(&self) -> usize {
+        self.pages.free()
+    }
+
+    // Returns how many more pages `sequence` takes to hold `added` more tokens.
+    pub fn pages_needed(&self, sequence: usize, added: usize) -> Result<usize> {
+        let paging = self
+            .sequences
+            .get(sequence)
+            .ok_or_else(|| Error::out_of_range("decoder sequence"))?;
+        let added = i64::try_from(added).map_err(|_| Error::out_of_range("step tokens"))?;
+        let end = paging.length + added;
+        if end == 0 {
+            return Ok(0);
+        }
+
+        let pages = usize::try_from((end - 1) / self.page_size + 1)
+            .map_err(|_| Error::out_of_range("decoder cache pages"))?;
+        Ok(pages.saturating_sub(paging.pages.len()))
     }
 
     // Returns the number of pages a cache needs.
@@ -383,11 +706,19 @@ impl PageTable {
     }
 
     // Returns the length of a step's page table, which has room for every held page, an idle row's scratch page, and the scratch pages padding reads.
+    // Sequences that share prefixes can list more pages than the pool holds, so their table has room for every sequence's capacity.
     pub fn table_length(&self) -> Result<i64> {
         let padding = (self.padding + self.page_size - 1) / self.page_size;
-        i64::try_from(self.sequences.len())
-            .map(|sequences| self.pool + sequences + padding)
-            .map_err(|_| Error::out_of_range("sequences"))
+        let sequences =
+            i64::try_from(self.sequences.len()).map_err(|_| Error::out_of_range("sequences"))?;
+        let held = if self.shares_prefixes() {
+            sequences
+                .checked_mul((self.capacity - 1) / self.page_size + 1)
+                .ok_or_else(|| Error::out_of_range("page table"))?
+        } else {
+            self.pool
+        };
+        Ok(held + sequences + padding)
     }
 
     // Returns where this table places tokens.
@@ -429,24 +760,24 @@ impl PageTable {
         tokens.iter().map(|tokens| tokens.len().max(1)).sum()
     }
 
-    // Takes pages for `tokens`, one slice per sequence, and writes the step that places them.
+    // Plans the step that places `tokens`, one slice per sequence, which `commit` applies to the table.
     //
     // An empty slice holds a sequence or leaves a row idle: it takes one row, as a compiled step's shape requires, written to the scratch page, so it takes no page or slot, and its logits mean nothing.
-    // A step that fails leaves the table as it was.
-    pub fn step(&mut self, device: Device, tokens: &[&[i64]]) -> Result<DecodeStep> {
+    // A step that needs more pages than are free fails with `Error::CacheFull`.
+    pub fn step(&self, device: Device, tokens: &[&[i64]]) -> Result<PlannedStep> {
         self.step_padded(device, tokens, Self::step_tokens(tokens))
     }
 
-    // Writes the step `step` would, padded to `total` rows, so it fits a step compiled for that many.
+    // Plans the step `step` would, padded to `total` rows, so it fits a step compiled for that many.
     //
     // The padding follows the last sequence with tokens, as further queries of that sequence whose keys count toward its length in this step alone.
     // Causal attention keeps the sequence's own tokens from reading them, they write the scratch page, and the sequence's last row stays its last real token, so its logits are those of the unpadded step.
     pub fn step_padded(
-        &mut self,
+        &self,
         device: Device,
         tokens: &[&[i64]],
         total: usize,
-    ) -> Result<DecodeStep> {
+    ) -> Result<PlannedStep> {
         if tokens.len() != self.sequences.len() || tokens.iter().all(|tokens| tokens.is_empty()) {
             return Err(Error::invalid_argument(
                 "decode step needs a slice for every sequence, and tokens in one",
@@ -471,31 +802,23 @@ impl PageTable {
             .rposition(|tokens| !tokens.is_empty())
             .ok_or_else(|| Error::invalid_argument("decode step has no tokens"))?;
 
+        let mut fresh = 0;
         for (sequence, tokens) in self.sequences.iter().zip(tokens) {
             let added =
                 i64::try_from(tokens.len()).map_err(|_| Error::out_of_range("step tokens"))?;
             if sequence.length + added > self.capacity {
                 return Err(Error::out_of_range("decoder cache capacity"));
             }
-        }
 
-        // Checked before anything moves, so a step that overruns the pool changes nothing.
-        let mut fresh = 0;
-        for (sequence, tokens) in self.sequences.iter().zip(tokens) {
-            if !tokens.is_empty() {
-                let end = sequence.length
-                    + i64::try_from(tokens.len())
-                        .map_err(|_| Error::out_of_range("step tokens"))?;
+            if added > 0 {
                 let held = i64::try_from(sequence.pages.len())
                     .map_err(|_| Error::out_of_range("step tokens"))?;
-                fresh += ((end - 1) / self.page_size + 1 - held).max(0);
+                fresh += ((sequence.length + added - 1) / self.page_size + 1 - held).max(0);
             }
         }
 
-        if fresh > i64::try_from(self.free.len()).map_err(|_| Error::out_of_range("step tokens"))? {
-            return Err(Error::out_of_range("decoder cache pages"));
-        }
-
+        let fresh = usize::try_from(fresh).map_err(|_| Error::out_of_range("step tokens"))?;
+        let mut free = self.pages.peek(fresh)?.into_iter();
         let mut flat = Vec::with_capacity(total);
         let mut positions = Vec::with_capacity(total);
         let mut write_pages = Vec::with_capacity(total);
@@ -504,33 +827,39 @@ impl PageTable {
         let mut last_rows = Vec::with_capacity(tokens.len());
         let mut real_tokens = Vec::with_capacity(tokens.len());
         let mut sequence_ids = Vec::with_capacity(total);
-        let mut visible = Vec::with_capacity(tokens.len());
-        let mut slots = PageAllocator {
-            page_size: self.page_size,
-            free: &mut self.free,
-        };
-        for (row, (sequence, tokens)) in self.sequences.iter_mut().zip(tokens).enumerate() {
+        let mut table = Vec::new();
+        let mut page_offsets = vec![0_i64];
+        let mut last_page_lengths = Vec::with_capacity(tokens.len());
+        let mut taken = Vec::with_capacity(tokens.len());
+        for (row, (sequence, tokens)) in self.sequences.iter().zip(tokens).enumerate() {
+            let mut length = sequence.length;
+            let mut own = sequence.pages.clone();
             for &token in *tokens {
-                let (page, slot) = sequence.place(sequence.length, &mut slots)?;
+                let page = usize::try_from(length / self.page_size)
+                    .map_err(|_| Error::out_of_range("decoder cache page"))?;
+                if page == own.len() {
+                    own.push(free.next().ok_or(Error::CacheFull)?);
+                }
+
                 flat.push(token);
-                positions.push(sequence.length);
-                write_pages.push(page);
-                write_slots.push(slot);
-                sequence.length += 1;
+                positions.push(length);
+                write_pages.push(own[page]);
+                write_slots.push(length % self.page_size);
+                length += 1;
             }
 
             if tokens.is_empty() {
                 flat.push(0);
-                positions.push(sequence.length.min(self.capacity - 1));
+                positions.push(length.min(self.capacity - 1));
                 write_pages.push(self.pool);
                 write_slots.push(0);
             }
 
             let last =
                 i64::try_from(flat.len()).map_err(|_| Error::out_of_range("step tokens"))? - 1;
-            let mut keys = sequence.length;
+            let mut keys = length;
             if row == padded {
-                for position in sequence.length..sequence.length + padding {
+                for position in length..length + padding {
                     flat.push(0);
                     positions.push(position.min(self.capacity - 1));
                     write_pages.push(self.pool);
@@ -540,7 +869,6 @@ impl PageTable {
                 keys += padding;
             }
 
-            visible.push(keys);
             let end = i64::try_from(flat.len()).map_err(|_| Error::out_of_range("step tokens"))?;
             sequence_ids.resize(
                 flat.len(),
@@ -550,39 +878,36 @@ impl PageTable {
             last_rows.push(last);
             real_tokens
                 .push(i64::try_from(tokens.len()).map_err(|_| Error::out_of_range("step tokens"))?);
-        }
 
-        // Unused trailing entries keep the table's shape, so one compiled step serves every length.
-        let mut pages = Vec::new();
-        let mut page_offsets = vec![0_i64];
-        let mut last_page_lengths = Vec::with_capacity(self.sequences.len());
-        for (sequence, &seen) in self.sequences.iter().zip(&visible) {
-            if seen == 0 {
+            if keys == 0 {
                 // An idle row reads the scratch page, since every attention kernel takes a key.
-                pages.push(self.pool);
+                table.push(self.pool);
                 last_page_lengths.push(1);
             } else {
-                let used = usize::try_from((seen - 1) / self.page_size + 1)
+                let used = usize::try_from((keys - 1) / self.page_size + 1)
                     .map_err(|_| Error::out_of_range("page table"))?;
                 // Padding's keys past the sequence's own pages read the scratch page.
-                let held = used.min(sequence.pages.len());
-                pages.extend_from_slice(&sequence.pages[..held]);
-                pages.extend(iter::repeat_n(self.pool, used - held));
-                last_page_lengths.push((seen - 1) % self.page_size + 1);
+                let held = used.min(own.len());
+                table.extend_from_slice(&own[..held]);
+                table.extend(iter::repeat_n(self.pool, used - held));
+                last_page_lengths.push((keys - 1) % self.page_size + 1);
             }
 
             page_offsets
-                .push(i64::try_from(pages.len()).map_err(|_| Error::out_of_range("page table"))?);
+                .push(i64::try_from(table.len()).map_err(|_| Error::out_of_range("page table"))?);
+            taken.push(own.split_off(sequence.pages.len()));
         }
 
-        pages.resize(
+        // Unused trailing entries keep the table's shape, so one compiled step serves every length.
+        table.resize(
             usize::try_from(self.table_length()?).map_err(|_| Error::out_of_range("page table"))?,
             0,
         );
         let rows = |values: &[i64]| {
             i64::try_from(values.len()).map_err(|_| Error::out_of_range("step tensor"))
         };
-        let (tokens, sequences, table) = (rows(&flat)?, rows(&last_rows)?, rows(&pages)?);
+        let (step_tokens, sequences, table_length) =
+            (rows(&flat)?, rows(&last_rows)?, rows(&table)?);
         let packed = [
             flat,
             positions,
@@ -590,7 +915,7 @@ impl PageTable {
             write_slots,
             query_offsets,
             page_offsets,
-            pages,
+            table,
             last_page_lengths,
             last_rows,
             real_tokens,
@@ -599,7 +924,49 @@ impl PageTable {
         .concat();
         let length = rows(&packed)?;
         let packed = Tensor::from_vec(device, Shape::create([length])?, packed)?;
-        DecodeStep::unpack(&packed, tokens, sequences, table)
+        Ok(PlannedStep {
+            step: DecodeStep::unpack(&packed, step_tokens, sequences, table_length)?,
+            version: self.version,
+            taken,
+            tokens: tokens.iter().map(|tokens| tokens.to_vec()).collect(),
+        })
+    }
+
+    // Applies a step this table planned, and returns it.
+    // A plan made before the table last changed is refused.
+    pub fn commit(&mut self, planned: PlannedStep) -> Result<DecodeStep> {
+        if planned.version != self.version {
+            return Err(Error::invalid_argument(
+                "a decode step planned before its page table changed",
+            ));
+        }
+
+        let page_size =
+            usize::try_from(self.page_size).map_err(|_| Error::out_of_range("page size"))?;
+        for ((paging, taken), tokens) in self
+            .sequences
+            .iter_mut()
+            .zip(planned.taken)
+            .zip(planned.tokens)
+        {
+            for &page in &taken {
+                if self.pages.take(page)?
+                    && let Some(index) = &mut self.index
+                {
+                    index.forget(page);
+                }
+            }
+
+            paging.pages.extend(taken);
+            paging.length +=
+                i64::try_from(tokens.len()).map_err(|_| Error::out_of_range("step tokens"))?;
+            if let Some(index) = &mut self.index {
+                paging.extend_tail(index, page_size, &tokens);
+            }
+        }
+
+        self.version += 1;
+        Ok(planned.step)
     }
 }
 
@@ -611,12 +978,17 @@ mod tests {
         tensor.to_vec::<i64>().unwrap()
     }
 
+    fn take(table: &mut PageTable, tokens: &[&[i64]]) -> Result<DecodeStep> {
+        let planned = table.step(Device::Cpu, tokens)?;
+        table.commit(planned)
+    }
+
     #[test]
     fn test_page_tables_give_each_sequence_its_own_pages_and_lengths() {
         let mut table = PageTable::create(2, 5, 2).unwrap();
         // Three pages each, and the scratch page.
         assert_eq!(table.page_count(), 7);
-        let step = table.step(Device::Cpu, &[&[1, 2, 3], &[4]]).unwrap();
+        let step = take(&mut table, &[&[1, 2, 3], &[4]]).unwrap();
         assert_eq!(integers(step.tokens()), [1, 2, 3, 4]);
         assert_eq!(integers(step.positions()), [0, 1, 2, 0]);
         assert_eq!(integers(step.last_rows()), [2, 3]);
@@ -642,9 +1014,10 @@ mod tests {
         let scratch = table.layout().unwrap().scratch_page;
         // Three pages each, the idle rows' scratch page, and three for padding.
         assert_eq!(table.table_length().unwrap(), 6 + 2 + 3);
-        let step = table
+        let planned = table
             .step_padded(Device::Cpu, &[&[1, 2, 3], &[4]], 8)
             .unwrap();
+        let step = table.commit(planned).unwrap();
         assert_eq!(integers(step.tokens()), [1, 2, 3, 4, 0, 0, 0, 0]);
         // Padding's positions stop at the last the tables hold.
         assert_eq!(integers(step.positions()), [0, 1, 2, 0, 1, 2, 3, 4]);
@@ -662,7 +1035,7 @@ mod tests {
         assert_eq!(integers(&step.write_slots)[4..], [1, 0, 1, 0]);
 
         // The padding took no capacity, so the next step continues each sequence.
-        let step = table.step(Device::Cpu, &[&[5], &[6]]).unwrap();
+        let step = take(&mut table, &[&[5], &[6]]).unwrap();
         assert_eq!(integers(step.positions()), [3, 1]);
     }
 
@@ -671,7 +1044,8 @@ mod tests {
         let mut table = PageTable::create(1, 8, 2).unwrap().with_padding(2).unwrap();
         assert!(table.step_padded(Device::Cpu, &[&[1, 2]], 1).is_err());
         assert!(table.step_padded(Device::Cpu, &[&[1, 2]], 5).is_err());
-        let step = table.step_padded(Device::Cpu, &[&[1, 2]], 4).unwrap();
+        let planned = table.step_padded(Device::Cpu, &[&[1, 2]], 4).unwrap();
+        let step = table.commit(planned).unwrap();
         assert_eq!(integers(step.last_rows()), [1]);
         assert_eq!(integers(step.paging().query_offsets), [0, 4]);
     }
@@ -679,36 +1053,39 @@ mod tests {
     #[test]
     fn test_page_tables_refuse_tokens_past_capacity_and_start_over_after_reset() {
         let mut table = PageTable::create(1, 2, 2).unwrap();
-        table.step(Device::Cpu, &[&[1, 2]]).unwrap();
-        assert!(table.step(Device::Cpu, &[&[3]]).is_err());
+        take(&mut table, &[&[1, 2]]).unwrap();
+        assert!(take(&mut table, &[&[3]]).is_err());
         table.reset();
-        let step = table.step(Device::Cpu, &[&[3]]).unwrap();
+        let step = take(&mut table, &[&[3]]).unwrap();
         assert_eq!(integers(step.positions()), [0]);
     }
 
     #[test]
     fn test_page_tables_refuse_steps_without_a_slice_per_sequence_or_any_token() {
         let mut table = PageTable::create(2, 2, 2).unwrap();
-        assert!(table.step(Device::Cpu, &[&[1]]).is_err());
-        assert!(table.step(Device::Cpu, &[&[], &[]]).is_err());
+        assert!(take(&mut table, &[&[1]]).is_err());
+        assert!(take(&mut table, &[&[], &[]]).is_err());
     }
 
-    // A later sequence over capacity must not leave an earlier one ahead of its cache.
+    // A later sequence over capacity must not leave an earlier one ahead of its cache, and a plan changes nothing until it is committed.
     #[test]
     fn test_a_refused_step_leaves_every_sequence_where_it_was() {
         let mut table = PageTable::create(2, 2, 2).unwrap();
-        table.step(Device::Cpu, &[&[1], &[2, 3]]).unwrap();
-        assert!(table.step(Device::Cpu, &[&[4], &[5]]).is_err());
-        let step = table.step(Device::Cpu, &[&[4], &[]]).unwrap();
+        take(&mut table, &[&[1], &[2, 3]]).unwrap();
+        assert!(take(&mut table, &[&[4], &[5]]).is_err());
+        let dropped = table.step(Device::Cpu, &[&[4], &[]]).unwrap();
+        let step = take(&mut table, &[&[4], &[]]).unwrap();
         assert_eq!(integers(step.positions())[0], 1);
+        // A plan from before the table changed is refused.
+        assert!(table.commit(dropped).is_err());
     }
 
     #[test]
     fn test_a_held_sequence_takes_one_row_and_no_capacity() {
         let mut table = PageTable::create(2, 3, 2).unwrap();
-        table.step(Device::Cpu, &[&[1, 2], &[3]]).unwrap();
+        take(&mut table, &[&[1, 2], &[3]]).unwrap();
         for _ in 0..4 {
-            let step = table.step(Device::Cpu, &[&[], &[4]]);
+            let step = take(&mut table, &[&[], &[4]]);
             // The second sequence runs out, and the held one never does.
             if let Ok(step) = step {
                 assert_eq!(integers(step.last_rows()), [0, 1]);
@@ -720,7 +1097,7 @@ mod tests {
             }
         }
         // It resumes at the slot it was holding.
-        let step = table.step(Device::Cpu, &[&[9], &[]]).unwrap();
+        let step = take(&mut table, &[&[9], &[]]).unwrap();
         assert_eq!(integers(step.positions()), [2, 2]);
     }
 
@@ -728,9 +1105,9 @@ mod tests {
     #[test]
     fn test_holding_takes_no_page() {
         let mut table = PageTable::create_shared(2, 8, 2, 4).unwrap();
-        table.step(Device::Cpu, &[&[1, 2], &[3]]).unwrap();
+        take(&mut table, &[&[1, 2], &[3]]).unwrap();
         assert_eq!(table.free_pages(), 0);
-        let step = table.step(Device::Cpu, &[&[], &[4]]).unwrap();
+        let step = take(&mut table, &[&[], &[4]]).unwrap();
         assert_eq!(table.free_pages(), 0);
         assert_eq!(integers(&step.write_pages)[0], 2);
     }
@@ -738,14 +1115,14 @@ mod tests {
     #[test]
     fn test_a_released_sequence_starts_over_and_its_pages_serve_another() {
         let mut table = PageTable::create_shared(2, 8, 2, 4).unwrap();
-        let first = table.step(Device::Cpu, &[&[1, 2, 3], &[]]).unwrap();
+        let first = take(&mut table, &[&[1, 2, 3], &[]]).unwrap();
         let taken = integers(first.paging().pages)[..2].to_vec();
         assert_eq!(table.free_pages(), 0);
         // Nothing is left for the other row until the first lets go.
-        assert!(table.step(Device::Cpu, &[&[], &[5]]).is_err());
-        table.release(0).unwrap();
+        assert!(take(&mut table, &[&[], &[5]]).is_err());
+        table.release(0, &[]).unwrap();
         assert_eq!(table.free_pages(), 2);
-        let step = table.step(Device::Cpu, &[&[], &[5]]).unwrap();
+        let step = take(&mut table, &[&[], &[5]]).unwrap();
         assert_eq!(integers(step.positions()), [0, 0]);
         assert!(taken.contains(&integers(&step.write_pages)[1]));
         // The idle row reads the scratch page, and the running one its own.
@@ -753,24 +1130,73 @@ mod tests {
         assert_eq!(integers(paging.pages)[0], 2);
         assert_eq!(integers(paging.page_offsets), [0, 1, 2]);
         assert_eq!(integers(paging.last_page_lengths), [1, 1]);
-        assert!(table.release(2).is_err());
+        assert!(table.release(2, &[]).is_err());
+
+        // With shared prefixes, a released sequence's full pages stay indexed for the next sequence that starts alike.
+        let mut table = PageTable::create_shared(2, 8, 2, 8)
+            .unwrap()
+            .with_shared_prefixes();
+        let step = take(&mut table, &[&[1, 2, 3, 4, 5], &[]]).unwrap();
+        let written = integers(&step.write_pages);
+        let (first, second) = (written[0], written[2]);
+        assert_eq!(table.free_pages(), 1);
+        // A hit leaves the prompt's last token to compute, so a prompt of two full pages attaches only the first.
+        assert_eq!(table.attach(1, &[1, 2, 3, 4]).unwrap(), 2);
+        table.release(1, &[]).unwrap();
+        assert_eq!(table.attach(1, &[1, 2, 3, 4, 9]).unwrap(), 4);
+        // Shared pages take nothing more from the pool.
+        assert_eq!(table.free_pages(), 1);
+        let step = take(&mut table, &[&[], &[9]]).unwrap();
+        assert_eq!(integers(step.positions()), [5, 4]);
+        let paging = step.paging();
+        assert_eq!(integers(paging.page_offsets), [0, 3, 6]);
+        assert_eq!(integers(paging.pages)[3..5], [first, second]);
+        assert_eq!(table.free_pages(), 0);
+        assert!(matches!(
+            take(&mut table, &[&[6, 7], &[]]),
+            Err(Error::CacheFull)
+        ));
+        // The partial pages go back empty, and the shared ones become evictable once neither sequence holds them.
+        table.release(0, &[1, 2, 3, 4, 5]).unwrap();
+        table.release(1, &[1, 2, 3, 4, 9]).unwrap();
+        assert_eq!(table.free_pages(), 4);
+
+        // Two sequences that fill a page with the same tokens in one step keep the first one's page indexed.
+        let step = take(&mut table, &[&[7, 8], &[7, 8]]).unwrap();
+        let written = integers(&step.write_pages);
+        assert_ne!(written[0], written[2]);
+        table.release(1, &[7, 8]).unwrap();
+        assert_eq!(table.attach(1, &[7, 8, 0]).unwrap(), 2);
+        let step = take(&mut table, &[&[], &[0]]).unwrap();
+        assert_eq!(integers(step.paging().pages)[1], written[0]);
+
+        // Once no page is empty, a step evicts the page released longest ago, and the index forgets it.
+        table.release(1, &[7, 8, 0]).unwrap();
+        take(&mut table, &[&[], &[5, 5]]).unwrap();
+        let step = take(&mut table, &[&[], &[5, 5]]).unwrap();
+        assert_eq!(integers(&step.write_pages)[2], second);
+        table.release(1, &[]).unwrap();
+        assert_eq!(table.attach(1, &[1, 2, 3, 4, 0]).unwrap(), 2);
     }
 
     // A later sequence that overruns the pool must not leave an earlier one holding pages it never wrote.
     #[test]
     fn test_a_step_that_overruns_the_pool_changes_nothing() {
         let mut table = PageTable::create_shared(2, 8, 2, 2).unwrap();
-        assert!(table.step(Device::Cpu, &[&[1, 2], &[3]]).is_err());
+        assert!(matches!(
+            take(&mut table, &[&[1, 2], &[3]]),
+            Err(Error::CacheFull)
+        ));
         assert_eq!(table.free_pages(), 1);
-        let step = table.step(Device::Cpu, &[&[1, 2], &[]]).unwrap();
+        let step = take(&mut table, &[&[1, 2], &[]]).unwrap();
         assert_eq!(integers(step.positions()), [0, 1, 0]);
     }
 
     #[test]
     fn test_a_full_sequence_holds_in_its_last_slot() {
         let mut table = PageTable::create(2, 2, 2).unwrap();
-        table.step(Device::Cpu, &[&[1, 2], &[3]]).unwrap();
-        let step = table.step(Device::Cpu, &[&[], &[4]]).unwrap();
+        take(&mut table, &[&[1, 2], &[3]]).unwrap();
+        let step = take(&mut table, &[&[], &[4]]).unwrap();
         assert_eq!(integers(step.positions()), [1, 1]);
         assert_eq!(integers(step.paging().last_page_lengths), [2, 2]);
     }

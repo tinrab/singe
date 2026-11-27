@@ -180,7 +180,11 @@ async fn stream(
                     .json(&TextEvent::Done {
                         id: id.clone(),
                         finish_reason: reason.as_str(),
-                        usage: Some(Usage::new(prompt_tokens, generation.tokens().len())),
+                        usage: Some(Usage::new(
+                            prompt_tokens,
+                            generation.cached_tokens(),
+                            generation.tokens().len(),
+                        )),
                     })
                     .await
             }

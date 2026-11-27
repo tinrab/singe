@@ -113,7 +113,7 @@ pub struct ChatCompletion {
     pub created: u64,
     /// The served model's name.
     pub model: String,
-    /// The generated messages; this server returns one.
+    /// The generated messages, one per choice `n` asks for.
     pub choices: Vec<ChatChoice>,
     /// The prompt's and the completion's token counts.
     pub usage: Usage,
@@ -173,7 +173,7 @@ pub struct AssistantMessage {
 }
 
 /// One server-sent event of a streamed chat completion.
-/// The first chunk carries the role, later ones the text, then one the finish reason, and, when `stream_options.include_usage` is set, a last one the usage with no choices.
+/// Each choice's first chunk carries the role, later ones the text, then one the finish reason; choices interleave, and, when `stream_options.include_usage` is set, a last chunk carries the usage with no choices.
 #[derive(Debug, Clone, Serialize)]
 pub struct ChatCompletionChunk {
     /// The same id in every chunk of a response, as [`ChatCompletion::id`] forms it.
@@ -194,7 +194,7 @@ pub struct ChatCompletionChunk {
 /// One choice's change in a [`ChatCompletionChunk`].
 #[derive(Debug, Clone, Serialize)]
 pub struct ChunkChoice {
-    /// The choice's position, always 0.
+    /// The choice's position in a whole completion's `choices`.
     pub index: usize,
     /// What the chunk adds to the message.
     pub delta: Delta,

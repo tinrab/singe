@@ -56,6 +56,7 @@ pub struct TextGeneration {
     pending: VecDeque<Piece>,
     logprobs: Vec<LoggedToken>,
     tokens: Vec<i64>,
+    cached_tokens: usize,
     started: Instant,
     first_token: Option<Instant>,
 }
@@ -80,6 +81,7 @@ impl TextGeneration {
             pending: VecDeque::new(),
             logprobs: Vec::new(),
             tokens: Vec::new(),
+            cached_tokens: 0,
             started: Instant::now(),
             first_token: None,
         }
@@ -121,6 +123,9 @@ impl TextGeneration {
                         self.pending.push_back(Piece::Finished(FinishReason::Stop));
                         self.stream = None;
                     }
+                }
+                Some(GenerationEvent::Joined { cached_tokens }) => {
+                    self.cached_tokens = cached_tokens;
                 }
                 Some(GenerationEvent::Finished(reason)) => {
                     let rest = self.detokenizer.finish()?;
@@ -191,6 +196,12 @@ impl TextGeneration {
     #[must_use]
     pub fn tokens(&self) -> &[i64] {
         &self.tokens
+    }
+
+    /// Returns the prompt tokens the cache already held, known once the request has joined the running batch.
+    #[must_use]
+    pub const fn cached_tokens(&self) -> usize {
+        self.cached_tokens
     }
 
     /// Logs the request's tokens, its time to the first, and its rate after it.

@@ -210,14 +210,14 @@ impl<L: DraftingModel> SpeculativeDecoder<L> {
             (&mut self.decoder_steps, &mut self.pages, &self.caches)
         };
         let outputs = if steps.is_empty() {
-            let mut stepped = pages.clone();
-            let step = stepped.step(device, &[tokens])?;
-            write(&step)?;
+            let planned = pages.step(device, &[tokens])?;
+            let step = planned.step();
+            write(step)?;
             let outputs = match hidden {
-                Some(hidden) => layer.draft(&step, hidden, &self.tables, &caches[0], state)?,
-                None => layer.forward_rows(&step, &self.tables, caches, state)?,
+                Some(hidden) => layer.draft(step, hidden, &self.tables, &caches[0], state)?,
+                None => layer.forward_rows(step, &self.tables, caches, state)?,
             };
-            *pages = stepped;
+            pages.commit(planned)?;
             outputs
         } else {
             // Padding rows read zeros, and their outputs are dropped; a compiled step reads its inputs whole, from their start.

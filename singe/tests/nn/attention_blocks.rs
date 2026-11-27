@@ -129,7 +129,9 @@ fn check_gqa(fixture: &Fixture<'_>, label: &str, norms: bool, causal: bool, tole
     let table = rotary(fixture, 16);
     let hidden = fixture.tensor("gqa.hidden");
 
-    let step = pages.step(fixture.device, &[&[0, 0, 0]]).unwrap();
+    let step = pages
+        .commit(pages.step(fixture.device, &[&[0, 0, 0]]).unwrap())
+        .unwrap();
     let angles = table.angles(step.positions()).unwrap();
     let prefill = attention
         .decode(
@@ -165,7 +167,9 @@ fn check_gqa(fixture: &Fixture<'_>, label: &str, norms: bool, causal: bool, tole
         "cached keys",
     );
 
-    let step = pages.step(fixture.device, &[&[0]]).unwrap();
+    let step = pages
+        .commit(pages.step(fixture.device, &[&[0]]).unwrap())
+        .unwrap();
     let angles = table.angles(step.positions()).unwrap();
     let decode = attention
         .decode(
@@ -246,7 +250,9 @@ fn check_block(fixture: &Fixture<'_>, tolerance: Tolerance) {
     )
     .unwrap();
     let table = rotary(fixture, 16);
-    let step = pages.step(fixture.device, &[&[0, 0, 0]]).unwrap();
+    let step = pages
+        .commit(pages.step(fixture.device, &[&[0, 0, 0]]).unwrap())
+        .unwrap();
     let angles = table.angles(step.positions()).unwrap();
     let output = block
         .decode(
@@ -312,7 +318,9 @@ fn check_mla(fixture: &Fixture<'_>, tolerance: Tolerance) {
     let table = rotary(fixture, rotary_dim);
     let hidden = fixture.tensor("mla.hidden");
 
-    let step = pages.step(fixture.device, &[&[0, 0, 0]]).unwrap();
+    let step = pages
+        .commit(pages.step(fixture.device, &[&[0, 0, 0]]).unwrap())
+        .unwrap();
     let angles = table.angles(step.positions()).unwrap();
     let prefill = attention
         .decode(
@@ -332,7 +340,9 @@ fn check_mla(fixture: &Fixture<'_>, tolerance: Tolerance) {
         "prefill",
     );
 
-    let step = pages.step(fixture.device, &[&[0]]).unwrap();
+    let step = pages
+        .commit(pages.step(fixture.device, &[&[0]]).unwrap())
+        .unwrap();
     let angles = table.angles(step.positions()).unwrap();
     let decode = attention
         .decode(

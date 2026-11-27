@@ -44,7 +44,7 @@ pub struct GenerationFields {
     pub stream_options: Option<StreamOptions>,
     /// The seed of the request's random stream: its `k`-th sampled token draws from the stream's `k`-th block, whatever else runs beside it; unset, the engine draws one.
     pub seed: Option<u64>,
-    /// How many choices to generate for each prompt; anything but 1 is refused with 400.
+    /// How many choices to generate for each prompt, each a sequence of its own that shares the prompt's cache pages where the model allows it; defaults to 1, and 0 is refused with 400.
     pub n: Option<usize>,
     /// An id for the end user, which the server ignores.
     pub user: Option<String>,
@@ -113,6 +113,12 @@ impl GenerationFields {
         })
     }
 
+    /// Returns how many choices to generate for each prompt.
+    #[must_use]
+    pub fn choices(&self) -> usize {
+        self.n.unwrap_or(1)
+    }
+
     /// Returns whether a streamed response ends with a usage chunk.
     #[must_use]
     pub fn include_usage(&self) -> bool {
@@ -124,10 +130,10 @@ impl GenerationFields {
     ///
     /// # Errors
     ///
-    /// Returns an error if `n` is not 1, or `stream_options` is set without `stream`.
+    /// Returns an error if `n` is 0, or `stream_options` is set without `stream`.
     pub fn check_supported(&self) -> ApiResult<()> {
-        if self.n.is_some_and(|n| n != 1) {
-            return Err(ApiError::unsupported_field("n"));
+        if self.n == Some(0) {
+            return Err(ApiError::invalid_field("n", "no choices"));
         }
 
         if self.stream_options.is_some() && !self.stream {

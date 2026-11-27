@@ -13,6 +13,8 @@ pub mod task;
 pub mod tensor;
 pub mod tokenize;
 
+use std::sync::Arc;
+
 use axum::{
     Json, Router,
     extract::{FromRef, FromRequest, Request, rejection::JsonRejection},
@@ -20,14 +22,21 @@ use axum::{
     routing::{get, post},
 };
 use serde::de::DeserializeOwned;
+use singe::generation::SequenceOptions;
 use singe_model::task::{AnyPipeline, Pipeline};
 use tokio::task::spawn_blocking;
 
 use crate::{
+    api::Usage,
     error::{ApiError, ApiResult},
-    generation::engine::TextLimits,
+    generation::{
+        engine::{TextEngine, TextLimits},
+        format::TextFormat,
+        output::TextGeneration,
+    },
     realtime,
     registry::Served,
+    text::Detokenizer,
 };
 
 /// Returns a router of every endpoint, with no API keys, CORS, or body limit of its own.
@@ -232,6 +241,71 @@ pub fn max_tokens(requested: Option<usize>, prompt: usize, limits: TextLimits) -
         Some(tokens) => Ok(tokens),
         None => Ok(limits.max_model_len - prompt),
     }
+}
+
+/// Submits `choices` sequences after `prompt` as `options` asks, and returns their text, cut at `stops`.
+/// The first choice keeps the request's seed, and each other draws from a seed mixed from it and the choice's index; a request without a seed leaves every choice to draw its own.
+///
+/// # Errors
+///
+/// Returns the error [`TextEngine::submit`] returns, or an error if the prompt doesn't decode.
+pub fn submit_choices(
+    engine: &TextEngine,
+    format: &TextFormat,
+    prompt: &[i64],
+    options: &SequenceOptions,
+    choices: usize,
+    skip_special_tokens: bool,
+    stops: &[String],
+) -> ApiResult<Vec<TextGeneration>> {
+    (0..choices)
+        .map(|choice| {
+            let mut options = options.clone();
+            options.seed = choice_seed(options.seed, choice);
+            let stop_tokens = options.stop_tokens.clone();
+            let min_tokens = options.min_tokens;
+            let detokenizer =
+                Detokenizer::new(Arc::clone(&format.tokenizer), skip_special_tokens, prompt)?;
+            Ok(TextGeneration::new(
+                engine.submit(prompt.to_vec(), options)?,
+                detokenizer,
+                stops.to_vec(),
+                stop_tokens,
+                min_tokens,
+            ))
+        })
+        .collect()
+}
+
+/// Logs each generation, and returns a response's token counts, where `generations` holds each prompt's choices in turn: each prompt and the tokens its first choice read from the cache counted once, and every choice's generated tokens.
+#[must_use]
+pub fn usage(generations: &[TextGeneration], prompt_tokens: &[usize], model: &str) -> Usage {
+    let choices = generations.len() / prompt_tokens.len().max(1);
+    let mut cached_tokens = 0;
+    let mut completion_tokens = 0;
+    for (generations, &prompt) in generations.chunks(choices.max(1)).zip(prompt_tokens) {
+        cached_tokens += generations.first().map_or(0, TextGeneration::cached_tokens);
+        for generation in generations {
+            generation.log(model, prompt);
+            completion_tokens += generation.tokens().len();
+        }
+    }
+    Usage::new(prompt_tokens.iter().sum(), cached_tokens, completion_tokens)
+}
+
+// Returns the seed of a request's `choice`-th choice.
+fn choice_seed(seed: Option<u64>, choice: usize) -> Option<u64> {
+    // SplitMix64's step, which spreads nearby inputs across the whole range.
+    let mix = |seed: u64| {
+        let mut value = seed.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        value = (value ^ (value >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        value = (value ^ (value >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        value ^ (value >> 31)
+    };
+    seed.map(|seed| match choice {
+        0 => seed,
+        choice => mix(seed ^ mix(choice as u64)),
+    })
 }
 
 /// Returns a random seed for a request that names none.

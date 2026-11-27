@@ -8,7 +8,7 @@
 use std::{
     env,
     error::Error,
-    mem,
+    iter, mem,
     sync::{Arc, Mutex, PoisonError},
 };
 
@@ -239,8 +239,7 @@ async fn turn_reply(
     let messages = {
         let mut history = history.lock().unwrap_or_else(PoisonError::into_inner);
         history.push(("user", transcript));
-        [("system", INSTRUCTIONS.to_owned())]
-            .into_iter()
+        iter::once(("system", INSTRUCTIONS.to_owned()))
             .chain(history.iter().cloned())
             .map(|(role, text)| Message::new(role, Content::Text(text)))
             .collect::<Vec<_>>()

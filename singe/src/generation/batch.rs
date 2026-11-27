@@ -32,12 +32,25 @@ pub struct TokenLogprobs {
 
 struct RunningSequence {
     id: usize,
-    // What its next step reads from the host: its prompt, or the token last chosen when no step read it on the device.
+    // Its tokens as far as the host knows them: its prompt, then each token it generated.
+    tokens: Vec<i64>,
+    prompt: usize,
+    // The prompt tokens its first step skipped, as the cache already held them.
+    cached: usize,
+    // What its next step reads from the host: the rest of its prompt, the token last chosen when no step read it on the device, or once it resumes, every token its cached pages lack.
     pending: Vec<i64>,
     generated: usize,
     options: SequenceOptions,
     draws: u64,
     uncounted_prompt: Vec<i64>,
+    uncounted_generated: Vec<i64>,
+}
+
+impl RunningSequence {
+    // Returns how many of its tokens its steps have read.
+    fn tokens_read(&self) -> usize {
+        self.tokens.len() - self.pending.len()
+    }
 }
 
 #[derive(Clone)]
@@ -50,6 +63,8 @@ pub struct RunningBatch<'a, D: Decoder + ?Sized> {
     decoder: &'a mut D,
     options: GenerationOptions,
     rows: Vec<Option<RunningSequence>>,
+    // Sequences a full cache stopped, oldest first, which resume before any other joins.
+    parked: Vec<RunningSequence>,
     joined: usize,
     unread: Option<UnreadStep>,
     penalties: Option<PenaltyState>,
@@ -79,6 +94,7 @@ impl<'a, D: Decoder + ?Sized> RunningBatch<'a, D> {
             decoder,
             options,
             rows,
+            parked: Vec::new(),
             joined: 0,
             unread: None,
             penalties: None,
@@ -103,6 +119,8 @@ impl<'a, D: Decoder + ?Sized> RunningBatch<'a, D> {
         self.join_with_options(prompt, options, prepare)
     }
 
+    // Starts a sequence, and returns its id, or `None` when it has to wait: for a free row, for the cache to hold its prompt beside what the running sequences still read, for parked sequences to resume, or for a running sequence to write the prompt pages it can share.
+    // On a decoder that shares prefixes, the prompt's cached pages are attached, and only the rest is read.
     pub fn join_with_options(
         &mut self,
         prompt: &[i64],
@@ -114,30 +132,51 @@ impl<'a, D: Decoder + ?Sized> RunningBatch<'a, D> {
         }
 
         options.validate()?;
+        self.resume()?;
+        if !self.parked.is_empty() || self.waits_for_prefix(prompt) {
+            return Ok(None);
+        }
+
         let Some(index) = self.rows.iter().position(Option::is_none) else {
             return Ok(None);
         };
-        prepare(self.decoder, index)?;
-        let row = &mut self.rows[index];
+        let Some(cached) = self.admit(index, prompt)? else {
+            return Ok(None);
+        };
+        if let Err(error) = prepare(self.decoder, index) {
+            self.decoder.release(index, &[])?;
+            return Err(error);
+        }
+
         let id = self.joined;
         let uncounted_prompt = if options.penalties.is_neutral() {
             Vec::new()
         } else {
             prompt.to_vec()
         };
-        *row = Some(RunningSequence {
+        self.rows[index] = Some(RunningSequence {
             id,
-            pending: prompt.to_vec(),
+            tokens: prompt.to_vec(),
+            prompt: prompt.len(),
+            cached,
+            pending: prompt[cached..].to_vec(),
             generated: 0,
             options,
             draws: 0,
             uncounted_prompt,
+            uncounted_generated: Vec::new(),
         });
         self.joined += 1;
         Ok(Some(id))
     }
 
+    // Stops a running or parked sequence, and returns whether there was one of `id`.
     pub fn leave(&mut self, id: usize) -> Result<bool> {
+        if let Some(position) = self.parked.iter().position(|parked| parked.id == id) {
+            self.parked.remove(position);
+            return Ok(true);
+        }
+
         let Some(index) = self
             .rows
             .iter()
@@ -145,33 +184,157 @@ impl<'a, D: Decoder + ?Sized> RunningBatch<'a, D> {
         else {
             return Ok(false);
         };
-        self.rows[index] = None;
-        self.decoder.release(index)?;
+        if let Some(sequence) = self.rows[index].take() {
+            self.decoder.release(index, &sequence.tokens)?;
+        }
         Ok(true)
     }
 
+    // Returns the sequences running and parked.
     #[must_use]
     pub fn running(&self) -> usize {
-        self.rows.iter().flatten().count()
+        self.rows.iter().flatten().count() + self.parked.len()
     }
 
-    // Returns whether no sequence is running.
+    // Returns whether no sequence is running or parked.
     #[must_use]
     pub fn is_empty(&self) -> bool {
-        self.rows.iter().all(Option::is_none)
+        self.rows.iter().all(Option::is_none) && self.parked.is_empty()
+    }
+
+    // Returns the sequences a full cache parked, which resume before any other joins.
+    #[must_use]
+    pub fn parked(&self) -> usize {
+        self.parked.len()
+    }
+
+    // Returns how many prompt tokens a sequence's first step skipped, as the cache already held them.
+    #[must_use]
+    pub fn cached_tokens(&self, id: usize) -> Option<usize> {
+        self.rows
+            .iter()
+            .flatten()
+            .chain(&self.parked)
+            .find(|sequence| sequence.id == id)
+            .map(|sequence| sequence.cached)
+    }
+
+    // Attaches the cached pages that start `tokens` to the free row `index`, and returns how many tokens they hold, or `None`, attaching nothing, when the rest doesn't fit the free pages beside what running sequences still have to read.
+    fn admit(&mut self, index: usize, tokens: &[i64]) -> Result<Option<usize>> {
+        let cached = self.decoder.attach(index, tokens)?;
+        let Some(free) = self.decoder.free_pages() else {
+            return Ok(Some(cached));
+        };
+
+        let mut needed = self.decoder.pages_needed(index, tokens.len() - cached)?;
+        for (row, sequence) in self.rows.iter().enumerate() {
+            if let Some(sequence) = sequence {
+                needed += self.decoder.pages_needed(row, sequence.pending.len())?;
+            }
+        }
+
+        if needed <= free {
+            return Ok(Some(cached));
+        }
+
+        self.decoder.release(index, &[])?;
+        if self.rows.iter().all(Option::is_none) {
+            // Nothing running would free pages, so the sequence never fits.
+            return Err(Error::CacheFull);
+        }
+        Ok(None)
+    }
+
+    // Returns whether a running sequence has yet to write prompt pages that `prompt` starts with too, which it can share once they are written.
+    fn waits_for_prefix(&self, prompt: &[i64]) -> bool {
+        let Some(page_size) = self.decoder.shared_page_size() else {
+            return false;
+        };
+
+        let shareable = prompt.len().saturating_sub(1);
+        self.rows.iter().flatten().any(|sequence| {
+            let common = iter::zip(&sequence.tokens, &prompt[..shareable])
+                .take_while(|(own, theirs)| own == theirs)
+                .count();
+            let pages = common / page_size * page_size;
+            pages > 0 && sequence.tokens_read() < pages
+        })
+    }
+
+    // Stops the most recently joined running sequence, so the others get its pages, and keeps it to resume once there is room.
+    // Its full pages stay in the cache's index, so resuming reads back mostly from them.
+    fn park_newest(&mut self) -> Result<()> {
+        let newest = self
+            .rows
+            .iter()
+            .enumerate()
+            .filter_map(|(index, row)| row.as_ref().map(|row| (row.id, index)))
+            .max();
+        let Some((_, index)) = newest else {
+            return Ok(());
+        };
+        let Some(sequence) = self.rows[index].take() else {
+            return Ok(());
+        };
+        self.decoder.release(index, &sequence.tokens)?;
+        let position = self
+            .parked
+            .iter()
+            .position(|parked| parked.id > sequence.id)
+            .unwrap_or(self.parked.len());
+        self.parked.insert(position, sequence);
+        Ok(())
+    }
+
+    // Resumes parked sequences, oldest first, while a row is free and the cache has room for what each has to read again.
+    fn resume(&mut self) -> Result<()> {
+        while let Some(parked) = self.parked.first() {
+            let Some(index) = self.rows.iter().position(Option::is_none) else {
+                return Ok(());
+            };
+            let tokens = parked.tokens.clone();
+            let Some(cached) = self.admit(index, &tokens)? else {
+                return Ok(());
+            };
+
+            let mut sequence = self.parked.remove(0);
+            // It chooses again only after reading every token it has, the last one it chose included.
+            sequence.pending = sequence.tokens[cached..].to_vec();
+            if !sequence.options.penalties.is_neutral() {
+                sequence.uncounted_prompt = sequence.tokens[..sequence.prompt].to_vec();
+                sequence.uncounted_generated = sequence.tokens[sequence.prompt..].to_vec();
+            }
+
+            self.rows[index] = Some(sequence);
+        }
+        Ok(())
+    }
+
+    // Enqueues a step from the host, parking the newest sequences while the cache can't hold the step.
+    fn enqueue_from_host(&mut self, generator: Option<&Generator>) -> Result<Option<UnreadStep>> {
+        loop {
+            match self.enqueue(None, generator) {
+                Err(Error::CacheFull) if self.rows.iter().flatten().count() > 1 => {
+                    self.park_newest()?;
+                }
+                result => return result,
+            }
+        }
     }
 
     // Enqueues a step, and returns the tokens the step before it chose for each running sequence, in row order, which is none for a sequence still reading its prompt.
-    // A step that fails, as one that overruns a shared cache does, changes nothing, so the caller can wait for a sequence to finish, or stop.
+    // When the cache can't hold a step, the most recently joined sequences are parked until it can, and resume, oldest first, before any new sequence joins.
+    // A step that fails otherwise changes nothing, so the caller can wait for a sequence to finish, or stop.
     pub fn advance(&mut self, generator: Option<&Generator>) -> Result<Vec<GeneratedToken>> {
-        if self.is_empty() {
+        self.resume()?;
+        if self.rows.iter().all(Option::is_none) {
             self.unread = None;
             return Ok(Vec::new());
         }
 
         let previous = match self.unread.take() {
             Some(previous) => previous,
-            None => match self.enqueue(None, generator)? {
+            None => match self.enqueue_from_host(generator)? {
                 Some(previous) => previous,
                 None => return Ok(Vec::new()),
             },
@@ -215,6 +378,7 @@ impl<'a, D: Decoder + ?Sized> RunningBatch<'a, D> {
             }
 
             running.generated += 1;
+            running.tokens.push(token);
             let finished = running.generated == running.options.max_new_tokens
                 || running.options.stop_tokens.contains(&token);
             let logprobs = logprobs
@@ -228,8 +392,9 @@ impl<'a, D: Decoder + ?Sized> RunningBatch<'a, D> {
                 logprobs,
             });
             if finished {
-                *row = None;
-                self.decoder.release(index)?;
+                if let Some(sequence) = row.take() {
+                    self.decoder.release(index, &sequence.tokens)?;
+                }
             } else if !next
                 .as_ref()
                 .is_some_and(|next| next.chooses_for(index, running))
@@ -513,33 +678,38 @@ impl<'a, D: Decoder + ?Sized> RunningBatch<'a, D> {
         for (row, &penalized) in self.rows.iter_mut().zip(penalized) {
             if let Some(row) = row.as_mut().filter(|_| penalized) {
                 row.uncounted_prompt.clear();
+                row.uncounted_generated.clear();
             }
         }
         Ok(Some(settings))
     }
 
+    // Counts each penalized row's uncounted tokens over what the row counted before: a sequence that just joined counts its prompt, and one that resumed its prompt and the tokens it generated.
     fn count_prompts(
         &self,
         mut state: PenaltyState,
         penalized: &[bool],
         vocabulary: i64,
     ) -> Result<PenaltyState> {
-        let prompts = self
-            .rows
-            .iter()
-            .zip(penalized)
-            .map(|(row, &penalized)| match row {
-                Some(row) if penalized => &row.uncounted_prompt[..],
-                _ => &[][..],
-            })
-            .collect::<Vec<_>>();
-        let width = prompts.iter().map(|prompt| prompt.len()).max().unwrap_or(0);
-        if width == 0 {
+        let uncounted = |tokens: fn(&RunningSequence) -> &[i64]| {
+            self.rows
+                .iter()
+                .zip(penalized)
+                .map(|(row, &penalized)| match row {
+                    Some(row) if penalized => tokens(row),
+                    _ => &[][..],
+                })
+                .collect::<Vec<_>>()
+        };
+        let prompts = uncounted(|row| row.uncounted_prompt.as_slice());
+        if prompts.iter().all(|prompt| prompt.is_empty()) {
             return Ok(state);
         }
 
+        let generated = uncounted(|row| row.uncounted_generated.as_slice());
         if let Some(token) = prompts
             .iter()
+            .chain(&generated)
             .copied()
             .flatten()
             .find(|token| !(0..vocabulary).contains(*token))
@@ -553,23 +723,11 @@ impl<'a, D: Decoder + ?Sized> RunningBatch<'a, D> {
             .iter()
             .map(|prompt| if prompt.is_empty() { 1.0_f32 } else { 0.0 })
             .collect::<Vec<_>>();
-        let mut tokens = Vec::with_capacity(prompts.len() * width);
-        let mut ones = Vec::with_capacity(prompts.len() * width);
-        for prompt in &prompts {
-            tokens.extend_from_slice(prompt);
-            tokens.extend(iter::repeat_n(0, width - prompt.len()));
-            ones.extend(iter::repeat_n(1.0_f32, prompt.len()));
-            ones.extend(iter::repeat_n(0.0_f32, width - prompt.len()));
-        }
-
         let device = state.prompt.device();
         let rows = self.row_count()?;
-        let width = i64::try_from(width).map_err(|_| Error::out_of_range("prompt"))?;
         let keep = Tensor::from_vec(device, Shape::create([rows, 1])?, keep)?;
-        let tokens = Tensor::from_vec(device, Shape::create([rows, width])?, tokens)?;
-        let ones = Tensor::from_vec(device, Shape::create([rows, width])?, ones)?;
-        state.generated = state.generated.mul(&keep)?;
-        state.prompt = state.prompt.mul(&keep)?.scatter_add(1, &tokens, &ones)?;
+        state.generated = scatter_counts(&state.generated.mul(&keep)?, &generated)?;
+        state.prompt = scatter_counts(&state.prompt.mul(&keep)?, &prompts)?;
         Ok(state)
     }
 
@@ -609,6 +767,32 @@ impl ReadLogprobs {
                 .collect(),
         }
     }
+}
+
+// Adds one to `counts`, `[S, V]`, at each of each row's `tokens`.
+fn scatter_counts(counts: &Tensor, tokens: &[&[i64]]) -> Result<Tensor> {
+    let width = tokens.iter().map(|tokens| tokens.len()).max().unwrap_or(0);
+    if width == 0 {
+        return Ok(counts.clone());
+    }
+
+    let mut indices = Vec::with_capacity(tokens.len() * width);
+    let mut ones = Vec::with_capacity(tokens.len() * width);
+    for row in tokens {
+        indices.extend_from_slice(row);
+        indices.extend(iter::repeat_n(0, width - row.len()));
+        ones.extend(iter::repeat_n(1.0_f32, row.len()));
+        ones.extend(iter::repeat_n(0.0_f32, width - row.len()));
+    }
+
+    let device = counts.device();
+    let shape = Shape::create([
+        i64::try_from(tokens.len()).map_err(|_| Error::out_of_range("generation rows"))?,
+        i64::try_from(width).map_err(|_| Error::out_of_range("counted tokens"))?,
+    ])?;
+    let indices = Tensor::from_vec(device, shape.clone(), indices)?;
+    let ones = Tensor::from_vec(device, shape, ones)?;
+    counts.scatter_add(1, &indices, &ones)
 }
 
 fn vocabulary(logits: &Tensor) -> i64 {
@@ -679,6 +863,9 @@ mod tests {
         resets: usize,
         released: Vec<usize>,
         largest: Option<usize>,
+        // The tokens its cache holds across rows, a page each, or `None` for no limit.
+        pool: Option<usize>,
+        lengths: Vec<usize>,
     }
 
     impl Counting {
@@ -689,7 +876,13 @@ mod tests {
                 resets: 0,
                 released: Vec::new(),
                 largest: None,
+                pool: None,
+                lengths: vec![0; sequences],
             }
+        }
+
+        fn held(&self) -> usize {
+            self.lengths.iter().sum()
         }
     }
 
@@ -699,6 +892,15 @@ mod tests {
         }
 
         fn step(&mut self, tokens: &[&[i64]], previous: Option<&Tensor>) -> Result<Tensor> {
+            let added = tokens.iter().map(|tokens| tokens.len()).sum::<usize>();
+            if self.pool.is_some_and(|pool| self.held() + added > pool) {
+                return Err(Error::CacheFull);
+            }
+
+            for (length, tokens) in self.lengths.iter_mut().zip(tokens) {
+                *length += tokens.len();
+            }
+
             let previous = previous.map(|previous| previous.to_vec::<i64>().unwrap());
             let tokens = tokens
                 .iter()
@@ -735,11 +937,21 @@ mod tests {
 
         fn reset(&mut self) {
             self.resets += 1;
+            self.lengths.fill(0);
         }
 
-        fn release(&mut self, sequence: usize) -> Result<()> {
+        fn release(&mut self, sequence: usize, _tokens: &[i64]) -> Result<()> {
             self.released.push(sequence);
+            self.lengths[sequence] = 0;
             Ok(())
+        }
+
+        fn free_pages(&self) -> Option<usize> {
+            self.pool.map(|pool| pool - self.held())
+        }
+
+        fn pages_needed(&self, _sequence: usize, added: usize) -> Result<usize> {
+            Ok(added)
         }
     }
 
@@ -949,6 +1161,31 @@ mod tests {
                 vec![vec![7], vec![]],
             ]
         );
+
+        // A step the cache can't hold parks the newest sequence, which resumes once the oldest finishes and generates what it would have.
+        let options = GenerationOptions {
+            max_new_tokens: 4,
+            ..GenerationOptions::default()
+        };
+        let generated = |pool| {
+            let mut decoder = Counting::new(2);
+            decoder.pool = pool;
+            let tokens = generate_batch(
+                &mut decoder,
+                &[&[0, 1], &[4, 5]],
+                &options,
+                None,
+                |_, _, _| Ok(()),
+                |_, _| Ok(()),
+            )
+            .unwrap();
+            (tokens, decoder.steps)
+        };
+        let (parked, steps) = generated(Some(8));
+        assert_eq!(parked, generated(None).0);
+        assert_eq!(parked, [vec![2, 3, 4, 5], vec![6, 7, 0, 1]]);
+        // It read its prompt and what it had generated again, and chose only after the last.
+        assert!(steps.iter().any(|step| step.contains(&vec![4, 5, 6, 7, 0])));
 
         // A seeded sequence draws the same tokens alone as beside sequences that choose otherwise.
         let seeded = SequenceOptions {

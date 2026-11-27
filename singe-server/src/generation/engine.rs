@@ -1,5 +1,7 @@
 //! The thread a text model generates on: one decoder of `max_num_seqs` rows, and a running batch requests join between its steps.
-//! Each request reserves its prompt and token limit in the shared cache before it joins, so a step never overruns it; requests that don't fit yet wait in order.
+//! Requests join in order once a row is free and the shared cache holds the part of the prompt it doesn't already have.
+//! Sequences share the cache pages of prompts that start alike, where the model's caches allow it.
+//! When a step needs more pages than are free, the running batch parks the newest sequences and resumes them, oldest first, once there is room.
 
 use std::{
     collections::HashMap,
@@ -77,7 +79,7 @@ pub struct TextLimits {
 }
 
 impl TextLimits {
-    /// Returns the cache tokens a sequence of `tokens` takes: whole pages.
+    /// Returns the cache tokens a sequence of `tokens` takes at most: whole pages.
     #[must_use]
     pub const fn reservation(&self, tokens: usize) -> usize {
         tokens.div_ceil(self.page_size) * self.page_size
@@ -87,7 +89,7 @@ impl TextLimits {
     ///
     /// # Errors
     ///
-    /// Returns a 400 error if they exceed `max_model_len`, or if their reservation exceeds `cache_tokens`.
+    /// Returns a 400 error if they exceed `max_model_len`, or if their pages exceed `cache_tokens`, so the request could never run even alone.
     pub fn check(&self, prompt: usize, max_tokens: usize) -> ApiResult<()> {
         let total = prompt + max_tokens;
         if total > self.max_model_len {
@@ -130,6 +132,11 @@ impl FinishReason {
 /// What the engine sends a request.
 #[derive(Debug, Clone, PartialEq)]
 pub enum GenerationEvent {
+    /// The request joined the running batch, the first event it gets.
+    Joined {
+        /// The prompt tokens the cache already held, which the sequence doesn't compute.
+        cached_tokens: usize,
+    },
     /// A generated token, the stop token included, with its log probabilities when the request asks for them.
     Token {
         /// The token's id.
@@ -159,14 +166,12 @@ impl GenerationStream {
 struct Submission {
     prompt: Vec<i64>,
     options: SequenceOptions,
-    reservation: usize,
     events: mpsc::UnboundedSender<GenerationEvent>,
 }
 
 struct Running {
     events: mpsc::UnboundedSender<GenerationEvent>,
     stop_tokens: Vec<i64>,
-    reservation: usize,
 }
 
 /// A handle to a text model's engine thread, which requests are submitted through.
@@ -245,7 +250,7 @@ impl TextEngine {
     }
 
     /// Queues a request to generate after `prompt` as `options` asks, and returns its events.
-    /// The request joins the running batch once the cache has room for its prompt and token limit.
+    /// The request joins the running batch once a row is free and the cache has room for its prompt.
     ///
     /// # Errors
     ///
@@ -267,9 +272,6 @@ impl TextEngine {
         self.limits.check(prompt.len(), options.max_new_tokens)?;
         let (events, receiver) = mpsc::unbounded_channel();
         let submission = Submission {
-            reservation: self
-                .limits
-                .reservation(prompt.len() + options.max_new_tokens),
             prompt,
             options,
             events,
@@ -300,7 +302,8 @@ fn run<M: TextModel>(
         to_i64(options.max_model_len, "max model length")?,
     )
     .with_page_size(to_i64(options.page_size, "page size")?)
-    .with_cache_tokens(to_i64(options.cache_tokens, "cache tokens")?);
+    .with_cache_tokens(to_i64(options.cache_tokens, "cache tokens")?)
+    .with_shared_prefixes();
     let mut decoder = model.decoder(decoder_options, options.compile)?;
     // Each prompt length's step compiles before the first request, which would otherwise wait for it.
     decoder.compile_steps()?;
@@ -313,10 +316,10 @@ fn run<M: TextModel>(
     let generator = Generator::new(options.seed);
     states.send_replace(ModelState::Ready);
 
-    // The request that came first and found no room; the others wait in the channel, whose capacity bounds the queue.
+    // The request that came first and couldn't join yet; the others wait in the channel, whose capacity bounds the queue.
     let mut waiting = None::<Submission>;
     let mut running = HashMap::<usize, Running>::new();
-    let mut reserved = 0;
+    let mut parked = 0;
     loop {
         if running.is_empty() && waiting.is_none() {
             match submissions.blocking_recv() {
@@ -325,27 +328,26 @@ fn run<M: TextModel>(
             }
         }
 
-        // Requests join in the order they came, while the cache has room for the first.
+        // Requests join in the order they came, while the batch takes the first.
         while let Some(submission) = waiting.take().or_else(|| submissions.try_recv().ok()) {
             if submission.events.is_closed() {
                 continue;
             }
 
-            if reserved + submission.reservation > options.cache_tokens {
-                waiting = Some(submission);
-                break;
-            }
             match batch.join_with_options(&submission.prompt, submission.options.clone(), |_, _| {
                 Ok(())
             }) {
                 Ok(Some(id)) => {
-                    reserved += submission.reservation;
+                    let cached_tokens = batch.cached_tokens(id).unwrap_or(0);
+                    submission
+                        .events
+                        .send(GenerationEvent::Joined { cached_tokens })
+                        .ok();
                     running.insert(
                         id,
                         Running {
                             events: submission.events,
                             stop_tokens: submission.options.stop_tokens,
-                            reservation: submission.reservation,
                         },
                     );
                 }
@@ -370,15 +372,19 @@ fn run<M: TextModel>(
             .collect::<Vec<_>>();
         for id in cancelled {
             batch.leave(id)?;
-            if let Some(request) = running.remove(&id) {
-                reserved -= request.reservation;
-            }
+            running.remove(&id);
         }
 
         if batch.is_empty() {
             continue;
         }
-        match batch.advance(Some(&generator)) {
+
+        let advanced = batch.advance(Some(&generator));
+        if batch.parked() != parked {
+            parked = batch.parked();
+            tracing::info!(parked, "sequences parked until the cache has room");
+        }
+        match advanced {
             Ok(tokens) => {
                 for token in tokens {
                     let Some(request) = running.get(&token.sequence) else {
@@ -403,13 +409,12 @@ fn run<M: TextModel>(
                     } else {
                         batch.leave(token.sequence)?;
                     }
-                    if let Some(request) = running.remove(&token.sequence) {
-                        reserved -= request.reservation;
-                    }
+
+                    running.remove(&token.sequence);
                 }
             }
             Err(error) => {
-                // A failed step changes nothing, so every running request fails with it and leaves.
+                // A failed step changes nothing, so every running request fails with it and leaves; a full cache parks sequences instead of failing.
                 tracing::error!("a generation step failed: {error}");
                 for (id, request) in running.drain() {
                     request
@@ -418,8 +423,6 @@ fn run<M: TextModel>(
                         .ok();
                     batch.leave(id)?;
                 }
-
-                reserved = 0;
             }
         }
     }

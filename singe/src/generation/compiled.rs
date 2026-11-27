@@ -93,17 +93,17 @@ impl CompiledStepCache {
                 "a decode step of {total} tokens is larger than the largest compiled step, of {largest}"
             ))
         })?;
-        let mut stepped = pages.clone();
-        let step = stepped.step_padded(device, tokens, size)?;
-        written(&step)?;
-        let inputs = step
+        let planned = pages.step_padded(device, tokens, size)?;
+        written(planned.step())?;
+        let inputs = planned
+            .step()
             .named_tensors()
             .into_iter()
             .chain(named_cache_inputs(caches))
             .chain(extra(size)?)
             .collect::<HashMap<_, _>>();
         let outputs = executor.enqueue(&inputs)?;
-        *pages = stepped;
+        pages.commit(planned)?;
         Ok(outputs)
     }
 

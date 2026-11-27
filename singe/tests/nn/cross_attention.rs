@@ -152,7 +152,7 @@ fn check(device: Device, data_type: DataType, tolerance: Tolerance) {
             .collect::<Vec<_>>();
         let rows = ids.iter().map(Vec::as_slice).collect::<Vec<_>>();
         let mut table = PageTable::create(tokens.len(), 4, 4).unwrap();
-        let step = table.step(device, &rows).unwrap();
+        let step = table.commit(table.step(device, &rows).unwrap()).unwrap();
         let total = i64::try_from(tokens.iter().sum::<usize>()).unwrap();
         let hidden = values(&[total, WIDTH], 3.0, device, data_type);
         let paged = case

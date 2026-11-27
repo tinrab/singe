@@ -8,11 +8,11 @@ use axum::{
     http::HeaderMap,
     response::{IntoResponse, Response},
 };
+use futures::future::{join_all, try_join_all};
 use singe_model::processor::chat::{Content, Message};
 
 use crate::{
     api::{
-        Usage,
         chat::{
             AssistantMessage, ChatChoice, ChatCompletion, ChatCompletionChunk,
             ChatCompletionRequest, ChatLogprobs, ChatMessage, ChunkChoice, ContentPart, Delta,
@@ -23,15 +23,14 @@ use crate::{
     },
     error::{ApiError, ApiResult},
     generation::output::{Piece, TextGeneration},
-    handler::{ApiJson, blocking, max_tokens, request_id, stream::stream},
+    handler::{ApiJson, blocking, max_tokens, request_id, stream::stream, submit_choices, usage},
     registry::Served,
-    text::Detokenizer,
 };
 
 const ENDPOINT: &str = "/v1/chat/completions";
 
-/// Serves `POST /v1/chat/completions`: generates the assistant's reply to `messages` as a chat completion, or as server-sent chunks ending in `data: [DONE]` when `stream` is set.
-/// A client that leaves a stream cancels its request on the engine.
+/// Serves `POST /v1/chat/completions`: generates `n` replies of the assistant to `messages` as a chat completion's choices, or as server-sent chunks ending in `data: [DONE]` when `stream` is set.
+/// A client that leaves a stream cancels its requests on the engine.
 ///
 /// # Errors
 ///
@@ -66,53 +65,55 @@ pub async fn create(
     let wants_logprobs = request.logprobs;
     let sampling = fields.sampling(wants_logprobs.then(|| request.top_logprobs.unwrap_or(0)))?;
     let options = format.sequence(limit, &sampling, &fields.stop_token_ids, fields.ignore_eos)?;
-    let stop_tokens = options.stop_tokens.clone();
-    let min_tokens = options.min_tokens;
     let prompt_tokens = prompt.len();
-    let detokenizer = Detokenizer::new(
-        Arc::clone(&format.tokenizer),
-        fields.skip_special_tokens.unwrap_or(true),
+    let mut generations = submit_choices(
+        engine,
+        format,
         &prompt,
+        &options,
+        fields.choices(),
+        fields.skip_special_tokens.unwrap_or(true),
+        &request.stops(),
     )?;
-    let mut generation = TextGeneration::new(
-        engine.submit(prompt, options)?,
-        detokenizer,
-        request.stops(),
-        stop_tokens,
-        min_tokens,
-    );
     let id = format!("chatcmpl-{}", request_id(&headers));
     let created = now();
     let name = model.name.clone();
     let format = Arc::clone(format);
 
     if !fields.stream {
-        let output = generation.collect().await?;
-        generation.log(&name, prompt_tokens);
+        let finished = try_join_all(generations.iter_mut().map(TextGeneration::collect)).await?;
+        let choices = finished
+            .into_iter()
+            .enumerate()
+            .map(|(index, output)| {
+                Ok(ChatChoice {
+                    index,
+                    logprobs: wants_logprobs
+                        .then(|| format.chat_logprobs(&output.logprobs))
+                        .transpose()?,
+                    message: AssistantMessage {
+                        role: "assistant",
+                        content: output.text,
+                    },
+                    finish_reason: output.reason.as_str(),
+                })
+            })
+            .collect::<ApiResult<Vec<_>>>()?;
         return Ok(Json(ChatCompletion {
             id,
             object: "chat.completion",
             created,
-            model: name,
-            choices: vec![ChatChoice {
-                index: 0,
-                logprobs: wants_logprobs
-                    .then(|| format.chat_logprobs(&output.logprobs))
-                    .transpose()?,
-                message: AssistantMessage {
-                    role: "assistant",
-                    content: output.text,
-                },
-                finish_reason: output.reason.as_str(),
-            }],
-            usage: Usage::new(prompt_tokens, generation.tokens().len()),
+            model: name.clone(),
+            choices,
+            usage: usage(&generations, &[prompt_tokens], &name),
         })
         .into_response());
     }
 
     let include_usage = fields.include_usage();
     Ok(stream(move |events| async move {
-        let chunk = |delta: Delta,
+        let chunk = |index: usize,
+                     delta: Delta,
                      finish_reason: Option<&'static str>,
                      logprobs: Option<ChatLogprobs>| ChatCompletionChunk {
             id: id.clone(),
@@ -120,57 +121,75 @@ pub async fn create(
             created,
             model: name.clone(),
             choices: vec![ChunkChoice {
-                index: 0,
+                index,
                 delta,
                 finish_reason,
                 logprobs,
             }],
             usage: None,
         };
-        let first = Delta {
-            role: Some("assistant"),
-            content: Some(String::new()),
-        };
-        if !events.json(&chunk(first, None, None)).await {
+        let streams = generations
+            .iter_mut()
+            .enumerate()
+            .map(|(index, generation)| {
+                let events = events.clone();
+                let chunk = &chunk;
+                let format = &format;
+                async move {
+                    let first = Delta {
+                        role: Some("assistant"),
+                        content: Some(String::new()),
+                    };
+                    if !events.json(&chunk(index, first, None, None)).await {
+                        return false;
+                    }
+
+                    loop {
+                        let sent = match generation.next().await {
+                            Ok(Some(Piece::Text { text, logprobs })) => {
+                                let logprobs = match wants_logprobs
+                                    .then(|| format.chat_logprobs(&logprobs))
+                                    .transpose()
+                                {
+                                    Ok(logprobs) => logprobs,
+                                    Err(error) => {
+                                        events.error(&error).await;
+                                        return false;
+                                    }
+                                };
+                                let delta = Delta {
+                                    role: None,
+                                    content: Some(text),
+                                };
+                                events.json(&chunk(index, delta, None, logprobs)).await
+                            }
+                            Ok(Some(Piece::Finished(reason))) => {
+                                events
+                                    .json(&chunk(
+                                        index,
+                                        Delta::default(),
+                                        Some(reason.as_str()),
+                                        None,
+                                    ))
+                                    .await
+                            }
+                            Ok(None) => return true,
+                            Err(error) => {
+                                events.error(&error).await;
+                                return false;
+                            }
+                        };
+                        if !sent {
+                            return false;
+                        }
+                    }
+                }
+            });
+        if !join_all(streams).await.into_iter().all(|finished| finished) {
             return;
         }
 
-        loop {
-            let sent = match generation.next().await {
-                Ok(Some(Piece::Text { text, logprobs })) => {
-                    let logprobs = match wants_logprobs
-                        .then(|| format.chat_logprobs(&logprobs))
-                        .transpose()
-                    {
-                        Ok(logprobs) => logprobs,
-                        Err(error) => {
-                            events.error(&error).await;
-                            return;
-                        }
-                    };
-                    let delta = Delta {
-                        role: None,
-                        content: Some(text),
-                    };
-                    events.json(&chunk(delta, None, logprobs)).await
-                }
-                Ok(Some(Piece::Finished(reason))) => {
-                    events
-                        .json(&chunk(Delta::default(), Some(reason.as_str()), None))
-                        .await
-                }
-                Ok(None) => break,
-                Err(error) => {
-                    events.error(&error).await;
-                    return;
-                }
-            };
-            if !sent {
-                return;
-            }
-        }
-
-        generation.log(&name, prompt_tokens);
+        let usage = usage(&generations, &[prompt_tokens], &name);
         if include_usage {
             let usage = ChatCompletionChunk {
                 id: id.clone(),
@@ -178,7 +197,7 @@ pub async fn create(
                 created,
                 model: name.clone(),
                 choices: Vec::new(),
-                usage: Some(Usage::new(prompt_tokens, generation.tokens().len())),
+                usage: Some(usage),
             };
             if !events.json(&usage).await {
                 return;

@@ -21,22 +21,32 @@ use serde_json::{Map, Value};
 /// A response's token counts, as chat and text completions report them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize)]
 pub struct Usage {
-    /// Tokens in the prompts, summed over the choices.
+    /// Tokens in the prompts, each prompt counted once however many choices it has.
     pub prompt_tokens: usize,
     /// Tokens generated, summed over the choices.
     pub completion_tokens: usize,
     /// The sum of `prompt_tokens` and `completion_tokens`.
     pub total_tokens: usize,
+    /// What the prompt tokens hold.
+    pub prompt_tokens_details: PromptTokensDetails,
+}
+
+/// The prompt tokens' breakdown, as OpenAI reports it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize)]
+pub struct PromptTokensDetails {
+    /// Prompt tokens the cache already held, which the model did not compute again; for a prompt with several choices, those of its first choice.
+    pub cached_tokens: usize,
 }
 
 impl Usage {
-    /// Creates the counts, with `total_tokens` as their sum.
+    /// Creates the counts, with `total_tokens` the sum of `prompt_tokens` and `completion_tokens`.
     #[must_use]
-    pub const fn new(prompt_tokens: usize, completion_tokens: usize) -> Self {
+    pub const fn new(prompt_tokens: usize, cached_tokens: usize, completion_tokens: usize) -> Self {
         Self {
             prompt_tokens,
             completion_tokens,
             total_tokens: prompt_tokens + completion_tokens,
+            prompt_tokens_details: PromptTokensDetails { cached_tokens },
         }
     }
 }

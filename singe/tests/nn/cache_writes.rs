@@ -55,7 +55,9 @@ fn check_kv_cache(device: Device) {
         .assign(&values(&[PAGES, PAGE_SIZE, HEADS, DIM], -0.5, device))
         .unwrap();
     let mut table = PageTable::create(2, 8, PAGE_SIZE).unwrap();
-    let step = table.step(device, &[&[1, 2, 3], &[4]]).unwrap();
+    let step = table
+        .commit(table.step(device, &[&[1, 2, 3], &[4]]).unwrap())
+        .unwrap();
     let written = values(&[4, HEADS, DIM], 1_000.0, device);
     let expected = (
         host(

@@ -31,6 +31,11 @@ pub trait DecodeCache: TensorGroup {
         Ok(())
     }
 
+    // Returns whether a page's contents follow from its tokens and positions alone, so sequences that start with the same tokens can share it.
+    fn shares_pages(&self) -> bool {
+        false
+    }
+
     // Copies the pages `from` lists over the pages `to` lists, `[n]` of `I64` each, as beam search gives a row its parent's keys.
     fn copy_pages(&self, _from: &Tensor, _to: &Tensor) -> Result<()> {
         Err(Error::unsupported_operation(
@@ -136,6 +141,10 @@ impl KvCache {
 impl DecodeCache for KvCache {
     type Spec = KvCacheSpec;
 
+    fn shares_pages(&self) -> bool {
+        true
+    }
+
     fn rebuilt(&self, tensors: &[Tensor]) -> Result<Self> {
         Self::from_tensors(tensors)
     }
@@ -196,6 +205,10 @@ impl LatentKvCache {
 
 impl DecodeCache for LatentKvCache {
     type Spec = LatentKvCacheSpec;
+
+    fn shares_pages(&self) -> bool {
+        true
+    }
 
     fn rebuilt(&self, tensors: &[Tensor]) -> Result<Self> {
         Self::from_tensors(tensors)
@@ -572,6 +585,11 @@ impl TensorGroup for HybridCache {
 impl DecodeCache for HybridCache {
     type Spec = HybridCacheSpec;
 
+    // Only attention layers share; a decoder with any state layer doesn't.
+    fn shares_pages(&self) -> bool {
+        matches!(self, Self::Attention(_))
+    }
+
     fn create(
         device: Device,
         data_type: DataType,
@@ -803,6 +821,14 @@ impl<C: DecodeCache> TensorGroup for SourcedCache<C> {
 impl<C: DecodeCache> DecodeCache for SourcedCache<C> {
     type Spec = SourcedCacheSpec<C::Spec>;
 
+    // A step's sources shape its keys too, so a decoder that reads them doesn't share.
+    fn shares_pages(&self) -> bool {
+        match self {
+            Self::Layer(cache) => cache.shares_pages(),
+            Self::Sources(_) | Self::Positions(_) => false,
+        }
+    }
+
     fn create(
         device: Device,
         data_type: DataType,
@@ -852,7 +878,9 @@ mod tests {
             head_dim: 1,
         };
         let cache = KvCache::create(Device::Cpu, DataType::F32, size(2, 2), spec).unwrap();
-        let step = table.step(Device::Cpu, &[&[1, 2, 3]]).unwrap();
+        let step = table
+            .commit(table.step(Device::Cpu, &[&[1, 2, 3]]).unwrap())
+            .unwrap();
         let values = Tensor::from_vec(
             Device::Cpu,
             Shape::create([3, 1, 1]).unwrap(),

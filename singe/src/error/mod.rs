@@ -185,6 +185,10 @@ pub enum Error {
         name: Cow<'static, str>,
     },
 
+    /// A decode step needs more cache pages than are free or evictable.
+    #[error("the decoder cache has no free pages")]
+    CacheFull,
+
     /// Named argument is invalid.
     #[error("invalid argument for `{name}`")]
     InvalidArgument {

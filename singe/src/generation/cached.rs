@@ -81,6 +81,8 @@ pub struct DecoderOptions {
     pub cache_tokens: Option<i64>,
     // The prompt steps a compiled decoder compiles beside the step of one token per row.
     pub prompt_chunks: PromptChunking,
+    // Whether sequences that start with the same tokens share their cache pages, where every cache allows it.
+    pub shared_prefixes: bool,
 }
 
 impl DecoderOptions {
@@ -92,6 +94,7 @@ impl DecoderOptions {
             page_size: 32,
             cache_tokens: None,
             prompt_chunks: PromptChunking::STANDARD,
+            shared_prefixes: false,
         }
     }
 
@@ -101,7 +104,7 @@ impl DecoderOptions {
         self
     }
 
-    // Shares a cache of `cache_tokens` tokens among the sequences, which a step overrunning it fails on and changes nothing.
+    // Shares a cache of `cache_tokens` tokens among the sequences, which a step overrunning fails on with `Error::CacheFull` and changes nothing.
     #[must_use]
     pub const fn with_cache_tokens(mut self, cache_tokens: i64) -> Self {
         self.cache_tokens = Some(cache_tokens);
@@ -111,6 +114,14 @@ impl DecoderOptions {
     #[must_use]
     pub const fn with_prompt_chunks(mut self, prompt_chunks: PromptChunking) -> Self {
         self.prompt_chunks = prompt_chunks;
+        self
+    }
+
+    // Shares the cache pages of prompts that start alike, on a decoder whose caches all allow it, and leaves sharing off on any other.
+    // Beam search and truncation then refuse to run, since both would write pages another sequence may read.
+    #[must_use]
+    pub const fn with_shared_prefixes(mut self) -> Self {
+        self.shared_prefixes = true;
         self
     }
 
@@ -202,14 +213,18 @@ impl<L: DecoderModel> CachedDecoder<L> {
     pub fn create(model: &Model<L>, options: DecoderOptions) -> Result<Self> {
         let device = model.state().device()?;
         let data_type = model.state().floating_type()?;
-        let pages = options.page_table()?;
+        let mut pages = options.page_table()?;
+        let caches = model
+            .layer()
+            .caches(data_type, device, pages.cache_size()?)?;
+        if options.shared_prefixes && caches.iter().all(DecodeCache::shares_pages) {
+            pages = pages.with_shared_prefixes();
+        }
         Ok(Self {
             model: model.clone(),
             device,
             tables: model.layer().tables(data_type, device, options.capacity)?,
-            caches: model
-                .layer()
-                .caches(data_type, device, pages.cache_size()?)?,
+            caches,
             unfollowed: previous_tokens(device, pages.sequences())?,
             pages,
             chunks: options.chunk_sizes(),
@@ -324,7 +339,8 @@ impl<L: DecoderModel> CachedDecoder<L> {
                 pages.sequences().saturating_sub(1),
             ))
             .collect::<Vec<_>>();
-        let step = pages.step(self.device, &tokens)?;
+        let planned = pages.step(self.device, &tokens)?;
+        let step = pages.commit(planned)?;
         let mut extra = vec![(
             PREVIOUS.to_owned(),
             previous_tokens(self.device, pages.sequences())?,
@@ -508,18 +524,17 @@ impl<L: DecoderModel> Decoder for CachedDecoder<L> {
                 .ok_or_else(|| Error::missing_output("compiled decode step"));
         }
 
-        // A failed step leaves the table where the cache's contents are.
-        let mut pages = self.pages.clone();
-        let mut step = pages.step(self.device, tokens)?;
-        if let Some(previous) = previous {
-            step = step.follow(previous)?;
-        }
-
+        // The table changes only once the step has run, so a failed step leaves it where the cache's contents are.
+        let planned = self.pages.step(self.device, tokens)?;
+        let step = match previous {
+            Some(previous) => planned.step().follow(previous)?,
+            None => planned.step().clone(),
+        };
         let logits =
             self.model
                 .layer()
                 .forward(&step, &self.tables, &self.caches, self.model.state())?;
-        self.pages = pages;
+        self.pages.commit(planned)?;
         Ok(logits)
     }
 
@@ -527,8 +542,28 @@ impl<L: DecoderModel> Decoder for CachedDecoder<L> {
         self.pages.reset();
     }
 
-    fn release(&mut self, sequence: usize) -> Result<()> {
-        self.pages.release(sequence)
+    fn release(&mut self, sequence: usize, tokens: &[i64]) -> Result<()> {
+        self.pages.release(sequence, tokens)
+    }
+
+    fn attach(&mut self, sequence: usize, tokens: &[i64]) -> Result<usize> {
+        self.pages.attach(sequence, tokens)
+    }
+
+    fn shared_page_size(&self) -> Option<usize> {
+        if !self.pages.shares_prefixes() {
+            return None;
+        }
+
+        usize::try_from(self.pages.page_size()).ok()
+    }
+
+    fn free_pages(&self) -> Option<usize> {
+        Some(self.pages.free_pages())
+    }
+
+    fn pages_needed(&self, sequence: usize, added: usize) -> Result<usize> {
+        self.pages.pages_needed(sequence, added)
     }
 
     fn largest_chunk(&self) -> Option<usize> {
