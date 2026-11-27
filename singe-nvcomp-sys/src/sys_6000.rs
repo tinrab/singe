@@ -223,8 +223,6 @@ pub const nvcompBitcompCompressionMaxAllowedChunkSize: size_t = 16777216;
 pub const nvcompBitcompDecompressionMaxAllowedChunkSize: size_t = 33554432;
 /// The most restrictive of the minimum alignment requirements for void-type CUDA memory buffers used for input, output, or temporary memory, passed to compression functions.
 ///
-///
-///
 /// Note: In all cases, typed memory buffers must still be aligned to their type's size, e.g., 4 bytes for `int`.
 pub const nvcompBitcompRequiredCompressionAlignment: size_t = 8;
 singe_loader::functions! { crate::LIBRARY;
@@ -238,6 +236,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `compress_opts`: Compression options.
     /// - `alignment_requirements`: The minimum buffer alignment requirements for compression.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedBitcompCompressGetRequiredAlignments(
         compress_opts: nvcompBatchedBitcompCompressOpts_t,
         alignment_requirements: *mut nvcompAlignmentRequirements_t,
@@ -246,19 +248,7 @@ singe_loader::functions! { crate::LIBRARY;
 singe_loader::functions! { crate::LIBRARY;
     /// Get the amount of temporary memory required on the GPU for compression.
     ///
-    ///
-    ///
     /// Note: This function does not enqueue asynchronous work on the stream; its result can be used immediately.
-    ///
-    ///
-    ///
-    ///
-    ///
-    ///
-    ///
-    /// # Return value
-    ///
-    /// nvcompSuccess if successful, and an error code otherwise.
     ///
     /// # Parameters
     ///
@@ -268,6 +258,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `temp_bytes`: The amount of GPU memory that will be temporarily required during compression. The value is returned on the host side.
     /// - `max_total_uncompressed_bytes`: Upper bound on the total uncompressed size of all chunks
     /// - `stream`: The CUDA stream associated with the operation.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedBitcompCompressGetTempSize(
         num_chunks: size_t,
         max_uncompressed_chunk_bytes: size_t,
@@ -294,6 +288,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `temp_bytes`: The amount of GPU memory that will be temporarily required during compression. The value is returned on the host side.
     /// - `max_total_uncompressed_bytes`: Upper bound on the total uncompressed size of all chunks.
     /// - `stream`: The CUDA stream to operate on.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedBitcompCompressGetTempSizeSync(
         device_uncompressed_chunk_ptrs: *const *const ::core::ffi::c_void,
         device_uncompressed_chunk_bytes: *const size_t,
@@ -313,6 +311,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `max_uncompressed_chunk_bytes`: The maximum size of a chunk before compression.
     /// - `compress_opts`: Compression options.
     /// - `max_compressed_chunk_bytes`: The maximum possible compressed size of the chunk.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedBitcompCompressGetMaxOutputChunkSize(
         max_uncompressed_chunk_bytes: size_t,
         compress_opts: nvcompBatchedBitcompCompressOpts_t,
@@ -343,6 +345,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `compress_opts`: Compression options. They must be valid.
     /// - `device_statuses`: Array with size `num_chunks` of statuses in device-accessible memory. This argument needs to be preallocated. For each chunk, if the compression is successful, the status will be set to [`nvcompStatus_t::nvcompSuccess`], and an error code otherwise. Can be NULL if desired, in which case error status is not reported.
     /// - `stream`: The CUDA stream to operate on.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successfully launched, and an error code otherwise.
     pub fn nvcompBatchedBitcompCompressAsync(
         device_uncompressed_chunk_ptrs: *const *const ::core::ffi::c_void,
         device_uncompressed_chunk_bytes: *const size_t,
@@ -359,8 +365,6 @@ singe_loader::functions! { crate::LIBRARY;
 }
 /// The most restrictive of the minimum alignment requirements for void-type CUDA memory buffers used for input, output, or temporary memory, passed to decompression functions.
 ///
-///
-///
 /// Note: In all cases, typed memory buffers must still be aligned to their type's size, e.g., 4 bytes for `int`.
 pub const nvcompBitcompRequiredDecompressionAlignment: size_t = 8;
 singe_loader::functions! { crate::LIBRARY;
@@ -374,6 +378,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `decompress_opts`: Decompression options.
     /// - `alignment_requirements`: The minimum buffer alignment requirements for decompression.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedBitcompDecompressGetRequiredAlignments(
         decompress_opts: nvcompBatchedBitcompDecompressOpts_t,
         alignment_requirements: *mut nvcompAlignmentRequirements_t,
@@ -382,19 +390,7 @@ singe_loader::functions! { crate::LIBRARY;
 singe_loader::functions! { crate::LIBRARY;
     /// Get the amount of temporary memory required on the GPU for decompression.
     ///
-    ///
-    ///
     /// Note: This function does not enqueue asynchronous work on the stream; its result can be used immediately.
-    ///
-    ///
-    ///
-    ///
-    ///
-    ///
-    ///
-    /// # Return value
-    ///
-    /// nvcompSuccess if successful, and an error code otherwise.
     ///
     /// # Parameters
     ///
@@ -404,6 +400,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `temp_bytes`: The amount of GPU memory that will be temporarily required during decompression. The value is returned on the host side.
     /// - `max_total_uncompressed_bytes`: The total decompressed size of all the chunks.
     /// - `stream`: The CUDA stream associated with the operation.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedBitcompDecompressGetTempSize(
         num_chunks: size_t,
         max_uncompressed_chunk_bytes: size_t,
@@ -431,6 +431,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `decompress_opts`: Decompression options.
     /// - `device_statuses`: Array with size `num_chunks` of statuses in device-accessible memory. This argument needs to be preallocated. For each chunk, if the data can be parsed successfully, the status will be set to [`nvcompStatus_t::nvcompSuccess`], and an error code otherwise. Can be NULL if desired, in which case error status is not reported.
     /// - `stream`: The CUDA stream to operate on.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedBitcompDecompressGetTempSizeSync(
         device_compressed_chunk_ptrs: *const *const ::core::ffi::c_void,
         device_compressed_chunk_bytes: *const size_t,
@@ -461,6 +465,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `device_uncompressed_chunk_bytes`: Array with size `num_chunks` to be filled with the sizes, in bytes, of each uncompressed data chunk. If there is an error when retrieving the size of a chunk, the uncompressed size of that chunk will be set to 0. This argument needs to be preallocated in device-accessible memory.
     /// - `num_chunks`: Number of data chunks to compute sizes of.
     /// - `stream`: The CUDA stream to operate on.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedBitcompGetDecompressSizeAsync(
         device_compressed_chunk_ptrs: *const *const ::core::ffi::c_void,
         device_compressed_chunk_bytes: *const size_t,
@@ -503,6 +511,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `decompress_opts`: Decompression options.
     /// - `device_statuses`: Array with size `num_chunks` of statuses in device-accessible memory. This argument needs to be preallocated. For each chunk, if the decompression is successful, the status will be set to [`nvcompStatus_t::nvcompSuccess`]. Passing corrupt, invalid, or insufficient data leads to undefined behavior or out-of-bound errors. Error reporting cannot be guaranteed in this scenario as only a limited validation is performed to maintain performance. Can be NULL if desired, in which case error status is not reported.
     /// - `stream`: The CUDA stream to operate on.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successfully launched, and an error code otherwise.
     pub fn nvcompBatchedBitcompDecompressAsync(
         device_compressed_chunk_ptrs: *const *const ::core::ffi::c_void,
         device_compressed_chunk_bytes: *const size_t,
@@ -685,8 +697,6 @@ pub const nvcompCascadedCompressionMaxAllowedChunkSize: size_t = 16777216;
 pub const nvcompCascadedDecompressionMaxAllowedChunkSize: size_t = 16777224;
 /// The most restrictive of the minimum alignment requirements for void-type CUDA memory buffers used for input, output, or temporary memory, passed to compression functions.
 ///
-///
-///
 /// Note: In all cases, typed memory buffers must still be aligned to their type's size, e.g., 4 bytes for `int`.
 pub const nvcompCascadedRequiredCompressionAlignment: size_t = 8;
 singe_loader::functions! { crate::LIBRARY;
@@ -700,6 +710,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `compress_opts`: Compression options.
     /// - `alignment_requirements`: The minimum buffer alignment requirements for compression.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedCascadedCompressGetRequiredAlignments(
         compress_opts: nvcompBatchedCascadedCompressOpts_t,
         alignment_requirements: *mut nvcompAlignmentRequirements_t,
@@ -708,19 +722,7 @@ singe_loader::functions! { crate::LIBRARY;
 singe_loader::functions! { crate::LIBRARY;
     /// Get the amount of temporary memory required on the GPU for compression.
     ///
-    ///
-    ///
     /// Note: This function does not enqueue asynchronous work on the stream; its result can be used immediately.
-    ///
-    ///
-    ///
-    ///
-    ///
-    ///
-    ///
-    /// # Return value
-    ///
-    /// nvcompSuccess if successful, and an error code otherwise.
     ///
     /// # Parameters
     ///
@@ -730,6 +732,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `temp_bytes`: The amount of GPU memory that will be temporarily required during compression. The value is returned on the host side.
     /// - `max_total_uncompressed_bytes`: Upper bound on the total uncompressed size of all chunks
     /// - `stream`: The CUDA stream associated with the operation.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedCascadedCompressGetTempSize(
         num_chunks: size_t,
         max_uncompressed_chunk_bytes: size_t,
@@ -756,6 +762,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `temp_bytes`: The amount of GPU memory that will be temporarily required during compression. The value is returned on the host side.
     /// - `max_total_uncompressed_bytes`: Upper bound on the total uncompressed size of all chunks.
     /// - `stream`: The CUDA stream to operate on.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedCascadedCompressGetTempSizeSync(
         device_uncompressed_chunk_ptrs: *const *const ::core::ffi::c_void,
         device_uncompressed_chunk_bytes: *const size_t,
@@ -775,6 +785,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `max_uncompressed_chunk_bytes`: The maximum size of a chunk before compression.
     /// - `compress_opts`: The Cascaded compression options to use.
     /// - `max_compressed_chunk_bytes`: The maximum possible compressed size of the chunk.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedCascadedCompressGetMaxOutputChunkSize(
         max_uncompressed_chunk_bytes: size_t,
         compress_opts: nvcompBatchedCascadedCompressOpts_t,
@@ -809,6 +823,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `compress_opts`: The cascaded format options. The format must be valid.
     /// - `device_statuses`: Array with size `num_chunks` of statuses in device-accessible memory. This argument needs to be preallocated. For each chunk, if the compression is successful, the status will be set to [`nvcompStatus_t::nvcompSuccess`], and an error code otherwise. Can be NULL if desired, in which case error status is not reported.
     /// - `stream`: The CUDA stream to operate on.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successfully launched, and an error code otherwise.
     pub fn nvcompBatchedCascadedCompressAsync(
         device_uncompressed_chunk_ptrs: *const *const ::core::ffi::c_void,
         device_uncompressed_chunk_bytes: *const size_t,
@@ -825,8 +843,6 @@ singe_loader::functions! { crate::LIBRARY;
 }
 /// The most restrictive of the minimum alignment requirements for void-type CUDA memory buffers used for input, output, or temporary memory, passed to decompression functions.
 ///
-///
-///
 /// Note: In all cases, typed memory buffers must still be aligned to their type's size, e.g., 4 bytes for `int`.
 pub const nvcompCascadedRequiredDecompressionAlignment: size_t = 8;
 singe_loader::functions! { crate::LIBRARY;
@@ -840,6 +856,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `decompress_opts`: Decompression options.
     /// - `alignment_requirements`: The minimum buffer alignment requirements for decompression.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedCascadedDecompressGetRequiredAlignments(
         decompress_opts: nvcompBatchedCascadedDecompressOpts_t,
         alignment_requirements: *mut nvcompAlignmentRequirements_t,
@@ -848,19 +868,7 @@ singe_loader::functions! { crate::LIBRARY;
 singe_loader::functions! { crate::LIBRARY;
     /// Get the amount of temporary memory required on the GPU for decompression.
     ///
-    ///
-    ///
     /// Note: This function does not enqueue asynchronous work on the stream; its result can be used immediately.
-    ///
-    ///
-    ///
-    ///
-    ///
-    ///
-    ///
-    /// # Return value
-    ///
-    /// nvcompSuccess if successful, and an error code otherwise.
     ///
     /// # Parameters
     ///
@@ -870,6 +878,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `temp_bytes`: The amount of GPU memory that will be temporarily required during decompression. The value is returned on the host side.
     /// - `max_total_uncompressed_bytes`: The total decompressed size of all the chunks.
     /// - `stream`: The CUDA stream associated with the operation.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedCascadedDecompressGetTempSize(
         num_chunks: size_t,
         max_uncompressed_chunk_bytes: size_t,
@@ -897,6 +909,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `decompress_opts`: Decompression options.
     /// - `device_statuses`: Array with size `num_chunks` of statuses in device-accessible memory. This argument needs to be preallocated. For each chunk, if the data can be parsed successfully, the status will be set to [`nvcompStatus_t::nvcompSuccess`], and an error code otherwise. Can be NULL if desired, in which case error status is not reported.
     /// - `stream`: The CUDA stream to operate on.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedCascadedDecompressGetTempSizeSync(
         device_compressed_chunk_ptrs: *const *const ::core::ffi::c_void,
         device_compressed_chunk_bytes: *const size_t,
@@ -927,6 +943,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `device_uncompressed_chunk_bytes`: Array with size `num_chunks` to be filled with the sizes, in bytes, of each uncompressed data chunk. If there is an error when retrieving the size of a chunk, the uncompressed size of that chunk will be set to 0. This argument needs to be preallocated in device-accessible memory.
     /// - `num_chunks`: Number of data chunks to compute sizes of.
     /// - `stream`: The CUDA stream to operate on.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedCascadedGetDecompressSizeAsync(
         device_compressed_chunk_ptrs: *const *const ::core::ffi::c_void,
         device_compressed_chunk_bytes: *const size_t,
@@ -965,6 +985,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `decompress_opts`: Decompression options.
     /// - `device_statuses`: Array with size `num_chunks` of statuses in device-accessible memory. This argument needs to be preallocated. For each chunk, if the decompression is successful, the status will be set to [`nvcompStatus_t::nvcompSuccess`]. Passing corrupt, invalid, or insufficient data leads to undefined behavior or out-of-bound errors. Error reporting cannot be guaranteed in this scenario as only a limited validation is performed to maintain performance.
     /// - `stream`: The CUDA stream to operate on.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successfully launched, and an error code otherwise.
     pub fn nvcompBatchedCascadedDecompressAsync(
         device_compressed_chunk_ptrs: *const *const ::core::ffi::c_void,
         device_compressed_chunk_bytes: *const size_t,
@@ -1111,6 +1135,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `segment_kind`: The nvcompCRC32SegmentKind_t to use.
     /// - `device_statuses`: Array with size `num_chunks` of statuses in device-accessible memory. For each chunk the status will be set to [`nvcompStatus_t::nvcompSuccess`] if the CRC32 calculation is successful, or an error code otherwise. Can be NULL if desired, in which case error status is not reported.
     /// - `stream`: The CUDA stream to operate on.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successfully launched, and an error code otherwise.
     pub fn nvcompBatchedCRC32Async(
         device_input_chunk_ptrs: *const *const ::core::ffi::c_void,
         device_input_chunk_bytes: *const size_t,
@@ -1140,6 +1168,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `kernel_conf`: Pointer to the kernel configuration to be filled.
     /// - `max_input_chunk_bytes`: Maximum input chunk size in bytes, or nvcompCRC32DeducedMaxInputChunkBytes to deduce from `device_input_chunk_bytes`.
     /// - `stream`: The CUDA stream to operate on. Ignored if `max_input_chunk_bytes` is directly specified.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedCRC32GetHeuristicConf(
         device_input_chunk_bytes: *const size_t,
         num_chunks: size_t,
@@ -1164,6 +1196,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `spec`: The CRC32 specification to use for benchmarking.
     /// - `kernel_conf`: Pointer to the kernel configuration to be filled with optimal settings.
     /// - `stream`: The CUDA stream to operate on.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedCRC32SearchConf(
         device_input_chunk_ptrs: *const *const ::core::ffi::c_void,
         device_input_chunk_bytes: *const size_t,
@@ -1225,8 +1261,6 @@ impl Default for nvcompBatchedDeflateDecompressOpts_t {
 }
 /// The maximum supported uncompressed chunk size in bytes for the Deflate compressor.
 ///
-///
-///
 /// Note: Although chunk sizes up to 2GiB are theoretically possible, compression with large chunks may be very slow or use large amounts of temporary memory, so caution is advised when using chunk sizes above 64KiB.
 pub const nvcompDeflateCompressionMaxAllowedChunkSize: size_t = 2147483648;
 /// The maximum supported compressed and decompressed chunk size in bytes for the Deflate decompressor.
@@ -1236,8 +1270,6 @@ pub const nvcompDeflateCompressionMaxAllowedChunkSize: size_t = 2147483648;
 /// Note: The hardware Decompression Engine (DE) may have different maximum chunk size limits. This can be queried through `cuDeviceGetAttribute` with `CU_DEVICE_ATTRIBUTE_MEM_DECOMPRESS_MAXIMUM_LENGTH`.
 pub const nvcompDeflateDecompressionMaxAllowedChunkSize: size_t = 4294967295;
 /// The most restrictive of the minimum alignment requirements for void-type CUDA memory buffers used for input, output, or temporary memory, passed to compression functions.
-///
-///
 ///
 /// Note: In all cases, typed memory buffers must still be aligned to their type's size, e.g., 4 bytes for `int`.
 pub const nvcompDeflateRequiredCompressionAlignment: size_t = 8;
@@ -1252,6 +1284,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `compress_opts`: Compression options.
     /// - `alignment_requirements`: The minimum buffer alignment requirements for compression.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedDeflateCompressGetRequiredAlignments(
         compress_opts: nvcompBatchedDeflateCompressOpts_t,
         alignment_requirements: *mut nvcompAlignmentRequirements_t,
@@ -1260,19 +1296,7 @@ singe_loader::functions! { crate::LIBRARY;
 singe_loader::functions! { crate::LIBRARY;
     /// Get the amount of temporary memory required on the GPU for compression.
     ///
-    ///
-    ///
     /// Note: This function does not enqueue asynchronous work on the stream; its result can be used immediately.
-    ///
-    ///
-    ///
-    ///
-    ///
-    ///
-    ///
-    /// # Return value
-    ///
-    /// nvcompSuccess if successful, and an error code otherwise.
     ///
     /// # Parameters
     ///
@@ -1282,6 +1306,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `temp_bytes`: The amount of GPU memory that will be temporarily required during compression. The value is returned on the host side.
     /// - `max_total_uncompressed_bytes`: Upper bound on the total uncompressed size of all chunks
     /// - `stream`: The CUDA stream associated with the operation.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedDeflateCompressGetTempSize(
         num_chunks: size_t,
         max_uncompressed_chunk_bytes: size_t,
@@ -1308,6 +1336,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `temp_bytes`: The amount of GPU memory that will be temporarily required during compression. The value is returned on the host side.
     /// - `max_total_uncompressed_bytes`: Upper bound on the total uncompressed size of all chunks.
     /// - `stream`: The CUDA stream to operate on.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedDeflateCompressGetTempSizeSync(
         device_uncompressed_chunk_ptrs: *const *const ::core::ffi::c_void,
         device_uncompressed_chunk_bytes: *const size_t,
@@ -1331,6 +1363,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `max_uncompressed_chunk_bytes`: The maximum size of a chunk before compression.
     /// - `compress_opts`: The Deflate compression options to use.
     /// - `max_compressed_chunk_bytes`: The maximum possible compressed size of the chunk.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedDeflateCompressGetMaxOutputChunkSize(
         max_uncompressed_chunk_bytes: size_t,
         compress_opts: nvcompBatchedDeflateCompressOpts_t,
@@ -1365,6 +1401,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `compress_opts`: The Deflate compression options to use.
     /// - `device_statuses`: Array with size `num_chunks` of statuses in device-accessible memory. This argument needs to be preallocated. For each chunk, if the compression is successful, the status will be set to [`nvcompStatus_t::nvcompSuccess`], and an error code otherwise. Can be NULL if desired, in which case error status is not reported.
     /// - `stream`: The CUDA stream to operate on.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successfully launched, and an error code otherwise.
     pub fn nvcompBatchedDeflateCompressAsync(
         device_uncompressed_chunk_ptrs: *const *const ::core::ffi::c_void,
         device_uncompressed_chunk_bytes: *const size_t,
@@ -1381,8 +1421,6 @@ singe_loader::functions! { crate::LIBRARY;
 }
 /// The most restrictive of the minimum alignment requirements for void-type CUDA memory buffers used for input, output, or temporary memory, passed to decompression functions.
 ///
-///
-///
 /// Note: In all cases, typed memory buffers must still be aligned to their type's size, e.g., 4 bytes for `int`.
 pub const nvcompDeflateRequiredDecompressionAlignment: size_t = 4;
 singe_loader::functions! { crate::LIBRARY;
@@ -1396,6 +1434,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `decompress_opts`: Decompression options.
     /// - `alignment_requirements`: The minimum buffer alignment requirements for decompression.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedDeflateDecompressGetRequiredAlignments(
         decompress_opts: nvcompBatchedDeflateDecompressOpts_t,
         alignment_requirements: *mut nvcompAlignmentRequirements_t,
@@ -1404,19 +1446,7 @@ singe_loader::functions! { crate::LIBRARY;
 singe_loader::functions! { crate::LIBRARY;
     /// Get the amount of temporary memory required on the GPU for decompression.
     ///
-    ///
-    ///
     /// Note: This function does not enqueue asynchronous work on the stream; its result can be used immediately.
-    ///
-    ///
-    ///
-    ///
-    ///
-    ///
-    ///
-    /// # Return value
-    ///
-    /// nvcompSuccess if successful, and an error code otherwise.
     ///
     /// # Parameters
     ///
@@ -1426,6 +1456,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `temp_bytes`: The amount of GPU memory that will be temporarily required during decompression. The value is returned on the host side.
     /// - `max_total_uncompressed_bytes`: The total decompressed size of all the chunks.
     /// - `stream`: The CUDA stream associated with the operation.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedDeflateDecompressGetTempSize(
         num_chunks: size_t,
         max_uncompressed_chunk_bytes: size_t,
@@ -1453,6 +1487,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `decompress_opts`: Decompression options.
     /// - `device_statuses`: Array with size `num_chunks` of statuses in device-accessible memory. This argument needs to be preallocated. For each chunk, if the data can be parsed successfully, the status will be set to [`nvcompStatus_t::nvcompSuccess`], and an error code otherwise. Can be NULL if desired, in which case error status is not reported.
     /// - `stream`: The CUDA stream to operate on.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedDeflateDecompressGetTempSizeSync(
         device_compressed_chunk_ptrs: *const *const ::core::ffi::c_void,
         device_compressed_chunk_bytes: *const size_t,
@@ -1489,6 +1527,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `device_uncompressed_chunk_bytes`: Array with size `num_chunks` to be filled with the sizes, in bytes, of each uncompressed data chunk.
     /// - `num_chunks`: Number of data chunks to compute sizes of.
     /// - `stream`: The CUDA stream to operate on.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedDeflateGetDecompressSizeAsync(
         device_compressed_chunk_ptrs: *const *const ::core::ffi::c_void,
         device_compressed_chunk_bytes: *const size_t,
@@ -1525,6 +1567,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `decompress_opts`: Decompression options.
     /// - `device_statuses`: Array with size `num_chunks` of statuses in device-accessible memory. This argument needs to be preallocated. For each chunk, if the decompression is successful, the status will be set to [`nvcompStatus_t::nvcompSuccess`]. Passing corrupt, invalid, or insufficient data leads to undefined behavior or out-of-bound errors. Error reporting cannot be guaranteed in this scenario as only a limited validation is performed to maintain performance. Can be NULL if desired, in which case error status is not reported.
     /// - `stream`: The CUDA stream to operate on.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successfully launched, and an error code otherwise.
     pub fn nvcompBatchedDeflateDecompressAsync(
         device_compressed_chunk_ptrs: *const *const ::core::ffi::c_void,
         device_compressed_chunk_bytes: *const size_t,
@@ -1588,8 +1634,6 @@ impl Default for nvcompBatchedGdeflateDecompressOpts_t {
 }
 /// The maximum supported uncompressed chunk size in bytes for the Gdeflate compressor.
 ///
-///
-///
 /// Note: Although chunk sizes up to 2GB are theoretically possible, compression with large chunks may be very slow or use large amounts of temporary memory, so caution is advised when using chunk sizes above 64KB.
 pub const nvcompGdeflateCompressionMaxAllowedChunkSize: size_t = 2147483648;
 /// The maximum supported compressed and decompressed chunk size in bytes for the GDeflate decompressor.
@@ -1597,8 +1641,6 @@ pub const nvcompGdeflateCompressionMaxAllowedChunkSize: size_t = 2147483648;
 /// Note: To maximize decompression performance, users are encouraged to compress in smaller chunks, for example 64KiB.
 pub const nvcompGdeflateDecompressionMaxAllowedChunkSize: size_t = 4294967584;
 /// The most restrictive of the minimum alignment requirements for void-type CUDA memory buffers used for input, output, or temporary memory, passed to compression functions.
-///
-///
 ///
 /// Note: In all cases, typed memory buffers must still be aligned to their type's size, e.g., 4 bytes for `int`.
 pub const nvcompGdeflateRequiredCompressionAlignment: size_t = 8;
@@ -1613,6 +1655,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `compress_opts`: Compression options.
     /// - `alignment_requirements`: The minimum buffer alignment requirements for compression.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedGdeflateCompressGetRequiredAlignments(
         compress_opts: nvcompBatchedGdeflateCompressOpts_t,
         alignment_requirements: *mut nvcompAlignmentRequirements_t,
@@ -1621,23 +1667,9 @@ singe_loader::functions! { crate::LIBRARY;
 singe_loader::functions! { crate::LIBRARY;
     /// Get the amount of temporary memory required on the GPU for compression.
     ///
-    ///
-    ///
     /// Note: This function does not enqueue asynchronous work on the stream; its result can be used immediately.
     ///
-    ///
-    ///
     /// Note: For best performance, a chunk size of 65536 bytes is recommended.
-    ///
-    ///
-    ///
-    ///
-    ///
-    ///
-    ///
-    /// # Return value
-    ///
-    /// nvcompSuccess if successful, and an error code otherwise.
     ///
     /// # Parameters
     ///
@@ -1647,6 +1679,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `temp_bytes`: The amount of GPU memory that will be temporarily required during compression. The value is returned on the host side.
     /// - `max_total_uncompressed_bytes`: Upper bound on the total uncompressed size of all chunks
     /// - `stream`: The CUDA stream associated with the operation.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedGdeflateCompressGetTempSize(
         num_chunks: size_t,
         max_uncompressed_chunk_bytes: size_t,
@@ -1677,6 +1713,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `temp_bytes`: The amount of GPU memory that will be temporarily required during compression. The value is returned on the host side.
     /// - `max_total_uncompressed_bytes`: Upper bound on the total uncompressed size of all chunks.
     /// - `stream`: The CUDA stream to operate on.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedGdeflateCompressGetTempSizeSync(
         device_uncompressed_chunk_ptrs: *const *const ::core::ffi::c_void,
         device_uncompressed_chunk_bytes: *const size_t,
@@ -1700,6 +1740,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `max_uncompressed_chunk_bytes`: The maximum size of a chunk before compression.
     /// - `compress_opts`: The GDeflate compression options to use.
     /// - `max_compressed_chunk_bytes`: The maximum possible compressed size of the chunk.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedGdeflateCompressGetMaxOutputChunkSize(
         max_uncompressed_chunk_bytes: size_t,
         compress_opts: nvcompBatchedGdeflateCompressOpts_t,
@@ -1734,6 +1778,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `compress_opts`: The GDeflate compression options to use.
     /// - `device_statuses`: Array with size `num_chunks` of statuses in device-accessible memory. This argument needs to be preallocated. For each chunk, if the compression is successful, the status will be set to [`nvcompStatus_t::nvcompSuccess`], and an error code otherwise. Can be NULL if desired, in which case error status is not reported.
     /// - `stream`: The CUDA stream to operate on.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successfully launched, and an error code otherwise.
     pub fn nvcompBatchedGdeflateCompressAsync(
         device_uncompressed_chunk_ptrs: *const *const ::core::ffi::c_void,
         device_uncompressed_chunk_bytes: *const size_t,
@@ -1750,8 +1798,6 @@ singe_loader::functions! { crate::LIBRARY;
 }
 /// The most restrictive of the minimum alignment requirements for void-type CUDA memory buffers used for input, output, or temporary memory, passed to decompression functions.
 ///
-///
-///
 /// Note: In all cases, typed memory buffers must still be aligned to their type's size, e.g., 4 bytes for `int`.
 pub const nvcompGdeflateRequiredDecompressionAlignment: size_t = 4;
 singe_loader::functions! { crate::LIBRARY;
@@ -1765,6 +1811,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `decompress_opts`: Decompression options.
     /// - `alignment_requirements`: The minimum buffer alignment requirements for decompression.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedGdeflateDecompressGetRequiredAlignments(
         decompress_opts: nvcompBatchedGdeflateDecompressOpts_t,
         alignment_requirements: *mut nvcompAlignmentRequirements_t,
@@ -1773,19 +1823,7 @@ singe_loader::functions! { crate::LIBRARY;
 singe_loader::functions! { crate::LIBRARY;
     /// Get the amount of temporary memory required on the GPU for decompression.
     ///
-    ///
-    ///
     /// Note: This function does not enqueue asynchronous work on the stream; its result can be used immediately.
-    ///
-    ///
-    ///
-    ///
-    ///
-    ///
-    ///
-    /// # Return value
-    ///
-    /// nvcompSuccess if successful, and an error code otherwise.
     ///
     /// # Parameters
     ///
@@ -1795,6 +1833,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `temp_bytes`: The amount of GPU memory that will be temporarily required during decompression. The value is returned on the host side.
     /// - `max_total_uncompressed_bytes`: The total decompressed size of all the chunks.
     /// - `stream`: The CUDA stream associated with the operation.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedGdeflateDecompressGetTempSize(
         num_chunks: size_t,
         max_uncompressed_chunk_bytes: size_t,
@@ -1822,6 +1864,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `decompress_opts`: Decompression options.
     /// - `device_statuses`: Array with size `num_chunks` of statuses in device-accessible memory. This argument needs to be preallocated. For each chunk, if the data can be parsed successfully, the status will be set to [`nvcompStatus_t::nvcompSuccess`], and an error code otherwise. Can be NULL if desired, in which case error status is not reported.
     /// - `stream`: The CUDA stream to operate on.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedGdeflateDecompressGetTempSizeSync(
         device_compressed_chunk_ptrs: *const *const ::core::ffi::c_void,
         device_compressed_chunk_bytes: *const size_t,
@@ -1858,6 +1904,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `device_uncompressed_chunk_bytes`: Array with size `num_chunks` to be filled with the sizes, in bytes, of each uncompressed data chunk.
     /// - `num_chunks`: Number of data chunks to compute sizes of.
     /// - `stream`: The CUDA stream to operate on.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedGdeflateGetDecompressSizeAsync(
         device_compressed_chunk_ptrs: *const *const ::core::ffi::c_void,
         device_compressed_chunk_bytes: *const size_t,
@@ -1898,6 +1948,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `decompress_opts`: Decompression options.
     /// - `device_statuses`: Array with size `num_chunks` of statuses in device-accessible memory. This argument needs to be preallocated. For each chunk, if the decompression is successful, the status will be set to [`nvcompStatus_t::nvcompSuccess`]. Passing corrupt, invalid, or insufficient data leads to undefined behavior or out-of-bound errors. Error reporting cannot be guaranteed in this scenario as only a limited validation is performed to maintain performance. Can be NULL if desired, in which case error status is not reported.
     /// - `stream`: The CUDA stream to operate on.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successfully launched, and an error code otherwise.
     pub fn nvcompBatchedGdeflateDecompressAsync(
         device_compressed_chunk_ptrs: *const *const ::core::ffi::c_void,
         device_compressed_chunk_bytes: *const size_t,
@@ -1984,19 +2038,7 @@ pub const nvcompGzipCompressionMaxAllowedChunkSize: size_t = 70368744144896;
 singe_loader::functions! { crate::LIBRARY;
     /// Get the amount of temporary memory required on the GPU for compression.
     ///
-    ///
-    ///
     /// Note: This function does not enqueue asynchronous work on the stream; its result can be used immediately.
-    ///
-    ///
-    ///
-    ///
-    ///
-    ///
-    ///
-    /// # Return value
-    ///
-    /// nvcompSuccess if successful, and an error code otherwise.
     ///
     /// # Parameters
     ///
@@ -2006,6 +2048,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `temp_bytes`: The amount of GPU memory that will be temporarily required during compression. The value is returned on the host side.
     /// - `max_total_uncompressed_bytes`: Upper bound on the total uncompressed size of all chunks
     /// - `stream`: The CUDA stream associated with the operation.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedGzipCompressGetTempSize(
         num_chunks: size_t,
         max_uncompressed_chunk_bytes: size_t,
@@ -2017,25 +2063,19 @@ singe_loader::functions! { crate::LIBRARY;
 }
 /// The most restrictive of the minimum alignment requirements for void-type CUDA memory buffers used for input, output, or temporary memory, passed to compression functions.
 ///
-///
-///
 /// Note: In all cases, typed memory buffers must still be aligned to their type's size, e.g., 4 bytes for `int`.
 pub const nvcompGzipRequiredCompressionAlignment: size_t = 8;
 singe_loader::functions! { crate::LIBRARY;
     /// Get the minimum buffer alignment requirements for compression.
     ///
-    ///
-    ///
-    ///
-    ///
-    /// # Return value
-    ///
-    /// nvcompSuccess if successful, and an error code otherwise.
-    ///
     /// # Parameters
     ///
     /// - `compress_opts`: Compression options.
     /// - `alignment_requirements`: The minimum buffer alignment requirements for compression.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedGzipCompressGetRequiredAlignments(
         compress_opts: nvcompBatchedGzipCompressOpts_t,
         alignment_requirements: *mut nvcompAlignmentRequirements_t,
@@ -2058,6 +2098,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `temp_bytes`: The amount of GPU memory that will be temporarily required during compression. The value is returned on the host side.
     /// - `max_total_uncompressed_bytes`: Upper bound on the total uncompressed size of all chunks.
     /// - `stream`: The CUDA stream to operate on.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedGzipCompressGetTempSizeSync(
         device_uncompressed_chunk_ptrs: *const *const ::core::ffi::c_void,
         device_uncompressed_chunk_bytes: *const size_t,
@@ -2081,6 +2125,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `max_uncompressed_chunk_bytes`: The maximum size of a chunk before compression.
     /// - `compress_opts`: The Gzip compression options to use.
     /// - `max_compressed_chunk_bytes`: The maximum possible compressed size of the chunk.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedGzipCompressGetMaxOutputChunkSize(
         max_uncompressed_chunk_bytes: size_t,
         compress_opts: nvcompBatchedGzipCompressOpts_t,
@@ -2115,6 +2163,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `compress_opts`: The Gzip compression options to use.
     /// - `device_statuses`: Array with size `num_chunks` of statuses in device-accessible memory. This argument needs to be preallocated. For each chunk, if the compression is successful, the status will be set to [`nvcompStatus_t::nvcompSuccess`], and an error code otherwise. Can be NULL if desired, in which case error status is not reported.
     /// - `stream`: The CUDA stream to operate on.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successfully launched, and an error code otherwise.
     pub fn nvcompBatchedGzipCompressAsync(
         device_uncompressed_chunk_ptrs: *const *const ::core::ffi::c_void,
         device_uncompressed_chunk_bytes: *const size_t,
@@ -2139,8 +2191,6 @@ pub const nvcompGzipNaiveDecompressionMaxAllowedChunkSize: size_t = 4294967295;
 pub const nvcompGzipLookaheadDecompressionMaxAllowedChunkSize: size_t = 18446744073709551615;
 /// The most restrictive of the minimum alignment requirements for void-type CUDA memory buffers used for input, output, or temporary memory, passed to decompression functions.
 ///
-///
-///
 /// Note: In all cases, typed memory buffers must still be aligned to their type's size, e.g., 4 bytes for `int`.
 pub const nvcompGzipRequiredDecompressionAlignment: size_t = 8;
 singe_loader::functions! { crate::LIBRARY;
@@ -2154,6 +2204,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `decompress_opts`: Decompression options.
     /// - `alignment_requirements`: The minimum buffer alignment requirements for decompression.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedGzipDecompressGetRequiredAlignments(
         decompress_opts: nvcompBatchedGzipDecompressOpts_t,
         alignment_requirements: *mut nvcompAlignmentRequirements_t,
@@ -2162,19 +2216,7 @@ singe_loader::functions! { crate::LIBRARY;
 singe_loader::functions! { crate::LIBRARY;
     /// Get the amount of temporary memory required on the GPU for decompression.
     ///
-    ///
-    ///
     /// Note: This function does not enqueue asynchronous work on the stream; its result can be used immediately.
-    ///
-    ///
-    ///
-    ///
-    ///
-    ///
-    ///
-    /// # Return value
-    ///
-    /// nvcompSuccess if successful, and an error code otherwise.
     ///
     /// # Parameters
     ///
@@ -2184,6 +2226,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `temp_bytes`: The amount of GPU memory that will be temporarily required during decompression. The value is returned on the host side.
     /// - `max_total_uncompressed_bytes`: The total decompressed size of all the chunks.
     /// - `stream`: The CUDA stream associated with the operation.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedGzipDecompressGetTempSize(
         num_chunks: size_t,
         max_uncompressed_chunk_bytes: size_t,
@@ -2211,6 +2257,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `decompress_opts`: Decompression options.
     /// - `device_statuses`: Array with size `num_chunks` of statuses in device-accessible memory. This argument needs to be preallocated. For each chunk, if the data can be parsed successfully, the status will be set to [`nvcompStatus_t::nvcompSuccess`], and an error code otherwise.
     /// - `stream`: The CUDA stream to operate on. Can be NULL if desired, in which case error status is not reported.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedGzipDecompressGetTempSizeSync(
         device_compressed_chunk_ptrs: *const *const ::core::ffi::c_void,
         device_compressed_chunk_bytes: *const size_t,
@@ -2247,6 +2297,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `device_uncompressed_chunk_bytes`: Array with size `num_chunks` to be filled with the sizes, in bytes, of each uncompressed data chunk.
     /// - `num_chunks`: Number of data chunks to compute sizes of.
     /// - `stream`: The CUDA stream to operate on.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedGzipGetDecompressSizeAsync(
         device_compressed_chunk_ptrs: *const *const ::core::ffi::c_void,
         device_compressed_chunk_bytes: *const size_t,
@@ -2283,6 +2337,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `decompress_opts`: Decompression options.
     /// - `device_statuses`: Array with size `num_chunks` of statuses in device-accessible memory. This argument needs to be preallocated. For each chunk, if the decompression is successful, the status will be set to [`nvcompStatus_t::nvcompSuccess`]. Passing corrupt, invalid, or insufficient data leads to undefined behavior or out-of-bound errors. Error reporting cannot be guaranteed in this scenario as only a limited validation is performed to maintain performance. Can be NULL if desired, in which case error status is not reported.
     /// - `stream`: The CUDA stream to operate on.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successfully launched, and an error code otherwise.
     pub fn nvcompBatchedGzipDecompressAsync(
         device_compressed_chunk_ptrs: *const *const ::core::ffi::c_void,
         device_compressed_chunk_bytes: *const size_t,
@@ -2355,8 +2413,6 @@ pub const nvcompLZ4CompressionMaxAllowedChunkSize: size_t = 16777216;
 pub const nvcompLZ4DecompressionMaxAllowedChunkSize: size_t = 4294967295;
 /// The most restrictive of the minimum alignment requirements for void-type CUDA memory buffers used for input, output, or temporary memory, passed to compression functions.
 ///
-///
-///
 /// Note: In all cases, typed memory buffers must still be aligned to their type's size, e.g., 4 bytes for `int`.
 pub const nvcompLZ4RequiredCompressionAlignment: size_t = 4;
 singe_loader::functions! { crate::LIBRARY;
@@ -2370,6 +2426,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `compress_opts`: Compression options.
     /// - `alignment_requirements`: The minimum buffer alignment requirements for compression.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedLZ4CompressGetRequiredAlignments(
         compress_opts: nvcompBatchedLZ4CompressOpts_t,
         alignment_requirements: *mut nvcompAlignmentRequirements_t,
@@ -2378,23 +2438,9 @@ singe_loader::functions! { crate::LIBRARY;
 singe_loader::functions! { crate::LIBRARY;
     /// Get the amount of temporary memory required on the GPU for compression.
     ///
-    ///
-    ///
     /// Note: This function does not enqueue asynchronous work on the stream; its result can be used immediately.
     ///
-    ///
-    ///
     /// Note: For best performance, a chunk size of 65536 bytes is recommended.
-    ///
-    ///
-    ///
-    ///
-    ///
-    ///
-    ///
-    /// # Return value
-    ///
-    /// nvcompSuccess if successful, and an error code otherwise.
     ///
     /// # Parameters
     ///
@@ -2404,6 +2450,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `temp_bytes`: The amount of GPU memory that will be temporarily required during compression. The value is returned on the host side.
     /// - `max_total_uncompressed_bytes`: Upper bound on the total uncompressed size of all chunks
     /// - `stream`: The CUDA stream associated with the operation.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedLZ4CompressGetTempSize(
         num_chunks: size_t,
         max_uncompressed_chunk_bytes: size_t,
@@ -2430,6 +2480,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `temp_bytes`: The amount of GPU memory that will be temporarily required during compression. The value is returned on the host side.
     /// - `max_total_uncompressed_bytes`: Upper bound on the total uncompressed size of all chunks.
     /// - `stream`: The CUDA stream to operate on.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedLZ4CompressGetTempSizeSync(
         device_uncompressed_chunk_ptrs: *const *const ::core::ffi::c_void,
         device_uncompressed_chunk_bytes: *const size_t,
@@ -2453,6 +2507,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `max_uncompressed_chunk_bytes`: The maximum size of a chunk before compression.
     /// - `compress_opts`: The LZ4 compression options to use.
     /// - `max_compressed_chunk_bytes`: The maximum possible compressed size of the chunk.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedLZ4CompressGetMaxOutputChunkSize(
         max_uncompressed_chunk_bytes: size_t,
         compress_opts: nvcompBatchedLZ4CompressOpts_t,
@@ -2487,6 +2545,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `compress_opts`: The LZ4 compression options to use.
     /// - `device_statuses`: Array with size `num_chunks` of statuses in device-accessible memory. This argument needs to be preallocated. For each chunk, if the compression is successful, the status will be set to [`nvcompStatus_t::nvcompSuccess`], and an error code otherwise. Can be NULL if desired, in which case error status is not reported.
     /// - `stream`: The CUDA stream to operate on.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successfully launched, and an error code otherwise.
     pub fn nvcompBatchedLZ4CompressAsync(
         device_uncompressed_chunk_ptrs: *const *const ::core::ffi::c_void,
         device_uncompressed_chunk_bytes: *const size_t,
@@ -2503,8 +2565,6 @@ singe_loader::functions! { crate::LIBRARY;
 }
 /// The most restrictive of the minimum alignment requirements for void-type CUDA memory buffers used for input, output, or temporary memory, passed to decompression functions.
 ///
-///
-///
 /// Note: In all cases, typed memory buffers must still be aligned to their type's size, e.g., 4 bytes for `int`.
 pub const nvcompLZ4RequiredDecompressionAlignment: size_t = 4;
 singe_loader::functions! { crate::LIBRARY;
@@ -2518,6 +2578,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `decompress_opts`: Decompression options.
     /// - `alignment_requirements`: The minimum buffer alignment requirements for decompression.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedLZ4DecompressGetRequiredAlignments(
         decompress_opts: nvcompBatchedLZ4DecompressOpts_t,
         alignment_requirements: *mut nvcompAlignmentRequirements_t,
@@ -2526,19 +2590,7 @@ singe_loader::functions! { crate::LIBRARY;
 singe_loader::functions! { crate::LIBRARY;
     /// Get the amount of temporary memory required on the GPU for decompression.
     ///
-    ///
-    ///
     /// Note: This function does not enqueue asynchronous work on the stream; its result can be used immediately.
-    ///
-    ///
-    ///
-    ///
-    ///
-    ///
-    ///
-    /// # Return value
-    ///
-    /// nvcompSuccess if successful, and an error code otherwise.
     ///
     /// # Parameters
     ///
@@ -2548,6 +2600,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `temp_bytes`: The amount of GPU memory that will be temporarily required during decompression. The value is returned on the host side.
     /// - `max_total_uncompressed_bytes`: The total decompressed size of all the chunks.
     /// - `stream`: The CUDA stream associated with the operation.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedLZ4DecompressGetTempSize(
         num_chunks: size_t,
         max_uncompressed_chunk_bytes: size_t,
@@ -2575,6 +2631,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `decompress_opts`: Decompression options.
     /// - `device_statuses`: Array with size `num_chunks` of statuses in device-accessible memory. This argument needs to be preallocated. For each chunk, if the data can be parsed successfully, the status will be set to [`nvcompStatus_t::nvcompSuccess`], and an error code otherwise. Can be NULL if desired, in which case error status is not reported.
     /// - `stream`: The CUDA stream to operate on.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedLZ4DecompressGetTempSizeSync(
         device_compressed_chunk_ptrs: *const *const ::core::ffi::c_void,
         device_compressed_chunk_bytes: *const size_t,
@@ -2611,6 +2671,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `device_uncompressed_chunk_bytes`: Array with size `num_chunks` to be filled with the sizes, in bytes, of each uncompressed data chunk. This argument needs to be preallocated in device-accessible memory.
     /// - `num_chunks`: Number of data chunks to compute sizes of.
     /// - `stream`: The CUDA stream to operate on.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedLZ4GetDecompressSizeAsync(
         device_compressed_chunk_ptrs: *const *const ::core::ffi::c_void,
         device_compressed_chunk_bytes: *const size_t,
@@ -2647,6 +2711,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `decompress_opts`: Decompression options.
     /// - `device_statuses`: Array with size `num_chunks` of statuses in device-accessible memory. This argument needs to be preallocated. For each chunk, if the decompression is successful, the status will be set to [`nvcompStatus_t::nvcompSuccess`]. If decompression using the CUDA backend is not successful, for example due to the corrupted input or out-of-bound errors, the `device_statuses` will be set to [`nvcompStatus_t::nvcompErrorCannotDecompress`]. If using the hardware backend, any corrupted input leads to undefined behavior and the `device_statuses` are always set to [`nvcompStatus_t::nvcompSuccess`]. Can be NULL if desired, in which case error status is not reported.
     /// - `stream`: The CUDA stream to operate on.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successfully launched, and an error code otherwise.
     pub fn nvcompBatchedLZ4DecompressAsync(
         device_compressed_chunk_ptrs: *const *const ::core::ffi::c_void,
         device_compressed_chunk_bytes: *const size_t,
@@ -2711,8 +2779,6 @@ pub const nvcompSnappyCompressionMaxAllowedChunkSize: size_t = 16777216;
 pub const nvcompSnappyDecompressionMaxAllowedChunkSize: size_t = 2147483647;
 /// The most restrictive of the minimum alignment requirements for void-type CUDA memory buffers used for input, output, or temporary memory, passed to compression functions.
 ///
-///
-///
 /// Note: In all cases, typed memory buffers must still be aligned to their type's size, e.g., 4 bytes for `int`.
 pub const nvcompSnappyRequiredCompressionAlignment: size_t = 1;
 singe_loader::functions! { crate::LIBRARY;
@@ -2726,6 +2792,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `compress_opts`: Compression options.
     /// - `alignment_requirements`: The minimum buffer alignment requirements for compression.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedSnappyCompressGetRequiredAlignments(
         compress_opts: nvcompBatchedSnappyCompressOpts_t,
         alignment_requirements: *mut nvcompAlignmentRequirements_t,
@@ -2734,19 +2804,7 @@ singe_loader::functions! { crate::LIBRARY;
 singe_loader::functions! { crate::LIBRARY;
     /// Get the amount of temporary memory required on the GPU for compression.
     ///
-    ///
-    ///
     /// Note: This function does not enqueue asynchronous work on the stream; its result can be used immediately.
-    ///
-    ///
-    ///
-    ///
-    ///
-    ///
-    ///
-    /// # Return value
-    ///
-    /// nvcompSuccess if successful, and an error code otherwise.
     ///
     /// # Parameters
     ///
@@ -2756,6 +2814,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `temp_bytes`: The amount of GPU memory that will be temporarily required during compression. The value is returned on the host side.
     /// - `max_total_uncompressed_bytes`: Upper bound on the total uncompressed size of all chunks
     /// - `stream`: The CUDA stream associated with the operation.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedSnappyCompressGetTempSize(
         num_chunks: size_t,
         max_uncompressed_chunk_bytes: size_t,
@@ -2782,6 +2844,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `temp_bytes`: The amount of GPU memory that will be temporarily required during compression. The value is returned on the host side.
     /// - `max_total_uncompressed_bytes`: Upper bound on the total uncompressed size of all chunks.
     /// - `stream`: The CUDA stream to operate on.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedSnappyCompressGetTempSizeSync(
         device_uncompressed_chunk_ptrs: *const *const ::core::ffi::c_void,
         device_uncompressed_chunk_bytes: *const size_t,
@@ -2801,6 +2867,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `max_uncompressed_chunk_bytes`: The maximum size of a chunk before compression.
     /// - `compress_opts`: Snappy compression options.
     /// - `max_compressed_chunk_bytes`: The maximum possible compressed size of the chunk.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedSnappyCompressGetMaxOutputChunkSize(
         max_uncompressed_chunk_bytes: size_t,
         compress_opts: nvcompBatchedSnappyCompressOpts_t,
@@ -2831,6 +2901,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `compress_opts`: Snappy compression options.
     /// - `device_statuses`: Array with size `num_chunks` of statuses in device-accessible memory. This argument needs to be preallocated. For each chunk, if the compression is successful, the status will be set to [`nvcompStatus_t::nvcompSuccess`], and an error code otherwise. Can be NULL if desired, in which case error status is not reported.
     /// - `stream`: The CUDA stream to operate on.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successfully launched, and an error code otherwise.
     pub fn nvcompBatchedSnappyCompressAsync(
         device_uncompressed_chunk_ptrs: *const *const ::core::ffi::c_void,
         device_uncompressed_chunk_bytes: *const size_t,
@@ -2847,8 +2921,6 @@ singe_loader::functions! { crate::LIBRARY;
 }
 /// The most restrictive of the minimum alignment requirements for void-type CUDA memory buffers used for input, output, or temporary memory, passed to decompression functions.
 ///
-///
-///
 /// Note: In all cases, typed memory buffers must still be aligned to their type's size, e.g., 4 bytes for `int`.
 pub const nvcompSnappyRequiredDecompressionAlignment: size_t = 1;
 singe_loader::functions! { crate::LIBRARY;
@@ -2862,6 +2934,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `decompress_opts`: Decompression options.
     /// - `alignment_requirements`: The minimum buffer alignment requirements for decompression.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedSnappyDecompressGetRequiredAlignments(
         decompress_opts: nvcompBatchedSnappyDecompressOpts_t,
         alignment_requirements: *mut nvcompAlignmentRequirements_t,
@@ -2870,19 +2946,7 @@ singe_loader::functions! { crate::LIBRARY;
 singe_loader::functions! { crate::LIBRARY;
     /// Get the amount of temporary memory required on the GPU for decompression.
     ///
-    ///
-    ///
     /// Note: This function does not enqueue asynchronous work on the stream; its result can be used immediately.
-    ///
-    ///
-    ///
-    ///
-    ///
-    ///
-    ///
-    /// # Return value
-    ///
-    /// nvcompSuccess if successful, and an error code otherwise.
     ///
     /// # Parameters
     ///
@@ -2892,6 +2956,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `temp_bytes`: The amount of GPU memory that will be temporarily required during decompression. The value is returned on the host side.
     /// - `max_total_uncompressed_bytes`: The total decompressed size of all the chunks.
     /// - `stream`: The CUDA stream associated with the operation.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedSnappyDecompressGetTempSize(
         num_chunks: size_t,
         max_uncompressed_chunk_bytes: size_t,
@@ -2919,6 +2987,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `decompress_opts`: Decompression options.
     /// - `device_statuses`: Array with size `num_chunks` of statuses in device-accessible memory. This argument needs to be preallocated. For each chunk, if the data can be parsed successfully, the status will be set to [`nvcompStatus_t::nvcompSuccess`], and an error code otherwise. Can be NULL if desired, in which case error status is not reported.
     /// - `stream`: The CUDA stream to operate on.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedSnappyDecompressGetTempSizeSync(
         device_compressed_chunk_ptrs: *const *const ::core::ffi::c_void,
         device_compressed_chunk_bytes: *const size_t,
@@ -2949,6 +3021,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `device_uncompressed_chunk_bytes`: Array with size `num_chunks` to be filled with the sizes, in bytes, of each uncompressed data chunk. This argument needs to be preallocated in device-accessible memory.
     /// - `num_chunks`: Number of data chunks to compute sizes of.
     /// - `stream`: The CUDA stream to operate on.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedSnappyGetDecompressSizeAsync(
         device_compressed_chunk_ptrs: *const *const ::core::ffi::c_void,
         device_compressed_chunk_bytes: *const size_t,
@@ -2985,6 +3061,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `decompress_opts`: Decompression options.
     /// - `device_statuses`: Array with size `num_chunks` of statuses in device-accessible memory. This argument needs to be preallocated. For each chunk, if the decompression is successful, the status will be set to [`nvcompStatus_t::nvcompSuccess`]. Passing corrupt, invalid, or insufficient data leads to undefined behavior or out-of-bound errors. Error reporting cannot be guaranteed in this scenario as only a limited validation is performed to maintain performance. Can be NULL if desired, in which case error status is not reported.
     /// - `stream`: The CUDA stream to operate on.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successfully launched, and an error code otherwise.
     pub fn nvcompBatchedSnappyDecompressAsync(
         device_compressed_chunk_ptrs: *const *const ::core::ffi::c_void,
         device_compressed_chunk_bytes: *const size_t,
@@ -3045,8 +3125,6 @@ pub const nvcompZstdCompressionMaxAllowedChunkSize: size_t = 2147483647;
 pub const nvcompZstdDecompressionMaxAllowedChunkSize: size_t = 2147483647;
 /// The most restrictive of the minimum alignment requirements for void-type CUDA memory buffers used for input, output, or temporary memory, passed to compression functions.
 ///
-///
-///
 /// Note: In all cases, typed memory buffers must still be aligned to their type's size, e.g., 4 bytes for `int`.
 pub const nvcompZstdRequiredCompressionAlignment: size_t = 4;
 singe_loader::functions! { crate::LIBRARY;
@@ -3060,6 +3138,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `compress_opts`: Compression options.
     /// - `alignment_requirements`: The minimum buffer alignment requirements for compression.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedZstdCompressGetRequiredAlignments(
         compress_opts: nvcompBatchedZstdCompressOpts_t,
         alignment_requirements: *mut nvcompAlignmentRequirements_t,
@@ -3068,27 +3150,11 @@ singe_loader::functions! { crate::LIBRARY;
 singe_loader::functions! { crate::LIBRARY;
     /// Get the amount of temporary memory required on the GPU for compression.
     ///
-    ///
-    ///
     /// Note: For best performance, a chunk size of 65536 bytes is recommended.
-    ///
-    ///
     ///
     /// Note: This function must be called using the same CUDA device as the subsequent compression operations, since temporary storage requirements are architecture-specific.
     ///
-    ///
-    ///
     /// Note: This function does not enqueue asynchronous work on the stream; its result can be used immediately.
-    ///
-    ///
-    ///
-    ///
-    ///
-    ///
-    ///
-    /// # Return value
-    ///
-    /// nvcompSuccess if successful, and an error code otherwise.
     ///
     /// # Parameters
     ///
@@ -3098,6 +3164,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `temp_bytes`: The amount of GPU memory that will be temporarily required during compression. The value is returned on the host side.
     /// - `max_total_uncompressed_bytes`: Upper bound on the total uncompressed size of all chunks
     /// - `stream`: The CUDA stream associated with the operation.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedZstdCompressGetTempSize(
         num_chunks: size_t,
         max_uncompressed_chunk_bytes: size_t,
@@ -3128,6 +3198,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `temp_bytes`: The amount of GPU memory that will be temporarily required during compression. The value is returned on the host side.
     /// - `max_total_uncompressed_bytes`: Upper bound on the total uncompressed size of all chunks.
     /// - `stream`: The CUDA stream to operate on.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedZstdCompressGetTempSizeSync(
         device_uncompressed_chunk_ptrs: *const *const ::core::ffi::c_void,
         device_uncompressed_chunk_bytes: *const size_t,
@@ -3151,6 +3225,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `max_uncompressed_chunk_bytes`: The maximum size of a chunk before compression.
     /// - `compress_opts`: The Zstd compression options to use. Currently empty.
     /// - `max_compressed_chunk_bytes`: The maximum possible compressed size of the chunk.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedZstdCompressGetMaxOutputChunkSize(
         max_uncompressed_chunk_bytes: size_t,
         compress_opts: nvcompBatchedZstdCompressOpts_t,
@@ -3185,6 +3263,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `compress_opts`: The Zstd compression options to use. Currently empty.
     /// - `device_statuses`: Array with size `num_chunks` of statuses in device-accessible memory. This argument needs to be preallocated. For each chunk, if the decompression is successful, the status will be set to [`nvcompStatus_t::nvcompSuccess`], and an error code otherwise. Can be NULL if desired, in which case error status is not reported.
     /// - `stream`: The CUDA stream to operate on.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successfully launched, and an error code otherwise.
     pub fn nvcompBatchedZstdCompressAsync(
         device_uncompressed_chunk_ptrs: *const *const ::core::ffi::c_void,
         device_uncompressed_chunk_bytes: *const size_t,
@@ -3201,8 +3283,6 @@ singe_loader::functions! { crate::LIBRARY;
 }
 /// The most restrictive of the minimum alignment requirements for void-type CUDA memory buffers used for input, output, or temporary memory, passed to decompression functions.
 ///
-///
-///
 /// Note: In all cases, typed memory buffers must still be aligned to their type's size, e.g., 4 bytes for `int`.
 pub const nvcompZstdRequiredDecompressionAlignment: size_t = 8;
 singe_loader::functions! { crate::LIBRARY;
@@ -3216,6 +3296,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `decompress_opts`: Decompression options.
     /// - `alignment_requirements`: The minimum buffer alignment requirements for decompression.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedZstdDecompressGetRequiredAlignments(
         decompress_opts: nvcompBatchedZstdDecompressOpts_t,
         alignment_requirements: *mut nvcompAlignmentRequirements_t,
@@ -3224,19 +3308,7 @@ singe_loader::functions! { crate::LIBRARY;
 singe_loader::functions! { crate::LIBRARY;
     /// Get the amount of temporary memory required on the GPU for decompression.
     ///
-    ///
-    ///
     /// Note: This function does not enqueue asynchronous work on the stream; its result can be used immediately.
-    ///
-    ///
-    ///
-    ///
-    ///
-    ///
-    ///
-    /// # Return value
-    ///
-    /// nvcompSuccess if successful, and an error code otherwise.
     ///
     /// # Parameters
     ///
@@ -3246,6 +3318,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `temp_bytes`: The amount of GPU memory that will be temporarily required during decompression. The value is returned on the host side.
     /// - `max_total_uncompressed_bytes`: The total decompressed size of all the chunks.
     /// - `stream`: The CUDA stream associated with the operation.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedZstdDecompressGetTempSize(
         num_chunks: size_t,
         max_uncompressed_chunk_bytes: size_t,
@@ -3273,6 +3349,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `decompress_opts`: Decompression options.
     /// - `device_statuses`: Array with size `num_chunks` of statuses in device-accessible memory. This argument needs to be preallocated. For each chunk, if the data can be parsed successfully, the status will be set to [`nvcompStatus_t::nvcompSuccess`], and an error code otherwise. Can be NULL if desired, in which case error status is not reported.
     /// - `stream`: The CUDA stream to operate on.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedZstdDecompressGetTempSizeSync(
         device_compressed_chunk_ptrs: *const *const ::core::ffi::c_void,
         device_compressed_chunk_bytes: *const size_t,
@@ -3303,6 +3383,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `device_uncompressed_chunk_bytes`: Array with size `num_chunks` to be filled with the sizes, in bytes, of each uncompressed data chunk. This argument needs to be preallocated in device-accessible memory.
     /// - `num_chunks`: Number of data chunks to compute sizes of.
     /// - `stream`: The CUDA stream to operate on.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedZstdGetDecompressSizeAsync(
         device_compressed_chunk_ptrs: *const *const ::core::ffi::c_void,
         device_compressed_chunk_bytes: *const size_t,
@@ -3339,6 +3423,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `decompress_opts`: Decompression options.
     /// - `device_statuses`: Array with size `num_chunks` of statuses in device-accessible memory. This argument needs to be preallocated. For each chunk, if the decompression is successful, the status will be set to [`nvcompStatus_t::nvcompSuccess`]. Passing corrupt, invalid, or insufficient data leads to undefined behavior or out-of-bound errors. Error reporting cannot be guaranteed in this scenario as only a limited validation is performed to maintain performance. Can be NULL if desired, in which case error status is not reported.
     /// - `stream`: The CUDA stream to operate on.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successfully launched, and an error code otherwise.
     pub fn nvcompBatchedZstdDecompressAsync(
         device_compressed_chunk_ptrs: *const *const ::core::ffi::c_void,
         device_compressed_chunk_bytes: *const size_t,
@@ -3359,10 +3447,18 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Parameters
     ///
     /// - `properties`: Retrieved nvCOMP properties in an nvcompProperties_t struct.
+    ///
+    /// # Return value
+    ///
+    /// nvcompErrorInvalidValue if properties is nullptr, nvcompSuccess otherwise.
     pub fn nvcompGetProperties(properties: *mut nvcompProperties_t) -> nvcompStatus_t;
 }
 singe_loader::functions! { crate::LIBRARY;
     /// Returns the description string for an error code.
+    ///
+    /// # Return value
+    ///
+    /// Pointer to a NULL-terminated string.
     pub fn nvcompGetStatusString(status: nvcompStatus_t) -> *const ::core::ffi::c_char;
 }
 impl nvcompANSType_t {
@@ -3448,8 +3544,6 @@ pub const nvcompANSDecompressionMaxAllowedChunkSize: size_t = 33554432;
 pub const nvcompANSMaxHistogramReductionLog2: u8 = 8;
 /// The most restrictive of the minimum alignment requirements for void-type CUDA memory buffers used for input, output, or temporary memory, passed to compression functions.
 ///
-///
-///
 /// Note: In all cases, typed memory buffers must still be aligned to their type's size, e.g., 4 bytes for `int`.
 pub const nvcompANSRequiredCompressionAlignment: size_t = 16;
 singe_loader::functions! { crate::LIBRARY;
@@ -3463,6 +3557,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `compress_opts`: Compression options.
     /// - `alignment_requirements`: The minimum buffer alignment requirements for compression.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedANSCompressGetRequiredAlignments(
         compress_opts: nvcompBatchedANSCompressOpts_t,
         alignment_requirements: *mut nvcompAlignmentRequirements_t,
@@ -3471,19 +3569,7 @@ singe_loader::functions! { crate::LIBRARY;
 singe_loader::functions! { crate::LIBRARY;
     /// Get the amount of temporary memory required on the GPU for compression.
     ///
-    ///
-    ///
     /// Note: This function does not enqueue asynchronous work on the stream; its result can be used immediately.
-    ///
-    ///
-    ///
-    ///
-    ///
-    ///
-    ///
-    /// # Return value
-    ///
-    /// nvcompSuccess if successful, and an error code otherwise.
     ///
     /// # Parameters
     ///
@@ -3493,6 +3579,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `temp_bytes`: The amount of GPU memory that will be temporarily required during compression. The value is returned on the host side.
     /// - `max_total_uncompressed_bytes`: Upper bound on the total uncompressed size of all chunks
     /// - `stream`: The CUDA stream associated with the operation.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedANSCompressGetTempSize(
         num_chunks: size_t,
         max_uncompressed_chunk_bytes: size_t,
@@ -3519,6 +3609,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `temp_bytes`: The amount of GPU memory that will be temporarily required during compression. The value is returned on the host side.
     /// - `max_total_uncompressed_bytes`: Upper bound on the total uncompressed size of all chunks.
     /// - `stream`: The CUDA stream to operate on.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedANSCompressGetTempSizeSync(
         device_uncompressed_chunk_ptrs: *const *const ::core::ffi::c_void,
         device_uncompressed_chunk_bytes: *const size_t,
@@ -3538,6 +3632,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `max_uncompressed_chunk_bytes`: The maximum size of a chunk before compression.
     /// - `compress_opts`: Compression options.
     /// - `max_compressed_chunk_bytes`: The maximum possible compressed size of the chunk.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedANSCompressGetMaxOutputChunkSize(
         max_uncompressed_chunk_bytes: size_t,
         compress_opts: nvcompBatchedANSCompressOpts_t,
@@ -3568,6 +3666,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `compress_opts`: Compression options.
     /// - `device_statuses`: Array with size `num_chunks` of statuses in device-accessible memory. This argument needs to be preallocated. For each chunk, if the compression is successful, the status will be set to [`nvcompStatus_t::nvcompSuccess`], and an error code otherwise. Can be NULL if desired, in which case error status is not reported.
     /// - `stream`: The CUDA stream to operate on.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successfully launched, and an error code otherwise.
     pub fn nvcompBatchedANSCompressAsync(
         device_uncompressed_chunk_ptrs: *const *const ::core::ffi::c_void,
         device_uncompressed_chunk_bytes: *const size_t,
@@ -3584,8 +3686,6 @@ singe_loader::functions! { crate::LIBRARY;
 }
 /// The most restrictive of the minimum alignment requirements for void-type CUDA memory buffers used for input, output, or temporary memory, passed to decompression functions.
 ///
-///
-///
 /// Note: In all cases, typed memory buffers must still be aligned to their type's size, e.g., 4 bytes for `int`.
 pub const nvcompANSRequiredDecompressionAlignment: size_t = 16;
 singe_loader::functions! { crate::LIBRARY;
@@ -3599,6 +3699,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `decompress_opts`: Decompression options.
     /// - `alignment_requirements`: The minimum buffer alignment requirements for decompression.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedANSDecompressGetRequiredAlignments(
         decompress_opts: nvcompBatchedANSDecompressOpts_t,
         alignment_requirements: *mut nvcompAlignmentRequirements_t,
@@ -3607,19 +3711,7 @@ singe_loader::functions! { crate::LIBRARY;
 singe_loader::functions! { crate::LIBRARY;
     /// Get the amount of temporary memory required on the GPU for decompression.
     ///
-    ///
-    ///
     /// Note: This function does not enqueue asynchronous work on the stream; its result can be used immediately.
-    ///
-    ///
-    ///
-    ///
-    ///
-    ///
-    ///
-    /// # Return value
-    ///
-    /// nvcompSuccess if successful, and an error code otherwise.
     ///
     /// # Parameters
     ///
@@ -3629,6 +3721,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `temp_bytes`: The amount of GPU memory that will be temporarily required during decompression. The value is returned on the host side.
     /// - `max_total_uncompressed_bytes`: The total decompressed size of all the chunks.
     /// - `stream`: The CUDA stream associated with the operation.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedANSDecompressGetTempSize(
         num_chunks: size_t,
         max_uncompressed_chunk_bytes: size_t,
@@ -3656,6 +3752,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `decompress_opts`: Decompression options.
     /// - `device_statuses`: Array with size `num_chunks` of statuses in device-accessible memory. This argument needs to be preallocated. For each chunk, if the data can be parsed successfully, the status will be set to [`nvcompStatus_t::nvcompSuccess`], and an error code otherwise. Can be NULL if desired, in which case error status is not reported.
     /// - `stream`: The CUDA stream to operate on.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedANSDecompressGetTempSizeSync(
         device_compressed_chunk_ptrs: *const *const ::core::ffi::c_void,
         device_compressed_chunk_bytes: *const size_t,
@@ -3686,6 +3786,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `device_uncompressed_chunk_bytes`: Array with size `num_chunks` to be filled with the sizes, in bytes, of each uncompressed data chunk. If there is an error when retrieving the size of a chunk, the uncompressed size of that chunk will be set to 0. This argument needs to be preallocated in device-accessible memory.
     /// - `num_chunks`: Number of data chunks to compute sizes of.
     /// - `stream`: The CUDA stream to operate on.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successful, and an error code otherwise.
     pub fn nvcompBatchedANSGetDecompressSizeAsync(
         device_compressed_chunk_ptrs: *const *const ::core::ffi::c_void,
         device_compressed_chunk_bytes: *const size_t,
@@ -3720,6 +3824,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `decompress_opts`: Decompression options.
     /// - `device_statuses`: Array with size `num_chunks` of statuses in device-accessible memory. This argument needs to be preallocated. For each chunk, if the decompression is successful, the status will be set to [`nvcompStatus_t::nvcompSuccess`]. If the decompression is not successful, for example due to the corrupted input or out-of-bound errors, the status will be set to [`nvcompStatus_t::nvcompErrorCannotDecompress`]. Can be NULL if desired, in which case error status is not reported.
     /// - `stream`: The CUDA stream to operate on.
+    ///
+    /// # Return value
+    ///
+    /// nvcompSuccess if successfully launched, and an error code otherwise.
     pub fn nvcompBatchedANSDecompressAsync(
         device_compressed_chunk_ptrs: *const *const ::core::ffi::c_void,
         device_compressed_chunk_bytes: *const size_t,

@@ -29,6 +29,66 @@
     "kind": "constant",
     "source": "cusolver_common.h"
   },
+  "cusolverAlgMode_t": {
+    "doc": "",
+    "members": {
+      "CUSOLVER_ALG_0": {
+        "value": 0
+      },
+      "CUSOLVER_ALG_1": {
+        "value": 1
+      },
+      "CUSOLVER_ALG_2": {
+        "value": 2
+      }
+    },
+    "source": "cusolver_common.h"
+  },
+  "cusolverDeterministicMode_t": {
+    "doc": "",
+    "members": {
+      "CUSOLVER_ALLOW_NON_DETERMINISTIC_RESULTS": {
+        "value": 2
+      },
+      "CUSOLVER_DETERMINISTIC_RESULTS": {
+        "value": 1
+      }
+    },
+    "source": "cusolver_common.h"
+  },
+  "cusolverDirectMode_t": {
+    "doc": "",
+    "members": {
+      "CUBLAS_DIRECT_BACKWARD": {
+        "value": 1
+      },
+      "CUBLAS_DIRECT_FORWARD": {
+        "value": 0
+      }
+    },
+    "source": "cusolver_common.h"
+  },
+  "cusolverDnFunction_t": {
+    "doc": "",
+    "members": {
+      "CUSOLVERDN_GEQRF": {
+        "value": 3
+      },
+      "CUSOLVERDN_GETRF": {
+        "value": 0
+      },
+      "CUSOLVERDN_POTRF": {
+        "value": 1
+      },
+      "CUSOLVERDN_SYEVBATCHED": {
+        "value": 2
+      },
+      "CUSOLVERDN_SYEVD": {
+        "value": 4
+      }
+    },
+    "source": "cusolverDn.h"
+  },
   "cusolverDnIRSInfosDestroy": {
     "doc": "============================================================================= cusolverDnIRSInfos prototypes =============================================================================",
     "kind": "function",
@@ -326,5 +386,281 @@
     "kind": "function",
     "members": {},
     "source": "cusolverDn.h"
+  },
+  "cusolverEigComp_t": {
+    "doc": "",
+    "members": {
+      "CUSOLVER_EIG_COMP_I": {
+        "value": 11
+      },
+      "CUSOLVER_EIG_COMP_N": {
+        "value": 10
+      },
+      "CUSOLVER_EIG_COMP_V": {
+        "value": 12
+      }
+    },
+    "source": "cusolver_common.h"
+  },
+  "cusolverEigMode_t": {
+    "doc": "",
+    "members": {
+      "CUSOLVER_EIG_MODE_NOVECTOR": {
+        "value": 0
+      },
+      "CUSOLVER_EIG_MODE_VECTOR": {
+        "value": 1
+      }
+    },
+    "source": "cusolver_common.h"
+  },
+  "cusolverEigRange_t": {
+    "doc": "",
+    "members": {
+      "CUSOLVER_EIG_RANGE_ALL": {
+        "value": 1001
+      },
+      "CUSOLVER_EIG_RANGE_I": {
+        "value": 1002
+      },
+      "CUSOLVER_EIG_RANGE_V": {
+        "value": 1003
+      }
+    },
+    "source": "cusolver_common.h"
+  },
+  "cusolverEigType_t": {
+    "doc": "",
+    "members": {
+      "CUSOLVER_EIG_TYPE_1": {
+        "value": 1
+      },
+      "CUSOLVER_EIG_TYPE_2": {
+        "value": 2
+      },
+      "CUSOLVER_EIG_TYPE_3": {
+        "value": 3
+      }
+    },
+    "source": "cusolver_common.h"
+  },
+  "cusolverIRSRefinement_t": {
+    "doc": "",
+    "members": {
+      "CUSOLVER_IRS_REFINE_CLASSICAL": {
+        "value": 1102
+      },
+      "CUSOLVER_IRS_REFINE_CLASSICAL_GMRES": {
+        "value": 1103
+      },
+      "CUSOLVER_IRS_REFINE_GMRES": {
+        "value": 1104
+      },
+      "CUSOLVER_IRS_REFINE_GMRES_GMRES": {
+        "value": 1105
+      },
+      "CUSOLVER_IRS_REFINE_GMRES_NOPCOND": {
+        "value": 1106
+      },
+      "CUSOLVER_IRS_REFINE_NONE": {
+        "value": 1101
+      },
+      "CUSOLVER_IRS_REFINE_NOT_SET": {
+        "value": 1100
+      },
+      "CUSOLVER_PREC_DD": {
+        "value": 1150
+      },
+      "CUSOLVER_PREC_SHT": {
+        "value": 1152
+      },
+      "CUSOLVER_PREC_SS": {
+        "value": 1151
+      }
+    },
+    "source": "cusolver_common.h"
+  },
+  "cusolverMathMode_t": {
+    "doc": "",
+    "members": {
+      "CUSOLVER_DEFAULT_MATH": {
+        "value": 1
+      },
+      "CUSOLVER_FP32_EMULATED_BF16X9_MATH": {
+        "value": 2
+      },
+      "CUSOLVER_FP32_FP64_EMULATED_MATH": {
+        "value": 6
+      },
+      "CUSOLVER_FP64_EMULATED_FIXEDPOINT_MATH": {
+        "value": 4
+      }
+    },
+    "source": "cusolver_common.h"
+  },
+  "cusolverNorm_t": {
+    "doc": "",
+    "members": {
+      "CUSOLVER_FRO_NORM": {
+        "value": 107
+      },
+      "CUSOLVER_INF_NORM": {
+        "value": 104
+      },
+      "CUSOLVER_MAX_NORM": {
+        "value": 105
+      },
+      "CUSOLVER_ONE_NORM": {
+        "value": 106
+      }
+    },
+    "source": "cusolver_common.h"
+  },
+  "cusolverPrecType_t": {
+    "doc": "",
+    "members": {
+      "CUSOLVER_C_16BF": {
+        "value": 1216
+      },
+      "CUSOLVER_C_16F": {
+        "value": 1215
+      },
+      "CUSOLVER_C_32F": {
+        "value": 1214
+      },
+      "CUSOLVER_C_64F": {
+        "value": 1213
+      },
+      "CUSOLVER_C_8I": {
+        "value": 1211
+      },
+      "CUSOLVER_C_8U": {
+        "value": 1212
+      },
+      "CUSOLVER_C_AP": {
+        "value": 1218
+      },
+      "CUSOLVER_C_TF32": {
+        "value": 1217
+      },
+      "CUSOLVER_R_16BF": {
+        "value": 1206
+      },
+      "CUSOLVER_R_16F": {
+        "value": 1205
+      },
+      "CUSOLVER_R_32F": {
+        "value": 1204
+      },
+      "CUSOLVER_R_64F": {
+        "value": 1203
+      },
+      "CUSOLVER_R_8I": {
+        "value": 1201
+      },
+      "CUSOLVER_R_8U": {
+        "value": 1202
+      },
+      "CUSOLVER_R_AP": {
+        "value": 1208
+      },
+      "CUSOLVER_R_TF32": {
+        "value": 1207
+      }
+    },
+    "source": "cusolver_common.h"
+  },
+  "cusolverStatus_t": {
+    "doc": "",
+    "members": {
+      "CUSOLVER_STATUS_ALLOC_FAILED": {
+        "value": 2
+      },
+      "CUSOLVER_STATUS_ARCH_MISMATCH": {
+        "value": 4
+      },
+      "CUSOLVER_STATUS_EXECUTION_FAILED": {
+        "value": 6
+      },
+      "CUSOLVER_STATUS_INTERNAL_ERROR": {
+        "value": 7
+      },
+      "CUSOLVER_STATUS_INVALID_LICENSE": {
+        "value": 11
+      },
+      "CUSOLVER_STATUS_INVALID_VALUE": {
+        "value": 3
+      },
+      "CUSOLVER_STATUS_INVALID_WORKSPACE": {
+        "value": 31
+      },
+      "CUSOLVER_STATUS_IRS_INFOS_NOT_DESTROYED": {
+        "value": 26
+      },
+      "CUSOLVER_STATUS_IRS_INFOS_NOT_INITIALIZED": {
+        "value": 25
+      },
+      "CUSOLVER_STATUS_IRS_INTERNAL_ERROR": {
+        "value": 20
+      },
+      "CUSOLVER_STATUS_IRS_MATRIX_SINGULAR": {
+        "value": 30
+      },
+      "CUSOLVER_STATUS_IRS_NOT_SUPPORTED": {
+        "value": 21
+      },
+      "CUSOLVER_STATUS_IRS_NRHS_NOT_SUPPORTED_FOR_REFINE_GMRES": {
+        "value": 23
+      },
+      "CUSOLVER_STATUS_IRS_OUT_OF_RANGE": {
+        "value": 22
+      },
+      "CUSOLVER_STATUS_IRS_PARAMS_INVALID": {
+        "value": 13
+      },
+      "CUSOLVER_STATUS_IRS_PARAMS_INVALID_MAXITER": {
+        "value": 16
+      },
+      "CUSOLVER_STATUS_IRS_PARAMS_INVALID_PREC": {
+        "value": 14
+      },
+      "CUSOLVER_STATUS_IRS_PARAMS_INVALID_REFINE": {
+        "value": 15
+      },
+      "CUSOLVER_STATUS_IRS_PARAMS_NOT_INITIALIZED": {
+        "value": 12
+      },
+      "CUSOLVER_STATUS_MAPPING_ERROR": {
+        "value": 5
+      },
+      "CUSOLVER_STATUS_MATRIX_TYPE_NOT_SUPPORTED": {
+        "value": 8
+      },
+      "CUSOLVER_STATUS_NOT_INITIALIZED": {
+        "value": 1
+      },
+      "CUSOLVER_STATUS_NOT_SUPPORTED": {
+        "value": 9
+      },
+      "CUSOLVER_STATUS_SUCCESS": {
+        "value": 0
+      },
+      "CUSOLVER_STATUS_ZERO_PIVOT": {
+        "value": 10
+      }
+    },
+    "source": "cusolver_common.h"
+  },
+  "cusolverStorevMode_t": {
+    "doc": "",
+    "members": {
+      "CUBLAS_STOREV_COLUMNWISE": {
+        "value": 0
+      },
+      "CUBLAS_STOREV_ROWWISE": {
+        "value": 1
+      }
+    },
+    "source": "cusolver_common.h"
   }
 }

@@ -1,7 +1,29 @@
 {
   "CUFILEStatus_enum": {
     "doc": "Experimental Batch API's",
-    "members": {},
+    "members": {
+      "CUFILE_CANCELED": {
+        "value": 8
+      },
+      "CUFILE_COMPLETE": {
+        "value": 16
+      },
+      "CUFILE_FAILED": {
+        "value": 64
+      },
+      "CUFILE_INVALID": {
+        "value": 4
+      },
+      "CUFILE_PENDING": {
+        "value": 2
+      },
+      "CUFILE_TIMEOUT": {
+        "value": 32
+      },
+      "CUFILE_WAITING": {
+        "value": 1
+      }
+    },
     "source": "cufile.h"
   },
   "CUFILE_C2C": {
@@ -67,6 +89,132 @@
   "CUFILE_WAITING": {
     "doc": "required value prior to submission",
     "members": {},
+    "source": "cufile.h"
+  },
+  "CUFileArrayConfigParameter_t": {
+    "doc": "",
+    "members": {
+      "CUFILE_PARAM_GPU_BOUNCE_BUFFER_SLAB_COUNT": {
+        "value": 3
+      },
+      "CUFILE_PARAM_GPU_BOUNCE_BUFFER_SLAB_SIZE_KB": {
+        "value": 2
+      },
+      "CUFILE_PARAM_POSIX_POOL_SLAB_COUNT": {
+        "value": 1
+      },
+      "CUFILE_PARAM_POSIX_POOL_SLAB_SIZE_KB": {
+        "value": 0
+      }
+    },
+    "source": "cufile.h"
+  },
+  "CUFileBoolConfigParameter_t": {
+    "doc": "",
+    "members": {
+      "CUFILE_PARAM_EXECUTION_PARALLEL_IO": {
+        "value": 4
+      },
+      "CUFILE_PARAM_FORCE_COMPAT_MODE": {
+        "value": 2
+      },
+      "CUFILE_PARAM_FORCE_ODIRECT_MODE": {
+        "value": 9
+      },
+      "CUFILE_PARAM_FS_MISC_API_CHECK_AGGRESSIVE": {
+        "value": 3
+      },
+      "CUFILE_PARAM_GDS_FALLBACK_IO": {
+        "value": 13
+      },
+      "CUFILE_PARAM_PREFER_IO_URING": {
+        "value": 8
+      },
+      "CUFILE_PARAM_PROFILE_NVTX": {
+        "value": 5
+      },
+      "CUFILE_PARAM_PROPERTIES_ALLOW_COMPAT_MODE": {
+        "value": 1
+      },
+      "CUFILE_PARAM_PROPERTIES_ALLOW_SYSTEM_MEMORY": {
+        "value": 6
+      },
+      "CUFILE_PARAM_PROPERTIES_POSIX_IO_MODE": {
+        "value": 12
+      },
+      "CUFILE_PARAM_PROPERTIES_USE_POLL_MODE": {
+        "value": 0
+      },
+      "CUFILE_PARAM_SKIP_TOPOLOGY_DETECTION": {
+        "value": 10
+      },
+      "CUFILE_PARAM_STREAM_MEMOPS_BYPASS": {
+        "value": 11
+      },
+      "CUFILE_PARAM_USE_PCIP2PDMA": {
+        "value": 7
+      }
+    },
+    "source": "cufile.h"
+  },
+  "CUFileSizeTConfigParameter_t": {
+    "doc": "",
+    "members": {
+      "CUFILE_PARAM_EXECUTION_MAX_IO_QUEUE_DEPTH": {
+        "value": 1
+      },
+      "CUFILE_PARAM_EXECUTION_MAX_IO_THREADS": {
+        "value": 2
+      },
+      "CUFILE_PARAM_EXECUTION_MAX_REQUEST_PARALLELISM": {
+        "value": 4
+      },
+      "CUFILE_PARAM_EXECUTION_MIN_IO_THRESHOLD_SIZE_KB": {
+        "value": 3
+      },
+      "CUFILE_PARAM_POLLTHRESHOLD_SIZE_KB": {
+        "value": 10
+      },
+      "CUFILE_PARAM_PROFILE_STATS": {
+        "value": 0
+      },
+      "CUFILE_PARAM_PROPERTIES_BATCH_IO_TIMEOUT_MS": {
+        "value": 11
+      },
+      "CUFILE_PARAM_PROPERTIES_IO_BATCHSIZE": {
+        "value": 9
+      },
+      "CUFILE_PARAM_PROPERTIES_MAX_DEVICE_CACHE_SIZE_KB": {
+        "value": 6
+      },
+      "CUFILE_PARAM_PROPERTIES_MAX_DEVICE_PINNED_MEM_SIZE_KB": {
+        "value": 8
+      },
+      "CUFILE_PARAM_PROPERTIES_MAX_DIRECT_IO_SIZE_KB": {
+        "value": 5
+      },
+      "CUFILE_PARAM_PROPERTIES_PER_BUFFER_CACHE_SIZE_KB": {
+        "value": 7
+      }
+    },
+    "source": "cufile.h"
+  },
+  "CUFileStringConfigParameter_t": {
+    "doc": "",
+    "members": {
+      "CUFILE_PARAM_ENV_LOGFILE_PATH": {
+        "value": 1
+      },
+      "CUFILE_PARAM_LOGGING_LEVEL": {
+        "value": 0
+      },
+      "CUFILE_PARAM_LOG_DIR": {
+        "value": 2
+      },
+      "CUFILE_PARAM_RDMA_TRANSPORT": {
+        "value": 3
+      }
+    },
     "source": "cufile.h"
   },
   "CU_FILE_ALLOW_COMPAT_MODE": {
@@ -214,6 +362,15 @@
     "members": {},
     "source": "cufile.h"
   },
+  "CUfileBatchMode_t": {
+    "doc": "",
+    "members": {
+      "CUFILE_BATCH": {
+        "value": 1
+      }
+    },
+    "source": "cufile.h"
+  },
   "CUfileDescr_t": {
     "doc": "",
     "members": {
@@ -238,14 +395,148 @@
     },
     "source": "cufile.h"
   },
+  "CUfileDriverControlFlags": {
+    "doc": "",
+    "members": {
+      "CU_FILE_ALLOW_COMPAT_MODE": {
+        "value": 1
+      },
+      "CU_FILE_FALLBACK_IO_MODE": {
+        "value": 4
+      },
+      "CU_FILE_POSIX_IO_MODE": {
+        "value": 2
+      },
+      "CU_FILE_USE_POLL_MODE": {
+        "value": 0
+      },
+      "CU_FILE_VANILLA_POSIX_IO_MODE": {
+        "value": 2
+      }
+    },
+    "source": "cufile.h"
+  },
+  "CUfileDriverControlFlags_t": {
+    "doc": "",
+    "members": {
+      "CU_FILE_ALLOW_COMPAT_MODE": {
+        "value": 1
+      },
+      "CU_FILE_FALLBACK_IO_MODE": {
+        "value": 4
+      },
+      "CU_FILE_POSIX_IO_MODE": {
+        "value": 2
+      },
+      "CU_FILE_USE_POLL_MODE": {
+        "value": 0
+      },
+      "CU_FILE_VANILLA_POSIX_IO_MODE": {
+        "value": 2
+      }
+    },
+    "source": "cufile.h"
+  },
   "CUfileDriverStatusFlags": {
     "doc": "driver properties",
-    "members": {},
+    "members": {
+      "CU_FILE_BEEGFS_SUPPORTED": {
+        "value": 9
+      },
+      "CU_FILE_GPFS_SUPPORTED": {
+        "value": 3
+      },
+      "CU_FILE_LUSTRE_SUPPORTED": {
+        "value": 0
+      },
+      "CU_FILE_MAX_TARGET_TYPES": {
+        "value": 15
+      },
+      "CU_FILE_NFS_SUPPORTED": {
+        "value": 2
+      },
+      "CU_FILE_NVMEOF_SUPPORTED": {
+        "value": 5
+      },
+      "CU_FILE_NVMESH_SUPPORTED": {
+        "value": 8
+      },
+      "CU_FILE_NVME_P2P_SUPPORTED": {
+        "value": 11
+      },
+      "CU_FILE_NVME_SUPPORTED": {
+        "value": 4
+      },
+      "CU_FILE_PANFS_SUPPORTED": {
+        "value": 14
+      },
+      "CU_FILE_SCALEFLUX_CSD_SUPPORTED": {
+        "value": 7
+      },
+      "CU_FILE_SCATEFS_SUPPORTED": {
+        "value": 12
+      },
+      "CU_FILE_SCSI_SUPPORTED": {
+        "value": 6
+      },
+      "CU_FILE_VIRTIOFS_SUPPORTED": {
+        "value": 13
+      },
+      "CU_FILE_WEKAFS_SUPPORTED": {
+        "value": 1
+      }
+    },
     "source": "cufile.h"
   },
   "CUfileDriverStatusFlags_t": {
     "doc": "driver properties",
-    "members": {},
+    "members": {
+      "CU_FILE_BEEGFS_SUPPORTED": {
+        "value": 9
+      },
+      "CU_FILE_GPFS_SUPPORTED": {
+        "value": 3
+      },
+      "CU_FILE_LUSTRE_SUPPORTED": {
+        "value": 0
+      },
+      "CU_FILE_MAX_TARGET_TYPES": {
+        "value": 15
+      },
+      "CU_FILE_NFS_SUPPORTED": {
+        "value": 2
+      },
+      "CU_FILE_NVMEOF_SUPPORTED": {
+        "value": 5
+      },
+      "CU_FILE_NVMESH_SUPPORTED": {
+        "value": 8
+      },
+      "CU_FILE_NVME_P2P_SUPPORTED": {
+        "value": 11
+      },
+      "CU_FILE_NVME_SUPPORTED": {
+        "value": 4
+      },
+      "CU_FILE_PANFS_SUPPORTED": {
+        "value": 14
+      },
+      "CU_FILE_SCALEFLUX_CSD_SUPPORTED": {
+        "value": 7
+      },
+      "CU_FILE_SCATEFS_SUPPORTED": {
+        "value": 12
+      },
+      "CU_FILE_SCSI_SUPPORTED": {
+        "value": 6
+      },
+      "CU_FILE_VIRTIOFS_SUPPORTED": {
+        "value": 13
+      },
+      "CU_FILE_WEKAFS_SUPPORTED": {
+        "value": 1
+      }
+    },
     "source": "cufile.h"
   },
   "CUfileDrvProps__bindgen_ty_1": {
@@ -313,9 +604,61 @@
     },
     "source": "cufile.h"
   },
+  "CUfileFeatureFlags": {
+    "doc": "",
+    "members": {
+      "CU_FILE_BATCH_IO_SUPPORTED": {
+        "value": 1
+      },
+      "CU_FILE_DYN_ROUTING_SUPPORTED": {
+        "value": 0
+      },
+      "CU_FILE_P2P_SUPPORTED": {
+        "value": 4
+      },
+      "CU_FILE_PARALLEL_IO_SUPPORTED": {
+        "value": 3
+      },
+      "CU_FILE_STREAMS_SUPPORTED": {
+        "value": 2
+      }
+    },
+    "source": "cufile.h"
+  },
+  "CUfileFeatureFlags_t": {
+    "doc": "",
+    "members": {
+      "CU_FILE_BATCH_IO_SUPPORTED": {
+        "value": 1
+      },
+      "CU_FILE_DYN_ROUTING_SUPPORTED": {
+        "value": 0
+      },
+      "CU_FILE_P2P_SUPPORTED": {
+        "value": 4
+      },
+      "CU_FILE_PARALLEL_IO_SUPPORTED": {
+        "value": 3
+      },
+      "CU_FILE_STREAMS_SUPPORTED": {
+        "value": 2
+      }
+    },
+    "source": "cufile.h"
+  },
   "CUfileFileHandleType": {
     "doc": "File Handle",
-    "members": {},
+    "members": {
+      "CU_FILE_HANDLE_TYPE_OPAQUE_FD": {
+        "value": 1
+      },
+      "CU_FILE_HANDLE_TYPE_OPAQUE_WIN32": {
+        "value": 2
+      },
+      "CU_FILE_HANDLE_TYPE_USERSPACE_FS": {
+        "value": 3
+      }
+    },
     "source": "cufile.h"
   },
   "CUfileHandle_t": {
@@ -428,8 +771,240 @@
     "source": "cufile.h"
   },
   "CUfileOpError": {
-    "doc": "cufileop status enum\n\n\n\nNote: on success the error code is set to  `CU_FILE_SUCCESS`.\n\nNote: The error code can be inspected using `IS_CUFILE_ERR` and `CUFILE_ERRSTR`.\n\nNote: The error code if set to `CU_FILE_CUDA_DRIVER_ERROR`, then cuda error can be inspected using `IS_CUDA_ERR` and `CU_FILE_CUDA_ERR`.\n\nNote: Data path errors are captured via standard error codes",
-    "members": {},
+    "doc": "cufileop status enum",
+    "members": {
+      "CU_FILE_ASYNC_NOT_SUPPORTED": {
+        "value": 5038
+      },
+      "CU_FILE_BATCH_FULL": {
+        "value": 5037
+      },
+      "CU_FILE_BATCH_NOCOMPAT_ERROR": {
+        "value": 5049
+      },
+      "CU_FILE_BATCH_SUBMIT_FAILED": {
+        "value": 5035
+      },
+      "CU_FILE_CUDA_CONTEXT_MISMATCH": {
+        "value": 5015
+      },
+      "CU_FILE_CUDA_DRIVER_ERROR": {
+        "value": 5011
+      },
+      "CU_FILE_CUDA_MEMORY_TYPE_INVALID": {
+        "value": 5013
+      },
+      "CU_FILE_CUDA_POINTER_INVALID": {
+        "value": 5012
+      },
+      "CU_FILE_CUDA_POINTER_RANGE_ERROR": {
+        "value": 5014
+      },
+      "CU_FILE_DEVICE_NOT_FOUND": {
+        "value": 5029
+      },
+      "CU_FILE_DEVICE_NOT_SUPPORTED": {
+        "value": 5009
+      },
+      "CU_FILE_DIO_NOT_SET": {
+        "value": 5020
+      },
+      "CU_FILE_DRIVER_ALREADY_OPEN": {
+        "value": 5026
+      },
+      "CU_FILE_DRIVER_CLOSING": {
+        "value": 5006
+      },
+      "CU_FILE_DRIVER_INVALID_PROPS": {
+        "value": 5002
+      },
+      "CU_FILE_DRIVER_NOT_INITIALIZED": {
+        "value": 5001
+      },
+      "CU_FILE_DRIVER_UNSUPPORTED_LIMIT": {
+        "value": 5003
+      },
+      "CU_FILE_DRIVER_VERSION_MISMATCH": {
+        "value": 5004
+      },
+      "CU_FILE_DRIVER_VERSION_READ_ERROR": {
+        "value": 5005
+      },
+      "CU_FILE_GETNEWFD_FAILED": {
+        "value": 5031
+      },
+      "CU_FILE_GPU_MEMORY_PINNING_FAILED": {
+        "value": 5036
+      },
+      "CU_FILE_HANDLE_ALREADY_REGISTERED": {
+        "value": 5028
+      },
+      "CU_FILE_HANDLE_NOT_REGISTERED": {
+        "value": 5027
+      },
+      "CU_FILE_HASH_OPR_ERROR": {
+        "value": 5046
+      },
+      "CU_FILE_INTERNAL_BATCH_CANCEL_ERROR": {
+        "value": 5042
+      },
+      "CU_FILE_INTERNAL_BATCH_GETSTATUS_ERROR": {
+        "value": 5041
+      },
+      "CU_FILE_INTERNAL_BATCH_SETUP_ERROR": {
+        "value": 5039
+      },
+      "CU_FILE_INTERNAL_BATCH_SUBMIT_ERROR": {
+        "value": 5040
+      },
+      "CU_FILE_INTERNAL_BUF_REGISTER_ERROR": {
+        "value": 5045
+      },
+      "CU_FILE_INTERNAL_ERROR": {
+        "value": 5030
+      },
+      "CU_FILE_INVALID_CONTEXT_ERROR": {
+        "value": 5047
+      },
+      "CU_FILE_INVALID_FILE_OPEN_FLAG": {
+        "value": 5019
+      },
+      "CU_FILE_INVALID_FILE_TYPE": {
+        "value": 5018
+      },
+      "CU_FILE_INVALID_MAPPING_RANGE": {
+        "value": 5017
+      },
+      "CU_FILE_INVALID_MAPPING_SIZE": {
+        "value": 5016
+      },
+      "CU_FILE_INVALID_VALUE": {
+        "value": 5022
+      },
+      "CU_FILE_IO_DISABLED": {
+        "value": 5034
+      },
+      "CU_FILE_IO_ERROR": {
+        "value": 5044
+      },
+      "CU_FILE_IO_MAX_ERROR": {
+        "value": 5050
+      },
+      "CU_FILE_IO_NOT_SUPPORTED": {
+        "value": 5008
+      },
+      "CU_FILE_MEMORY_ALREADY_REGISTERED": {
+        "value": 5023
+      },
+      "CU_FILE_MEMORY_NOT_REGISTERED": {
+        "value": 5024
+      },
+      "CU_FILE_NOMEM_ERROR": {
+        "value": 5043
+      },
+      "CU_FILE_NVFS_DRIVER_ERROR": {
+        "value": 5010
+      },
+      "CU_FILE_NVFS_INTERNAL_DRIVER_ERROR": {
+        "value": 5048
+      },
+      "CU_FILE_NVFS_SETUP_ERROR": {
+        "value": 5033
+      },
+      "CU_FILE_PERMISSION_DENIED": {
+        "value": 5025
+      },
+      "CU_FILE_PLATFORM_NOT_SUPPORTED": {
+        "value": 5007
+      },
+      "CU_FILE_SUCCESS": {
+        "value": 0
+      }
+    },
+    "notes": [
+      {
+        "doc": "on success the error code is set to  `CU_FILE_SUCCESS`.",
+        "type": "note"
+      },
+      {
+        "doc": "The error code can be inspected using `IS_CUFILE_ERR` and `CUFILE_ERRSTR`.",
+        "type": "note"
+      },
+      {
+        "doc": "The error code if set to `CU_FILE_CUDA_DRIVER_ERROR`, then cuda error can be inspected using `IS_CUDA_ERR` and `CU_FILE_CUDA_ERR`.",
+        "type": "note"
+      },
+      {
+        "doc": "Data path errors are captured via standard error codes",
+        "type": "note"
+      }
+    ],
+    "source": "cufile.h"
+  },
+  "CUfileOpcode": {
+    "doc": "",
+    "members": {
+      "CUFILE_READ": {
+        "value": 0
+      },
+      "CUFILE_WRITE": {
+        "value": 1
+      }
+    },
+    "source": "cufile.h"
+  },
+  "CUfileOpcode_t": {
+    "doc": "",
+    "members": {
+      "CUFILE_READ": {
+        "value": 0
+      },
+      "CUFILE_WRITE": {
+        "value": 1
+      }
+    },
+    "source": "cufile.h"
+  },
+  "CUfileP2PFlags": {
+    "doc": "",
+    "members": {
+      "CUFILE_C2C": {
+        "value": 3
+      },
+      "CUFILE_DMABUF": {
+        "value": 2
+      },
+      "CUFILE_NVFS": {
+        "value": 1
+      },
+      "CUFILE_NVIDIA_PEERMEM": {
+        "value": 4
+      },
+      "CUFILE_P2PDMA": {
+        "value": 0
+      }
+    },
+    "source": "cufile.h"
+  },
+  "CUfileP2PFlags_t": {
+    "doc": "",
+    "members": {
+      "CUFILE_C2C": {
+        "value": 3
+      },
+      "CUFILE_DMABUF": {
+        "value": 2
+      },
+      "CUFILE_NVFS": {
+        "value": 1
+      },
+      "CUFILE_NVIDIA_PEERMEM": {
+        "value": 4
+      },
+      "CUFILE_P2PDMA": {
+        "value": 0
+      }
+    },
     "source": "cufile.h"
   },
   "CUfilePerGpuStats": {
@@ -1028,11 +1603,33 @@
   },
   "CUfileStatus_t": {
     "doc": "Experimental Batch API's",
-    "members": {},
+    "members": {
+      "CUFILE_CANCELED": {
+        "value": 8
+      },
+      "CUFILE_COMPLETE": {
+        "value": 16
+      },
+      "CUFILE_FAILED": {
+        "value": 64
+      },
+      "CUFILE_INVALID": {
+        "value": 4
+      },
+      "CUFILE_PENDING": {
+        "value": 2
+      },
+      "CUFILE_TIMEOUT": {
+        "value": 32
+      },
+      "CUFILE_WAITING": {
+        "value": 1
+      }
+    },
     "source": "cufile.h"
   },
   "cuFileBufDeregister": {
-    "doc": "deregister an already registered device or host memory from cuFile\n\n\n\n\n\n# Return value\n\nCU_FILE_SUCCESS on success\n\n# Return value\n\nCU_FILE_INVALID_VALUE on invalid memory pointer or unregistered memory pointer\n\n\n\nSee also: cuFileBufRegister\n\nSee also: cuFileRead\n\nSee also: cuFileWrite",
+    "doc": "deregister an already registered device or host memory from cuFile",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1040,12 +1637,36 @@
         "doc": "buffer pointer to deregister"
       }
     },
+    "return_value": {
+      "doc": "CU_FILE_SUCCESS on success\nCU_FILE_INVALID_VALUE on invalid memory pointer or unregistered memory pointer"
+    },
+    "see_also": [
+      {
+        "name": "cuFileBufRegister"
+      },
+      {
+        "name": "cuFileRead"
+      },
+      {
+        "name": "cuFileWrite"
+      }
+    ],
     "source": "cufile.h"
   },
   "cuFileBufRegister": {
-    "doc": "register an existing cudaMalloced memory with cuFile to pin for GPUDirect Storage access or register host allocated memory with cuFile.\n\n\n\n\n\n# Return value\n\nCU_FILE_SUCCESS on success\n\n# Return value\n\nCU_FILE_NVFS_DRIVER_ERROR\n\n# Return value\n\nCU_FILE_INVALID_VALUE\n\n# Return value\n\nCU_FILE_CUDA_ERROR for unsuported memory type\n\n# Return value\n\nCU_FILE_MEMORY_ALREADY_REGISTERED on error\n\n# Return value\n\nCU_FILE_GPU_MEMORY_PINNING_FAILED if not enough pinned memory is available\n\nNote: This memory will be use to perform GPU direct DMA from the supported storage.\n\nWarning: This API is intended for usecases where the memory is used as streaming buffer that is reused across multiple cuFile IO operations before calling `cuFileBufDeregister`\n\n\n\nSee also: cuFileBufDeregister\n\nSee also: cuFileRead\n\nSee also: cuFileWrite",
+    "doc": "register an existing cudaMalloced memory with cuFile to pin for GPUDirect Storage access or register host allocated memory with cuFile.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "This memory will be use to perform GPU direct DMA from the supported storage.",
+        "type": "note"
+      },
+      {
+        "doc": "This API is intended for usecases where the memory is used as streaming buffer that is reused across multiple cuFile IO operations before calling `cuFileBufDeregister`",
+        "type": "warning"
+      }
+    ],
     "parameters": {
       "bufPtr_base": {
         "doc": "buffer pointer allocated"
@@ -1057,16 +1678,38 @@
         "doc": "size of memory region from the above specified bufPtr"
       }
     },
+    "return_value": {
+      "doc": "CU_FILE_SUCCESS on success\nCU_FILE_NVFS_DRIVER_ERROR\nCU_FILE_INVALID_VALUE\nCU_FILE_CUDA_ERROR for unsuported memory type\nCU_FILE_MEMORY_ALREADY_REGISTERED on error\nCU_FILE_GPU_MEMORY_PINNING_FAILED if not enough pinned memory is available"
+    },
+    "see_also": [
+      {
+        "name": "cuFileBufDeregister"
+      },
+      {
+        "name": "cuFileRead"
+      },
+      {
+        "name": "cuFileWrite"
+      }
+    ],
     "source": "cufile.h"
   },
   "cuFileDriverClose_v2": {
-    "doc": "reset the cuFile library and release the nvidia-fs driver\n\n\n\n# Return value\n\nCU_FILE_SUCCESS on success\n\n# Return value\n\nCU_FILE_DRIVER_CLOSING if there are any active IO operations using `cuFileRead` or `cuFileWrite`\n\n\n\nSee also: cuFileDriverOpen",
+    "doc": "reset the cuFile library and release the nvidia-fs driver",
     "kind": "function",
     "members": {},
+    "return_value": {
+      "doc": "CU_FILE_SUCCESS on success\nCU_FILE_DRIVER_CLOSING if there are any active IO operations using `cuFileRead` or `cuFileWrite`"
+    },
+    "see_also": [
+      {
+        "name": "cuFileDriverOpen"
+      }
+    ],
     "source": "cufile.h"
   },
   "cuFileDriverGetP2PFlags": {
-    "doc": "Gets the P2P flags for a specific filesystem or block device\n\n\n\n\n\n# Return value\n\nCU_FILE_SUCCESS on success\n\n# Return value\n\nCU_FILE_DRIVER_NOT_INITIALIZED if the driver is not initialized\n\n# Return value\n\nCU_FILE_INVALID_VALUE if p2p_flags is NULL\n\n\n\nSee also: cuFileDriverSetP2PFlags\n\nSee also: cuFileDriverGetProperties",
+    "doc": "Gets the P2P flags for a specific filesystem or block device",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1077,57 +1720,157 @@
         "doc": "The filesystem/device status flag (e.g., CU_FILE_LUSTRE_SUPPORTED)"
       }
     },
+    "return_value": {
+      "doc": "CU_FILE_SUCCESS on success\nCU_FILE_DRIVER_NOT_INITIALIZED if the driver is not initialized\nCU_FILE_INVALID_VALUE if p2p_flags is NULL"
+    },
+    "see_also": [
+      {
+        "name": "cuFileDriverSetP2PFlags"
+      },
+      {
+        "name": "cuFileDriverGetProperties"
+      }
+    ],
     "source": "cufile.h"
   },
   "cuFileDriverGetProperties": {
-    "doc": "Gets the Driver session properties If the driver is not opened, it will return the staged/default properties If the driver is opened, it will return the current properties\n\n\n\n# Return value\n\nCU_FILE_SUCCESS on success\n\n# Return value\n\nCU_FILE_INVALID_VALUE if props is NULL\n\n\n\nSee also: cuFileDriverSetPollMode\n\nSee also: cuFileDriverSetMaxDirectIOSize\n\nSee also: cuFileDriverSetMaxCacheSize\n\nSee also: cuFileDriverSetMaxPinnedMemSize",
+    "doc": "Gets the Driver session properties If the driver is not opened, it will return the staged/default properties If the driver is opened, it will return the current properties",
     "kind": "function",
     "members": {},
+    "return_value": {
+      "doc": "CU_FILE_SUCCESS on success\nCU_FILE_INVALID_VALUE if props is NULL"
+    },
+    "see_also": [
+      {
+        "name": "cuFileDriverSetPollMode"
+      },
+      {
+        "name": "cuFileDriverSetMaxDirectIOSize"
+      },
+      {
+        "name": "cuFileDriverSetMaxCacheSize"
+      },
+      {
+        "name": "cuFileDriverSetMaxPinnedMemSize"
+      }
+    ],
     "source": "cufile.h"
   },
   "cuFileDriverOpen": {
-    "doc": "Initialize the cuFile library and open the nvidia-fs driver\n\n\n\n# Return value\n\nCU_FILE_SUCCESS on success\n\n# Return value\n\nCU_FILE_DRIVER_NOT_INITIALIZED\n\n# Return value\n\nCU_FILE_DRIVER_VERSION_MISMATCH on driver version mismatch error\n\n\n\nSee also: cuFileDriverClose",
+    "doc": "Initialize the cuFile library and open the nvidia-fs driver",
     "kind": "function",
     "members": {},
+    "return_value": {
+      "doc": "CU_FILE_SUCCESS on success\nCU_FILE_DRIVER_NOT_INITIALIZED\nCU_FILE_DRIVER_VERSION_MISMATCH on driver version mismatch error"
+    },
+    "see_also": [
+      {
+        "name": "cuFileDriverClose"
+      }
+    ],
     "source": "cufile.h"
   },
   "cuFileDriverSetMaxCacheSize": {
-    "doc": "Control parameter to set maximum GPU memory reserved per device by the library for internal buffering This takes place before the driver is opened. No-op if driver is already open.\n\n\n\n\n\n# Return value\n\nCU_FILE_SUCCESS on success\n\n# Return value\n\nCU_FILE_INVALID_VALUE if invalid value is passed\n\n# Return value\n\nCU_FILE_CUDA_DRIVER_ERROR if CUDA driver APIs fail\n\n# Return value\n\nCU_FILE_DRIVER_UNSUPPORTED_LIMIT if unsupported limit is passed\n\n\n\nWarning: This is an advanced command and should be tuned based on supported GPU memory\n\n\n\nSee also: cuFileDriverGetProperties",
+    "doc": "Control parameter to set maximum GPU memory reserved per device by the library for internal buffering This takes place before the driver is opened. No-op if driver is already open.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "This is an advanced command and should be tuned based on supported GPU memory",
+        "type": "warning"
+      }
+    ],
     "parameters": {
       "max_cache_size": {
         "doc": "The maximum GPU buffer space per device used for internal use in KB"
       }
     },
+    "return_value": {
+      "doc": "CU_FILE_SUCCESS on success\nCU_FILE_INVALID_VALUE if invalid value is passed\nCU_FILE_CUDA_DRIVER_ERROR if CUDA driver APIs fail\nCU_FILE_DRIVER_UNSUPPORTED_LIMIT if unsupported limit is passed"
+    },
+    "see_also": [
+      {
+        "name": "cuFileDriverGetProperties"
+      }
+    ],
     "source": "cufile.h"
   },
   "cuFileDriverSetMaxDirectIOSize": {
-    "doc": "Control parameter to set max IO size(KB) used by the library to talk to nvidia-fs driver This takes place before the driver is opened. No-op if driver is already open.\n\n\n\n\n\n# Return value\n\nCU_FILE_SUCCESS on success\n\n# Return value\n\nCU_FILE_INVALID_VALUE if invalid value is passed\n\n\n\nWarning: This is an advanced command and should be tuned based on available system memory\n\n\n\nSee also: cuFileDriverGetProperties",
+    "doc": "Control parameter to set max IO size(KB) used by the library to talk to nvidia-fs driver This takes place before the driver is opened. No-op if driver is already open.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "This is an advanced command and should be tuned based on available system memory",
+        "type": "warning"
+      }
+    ],
     "parameters": {
       "max_direct_io_size": {
         "doc": "maximum allowed direct io size in KB"
       }
     },
+    "return_value": {
+      "doc": "CU_FILE_SUCCESS on success\nCU_FILE_INVALID_VALUE if invalid value is passed"
+    },
+    "see_also": [
+      {
+        "name": "cuFileDriverGetProperties"
+      }
+    ],
     "source": "cufile.h"
   },
   "cuFileDriverSetMaxPinnedMemSize": {
-    "doc": "Sets maximum buffer space that is pinned in KB for use by `cuFileBufRegister` This takes place before the driver is opened. No-op if driver is already open.\n\n\n\n\n\n# Return value\n\nCU_FILE_SUCCESS on success\n\n# Return value\n\nCU_FILE_INVALID_VALUE if invalid value is passed\n\n# Return value\n\nCU_FILE_CUDA_DRIVER_ERROR if CUDA driver APIs fail\n\n# Return value\n\nCU_FILE_DRIVER_UNSUPPORTED_LIMIT if unsupported limit is passed\n\n\n\nWarning: This is an advanced command and should be tuned based on supported GPU memory\n\n\n\nSee also: cuFileDriverGetProperties",
+    "doc": "Sets maximum buffer space that is pinned in KB for use by `cuFileBufRegister` This takes place before the driver is opened. No-op if driver is already open.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "This is an advanced command and should be tuned based on supported GPU memory",
+        "type": "warning"
+      }
+    ],
     "parameters": {
       "max_pinned_size": {
         "doc": "maximum buffer space that is pinned in KB"
       }
     },
+    "return_value": {
+      "doc": "CU_FILE_SUCCESS on success\nCU_FILE_INVALID_VALUE if invalid value is passed\nCU_FILE_CUDA_DRIVER_ERROR if CUDA driver APIs fail\nCU_FILE_DRIVER_UNSUPPORTED_LIMIT if unsupported limit is passed"
+    },
+    "see_also": [
+      {
+        "name": "cuFileDriverGetProperties"
+      }
+    ],
     "source": "cufile.h"
   },
   "cuFileDriverSetP2PFlags": {
-    "doc": "Sets the P2P flags for a specific filesystem or block device\n\nThis function configures the P2P and NVFS capabilities for a given filesystem or block device type. The flags parameter should be a bitmask of the desired P2P capabilities.\n\n\n\n\n\n# Return value\n\nCU_FILE_SUCCESS on success\n\n# Return value\n\nCU_FILE_DRIVER_NOT_INITIALIZED if the cuFile driver is not initialized\n\n# Return value\n\nCU_FILE_INVALID_VALUE if status_flag is invalid\n\n# Return value\n\nCU_FILE_P2P_FLAG_NOT_SUPPORTED if p2p_flags contains flags not supported on the current platform\n\n\n\nThis API enforces strict platform-specific flag restrictions:\n- **x86_64 platforms**: Only CU_FILE_P2P_FLAG_PCI_P2PDMA is allowed\n- **AARCH64 platforms**: Only CU_FILE_P2P_FLAG_C2C is allowed\n- **Cross-platform flags**: CU_FILE_P2P_FLAG_NVFS and CU_FILE_P2P_FLAG_DMABUF are NOT allowed to be set via this API (they are managed internally by the driver)\n\n\n\n\n\n\n\n```text\n // x86_64 platform - only P2PDMA allowed\n #ifndef AARCH64_PLATFORM\n     CUfileP2PFlags_t flags = CU_FILE_P2P_FLAG_PCI_P2PDMA;\n     CUfileError_t error = cuFileDriverSetP2PFlags(CU_FILE_NVME_SUPPORTED, flags);\n     if (error.err != CU_FILE_SUCCESS) {\n         fprintf(stderr, \"Failed to set P2P flags: %d\\n\", error.err);\n     }\n #endif\n \n // AARCH64 platform - only C2C allowed\n #ifdef AARCH64_PLATFORM\n     CUfileP2PFlags_t flags = CU_FILE_P2P_FLAG_C2C;\n     CUfileError_t error = cuFileDriverSetP2PFlags(CU_FILE_NVME_SUPPORTED, flags);\n     if (error.err != CU_FILE_SUCCESS) {\n         fprintf(stderr, \"Failed to set P2P flags: %d\\n\", error.err);\n     }\n #endif\n \n // This will fail on any platform (NVFS not allowed via API)\n CUfileP2PFlags_t invalid_flags = CU_FILE_P2P_FLAG_NVFS;\n error = cuFileDriverSetP2PFlags(CU_FILE_NVME_SUPPORTED, invalid_flags);\n // error.err will be CU_FILE_P2P_FLAG_NOT_SUPPORTED\n```\n\n\n\nWarning: This API only allows platform-specific P2P flags (P2PDMA on x86_64, C2C on AARCH64)\n\nWarning: NVFS and DMABUF flags are managed internally by the driver and cannot be set via this API\n\nWarning: Setting unsupported flags will result in CU_FILE_P2P_FLAG_NOT_SUPPORTED error\n\n\n\nNote: The function validates that only platform-appropriate flags are provided\n\nNote: Use cuFileDriverGetP2PFlags() to query current flag status including NVFS and DMABUF\n\n\n\nSee also: cuFileDriverGetP2PFlags",
+    "doc": "Sets the P2P flags for a specific filesystem or block device\n\nThis function configures the P2P and NVFS capabilities for a given filesystem or block device type. The flags parameter should be a bitmask of the desired P2P capabilities.\n\nThis API enforces strict platform-specific flag restrictions:\n- **x86_64 platforms**: Only CU_FILE_P2P_FLAG_PCI_P2PDMA is allowed\n- **AARCH64 platforms**: Only CU_FILE_P2P_FLAG_C2C is allowed\n- **Cross-platform flags**: CU_FILE_P2P_FLAG_NVFS and CU_FILE_P2P_FLAG_DMABUF are NOT allowed to be set via this API (they are managed internally by the driver)\n\n```text\n // x86_64 platform - only P2PDMA allowed\n #ifndef AARCH64_PLATFORM\n     CUfileP2PFlags_t flags = CU_FILE_P2P_FLAG_PCI_P2PDMA;\n     CUfileError_t error = cuFileDriverSetP2PFlags(CU_FILE_NVME_SUPPORTED, flags);\n     if (error.err != CU_FILE_SUCCESS) {\n         fprintf(stderr, \"Failed to set P2P flags: %d\\n\", error.err);\n     }\n #endif\n \n // AARCH64 platform - only C2C allowed\n #ifdef AARCH64_PLATFORM\n     CUfileP2PFlags_t flags = CU_FILE_P2P_FLAG_C2C;\n     CUfileError_t error = cuFileDriverSetP2PFlags(CU_FILE_NVME_SUPPORTED, flags);\n     if (error.err != CU_FILE_SUCCESS) {\n         fprintf(stderr, \"Failed to set P2P flags: %d\\n\", error.err);\n     }\n #endif\n \n // This will fail on any platform (NVFS not allowed via API)\n CUfileP2PFlags_t invalid_flags = CU_FILE_P2P_FLAG_NVFS;\n error = cuFileDriverSetP2PFlags(CU_FILE_NVME_SUPPORTED, invalid_flags);\n // error.err will be CU_FILE_P2P_FLAG_NOT_SUPPORTED\n```",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "This API only allows platform-specific P2P flags (P2PDMA on x86_64, C2C on AARCH64)",
+        "type": "warning"
+      },
+      {
+        "doc": "NVFS and DMABUF flags are managed internally by the driver and cannot be set via this API",
+        "type": "warning"
+      },
+      {
+        "doc": "Setting unsupported flags will result in CU_FILE_P2P_FLAG_NOT_SUPPORTED error",
+        "type": "warning"
+      },
+      {
+        "doc": "The function validates that only platform-appropriate flags are provided",
+        "type": "note"
+      },
+      {
+        "doc": "Use cuFileDriverGetP2PFlags() to query current flag status including NVFS and DMABUF",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "p2p_flags": {
         "doc": "The P2P flags bitmask to set"
@@ -1136,12 +1879,26 @@
         "doc": "The filesystem/device status flag (e.g., CU_FILE_LUSTRE_SUPPORTED, CU_FILE_NVME_SUPPORTED, etc.)"
       }
     },
+    "return_value": {
+      "doc": "CU_FILE_SUCCESS on success\nCU_FILE_DRIVER_NOT_INITIALIZED if the cuFile driver is not initialized\nCU_FILE_INVALID_VALUE if status_flag is invalid\nCU_FILE_P2P_FLAG_NOT_SUPPORTED if p2p_flags contains flags not supported on the current platform"
+    },
+    "see_also": [
+      {
+        "name": "cuFileDriverGetP2PFlags"
+      }
+    ],
     "source": "cufile.h"
   },
   "cuFileDriverSetPollMode": {
-    "doc": "Sets whether the Read/Write APIs use polling to do IO operations This takes place before the driver is opened. No-op if driver is already open.\n\n\n\n\n\n# Return value\n\nCU_FILE_SUCCESS on success\n\n# Return value\n\nCU_FILE_INVALID_VALUE if invalid value is passed\n\n\n\nWarning: This is an advanced command and should be tuned based on available system memory\n\n\n\nSee also: cuFileDriverGetProperties",
+    "doc": "Sets whether the Read/Write APIs use polling to do IO operations This takes place before the driver is opened. No-op if driver is already open.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "This is an advanced command and should be tuned based on available system memory",
+        "type": "warning"
+      }
+    ],
     "parameters": {
       "poll": {
         "doc": "boolean to indicate whether to use poll mode or not"
@@ -1150,21 +1907,38 @@
         "doc": "max IO size to use for POLLING mode in KB"
       }
     },
+    "return_value": {
+      "doc": "CU_FILE_SUCCESS on success\nCU_FILE_INVALID_VALUE if invalid value is passed"
+    },
+    "see_also": [
+      {
+        "name": "cuFileDriverGetProperties"
+      }
+    ],
     "source": "cufile.h"
   },
   "cuFileExportPCIeTopology": {
-    "doc": "Exports a copy of the detected PCIe topology to a specified file in JSON format.\n\n\n\n\n\nNote: This is useful for applications that need to validate the detected PCIe topology.\n\n\n\n# Return value\n\nCU_FILE_SUCCESS on success\n\n# Return value\n\nCU_FILE_INVALID_VALUE if the filename is invalid.\n\n# Return value\n\nCU_FILE_INTERNAL_ERROR if the PCIe topology is not available.\n\n# Return value\n\nCU_FILE_DRIVER_* if there are errors opening/closing the driver.",
+    "doc": "Exports a copy of the detected PCIe topology to a specified file in JSON format.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "This is useful for applications that need to validate the detected PCIe topology.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "filename": {
         "doc": "the path and file name where the exported PCIe topology should be written."
       }
     },
+    "return_value": {
+      "doc": "CU_FILE_SUCCESS on success\nCU_FILE_INVALID_VALUE if the filename is invalid.\nCU_FILE_INTERNAL_ERROR if the PCIe topology is not available.\nCU_FILE_DRIVER_* if there are errors opening/closing the driver."
+    },
     "source": "cufile.h"
   },
   "cuFileGetBARSizeInKB": {
-    "doc": "Get the BAR size for a specific GPU\n\n\n\n\n\n# Return value\n\n: CU_FILE_SUCCESS on success or CU_FILE_DRIVER_NOT_INITIALIZED, CU_FILE_INVALID_VALUE on error",
+    "doc": "Get the BAR size for a specific GPU",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1175,10 +1949,13 @@
         "doc": ": GPU index to query"
       }
     },
+    "return_value": {
+      "doc": ": CU_FILE_SUCCESS on success or CU_FILE_DRIVER_NOT_INITIALIZED, CU_FILE_INVALID_VALUE on error"
+    },
     "source": "cufile.h"
   },
   "cuFileGetParameterGpuBounceBufferSlabArray": {
-    "doc": "Get GPU bounce buffer slab size and count parameters as a pair\n\nRetrieves the configured or staged GPU bounce buffer slab configuration. Can be called before or after cuFileDriverOpen().\n\n\n\n\n\n# Return value\n\nCU_FILE_SUCCESS on success\n\n# Return value\n\nCU_FILE_INVALID_VALUE if inputs are invalid or buffer size doesn't match",
+    "doc": "Get GPU bounce buffer slab size and count parameters as a pair\n\nRetrieves the configured or staged GPU bounce buffer slab configuration. Can be called before or after cuFileDriverOpen().",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1192,10 +1969,13 @@
         "doc": "Buffer to receive slab sizes in KB"
       }
     },
+    "return_value": {
+      "doc": "CU_FILE_SUCCESS on success\nCU_FILE_INVALID_VALUE if inputs are invalid or buffer size doesn't match"
+    },
     "source": "cufile.h"
   },
   "cuFileGetParameterMinMaxValue": {
-    "doc": "Get both the minimum and maximum settable values for a given size_t parameter in a single call\n\n\n\n# Return value\n\nCUfileError_t Returns CU_FILE_SUCCESS on success Returns CU_FILE_INVALID_VALUE if min_value or max_value is NULL",
+    "doc": "Get both the minimum and maximum settable values for a given size_t parameter in a single call",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1209,10 +1989,13 @@
         "doc": "CUfile SizeT configuration parameter"
       }
     },
+    "return_value": {
+      "doc": "CUfileError_t Returns CU_FILE_SUCCESS on success Returns CU_FILE_INVALID_VALUE if min_value or max_value is NULL"
+    },
     "source": "cufile.h"
   },
   "cuFileGetParameterPosixPoolSlabArray": {
-    "doc": "Get both POSIX pool slab size and count parameters as a pair\n\n\n\n\n\n# Return value\n\nCU_FILE_SUCCESS on success\n\n# Return value\n\nCU_FILE_INVALID_VALUE if inputs are invalid or buffer size doesn't match",
+    "doc": "Get both POSIX pool slab size and count parameters as a pair",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1226,12 +2009,25 @@
         "doc": "Buffer to receive slab sizes in KB"
       }
     },
+    "return_value": {
+      "doc": "CU_FILE_SUCCESS on success\nCU_FILE_INVALID_VALUE if inputs are invalid or buffer size doesn't match"
+    },
     "source": "cufile.h"
   },
   "cuFileGetParameterSizeT": {
-    "doc": "GET Parameter API\n\n\n\n\n\n\n\n# Return value\n\nCU_FILE_SUCCESS on success\n\n# Return value\n\nCU_FILE_INVALID_VALUE if the input parameter is invalid\n\n\n\nNote: If the driver is open, cuFileGetParameter*() will return the current runtime value for the given parameter.\n\nNote: If the driver is not opened yet, cuFileGetParameter*() will return the currently staged value for that parameter. Staged parameter values are cleared when the driver is opened.",
+    "doc": "GET Parameter API",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "If the driver is open, cuFileGetParameter*() will return the current runtime value for the given parameter.",
+        "type": "note"
+      },
+      {
+        "doc": "If the driver is not opened yet, cuFileGetParameter*() will return the currently staged value for that parameter. Staged parameter values are cleared when the driver is opened.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "param": {
         "doc": "The parameter to get."
@@ -1240,10 +2036,13 @@
         "doc": "The location where the value will be stored."
       }
     },
+    "return_value": {
+      "doc": "CU_FILE_SUCCESS on success\nCU_FILE_INVALID_VALUE if the input parameter is invalid"
+    },
     "source": "cufile.h"
   },
   "cuFileGetStatsL1": {
-    "doc": "Get Level 1 cuFile statistics\n\n\n\n\n\n# Return value\n\nCU_FILE_SUCCESS on success\n\n# Return value\n\nCU_FILE_INVALID_VALUE if stats is NULL or level 1 stats not enabled\n\n# Return value\n\nCU_FILE_DRIVER_NOT_INITIALIZED if the driver is not initialized",
+    "doc": "Get Level 1 cuFile statistics",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1251,10 +2050,13 @@
         "doc": "Pointer to CUfileStatsLevel1_t structure to be filled"
       }
     },
+    "return_value": {
+      "doc": "CU_FILE_SUCCESS on success\nCU_FILE_INVALID_VALUE if stats is NULL or level 1 stats not enabled\nCU_FILE_DRIVER_NOT_INITIALIZED if the driver is not initialized"
+    },
     "source": "cufile.h"
   },
   "cuFileGetStatsL2": {
-    "doc": "Get Level 2 cuFile statistics\n\n\n\n\n\n# Return value\n\nCU_FILE_SUCCESS on success\n\n# Return value\n\nCU_FILE_INVALID_VALUE if stats is NULL or level 2 stats not enabled\n\n# Return value\n\nCU_FILE_DRIVER_NOT_INITIALIZED if the driver is not initialized",
+    "doc": "Get Level 2 cuFile statistics",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1262,10 +2064,13 @@
         "doc": "Pointer to CUfileStatsLevel2_t structure to be filled"
       }
     },
+    "return_value": {
+      "doc": "CU_FILE_SUCCESS on success\nCU_FILE_INVALID_VALUE if stats is NULL or level 2 stats not enabled\nCU_FILE_DRIVER_NOT_INITIALIZED if the driver is not initialized"
+    },
     "source": "cufile.h"
   },
   "cuFileGetStatsL3": {
-    "doc": "Get Level 3 cuFile statistics\n\n\n\n\n\n# Return value\n\nCU_FILE_SUCCESS on success\n\n# Return value\n\nCU_FILE_INVALID_VALUE if stats is NULL or level 3 stats not enabled\n\n# Return value\n\nCU_FILE_DRIVER_NOT_INITIALIZED if the driver is not initialized",
+    "doc": "Get Level 3 cuFile statistics",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1273,10 +2078,13 @@
         "doc": "Pointer to CUfileStatsLevel3_t structure to be filled"
       }
     },
+    "return_value": {
+      "doc": "CU_FILE_SUCCESS on success\nCU_FILE_INVALID_VALUE if stats is NULL or level 3 stats not enabled\nCU_FILE_DRIVER_NOT_INITIALIZED if the driver is not initialized"
+    },
     "source": "cufile.h"
   },
   "cuFileGetStatsLevel": {
-    "doc": "Get the current level of statistics collection for cuFile operations\n\n\n\n\n\n# Return value\n\nCU_FILE_SUCCESS on success\n\n# Return value\n\nCU_FILE_INVALID_VALUE if level is NULL\n\n\n\nSee also: cuFileSetStatsLevel",
+    "doc": "Get the current level of statistics collection for cuFile operations",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1284,16 +2092,33 @@
         "doc": "Pointer to store the current statistics level"
       }
     },
+    "return_value": {
+      "doc": "CU_FILE_SUCCESS on success\nCU_FILE_INVALID_VALUE if level is NULL"
+    },
+    "see_also": [
+      {
+        "name": "cuFileSetStatsLevel"
+      }
+    ],
     "source": "cufile.h"
   },
   "cuFileGetVersion": {
-    "doc": "# Return value\n\ncufile library version.\n\nversion is returned as (1000 major + 10 minor).  example, CUFILE 1.7.0 would be represented by 1070.\n\nNote: This is useful for applications that need to inquire the library.\n\n\n\n# Return value\n\nCU_FILE_SUCCESS on success\n\n# Return value\n\nCU_FILE_INVALID_VALUE if the input parameter is null.\n\n# Return value\n\nCU_FILE_DRIVER_VERSION_READ_ERROR if the version is not available.",
+    "doc": "version is returned as (1000 major + 10 minor).  example, CUFILE 1.7.0 would be represented by 1070.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "This is useful for applications that need to inquire the library.",
+        "type": "note"
+      }
+    ],
+    "return_value": {
+      "doc": "cufile library version.\nCU_FILE_SUCCESS on success\nCU_FILE_INVALID_VALUE if the input parameter is null.\nCU_FILE_DRIVER_VERSION_READ_ERROR if the version is not available."
+    },
     "source": "cufile.h"
   },
   "cuFileHandleDeregister": {
-    "doc": "releases a registered filehandle from cuFile\n\n\n\n\n\n# Return value\n\nvoid\n\n\n\nSee also: cuFileHandleRegister",
+    "doc": "releases a registered filehandle from cuFile",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1301,12 +2126,26 @@
         "doc": "`CUfileHandle_t` file handle"
       }
     },
+    "return_value": {
+      "doc": "void"
+    },
+    "see_also": [
+      {
+        "name": "cuFileHandleRegister"
+      }
+    ],
     "source": "cufile.h"
   },
   "cuFileHandleRegister": {
-    "doc": "cuFileHandleRegister is required, and performs extra checking that is memoized to provide increased performance on later cuFile operations.\n\n\n\n\n\n# Return value\n\nCU_FILE_SUCCESS on successful completion. fh will be updated for use in `cuFileRead`, `cuFileWrite`, `cuFileHandleDeregister`\n\n# Return value\n\nCU_FILE_DRIVER_NOT_INITIALIZED on failure to load driver\n\n# Return value\n\nCU_FILE_IO_NOT_SUPPORTED -  if filesystem is not supported\n\n# Return value\n\nCU_FILE_INVALID_VALUE if null or bad api arguments\n\n# Return value\n\nCU_FILE_INVALID_FILE_OPEN_FLAG if file is opened with unsupported modes like no O_DIRECT\n\n# Return value\n\nCU_FILE_INVALID_FILE_TYPE if filepath is not valid or is not a regular file\n\n# Return value\n\nCU_FILE_HANDLE_ALREADY_REGISTERED if file handle/descriptor is already registered\n\n<b>Description</b> cuFileHandleRegister registers the open file descriptor for use with cuFile IO operations.\n\nThis API will ensure that the file's descriptor is checked for GPUDirect Storage support and returns a valid file handle on CU_FILE_SUCCESS.\n\n\n\nNote: the file needs to be opened in O_DIRECT mode to support GPUDirect Storage.\n\n\n\nSee also: cuFileRead\n\nSee also: cuFileWrite\n\nSee also: cuFileHandleDeregister",
+    "doc": "cuFileHandleRegister is required, and performs extra checking that is memoized to provide increased performance on later cuFile operations.\n\n<b>Description</b> cuFileHandleRegister registers the open file descriptor for use with cuFile IO operations.\n\nThis API will ensure that the file's descriptor is checked for GPUDirect Storage support and returns a valid file handle on CU_FILE_SUCCESS.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "the file needs to be opened in O_DIRECT mode to support GPUDirect Storage.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "descr": {
         "doc": "`CUfileDescr_t`  file descriptor (OS agnostic)"
@@ -1315,12 +2154,36 @@
         "doc": "`CUfileHandle_t` opaque file handle for IO operations"
       }
     },
+    "return_value": {
+      "doc": "CU_FILE_SUCCESS on successful completion. fh will be updated for use in `cuFileRead`, `cuFileWrite`, `cuFileHandleDeregister`\nCU_FILE_DRIVER_NOT_INITIALIZED on failure to load driver\nCU_FILE_IO_NOT_SUPPORTED -  if filesystem is not supported\nCU_FILE_INVALID_VALUE if null or bad api arguments\nCU_FILE_INVALID_FILE_OPEN_FLAG if file is opened with unsupported modes like no O_DIRECT\nCU_FILE_INVALID_FILE_TYPE if filepath is not valid or is not a regular file\nCU_FILE_HANDLE_ALREADY_REGISTERED if file handle/descriptor is already registered"
+    },
+    "see_also": [
+      {
+        "name": "cuFileRead"
+      },
+      {
+        "name": "cuFileWrite"
+      },
+      {
+        "name": "cuFileHandleDeregister"
+      }
+    ],
     "source": "cufile.h"
   },
   "cuFileRead": {
-    "doc": "read data from a registered file handle to a specified device or host memory\n\n\n\n\n\n# Return value\n\nsize of bytes successfully read\n\n# Return value\n\n-1 on error, in which case errno is set to indicate filesystem errors.\n\n# Return value\n\nall other errors will return a negative integer value of `CUfileOpError` enum value.\n\n\n\nNote: If the bufPtr is not registered with `cuFileBufRegister`, the data will be buffered through preallocated pinned buffers if needed.\n\nNote: This is useful for applications that need to perform IO to unaligned file offsets and/or size. This is also recommended for cases where the BAR1 memory size is smaller than the size of the allocated memory.\n\n\n\nSee also: cuFileBufRegister\n\nSee also: cuFileHandleRegister\n\nSee also: cuFileWrite",
+    "doc": "read data from a registered file handle to a specified device or host memory",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "If the bufPtr is not registered with `cuFileBufRegister`, the data will be buffered through preallocated pinned buffers if needed.",
+        "type": "note"
+      },
+      {
+        "doc": "This is useful for applications that need to perform IO to unaligned file offsets and/or size. This is also recommended for cases where the BAR1 memory size is smaller than the size of the allocated memory.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "bufPtr_base": {
         "doc": "base address of buffer in device or host memory"
@@ -1338,12 +2201,48 @@
         "doc": "size bytes to read"
       }
     },
+    "return_value": {
+      "doc": "size of bytes successfully read\n-1 on error, in which case errno is set to indicate filesystem errors.\nall other errors will return a negative integer value of `CUfileOpError` enum value."
+    },
+    "see_also": [
+      {
+        "name": "cuFileBufRegister"
+      },
+      {
+        "name": "cuFileHandleRegister"
+      },
+      {
+        "name": "cuFileWrite"
+      }
+    ],
     "source": "cufile.h"
   },
   "cuFileReadAsync": {
-    "doc": "Note: *size_p if the size is not known at the time of submission, then must provide the max possible size for I/O request.\n\n\n\n# Return value\n\nsize of bytes successfully read in *bytes_read_p\n\n# Return value\n\n-1 on error, in which case errno is set to indicate filesystem errors.\n\n# Return value\n\nall other errors will return a negative integer value of `CUfileOpError` enum value.\n\n\n\nNote: If the bufPtr_base is not registered with `cuFileBufRegister`, the data will be buffered through preallocated pinned buffers.\n\nNote: This is useful for applications that need to perform IO to unaligned file offsets and/or size. This is also recommended for cases where the BAR1 memory size is smaller than the size of the allocated memory.\n\nNote: If the stream is registered with cuFileStreamRegister, the IO setup and teardown overhead will be reduced.\n\nNote: on cuda stream errors, the user must call cuFileStreamDeregister to release any outstanding cuFile resources for the stream.\n\n\n\nSee also: cuFileBufRegister\n\nSee also: cuFileHandleRegister\n\nSee also: cuFileRead\n\nSee also: cuFileStreamRegister\n\nSee also: cuFileStreamDeregister",
+    "doc": "",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "*size_p if the size is not known at the time of submission, then must provide the max possible size for I/O request.",
+        "type": "note"
+      },
+      {
+        "doc": "If the bufPtr_base is not registered with `cuFileBufRegister`, the data will be buffered through preallocated pinned buffers.",
+        "type": "note"
+      },
+      {
+        "doc": "This is useful for applications that need to perform IO to unaligned file offsets and/or size. This is also recommended for cases where the BAR1 memory size is smaller than the size of the allocated memory.",
+        "type": "note"
+      },
+      {
+        "doc": "If the stream is registered with cuFileStreamRegister, the IO setup and teardown overhead will be reduced.",
+        "type": "note"
+      },
+      {
+        "doc": "on cuda stream errors, the user must call cuFileStreamDeregister to release any outstanding cuFile resources for the stream.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "CUstream": {
         "doc": "stream cuda stream for the operation."
@@ -1367,12 +2266,42 @@
         "doc": "pointer to size bytes to read"
       }
     },
+    "return_value": {
+      "doc": "size of bytes successfully read in *bytes_read_p\n-1 on error, in which case errno is set to indicate filesystem errors.\nall other errors will return a negative integer value of `CUfileOpError` enum value."
+    },
+    "see_also": [
+      {
+        "name": "cuFileBufRegister"
+      },
+      {
+        "name": "cuFileHandleRegister"
+      },
+      {
+        "name": "cuFileRead"
+      },
+      {
+        "name": "cuFileStreamRegister"
+      },
+      {
+        "name": "cuFileStreamDeregister"
+      }
+    ],
     "source": "cufile.h"
   },
   "cuFileReadv": {
-    "doc": "Reads data from an offset in a registered file handle to one or more buffers in a specified device or host memory\n\n\n\n\n\n# Return value\n\nnumber of bytes successfully read\n\n# Return value\n\n-1 on error, in which case errno is set to indicate filesystem errors.\n\n# Return value\n\nall other errors will return a negative integer value of `CUfileOpError` enum value.\n\n\n\nNote: If the buffers in the iov array are not registered with `cuFileBufRegister`, the data will be buffered through preallocated pinned buffers if needed.\n\nNote: This is useful for applications that need to perform IO to unaligned file offsets and/or size. This is also recommended for cases where the BAR1 memory size is smaller than the size of the allocated memory.\n\n\n\nSee also: cuFileBufRegister\n\nSee also: cuFileHandleRegister\n\nSee also: cuFileRead\n\nSee also: cuFileWritev",
+    "doc": "Reads data from an offset in a registered file handle to one or more buffers in a specified device or host memory",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "If the buffers in the iov array are not registered with `cuFileBufRegister`, the data will be buffered through preallocated pinned buffers if needed.",
+        "type": "note"
+      },
+      {
+        "doc": "This is useful for applications that need to perform IO to unaligned file offsets and/or size. This is also recommended for cases where the BAR1 memory size is smaller than the size of the allocated memory.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "fh": {
         "doc": "`CUfileHandle_t` opaque file handle"
@@ -1390,10 +2319,27 @@
         "doc": "number of IO vectors in iov array"
       }
     },
+    "return_value": {
+      "doc": "number of bytes successfully read\n-1 on error, in which case errno is set to indicate filesystem errors.\nall other errors will return a negative integer value of `CUfileOpError` enum value."
+    },
+    "see_also": [
+      {
+        "name": "cuFileBufRegister"
+      },
+      {
+        "name": "cuFileHandleRegister"
+      },
+      {
+        "name": "cuFileRead"
+      },
+      {
+        "name": "cuFileWritev"
+      }
+    ],
     "source": "cufile.h"
   },
   "cuFileSetParameterGpuBounceBufferSlabArray": {
-    "doc": "Set GPU bounce buffer slab size and count parameters as a pair\n\nThis allows programmatic configuration of GPU bounce buffer slab pools before the driver is opened. Must be called before cuFileDriverOpen().\n\n\n\n\n\n# Return value\n\nCU_FILE_SUCCESS on success\n\n# Return value\n\nCU_FILE_INVALID_VALUE if inputs are invalid\n\n# Return value\n\nCU_FILE_DRIVER_ALREADY_OPEN if driver is already open",
+    "doc": "Set GPU bounce buffer slab size and count parameters as a pair\n\nThis allows programmatic configuration of GPU bounce buffer slab pools before the driver is opened. Must be called before cuFileDriverOpen().",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1407,10 +2353,13 @@
         "doc": "Array of slab sizes in KB (must be 4KB aligned, ascending order)"
       }
     },
+    "return_value": {
+      "doc": "CU_FILE_SUCCESS on success\nCU_FILE_INVALID_VALUE if inputs are invalid\nCU_FILE_DRIVER_ALREADY_OPEN if driver is already open"
+    },
     "source": "cufile.h"
   },
   "cuFileSetParameterPosixPoolSlabArray": {
-    "doc": "Set both POSIX pool slab size and count parameters as a pair\n\n\n\n\n\n# Return value\n\nCU_FILE_SUCCESS on success\n\n# Return value\n\nCU_FILE_INVALID_VALUE if inputs are invalid\n\n# Return value\n\nCU_FILE_DRIVER_ALREADY_OPEN if driver is already open",
+    "doc": "Set both POSIX pool slab size and count parameters as a pair",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1424,12 +2373,29 @@
         "doc": "Array of slab sizes in KB"
       }
     },
+    "return_value": {
+      "doc": "CU_FILE_SUCCESS on success\nCU_FILE_INVALID_VALUE if inputs are invalid\nCU_FILE_DRIVER_ALREADY_OPEN if driver is already open"
+    },
     "source": "cufile.h"
   },
   "cuFileSetParameterSizeT": {
-    "doc": "SET Parameter APIs\n\n\n\n\n\n\n\n# Return value\n\nCU_FILE_SUCCESS on success\n\n# Return value\n\nCU_FILE_INVALID_VALUE if the input parameter is inalid.\n\n# Return value\n\nCU_FILE_DRIVER_ALREADY_OPEN if the driver is already open.\n\n\n\nNote: Setting values is only permitted when the driver is not open - set parameter values are applied at driver load time.\n\nNote: If the same parameter is set multiple times, only the last parameter is kept and used.\n\nNote: Parameter precedence (highest to losest) is: cuFileGetParameter*() (if set), then environment variable (if exists and set), then cufile.json,",
+    "doc": "SET Parameter APIs",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "Setting values is only permitted when the driver is not open - set parameter values are applied at driver load time.",
+        "type": "note"
+      },
+      {
+        "doc": "If the same parameter is set multiple times, only the last parameter is kept and used.",
+        "type": "note"
+      },
+      {
+        "doc": "Parameter precedence (highest to losest) is: cuFileGetParameter*() (if set), then environment variable (if exists and set), then cufile.json,",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "param": {
         "doc": "The parameter to set."
@@ -1438,52 +2404,150 @@
         "doc": "The source of the parameter value."
       }
     },
+    "return_value": {
+      "doc": "CU_FILE_SUCCESS on success\nCU_FILE_INVALID_VALUE if the input parameter is inalid.\nCU_FILE_DRIVER_ALREADY_OPEN if the driver is already open."
+    },
     "source": "cufile.h"
   },
   "cuFileSetStatsLevel": {
-    "doc": "Set the level of statistics collection for cuFile operations. This will override the cufile.json settings for stats.\n\n\n\n\n\n# Return value\n\nCU_FILE_SUCCESS on success\n\n# Return value\n\nCU_FILE_INVALID_VALUE if level is invalid\n\n\n\nNote: Higher stats levels may impact performance. Level 0 disables statistics.\n\nNote: Changes to stats level take effect for future operations.\n\n\n\nSee also: cuFileGetStatsLevel",
+    "doc": "Set the level of statistics collection for cuFile operations. This will override the cufile.json settings for stats.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "Higher stats levels may impact performance. Level 0 disables statistics.",
+        "type": "note"
+      },
+      {
+        "doc": "Changes to stats level take effect for future operations.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "level": {
         "doc": "Statistics level (0 = disabled, 1 = basic, 2 = detailed, 3 = verbose)"
       }
     },
+    "return_value": {
+      "doc": "CU_FILE_SUCCESS on success\nCU_FILE_INVALID_VALUE if level is invalid"
+    },
+    "see_also": [
+      {
+        "name": "cuFileGetStatsLevel"
+      }
+    ],
     "source": "cufile.h"
   },
   "cuFileStatsReset": {
-    "doc": "Reset all cuFile statistics counters\n\n\n\n# Return value\n\nCU_FILE_SUCCESS on success\n\n# Return value\n\nCU_FILE_DRIVER_NOT_INITIALIZED if the driver is not initialized",
+    "doc": "Reset all cuFile statistics counters",
     "kind": "function",
     "members": {},
+    "return_value": {
+      "doc": "CU_FILE_SUCCESS on success\nCU_FILE_DRIVER_NOT_INITIALIZED if the driver is not initialized"
+    },
     "source": "cufile.h"
   },
   "cuFileStatsStart": {
-    "doc": "Start collecting cuFile statistics\n\n\n\n# Return value\n\nCU_FILE_SUCCESS on success\n\n# Return value\n\nCU_FILE_DRIVER_NOT_INITIALIZED if the driver is not initialized\n\n\n\nNote: Statistics level must be set using cuFileSetStatsLevel before calling this function",
+    "doc": "Start collecting cuFile statistics",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "Statistics level must be set using cuFileSetStatsLevel before calling this function",
+        "type": "note"
+      }
+    ],
+    "return_value": {
+      "doc": "CU_FILE_SUCCESS on success\nCU_FILE_DRIVER_NOT_INITIALIZED if the driver is not initialized"
+    },
     "source": "cufile.h"
   },
   "cuFileStatsStop": {
-    "doc": "Stop collecting cuFile statistics\n\n\n\n# Return value\n\nCU_FILE_SUCCESS on success\n\n# Return value\n\nCU_FILE_DRIVER_NOT_INITIALIZED if the driver is not initialized",
+    "doc": "Stop collecting cuFile statistics",
     "kind": "function",
     "members": {},
+    "return_value": {
+      "doc": "CU_FILE_SUCCESS on success\nCU_FILE_DRIVER_NOT_INITIALIZED if the driver is not initialized"
+    },
     "source": "cufile.h"
   },
   "cuFileStreamDeregister": {
-    "doc": "Note: deallocates resources used by previous cuFile asynchronous operations for the cuda stream\n\nNote: highly recommend to call after cuda stream errors to release any outstanding cuFile resources for this stream\n\nNote: must be called before cuStreamDestroy call for the specified stream.\n\nNote: This is useful for applications that need to perform IO to unaligned file offsets and/or size. This is also recommended for cases where the BAR1 memory size is smaller than the size of the allocated memory.\n\n\n\n# Return value\n\nCU_FILE_SUCCESS on success\n\n# Return value\n\nCU_FILE_DRIVER_NOT_INITIALIZED if the driver is not initialized\n\n# Return value\n\nCU_FILE_INVALID_VALUE if the stream is invalid\n\n\n\nSee also: cuFileReadAsync\n\nSee also: cuFileWriteAsync\n\nSee also: cuFileStreamRegister",
+    "doc": "",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "deallocates resources used by previous cuFile asynchronous operations for the cuda stream",
+        "type": "note"
+      },
+      {
+        "doc": "highly recommend to call after cuda stream errors to release any outstanding cuFile resources for this stream",
+        "type": "note"
+      },
+      {
+        "doc": "must be called before cuStreamDestroy call for the specified stream.",
+        "type": "note"
+      },
+      {
+        "doc": "This is useful for applications that need to perform IO to unaligned file offsets and/or size. This is also recommended for cases where the BAR1 memory size is smaller than the size of the allocated memory.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "CUstream": {
         "doc": "cuda stream for the operation."
       }
     },
+    "return_value": {
+      "doc": "CU_FILE_SUCCESS on success\nCU_FILE_DRIVER_NOT_INITIALIZED if the driver is not initialized\nCU_FILE_INVALID_VALUE if the stream is invalid"
+    },
+    "see_also": [
+      {
+        "name": "cuFileReadAsync"
+      },
+      {
+        "name": "cuFileWriteAsync"
+      },
+      {
+        "name": "cuFileStreamRegister"
+      }
+    ],
     "source": "cufile.h"
   },
   "cuFileStreamRegister": {
-    "doc": "Note: supported FLAGS are\n\nNote: CU_FILE_STREAM_FIXED_BUF_OFFSET - buffer pointer offset is set at submission time\n\nNote: CU_FILE_STREAM_FIXED_FILE_OFFSET - file offset is set at submission time\n\nNote: CU_FILE_STREAM_FIXED_FILE_SIZE  - file size is set at submission time\n\nNote: CU_FILE_STREAM_PAGE_ALIGNED_INPUTS - size, offset and buffer offset are 4k aligned\n\n\n\nNote: allocates resources needed to support cuFile operations asynchronously for the cuda stream\n\nNote: This is useful for applications that need to perform IO to unaligned file offsets and/or size. This is also recommended for cases where the BAR1 memory size is smaller than the size of the allocated memory.\n\n\n\n# Return value\n\nCU_FILE_SUCCESS on success\n\n# Return value\n\nCU_FILE_DRIVER_NOT_INITIALIZED if the driver is not initialized\n\n# Return value\n\nCU_FILE_INVALID_VALUE if the stream is invalid\n\n\n\nSee also: cuFileReadAsync\n\nSee also: cuFileWriteAsync\n\nSee also: cuFileStreamDeregister",
+    "doc": "",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "supported FLAGS are",
+        "type": "note"
+      },
+      {
+        "doc": "CU_FILE_STREAM_FIXED_BUF_OFFSET - buffer pointer offset is set at submission time",
+        "type": "note"
+      },
+      {
+        "doc": "CU_FILE_STREAM_FIXED_FILE_OFFSET - file offset is set at submission time",
+        "type": "note"
+      },
+      {
+        "doc": "CU_FILE_STREAM_FIXED_FILE_SIZE  - file size is set at submission time",
+        "type": "note"
+      },
+      {
+        "doc": "CU_FILE_STREAM_PAGE_ALIGNED_INPUTS - size, offset and buffer offset are 4k aligned",
+        "type": "note"
+      },
+      {
+        "doc": "allocates resources needed to support cuFile operations asynchronously for the cuda stream",
+        "type": "note"
+      },
+      {
+        "doc": "This is useful for applications that need to perform IO to unaligned file offsets and/or size. This is also recommended for cases where the BAR1 memory size is smaller than the size of the allocated memory.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "CUstream": {
         "doc": "cuda stream for the operation."
@@ -1492,6 +2556,20 @@
         "doc": "for the stream to improve the stream execution of IO based on input parameters."
       }
     },
+    "return_value": {
+      "doc": "CU_FILE_SUCCESS on success\nCU_FILE_DRIVER_NOT_INITIALIZED if the driver is not initialized\nCU_FILE_INVALID_VALUE if the stream is invalid"
+    },
+    "see_also": [
+      {
+        "name": "cuFileReadAsync"
+      },
+      {
+        "name": "cuFileWriteAsync"
+      },
+      {
+        "name": "cuFileStreamDeregister"
+      }
+    ],
     "source": "cufile.h"
   },
   "cuFileUseCount": {
@@ -1501,9 +2579,19 @@
     "source": "cufile.h"
   },
   "cuFileWrite": {
-    "doc": "write data from a specified device or host memory to a registered file handle\n\n\n\n\n\n# Return value\n\nsize of bytes successfully written\n\n# Return value\n\n-1 on error, in which case errno is set to indicate filesystem errors.\n\n# Return value\n\nall other errors will return a negative integer value of `CUfileOpError` enum value.\n\n\n\nNote: If the bufPtr is not registered with `cuFileBufRegister`, the data will be buffered through preallocated pinned buffers if needed.\n\nNote: This is useful for applications that need to perform IO to unaligned file offsets and/or size. This is also recommended for cases where the BAR1 memory size is smaller than the size of the allocated memory.\n\n\n\nSee also: cuFileBufRegister\n\nSee also: cuFileHandleRegister\n\nSee also: cuFileRead",
+    "doc": "write data from a specified device or host memory to a registered file handle",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "If the bufPtr is not registered with `cuFileBufRegister`, the data will be buffered through preallocated pinned buffers if needed.",
+        "type": "note"
+      },
+      {
+        "doc": "This is useful for applications that need to perform IO to unaligned file offsets and/or size. This is also recommended for cases where the BAR1 memory size is smaller than the size of the allocated memory.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "bufPtr_base": {
         "doc": "base address of buffer in device or host memory"
@@ -1521,12 +2609,48 @@
         "doc": "size bytes to write"
       }
     },
+    "return_value": {
+      "doc": "size of bytes successfully written\n-1 on error, in which case errno is set to indicate filesystem errors.\nall other errors will return a negative integer value of `CUfileOpError` enum value."
+    },
+    "see_also": [
+      {
+        "name": "cuFileBufRegister"
+      },
+      {
+        "name": "cuFileHandleRegister"
+      },
+      {
+        "name": "cuFileRead"
+      }
+    ],
     "source": "cufile.h"
   },
   "cuFileWriteAsync": {
-    "doc": "Note: *size_p if the size is not known at the time of submission, then must provide the max possible size for I/O request.\n\n\n\n# Return value\n\nsize of bytes successfully written in *bytes_written_p\n\n# Return value\n\n-1 on error, in which case errno is set to indicate filesystem errors.\n\n# Return value\n\nall other errors will return a negative integer value of `CUfileOpError` enum value.\n\n\n\nNote: If the bufPtr_base is not registered with `cuFileBufRegister`, the data will be buffered through preallocated pinned buffers.\n\nNote: This is useful for applications that need to perform IO to unaligned file offsets and/or size. This is also recommended for cases where the BAR1 memory size is smaller than the size of the allocated memory.\n\nNote: If the stream is registered with cuFileStreamRegister prior to this call, the IO setup and teardown overhead will be reduced.\n\nNote: on cuda stream errors, the user must call cuFileStreamDeregister to release any outstanding cuFile resources for the stream.\n\n\n\nSee also: cuFileBufRegister\n\nSee also: cuFileHandleRegister\n\nSee also: cuFileWrite\n\nSee also: cuFileStreamRegister\n\nSee also: cuFileStreamDeregister",
+    "doc": "",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "*size_p if the size is not known at the time of submission, then must provide the max possible size for I/O request.",
+        "type": "note"
+      },
+      {
+        "doc": "If the bufPtr_base is not registered with `cuFileBufRegister`, the data will be buffered through preallocated pinned buffers.",
+        "type": "note"
+      },
+      {
+        "doc": "This is useful for applications that need to perform IO to unaligned file offsets and/or size. This is also recommended for cases where the BAR1 memory size is smaller than the size of the allocated memory.",
+        "type": "note"
+      },
+      {
+        "doc": "If the stream is registered with cuFileStreamRegister prior to this call, the IO setup and teardown overhead will be reduced.",
+        "type": "note"
+      },
+      {
+        "doc": "on cuda stream errors, the user must call cuFileStreamDeregister to release any outstanding cuFile resources for the stream.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "CUstream": {
         "doc": "cuda stream for the operation."
@@ -1550,12 +2674,42 @@
         "doc": "pointer to size bytes to write."
       }
     },
+    "return_value": {
+      "doc": "size of bytes successfully written in *bytes_written_p\n-1 on error, in which case errno is set to indicate filesystem errors.\nall other errors will return a negative integer value of `CUfileOpError` enum value."
+    },
+    "see_also": [
+      {
+        "name": "cuFileBufRegister"
+      },
+      {
+        "name": "cuFileHandleRegister"
+      },
+      {
+        "name": "cuFileWrite"
+      },
+      {
+        "name": "cuFileStreamRegister"
+      },
+      {
+        "name": "cuFileStreamDeregister"
+      }
+    ],
     "source": "cufile.h"
   },
   "cuFileWritev": {
-    "doc": "Writes data to an offset in a registered file handle from one or more buffers in a specified device or host memory\n\n\n\n\n\n# Return value\n\nnumber of bytes successfully written\n\n# Return value\n\n-1 on error, in which case errno is set to indicate filesystem errors.\n\n# Return value\n\nall other errors will return a negative integer value of `CUfileOpError` enum value.\n\n\n\nNote: If the buffers in the iov array are not registered with  `cuFileBufRegister`, the data will be buffered through preallocated  pinned buffers if needed.\n\nNote: This is useful for applications that need to perform IO to unaligned file offsets and/or size. This is also recommended for cases where the BAR1 memory size is smaller than the size of the allocated memory.\n\n\n\nSee also: cuFileBufRegister\n\nSee also: cuFileHandleRegister\n\nSee also: cuFileWrite\n\nSee also: cuFileReadv",
+    "doc": "Writes data to an offset in a registered file handle from one or more buffers in a specified device or host memory",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "If the buffers in the iov array are not registered with  `cuFileBufRegister`, the data will be buffered through preallocated  pinned buffers if needed.",
+        "type": "note"
+      },
+      {
+        "doc": "This is useful for applications that need to perform IO to unaligned file offsets and/or size. This is also recommended for cases where the BAR1 memory size is smaller than the size of the allocated memory.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "fh": {
         "doc": "`CUfileHandle_t` opaque file handle"
@@ -1571,6 +2725,32 @@
       },
       "iovcnt": {
         "doc": "number of IO vectors in iov array"
+      }
+    },
+    "return_value": {
+      "doc": "number of bytes successfully written\n-1 on error, in which case errno is set to indicate filesystem errors.\nall other errors will return a negative integer value of `CUfileOpError` enum value."
+    },
+    "see_also": [
+      {
+        "name": "cuFileBufRegister"
+      },
+      {
+        "name": "cuFileHandleRegister"
+      },
+      {
+        "name": "cuFileWrite"
+      },
+      {
+        "name": "cuFileReadv"
+      }
+    ],
+    "source": "cufile.h"
+  },
+  "cufileBatchMode": {
+    "doc": "",
+    "members": {
+      "CUFILE_BATCH": {
+        "value": 1
       }
     },
     "source": "cufile.h"

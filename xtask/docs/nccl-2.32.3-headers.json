@@ -155,6 +155,36 @@
     "members": {},
     "source": "nccl.h"
   },
+  "ncclCftCap_t": {
+    "doc": "",
+    "members": {
+      "NCCL_CFT": {
+        "value": 1
+      },
+      "NCCL_CFT_MULTIMEM": {
+        "value": 2
+      },
+      "NCCL_CFT_NONE": {
+        "value": 0
+      }
+    },
+    "source": "core.h"
+  },
+  "ncclCftTeamMode_t": {
+    "doc": "",
+    "members": {
+      "NCCL_CFT_TEAM_FLAT": {
+        "value": 0
+      },
+      "NCCL_CFT_TEAM_HIER_LSA": {
+        "value": 2
+      },
+      "NCCL_CFT_TEAM_HIER_MULTIMEM": {
+        "value": 1
+      }
+    },
+    "source": "core.h"
+  },
   "ncclCollConfig_t": {
     "doc": "Per-collective configuration. Users assign values to attributes to customize an individual collective call issued through one of the nccl*Config() entry points. Like ncclConfig_t, this is a versioned, append-only struct: in the future, any new members will be added at the end, and existing members will never be removed or reordered. The user owns the storage and must keep the struct (and any linked ncclConfigExt_t) valid for the duration of every call that uses it. The same configuration must be set on every rank; NCCL validates it only locally.",
     "members": {
@@ -313,7 +343,20 @@
   },
   "ncclCommMemStat_t": {
     "doc": "Communicator memory statistics",
-    "members": {},
+    "members": {
+      "ncclStatGpuMemPersist": {
+        "value": 2
+      },
+      "ncclStatGpuMemSuspend": {
+        "value": 0
+      },
+      "ncclStatGpuMemSuspended": {
+        "value": 1
+      },
+      "ncclStatGpuMemTotal": {
+        "value": 3
+      }
+    },
     "source": "nccl.h"
   },
   "ncclCommMemStats": {
@@ -488,7 +531,62 @@
   },
   "ncclDataType_t": {
     "doc": "Data types",
-    "members": {},
+    "members": {
+      "ncclBfloat16": {
+        "value": 9
+      },
+      "ncclChar": {
+        "value": 0
+      },
+      "ncclDouble": {
+        "value": 8
+      },
+      "ncclFloat": {
+        "value": 7
+      },
+      "ncclFloat16": {
+        "value": 6
+      },
+      "ncclFloat32": {
+        "value": 7
+      },
+      "ncclFloat64": {
+        "value": 8
+      },
+      "ncclFloat8e4m3": {
+        "value": 10
+      },
+      "ncclFloat8e5m2": {
+        "value": 11
+      },
+      "ncclHalf": {
+        "value": 6
+      },
+      "ncclInt": {
+        "value": 2
+      },
+      "ncclInt32": {
+        "value": 2
+      },
+      "ncclInt64": {
+        "value": 4
+      },
+      "ncclInt8": {
+        "value": 0
+      },
+      "ncclNumTypes": {
+        "value": 12
+      },
+      "ncclUint32": {
+        "value": 3
+      },
+      "ncclUint64": {
+        "value": 5
+      },
+      "ncclUint8": {
+        "value": 1
+      }
+    },
     "source": "nccl.h"
   },
   "ncclDevCommRequirements": {
@@ -613,7 +711,14 @@
   },
   "ncclEncryptionMode_t": {
     "doc": "Encryption\n\nRequest encryption of NCCL TCP sockets via user code.",
-    "members": {},
+    "members": {
+      "NCCL_ENCRYPTION_MODE_NONE": {
+        "value": 0
+      },
+      "NCCL_ENCRYPTION_MODE_PSK": {
+        "value": 1
+      }
+    },
     "source": "nccl.h"
   },
   "ncclGather": {
@@ -664,6 +769,48 @@
     "members": {},
     "source": "nccl.h"
   },
+  "ncclGinConnectionType_t": {
+    "doc": "",
+    "members": {
+      "NCCL_GIN_CONNECTION_CUSTOM_STRIDE": {
+        "value": 3
+      },
+      "NCCL_GIN_CONNECTION_FULL": {
+        "value": 1
+      },
+      "NCCL_GIN_CONNECTION_NONE": {
+        "value": 0
+      },
+      "NCCL_GIN_CONNECTION_RAIL": {
+        "value": 2
+      }
+    },
+    "source": "core.h"
+  },
+  "ncclGinType_t": {
+    "doc": "",
+    "members": {
+      "NCCL_GIN_MAX_TYPES": {
+        "value": 6
+      },
+      "NCCL_GIN_TYPE_EFA_GDA": {
+        "value": 5
+      },
+      "NCCL_GIN_TYPE_GDAKI": {
+        "value": 3
+      },
+      "NCCL_GIN_TYPE_GPI": {
+        "value": 4
+      },
+      "NCCL_GIN_TYPE_NONE": {
+        "value": 0
+      },
+      "NCCL_GIN_TYPE_PROXY": {
+        "value": 2
+      }
+    },
+    "source": "core.h"
+  },
   "ncclGroupEnd": {
     "doc": "Group End\n\nEnd a group call. Start a fused NCCL operation consisting of all calls since ncclGroupStart. Operations on the CUDA stream depending on the NCCL operations need to be called after ncclGroupEnd.",
     "kind": "function",
@@ -680,6 +827,24 @@
     "doc": "Group Start\n\nStart a group call. All calls to NCCL until ncclGroupEnd will be fused into a single NCCL operation. Nothing will be started on the CUDA stream until ncclGroupEnd.",
     "kind": "function",
     "members": {},
+    "source": "nccl.h"
+  },
+  "ncclHostCftMode_t": {
+    "doc": "",
+    "members": {
+      "ncclHostCftDefault": {
+        "value": -2147483648
+      },
+      "ncclHostCftDisable": {
+        "value": 2
+      },
+      "ncclHostCftEnable": {
+        "value": 1
+      },
+      "ncclHostCftFallback": {
+        "value": 3
+      }
+    },
     "source": "nccl.h"
   },
   "ncclLsaBarrierCreateRequirement": {
@@ -783,6 +948,30 @@
     },
     "source": "net_device.h"
   },
+  "ncclNetDeviceType": {
+    "doc": "",
+    "members": {
+      "NCCL_NET_DEVICE_GIN_EFA_GDA": {
+        "value": 5
+      },
+      "NCCL_NET_DEVICE_GIN_GDAKI": {
+        "value": 3
+      },
+      "NCCL_NET_DEVICE_GIN_GPI": {
+        "value": 4
+      },
+      "NCCL_NET_DEVICE_GIN_PROXY": {
+        "value": 2
+      },
+      "NCCL_NET_DEVICE_HOST": {
+        "value": 0
+      },
+      "NCCL_NET_DEVICE_UNPACK": {
+        "value": 1
+      }
+    },
+    "source": "net_device.h"
+  },
   "ncclNumOps": {
     "doc": "ncclNumOps: The number of built-in ncclRedOp_t values. Also serves as the least possible value for dynamic ncclRedOp_t's as constructed by ncclRedOpCreate*** functions.",
     "members": {},
@@ -815,7 +1004,23 @@
   },
   "ncclNvlsHostMode_t": {
     "doc": "Host NVLS component-disable flags. Individual component flags may be combined.",
-    "members": {},
+    "members": {
+      "ncclNvlsHostModeDefault": {
+        "value": -2147483648
+      },
+      "ncclNvlsHostModeDisable": {
+        "value": 2147483647
+      },
+      "ncclNvlsHostModeDisableSymmetricMultimem": {
+        "value": 2
+      },
+      "ncclNvlsHostModeDisableTransport": {
+        "value": 1
+      },
+      "ncclNvlsHostModeEnable": {
+        "value": 0
+      }
+    },
     "source": "nccl.h"
   },
   "ncclParamBind": {
@@ -885,7 +1090,38 @@
   },
   "ncclRedOp_dummy_t": {
     "doc": "Reduction operation selector",
-    "members": {},
+    "members": {
+      "ncclNumOps_dummy": {
+        "value": 5
+      }
+    },
+    "source": "nccl.h"
+  },
+  "ncclRedOp_t": {
+    "doc": "",
+    "members": {
+      "ncclAvg": {
+        "value": 4
+      },
+      "ncclMax": {
+        "value": 2
+      },
+      "ncclMaxRedOp": {
+        "value": 2147483647
+      },
+      "ncclMin": {
+        "value": 3
+      },
+      "ncclNumOps": {
+        "value": 5
+      },
+      "ncclProd": {
+        "value": 1
+      },
+      "ncclSum": {
+        "value": 0
+      }
+    },
     "source": "nccl.h"
   },
   "ncclReduce": {
@@ -902,7 +1138,38 @@
   },
   "ncclResult_t": {
     "doc": "Error type",
-    "members": {},
+    "members": {
+      "ncclInProgress": {
+        "value": 7
+      },
+      "ncclInternalError": {
+        "value": 3
+      },
+      "ncclInvalidArgument": {
+        "value": 4
+      },
+      "ncclInvalidUsage": {
+        "value": 5
+      },
+      "ncclNumResults": {
+        "value": 9
+      },
+      "ncclRemoteError": {
+        "value": 6
+      },
+      "ncclSuccess": {
+        "value": 0
+      },
+      "ncclSystemError": {
+        "value": 2
+      },
+      "ncclTimeout": {
+        "value": 8
+      },
+      "ncclUnhandledCudaError": {
+        "value": 1
+      }
+    },
     "source": "nccl.h"
   },
   "ncclScalarDevice": {
@@ -917,7 +1184,14 @@
   },
   "ncclScalarResidence_t": {
     "doc": "ncclScalarResidence_t: Location and dereferencing logic for scalar arguments.",
-    "members": {},
+    "members": {
+      "ncclScalarDevice": {
+        "value": 0
+      },
+      "ncclScalarHostImmediate": {
+        "value": 1
+      }
+    },
     "source": "nccl.h"
   },
   "ncclScatter": {

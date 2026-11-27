@@ -2571,6 +2571,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Parameters
     ///
     /// - `ext_desc`: Points a [`nvimgcodecExtensionDesc_t`] handle in which the extension description is returned.
+    ///
+    /// # Return value
+    ///
+    /// nvimgcodecStatus_t - An error code as specified in `API Return Status Codes`.
     pub fn nvimgcodecExtensionModuleEntry(
         ext_desc: *mut nvimgcodecExtensionDesc_t,
     ) -> nvimgcodecStatus_t;
@@ -2581,6 +2585,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Parameters
     ///
     /// - `properties`: Points a [`nvimgcodecProperties_t`] handle in which the properties are returned.
+    ///
+    /// # Return value
+    ///
+    /// nvimgcodecStatus_t - An error code as specified in `API Return Status Codes`.
     pub fn nvimgcodecGetProperties(
         properties: *mut nvimgcodecProperties_t,
     ) -> nvimgcodecStatus_t;
@@ -2626,6 +2634,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `instance`: Points a nvimgcodecInstance_t handle in which the resulting instance is returned.
     /// - `create_info`: Pointer to a [`nvimgcodecInstanceCreateInfo_t`] structure controlling creation of the instance.
+    ///
+    /// # Return value
+    ///
+    /// nvimgcodecStatus_t - An error code as specified in `API Return Status Codes`.
     pub fn nvimgcodecInstanceCreate(
         instance: *mut nvimgcodecInstance_t,
         create_info: *const nvimgcodecInstanceCreateInfo_t,
@@ -2637,6 +2649,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Parameters
     ///
     /// - `instance`: The library instance handle to destroy.
+    ///
+    /// # Return value
+    ///
+    /// nvimgcodecStatus_t - An error code as specified in `API Return Status Codes`.
     pub fn nvimgcodecInstanceDestroy(
         instance: nvimgcodecInstance_t,
     ) -> nvimgcodecStatus_t;
@@ -2649,6 +2665,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `instance`: The library instance handle the extension will be used with.
     /// - `extension`: Points a nvimgcodecExtension_t handle in which the resulting extension is returned.
     /// - `extension_desc`: Pointer to a [`nvimgcodecExtensionDesc_t`] structure which defines extension to create.
+    ///
+    /// # Return value
+    ///
+    /// nvimgcodecStatus_t - An error code as specified in `API Return Status Codes`.
     pub fn nvimgcodecExtensionCreate(
         instance: nvimgcodecInstance_t,
         extension: *mut nvimgcodecExtension_t,
@@ -2661,6 +2681,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Parameters
     ///
     /// - `extension`: The extension handle to destroy.
+    ///
+    /// # Return value
+    ///
+    /// nvimgcodecStatus_t - An error code as specified in `API Return Status Codes`.
     pub fn nvimgcodecExtensionDestroy(
         extension: nvimgcodecExtension_t,
     ) -> nvimgcodecStatus_t;
@@ -2673,6 +2697,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `instance`: The library instance handle the messenger will be used with.
     /// - `dbg_messenger`: Points a nvimgcodecDebugMessenger_t handle in which the resulting debug messenger is returned.
     /// - `messenger_desc`: Pointer to [`nvimgcodecDebugMessengerDesc_t`] structure which defines debug messenger to create.
+    ///
+    /// # Return value
+    ///
+    /// nvimgcodecStatus_t - An error code as specified in `API Return Status Codes`.
     pub fn nvimgcodecDebugMessengerCreate(
         instance: nvimgcodecInstance_t,
         dbg_messenger: *mut nvimgcodecDebugMessenger_t,
@@ -2685,6 +2713,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Parameters
     ///
     /// - `dbg_messenger`: The debug messenger handle to destroy.
+    ///
+    /// # Return value
+    ///
+    /// nvimgcodecStatus_t - An error code as specified in `API Return Status Codes`.
     pub fn nvimgcodecDebugMessengerDestroy(
         dbg_messenger: nvimgcodecDebugMessenger_t,
     ) -> nvimgcodecStatus_t;
@@ -2703,6 +2735,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Parameters
     ///
     /// - `future`: Handle to future object created by decode or encode functions.
+    ///
+    /// # Return value
+    ///
+    /// nvimgcodecStatus_t - An error code as specified in `API Return Status Codes`.
     pub fn nvimgcodecFutureWaitForAll(future: nvimgcodecFuture_t) -> nvimgcodecStatus_t;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -2711,6 +2747,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Parameters
     ///
     /// - `future`: The future handle to destroy.
+    ///
+    /// # Return value
+    ///
+    /// nvimgcodecStatus_t - An error code as specified in `API Return Status Codes`.
     pub fn nvimgcodecFutureDestroy(future: nvimgcodecFuture_t) -> nvimgcodecStatus_t;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -2721,6 +2761,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `future`: The future handle returned by decode or encode function for given batch items.
     /// - `processing_status`: Points a nvimgcodecProcessingStatus_t handle in which the processing statuses is returned.
     /// - `size`: Points a size_t in which the size of processing statuses returned.
+    ///
+    /// # Return value
+    ///
+    /// nvimgcodecStatus_t - An error code as specified in `API Return Status Codes`.
     pub fn nvimgcodecFutureGetProcessingStatus(
         future: nvimgcodecFuture_t,
         processing_status: *mut nvimgcodecProcessingStatus_t,
@@ -2735,6 +2779,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `instance`: The library instance handle the image will be used with.
     /// - `image`: Pointer to a nvimgcodecImage_t handle that will receive the created image. If \*image is NULL, a new image instance will be created. If \*image is not NULL, the existing image instance will be reused instead of creating a new one.
     /// - `image_info`: Points a [`nvimgcodecImageInfo_t`] struct which describes sample buffer together with format.
+    ///
+    /// # Return value
+    ///
+    /// nvimgcodecStatus_t - An error code as specified in `API Return Status Codes`.
     pub fn nvimgcodecImageCreate(
         instance: nvimgcodecInstance_t,
         image: *mut nvimgcodecImage_t,
@@ -2747,6 +2795,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Parameters
     ///
     /// - `image`: The image handle to destroy.
+    ///
+    /// # Return value
+    ///
+    /// nvimgcodecStatus_t - An error code as specified in `API Return Status Codes`.
     pub fn nvimgcodecImageDestroy(image: nvimgcodecImage_t) -> nvimgcodecStatus_t;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -2756,6 +2808,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `image`: The image handle to retrieve information from.
     /// - `image_info`: Points a [`nvimgcodecImageInfo_t`] handle in which the image information is returned.
+    ///
+    /// # Return value
+    ///
+    /// nvimgcodecStatus_t - An error code as specified in `API Return Status Codes`.
     pub fn nvimgcodecImageGetImageInfo(
         image: nvimgcodecImage_t,
         image_info: *mut nvimgcodecImageInfo_t,
@@ -2770,6 +2826,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `code_stream`: Points a nvimgcodecCodeStream_t handle in which the resulting code stream is returned. If \*code_stream is NULL, a new code stream instance will be created. If \*code_stream is not NULL, the existing code stream instance will be reused instead of creating a new one.
     /// - `file_name`: File name with compressed image data to wrap.
     /// - `code_stream_view`: Optional pointer to a [`nvimgcodecCodeStreamView_t`] struct specifying parsing parameters such as bitstream_offset and limit_images. Can be NULL for default behavior. Note: image_idx and region are ignored here; use nvimgcodecCodeStreamGetSubCodeStream to select a specific image or region after creation.
+    ///
+    /// # Return value
+    ///
+    /// nvimgcodecStatus_t - An error code as specified in `API Return Status Codes`.
     pub fn nvimgcodecCodeStreamCreateFromFile(
         instance: nvimgcodecInstance_t,
         code_stream: *mut nvimgcodecCodeStream_t,
@@ -2787,6 +2847,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `data`: Pointer to buffer with compressed data.
     /// - `length`: Length of compressed data in provided buffer.
     /// - `code_stream_view`: Optional pointer to a [`nvimgcodecCodeStreamView_t`] struct specifying parsing parameters such as bitstream_offset and limit_images. Can be NULL for default behavior. Note: image_idx and region are ignored here; use nvimgcodecCodeStreamGetSubCodeStream to select a specific image or region after creation.
+    ///
+    /// # Return value
+    ///
+    /// nvimgcodecStatus_t - An error code as specified in `API Return Status Codes`.
     pub fn nvimgcodecCodeStreamCreateFromHostMem(
         instance: nvimgcodecInstance_t,
         code_stream: *mut nvimgcodecCodeStream_t,
@@ -2804,6 +2868,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `code_stream`: Points a nvimgcodecCodeStream_t handle in which the resulting code stream is returned. If \*code_stream is NULL, a new code stream instance will be created. If \*code_stream is not NULL, the existing code stream instance will be reused instead of creating a new one.
     /// - `file_name`: File name sink for compressed image data to wrap.
     /// - `image_info`: Points a [`nvimgcodecImageInfo_t`] struct which describes output image format.
+    ///
+    /// # Return value
+    ///
+    /// nvimgcodecStatus_t - An error code as specified in `API Return Status Codes`.
     pub fn nvimgcodecCodeStreamCreateToFile(
         instance: nvimgcodecInstance_t,
         code_stream: *mut nvimgcodecCodeStream_t,
@@ -2832,6 +2900,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `ctx`: Pointer to user defined context with which get buffer function will be called back.
     /// - `resize_buffer_func`: Points a nvimgcodecResizeBufferFunc_t function handle which will be used to resize and providing host output buffer.
     /// - `image_info`: Points a [`nvimgcodecImageInfo_t`] struct which describes output image format.
+    ///
+    /// # Return value
+    ///
+    /// nvimgcodecStatus_t - An error code as specified in `API Return Status Codes`.
     pub fn nvimgcodecCodeStreamCreateToHostMem(
         instance: nvimgcodecInstance_t,
         code_stream: *mut nvimgcodecCodeStream_t,
@@ -2846,6 +2918,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Parameters
     ///
     /// - `code_stream`: The code stream handle to destroy.
+    ///
+    /// # Return value
+    ///
+    /// nvimgcodecStatus_t - An error code as specified in `API Return Status Codes`.
     pub fn nvimgcodecCodeStreamDestroy(
         code_stream: nvimgcodecCodeStream_t,
     ) -> nvimgcodecStatus_t;
@@ -2857,6 +2933,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `code_stream`: The code stream handle from which information is to be retrieved.
     /// - `codestream_info`: Points to a [`nvimgcodecCodeStreamInfo_t`] handle where the code stream information will be stored.
+    ///
+    /// # Return value
+    ///
+    /// nvimgcodecStatus_t - An error code as specified in `API Return Status Codes`.
     pub fn nvimgcodecCodeStreamGetCodeStreamInfo(
         code_stream: nvimgcodecCodeStream_t,
         codestream_info: *mut nvimgcodecCodeStreamInfo_t,
@@ -2870,6 +2950,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `code_stream`: The code stream handle from which the sub-code stream is to be created.
     /// - `sub_code_stream`: Points to a nvimgcodecCodeStream_t handle in which the resulting sub-code stream is returned. If \*sub_code_stream is NULL, a new code stream instance will be created. If \*sub_code_stream is not NULL, the existing code stream instance will be reused instead of creating a new one.
     /// - `code_stream_view`: Points to a [`nvimgcodecCodeStreamView_t`] struct which describes the view of the code stream to be used for the sub-code stream.
+    ///
+    /// # Return value
+    ///
+    /// nvimgcodecStatus_t - An error code as specified in `API Return Status Codes`.
     pub fn nvimgcodecCodeStreamGetSubCodeStream(
         code_stream: nvimgcodecCodeStream_t,
         sub_code_stream: *mut nvimgcodecCodeStream_t,
@@ -2883,6 +2967,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `code_stream`: The code stream handle from which information is to be retrieved.
     /// - `image_info`: Points to a [`nvimgcodecImageInfo_t`] handle where the image information will be stored.
+    ///
+    /// # Return value
+    ///
+    /// nvimgcodecStatus_t - An error code as specified in `API Return Status Codes`.
     pub fn nvimgcodecCodeStreamGetImageInfo(
         code_stream: nvimgcodecCodeStream_t,
         image_info: *mut nvimgcodecImageInfo_t,
@@ -2897,6 +2985,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `decoder`: Points a nvimgcodecDecoder_t handle in which the decoder is returned.
     /// - `exec_params`: Points an execution parameters.
     /// - `options`: Optional space-separated list of parameters. Use “&lt;decoder_id>:&lt;name>=&lt;value>” for decoder-specific options, or a leading colon for global options (e.g. “:num_cuda_streams=4”) or options that any matching decoder may honor (e.g. “:fancy_upsampling=1”). Pass NULL or empty string for no options. See the documentation for the full list of options per decoder.
+    ///
+    /// # Return value
+    ///
+    /// nvimgcodecStatus_t - An error code as specified in `API Return Status Codes`.
     pub fn nvimgcodecDecoderCreate(
         instance: nvimgcodecInstance_t,
         decoder: *mut nvimgcodecDecoder_t,
@@ -2910,6 +3002,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Parameters
     ///
     /// - `decoder`: The decoder handle to destroy.
+    ///
+    /// # Return value
+    ///
+    /// nvimgcodecStatus_t - An error code as specified in `API Return Status Codes`.
     pub fn nvimgcodecDecoderDestroy(decoder: nvimgcodecDecoder_t) -> nvimgcodecStatus_t;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -2921,6 +3017,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `code_stream`: Pointer to input nvimgcodecCodeStream_t to get metadata from.
     /// - `metadata`: Points to a [`nvimgcodecMetadata_t`] handle where the metadata will be stored. When set to nullptr (first call), only metadata_count will be returned.
     /// - `metadata_count`: Points to an int handle where the metadata count will be stored.
+    ///
+    /// # Return value
+    ///
+    /// nvimgcodecStatus_t - An error code as specified in `API Return Status Codes`.
     pub fn nvimgcodecDecoderGetMetadata(
         decoder: nvimgcodecDecoder_t,
         code_stream: nvimgcodecCodeStream_t,
@@ -2940,6 +3040,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `params`: Pointer to [`nvimgcodecDecodeParams_t`] struct to check decoding with.
     /// - `processing_status`: Points a nvimgcodecProcessingStatus_t handle in which the processing statuses is returned.
     /// - `force_format`: Valid values 0 or 1. If 1 value, and high priority codec does not support provided format it will fallback to lower priority codec for further checks. For 0 value, when high priority codec does not support provided format or parameters but it can process input in general, it will stop check and return processing status with flags which shows what format or parameters need to be changed to avoid fallback to lower priority codec.
+    ///
+    /// # Return value
+    ///
+    /// nvimgcodecStatus_t - An error code as specified in `API Return Status Codes`.
     pub fn nvimgcodecDecoderCanDecode(
         decoder: nvimgcodecDecoder_t,
         streams: *const nvimgcodecCodeStream_t,
@@ -2969,6 +3073,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `batch_size`: Batch size of provided code streams and images.
     /// - `params`: Pointer to [`nvimgcodecDecodeParams_t`] struct to decode with.
     /// - `future`: Points a nvimgcodecFuture_t handle in which the future is returned. The future object can be used to waiting and getting processing statuses.
+    ///
+    /// # Return value
+    ///
+    /// nvimgcodecStatus_t - An error code as specified in `API Return Status Codes`.
     pub fn nvimgcodecDecoderDecode(
         decoder: nvimgcodecDecoder_t,
         streams: *const nvimgcodecCodeStream_t,
@@ -2987,6 +3095,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `encoder`: Points a nvimgcodecEncoder_t handle in which the encoder is returned.
     /// - `exec_params`: Points an execution parameters.
     /// - `options`: Optional space-separated list of parameters. Use “&lt;encoder_id>:&lt;name>=&lt;value>” for encoder-specific options, or a leading colon for global options (e.g. “:num_cuda_streams=4”). Pass NULL or empty string for no options. See the documentation for encoder options.
+    ///
+    /// # Return value
+    ///
+    /// nvimgcodecStatus_t - An error code as specified in `API Return Status Codes`.
     pub fn nvimgcodecEncoderCreate(
         instance: nvimgcodecInstance_t,
         encoder: *mut nvimgcodecEncoder_t,
@@ -3000,6 +3112,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Parameters
     ///
     /// - `encoder`: The encoder handle to destroy.
+    ///
+    /// # Return value
+    ///
+    /// nvimgcodecStatus_t - An error code as specified in `API Return Status Codes`.
     pub fn nvimgcodecEncoderDestroy(encoder: nvimgcodecEncoder_t) -> nvimgcodecStatus_t;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -3014,6 +3130,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `params`: Pointer to [`nvimgcodecEncodeParams_t`] struct to check decoding with.
     /// - `processing_status`: Points a nvimgcodecProcessingStatus_t handle in which the processing statuses is returned.
     /// - `force_format`: Valid values 0 or 1. If 1 value, and high priority codec does not support provided format it will fallback to lower priority codec for further checks. For 0 value, when high priority codec does not support provided format or parameters but it can process input in general, it will stop check and return processing status with flags which shows what format or parameters need to be changed to avoid fallback to lower priority codec.
+    ///
+    /// # Return value
+    ///
+    /// nvimgcodecStatus_t - An error code as specified in `API Return Status Codes`.
     pub fn nvimgcodecEncoderCanEncode(
         encoder: nvimgcodecEncoder_t,
         images: *const nvimgcodecImage_t,
@@ -3043,6 +3163,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `batch_size`: Batch size of provided code streams and images.
     /// - `params`: Pointer to [`nvimgcodecEncodeParams_t`] struct to encode with.
     /// - `future`: Points a nvimgcodecFuture_t handle in which the future is returned. The future object can be used to waiting and getting processing statuses.
+    ///
+    /// # Return value
+    ///
+    /// nvimgcodecStatus_t - An error code as specified in `API Return Status Codes`.
     pub fn nvimgcodecEncoderEncode(
         encoder: nvimgcodecEncoder_t,
         images: *const nvimgcodecImage_t,

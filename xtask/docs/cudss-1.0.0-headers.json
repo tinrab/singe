@@ -10,7 +10,7 @@
     "source": "cudss_data_types.h"
   },
   "CUDSS_CONFIG_MATCHING_ALG": {
-    "doc": "not used by default",
+    "doc": "default: CUDSS_MATCHING_ALG_AUTO",
     "members": {},
     "source": "cudss_data_types.h"
   },
@@ -21,11 +21,6 @@
   },
   "CUDSS_CONFIG_ND_UBFACTOR": {
     "doc": "unbalance factor (in percent) for nested dissection",
-    "members": {},
-    "source": "cudss_data_types.h"
-  },
-  "CUDSS_CONFIG_SOLVE_MODE": {
-    "doc": "not supported right now (for transpose, conj transpose solves) (only off)",
     "members": {},
     "source": "cudss_data_types.h"
   },
@@ -70,7 +65,7 @@
     "source": "cudss_data_types.h"
   },
   "CUDSS_DATA_INFO": {
-    "doc": "(out)",
+    "doc": "(in, out) error indicator; can be reset via cudssDataSet",
     "members": {},
     "source": "cudss_data_types.h"
   },
@@ -149,6 +144,11 @@
     "members": {},
     "source": "cudss_data_types.h"
   },
+  "CUDSS_DATA_USER_HOST_INTERRUPT": {
+    "doc": "(in) pointer to a host int32 flag; the pointer is stored, not copied",
+    "members": {},
+    "source": "cudss_data_types.h"
+  },
   "CUDSS_DATA_USER_ND_PARTITION_TREE": {
     "doc": "(in, out) for the user to provide or retrieve the auxiliary partition tree information",
     "members": {},
@@ -164,7 +164,12 @@
     "members": {},
     "source": "cudss_data_types.h"
   },
-  "CUDSS_MATCHING_ALG_MAX_DIAG_COUNT": {
+  "CUDSS_MATCHING_ALG_AUTO": {
+    "doc": "Library-selected matching algorithm.",
+    "members": {},
+    "source": "cudss_data_types.h"
+  },
+  "CUDSS_MATCHING_ALG_NONE": {
     "doc": "Matching is disabled",
     "members": {},
     "source": "cudss_data_types.h"
@@ -175,7 +180,7 @@
     "source": "cudss_data_types.h"
   },
   "CUDSS_PIVOT_BUNCH_KAUFMAN": {
-    "doc": "Reserved for future (not supported yet)",
+    "doc": "For symmetric/Hermitian indefinite matrices",
     "members": {},
     "source": "cudss_data_types.h"
   },
@@ -235,17 +240,230 @@
     "members": {},
     "source": "cudss.h"
   },
+  "cudssConfigParam_t": {
+    "doc": "",
+    "members": {
+      "CUDSS_CONFIG_DETERMINISTIC_MODE": {
+        "value": 24
+      },
+      "CUDSS_CONFIG_DEVICE_COUNT": {
+        "value": 21
+      },
+      "CUDSS_CONFIG_DEVICE_INDICES": {
+        "value": 22
+      },
+      "CUDSS_CONFIG_DOWNCAST_FACTORS": {
+        "value": 28
+      },
+      "CUDSS_CONFIG_EMULATION_MANTISSA_BIT_COUNT": {
+        "value": 26
+      },
+      "CUDSS_CONFIG_FACTORIZATION_ALG": {
+        "value": 1
+      },
+      "CUDSS_CONFIG_FORCE_NONSYMMETRIC_MATCHING": {
+        "value": 27
+      },
+      "CUDSS_CONFIG_HOST_NTHREADS": {
+        "value": 14
+      },
+      "CUDSS_CONFIG_HYBRID_DEVICE_MEMORY_LIMIT": {
+        "value": 12
+      },
+      "CUDSS_CONFIG_HYBRID_EXECUTE_MODE": {
+        "value": 15
+      },
+      "CUDSS_CONFIG_HYBRID_MEMORY_MODE": {
+        "value": 11
+      },
+      "CUDSS_CONFIG_IR_N_STEPS": {
+        "value": 5
+      },
+      "CUDSS_CONFIG_IR_TOL": {
+        "value": 6
+      },
+      "CUDSS_CONFIG_MATCHING_ALG": {
+        "value": 3
+      },
+      "CUDSS_CONFIG_MAX_LU_NNZ": {
+        "value": 10
+      },
+      "CUDSS_CONFIG_MEMORY_OPTIMIZATION_SETTING": {
+        "value": 29
+      },
+      "CUDSS_CONFIG_ND_NLEVELS": {
+        "value": 17
+      },
+      "CUDSS_CONFIG_ND_UBFACTOR": {
+        "value": 25
+      },
+      "CUDSS_CONFIG_PIVOT_EPSILON": {
+        "value": 9
+      },
+      "CUDSS_CONFIG_PIVOT_EPSILON_ALG": {
+        "value": 16
+      },
+      "CUDSS_CONFIG_PIVOT_THRESHOLD": {
+        "value": 8
+      },
+      "CUDSS_CONFIG_PIVOT_TYPE": {
+        "value": 7
+      },
+      "CUDSS_CONFIG_REORDERING_ALG": {
+        "value": 0
+      },
+      "CUDSS_CONFIG_SCHUR_MODE": {
+        "value": 23
+      },
+      "CUDSS_CONFIG_SOLVE_ALG": {
+        "value": 2
+      },
+      "CUDSS_CONFIG_SOLVE_MODE": {
+        "value": 4
+      },
+      "CUDSS_CONFIG_UBATCH_INDEX": {
+        "value": 19
+      },
+      "CUDSS_CONFIG_UBATCH_SIZE": {
+        "value": 18
+      },
+      "CUDSS_CONFIG_USE_CUDA_REGISTER_MEMORY": {
+        "value": 13
+      },
+      "CUDSS_CONFIG_USE_SUPERPANELS": {
+        "value": 20
+      }
+    },
+    "source": "cudss_data_types.h"
+  },
   "cudssConfigSet": {
     "doc": "Set/Get APIs for cudssConfig_t and cudssData_t",
     "kind": "function",
     "members": {},
     "source": "cudss.h"
   },
+  "cudssDataParam_t": {
+    "doc": "",
+    "members": {
+      "CUDSS_DATA_COMM_DEVICE": {
+        "value": 11
+      },
+      "CUDSS_DATA_COMM_HOST": {
+        "value": 12
+      },
+      "CUDSS_DATA_DIAG": {
+        "value": 8
+      },
+      "CUDSS_DATA_FLOPS": {
+        "value": 26
+      },
+      "CUDSS_DATA_HYBRID_DEVICE_MEMORY_MIN": {
+        "value": 10
+      },
+      "CUDSS_DATA_INERTIA": {
+        "value": 3
+      },
+      "CUDSS_DATA_INFO": {
+        "value": 0
+      },
+      "CUDSS_DATA_IR_N_STEPS": {
+        "value": 24
+      },
+      "CUDSS_DATA_LU_NNZ": {
+        "value": 1
+      },
+      "CUDSS_DATA_MEMORY_ESTIMATES": {
+        "value": 13
+      },
+      "CUDSS_DATA_ND_PARTITION_TREE": {
+        "value": 22
+      },
+      "CUDSS_DATA_NPIVOTS": {
+        "value": 2
+      },
+      "CUDSS_DATA_NSUPERPANELS": {
+        "value": 17
+      },
+      "CUDSS_DATA_PERM_COL": {
+        "value": 7
+      },
+      "CUDSS_DATA_PERM_MATCHING": {
+        "value": 14
+      },
+      "CUDSS_DATA_PERM_REORDER_COL": {
+        "value": 5
+      },
+      "CUDSS_DATA_PERM_REORDER_ROW": {
+        "value": 4
+      },
+      "CUDSS_DATA_PERM_ROW": {
+        "value": 6
+      },
+      "CUDSS_DATA_SCALE_COL": {
+        "value": 16
+      },
+      "CUDSS_DATA_SCALE_ROW": {
+        "value": 15
+      },
+      "CUDSS_DATA_SCHUR_MATRIX": {
+        "value": 20
+      },
+      "CUDSS_DATA_SCHUR_SHAPE": {
+        "value": 19
+      },
+      "CUDSS_DATA_UBATCH_MASK": {
+        "value": 25
+      },
+      "CUDSS_DATA_USER_HOST_INTERRUPT": {
+        "value": 23
+      },
+      "CUDSS_DATA_USER_ND_PARTITION_TREE": {
+        "value": 21
+      },
+      "CUDSS_DATA_USER_PERM": {
+        "value": 9
+      },
+      "CUDSS_DATA_USER_SCHUR_INDICES": {
+        "value": 18
+      }
+    },
+    "source": "cudss_data_types.h"
+  },
+  "cudssDowncastFactorsMode_t": {
+    "doc": "",
+    "members": {
+      "CUDSS_DOWNCAST_FACTORS_MODE_DISABLED": {
+        "value": 0
+      },
+      "CUDSS_DOWNCAST_FACTORS_MODE_KEEP_BLOCK_DIAGONAL": {
+        "value": 1
+      },
+      "CUDSS_DOWNCAST_FACTORS_MODE_KEEP_STRICT_DIAGONAL": {
+        "value": 2
+      }
+    },
+    "source": "cudss_data_types.h"
+  },
   "cudssExecute": {
     "doc": "Main cuDSS routine",
     "kind": "function",
     "members": {},
     "source": "cudss.h"
+  },
+  "cudssFactorizationAlg_t": {
+    "doc": "",
+    "members": {
+      "CUDSS_FACTORIZATION_ALG_DEFAULT": {
+        "value": 0
+      },
+      "CUDSS_FACTORIZATION_ALG_GENERAL": {
+        "value": 2
+      },
+      "CUDSS_FACTORIZATION_ALG_MULTIBLOCK": {
+        "value": 1
+      }
+    },
+    "source": "cudss_data_types.h"
   },
   "cudssGetDeviceMemHandler": {
     "doc": "Memory allocator API",
@@ -259,10 +477,61 @@
     "members": {},
     "source": "cudss.h"
   },
+  "cudssIndexBase_t": {
+    "doc": "",
+    "members": {
+      "CUDSS_BASE_ONE": {
+        "value": 1
+      },
+      "CUDSS_BASE_ZERO": {
+        "value": 0
+      }
+    },
+    "source": "cudss_data_types.h"
+  },
+  "cudssLayout_t": {
+    "doc": "",
+    "members": {
+      "CUDSS_LAYOUT_COL_MAJOR": {
+        "value": 0
+      },
+      "CUDSS_LAYOUT_ROW_MAJOR": {
+        "value": 1
+      }
+    },
+    "source": "cudss_data_types.h"
+  },
   "cudssLoggerCallback_t": {
     "doc": "Logger API",
     "members": {},
     "source": "cudss.h"
+  },
+  "cudssMatchingAlg_t": {
+    "doc": "",
+    "members": {
+      "CUDSS_MATCHING_ALG_AUTO": {
+        "value": 6
+      },
+      "CUDSS_MATCHING_ALG_MAX_DIAG_COUNT": {
+        "value": 1
+      },
+      "CUDSS_MATCHING_ALG_MAX_DIAG_PRODUCT": {
+        "value": 5
+      },
+      "CUDSS_MATCHING_ALG_MAX_DIAG_SUM": {
+        "value": 4
+      },
+      "CUDSS_MATCHING_ALG_MAX_MIN_DIAG": {
+        "value": 2
+      },
+      "CUDSS_MATCHING_ALG_MAX_MIN_DIAG_ALT": {
+        "value": 3
+      },
+      "CUDSS_MATCHING_ALG_NONE": {
+        "value": 0
+      }
+    },
+    "source": "cudss_data_types.h"
   },
   "cudssMatrixCreateDn": {
     "doc": "Create/Destroy API helpers for matrix wrappers",
@@ -270,14 +539,209 @@
     "members": {},
     "source": "cudss.h"
   },
+  "cudssMatrixFormat_t": {
+    "doc": "",
+    "members": {
+      "CUDSS_MFORMAT_BATCH": {
+        "value": 4
+      },
+      "CUDSS_MFORMAT_CSR": {
+        "value": 2
+      },
+      "CUDSS_MFORMAT_DENSE": {
+        "value": 1
+      },
+      "CUDSS_MFORMAT_DISTRIBUTED": {
+        "value": 8
+      }
+    },
+    "source": "cudss_data_types.h"
+  },
   "cudssMatrixGetDn": {
     "doc": "Setters/Getters API helpers for matrix wrappers",
     "kind": "function",
     "members": {},
     "source": "cudss.h"
   },
+  "cudssMatrixType_t": {
+    "doc": "",
+    "members": {
+      "CUDSS_MTYPE_GENERAL": {
+        "value": 0
+      },
+      "CUDSS_MTYPE_HERMITIAN": {
+        "value": 2
+      },
+      "CUDSS_MTYPE_HPD": {
+        "value": 4
+      },
+      "CUDSS_MTYPE_SPD": {
+        "value": 3
+      },
+      "CUDSS_MTYPE_SYMMETRIC": {
+        "value": 1
+      }
+    },
+    "source": "cudss_data_types.h"
+  },
+  "cudssMatrixViewType_t": {
+    "doc": "",
+    "members": {
+      "CUDSS_MVIEW_FULL": {
+        "value": 0
+      },
+      "CUDSS_MVIEW_LOWER": {
+        "value": 1
+      },
+      "CUDSS_MVIEW_UPPER": {
+        "value": 2
+      }
+    },
+    "source": "cudss_data_types.h"
+  },
+  "cudssMemoryEstimateState_t": {
+    "doc": "",
+    "members": {
+      "CUDSS_MEMORY_ESTIMATE_STATE_FILL_KNOWN": {
+        "value": 1
+      },
+      "CUDSS_MEMORY_ESTIMATE_STATE_FINAL": {
+        "value": 2
+      },
+      "CUDSS_MEMORY_ESTIMATE_STATE_NONE": {
+        "value": 0
+      }
+    },
+    "source": "cudss_data_types.h"
+  },
+  "cudssMemoryOptimizationFlags_t": {
+    "doc": "Independent flags; combine them with bitwise OR.",
+    "members": {
+      "CUDSS_MEMORY_OPTIMIZATION_DEFAULT": {
+        "value": 0
+      },
+      "CUDSS_MEMORY_OPTIMIZATION_SOLVE_ONLY": {
+        "value": 1
+      }
+    },
+    "source": "cudss_data_types.h"
+  },
+  "cudssPhase_t": {
+    "doc": "",
+    "members": {
+      "CUDSS_PHASE_ANALYSIS": {
+        "value": 3
+      },
+      "CUDSS_PHASE_FACTORIZATION": {
+        "value": 4
+      },
+      "CUDSS_PHASE_REFACTORIZATION": {
+        "value": 8
+      },
+      "CUDSS_PHASE_REORDERING": {
+        "value": 1
+      },
+      "CUDSS_PHASE_SOLVE": {
+        "value": 1008
+      },
+      "CUDSS_PHASE_SOLVE_BWD": {
+        "value": 128
+      },
+      "CUDSS_PHASE_SOLVE_BWD_PERM": {
+        "value": 256
+      },
+      "CUDSS_PHASE_SOLVE_DIAG": {
+        "value": 64
+      },
+      "CUDSS_PHASE_SOLVE_FWD": {
+        "value": 32
+      },
+      "CUDSS_PHASE_SOLVE_FWD_PERM": {
+        "value": 16
+      },
+      "CUDSS_PHASE_SOLVE_REFINEMENT": {
+        "value": 512
+      },
+      "CUDSS_PHASE_SYMBOLIC_FACTORIZATION": {
+        "value": 2
+      }
+    },
+    "source": "cudss_data_types.h"
+  },
+  "cudssPivotEpsilonAlg_t": {
+    "doc": "",
+    "members": {
+      "CUDSS_PIVOT_EPSILON_ALG_DEFAULT": {
+        "value": 0
+      },
+      "CUDSS_PIVOT_EPSILON_ALG_SCALED": {
+        "value": 1
+      },
+      "CUDSS_PIVOT_EPSILON_ALG_STATIC": {
+        "value": 2
+      }
+    },
+    "source": "cudss_data_types.h"
+  },
+  "cudssPivotType_t": {
+    "doc": "",
+    "members": {
+      "CUDSS_PIVOT_AUTO": {
+        "value": 0
+      },
+      "CUDSS_PIVOT_BUNCH_KAUFMAN": {
+        "value": 6
+      },
+      "CUDSS_PIVOT_DIAGONAL": {
+        "value": 4
+      },
+      "CUDSS_PIVOT_GLOBAL_COL": {
+        "value": 2
+      },
+      "CUDSS_PIVOT_GLOBAL_ROW": {
+        "value": 3
+      },
+      "CUDSS_PIVOT_LOCAL_BLOCK": {
+        "value": 5
+      },
+      "CUDSS_PIVOT_NONE": {
+        "value": 1
+      }
+    },
+    "source": "cudss_data_types.h"
+  },
+  "cudssReorderingAlg_t": {
+    "doc": "",
+    "members": {
+      "CUDSS_REORDERING_ALG_AMD": {
+        "value": 3
+      },
+      "CUDSS_REORDERING_ALG_BTF_COLAMD": {
+        "value": 1
+      },
+      "CUDSS_REORDERING_ALG_COLAMD": {
+        "value": 2
+      },
+      "CUDSS_REORDERING_ALG_DEFAULT": {
+        "value": 0
+      },
+      "CUDSS_REORDERING_ALG_NESTED_DISSECTION": {
+        "value": 4
+      },
+      "CUDSS_REORDERING_ALG_NONE": {
+        "value": 5
+      }
+    },
+    "source": "cudss_data_types.h"
+  },
   "cudssSetCommLayer": {
     "doc": "Setting the communication layer library name (in the library handle)",
+    "kind": "function",
+    "members": {},
+    "source": "cudss.h"
+  },
+  "cudssSetJitCacheDir": {
+    "doc": "Setting the on-disk cache directory for runtime-compiled kernels (in the library handle) NULL: read CUDSS_JIT_CACHE_DIR (default); \"\": no on-disk cache; otherwise the directory to use",
     "kind": "function",
     "members": {},
     "source": "cudss.h"
@@ -300,9 +764,61 @@
     "members": {},
     "source": "cudss.h"
   },
-  "cudss_fp64mp2_t": {
-    "doc": "Type corresponding to CUDSS_R_64F_64F",
-    "members": {},
+  "cudssSolveAlg_t": {
+    "doc": "",
+    "members": {
+      "CUDSS_SOLVE_ALG_DEFAULT": {
+        "value": 0
+      },
+      "CUDSS_SOLVE_ALG_GENERAL": {
+        "value": 1
+      }
+    },
+    "source": "cudss_data_types.h"
+  },
+  "cudssSolveMode_t": {
+    "doc": "",
+    "members": {
+      "CUDSS_SOLVE_MODE_CONJUGATE_TRANSPOSE": {
+        "value": 2
+      },
+      "CUDSS_SOLVE_MODE_NORMAL": {
+        "value": 0
+      },
+      "CUDSS_SOLVE_MODE_TRANSPOSE": {
+        "value": 1
+      }
+    },
+    "source": "cudss_data_types.h"
+  },
+  "cudssStatus_t": {
+    "doc": "",
+    "members": {
+      "CUDSS_STATUS_ALLOC_FAILED": {
+        "value": 2
+      },
+      "CUDSS_STATUS_EXECUTION_FAILED": {
+        "value": 5
+      },
+      "CUDSS_STATUS_INTERNAL_ERROR": {
+        "value": 6
+      },
+      "CUDSS_STATUS_INVALID_VALUE": {
+        "value": 3
+      },
+      "CUDSS_STATUS_IR_FAILED": {
+        "value": 7
+      },
+      "CUDSS_STATUS_NOT_INITIALIZED": {
+        "value": 1
+      },
+      "CUDSS_STATUS_NOT_SUPPORTED": {
+        "value": 4
+      },
+      "CUDSS_STATUS_SUCCESS": {
+        "value": 0
+      }
+    },
     "source": "cudss_data_types.h"
   }
 }

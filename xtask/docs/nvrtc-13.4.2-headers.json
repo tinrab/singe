@@ -15,7 +15,7 @@
     "source": "nvrtc.h"
   },
   "nvrtcAddNameExpression": {
-    "doc": "nvrtcAddNameExpression notes the given name expression denoting the address of a __global__ function or __device__/__constant__ variable.\n\nThe identical name expression string must be provided on a subsequent call to nvrtcGetLoweredName to extract the lowered name.\n\n# Return value\n\n- `NVRTC_SUCCESS`\n- `NVRTC_ERROR_INVALID_PROGRAM`\n- `NVRTC_ERROR_INVALID_INPUT`\n- `NVRTC_ERROR_NO_NAME_EXPRESSIONS_AFTER_COMPILATION`\n\n\n\nSee also: ::nvrtcGetLoweredName",
+    "doc": "nvrtcAddNameExpression notes the given name expression denoting the address of a __global__ function or __device__/__constant__ variable.\n\nThe identical name expression string must be provided on a subsequent call to nvrtcGetLoweredName to extract the lowered name.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -26,6 +26,19 @@
         "doc": "CUDA Runtime Compilation program."
       }
     },
+    "return_value": {
+      "variants": {
+        "NVRTC_SUCCESS": {},
+        "NVRTC_ERROR_INVALID_PROGRAM": {},
+        "NVRTC_ERROR_INVALID_INPUT": {},
+        "NVRTC_ERROR_NO_NAME_EXPRESSIONS_AFTER_COMPILATION": {}
+      }
+    },
+    "see_also": [
+      {
+        "name": "nvrtcGetLoweredName"
+      }
+    ],
     "source": "nvrtc.h"
   },
   "nvrtcBundledHeadersInfo": {
@@ -53,7 +66,7 @@
     "source": "nvrtc.h"
   },
   "nvrtcCompileProgram": {
-    "doc": "nvrtcCompileProgram compiles the given program.\n\n\n\n\n\n# Return value\n\n- `NVRTC_SUCCESS`\n- `NVRTC_ERROR_OUT_OF_MEMORY`\n- `NVRTC_ERROR_INVALID_INPUT`\n- `NVRTC_ERROR_INVALID_PROGRAM`\n- `NVRTC_ERROR_INVALID_OPTION`\n- `NVRTC_ERROR_COMPILATION`\n- `NVRTC_ERROR_BUILTIN_OPERATION_FAILURE`\n- `NVRTC_ERROR_TIME_FILE_WRITE_FAILED`\n- `NVRTC_ERROR_CANCELLED`\n\nIt supports compile options listed in `options`.",
+    "doc": "nvrtcCompileProgram compiles the given program.\n\nIt supports compile options listed in `options`.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -67,10 +80,23 @@
         "doc": "CUDA Runtime Compilation program."
       }
     },
+    "return_value": {
+      "variants": {
+        "NVRTC_SUCCESS": {},
+        "NVRTC_ERROR_OUT_OF_MEMORY": {},
+        "NVRTC_ERROR_INVALID_INPUT": {},
+        "NVRTC_ERROR_INVALID_PROGRAM": {},
+        "NVRTC_ERROR_INVALID_OPTION": {},
+        "NVRTC_ERROR_COMPILATION": {},
+        "NVRTC_ERROR_BUILTIN_OPERATION_FAILURE": {},
+        "NVRTC_ERROR_TIME_FILE_WRITE_FAILED": {},
+        "NVRTC_ERROR_CANCELLED": {}
+      }
+    },
     "source": "nvrtc.h"
   },
   "nvrtcCreateProgram": {
-    "doc": "nvrtcCreateProgram creates an instance of nvrtcProgram with the given input parameters, and sets the output parameter `prog` with it.\n\n\n\n# Return value\n\n- `NVRTC_SUCCESS`\n- `NVRTC_ERROR_OUT_OF_MEMORY`\n- `NVRTC_ERROR_PROGRAM_CREATION_FAILURE`\n- `NVRTC_ERROR_INVALID_INPUT`\n- `NVRTC_ERROR_INVALID_PROGRAM`\n\n\n\nSee also: ::nvrtcDestroyProgram",
+    "doc": "nvrtcCreateProgram creates an instance of nvrtcProgram with the given input parameters, and sets the output parameter `prog` with it.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -93,10 +119,24 @@
         "doc": "CUDA program source."
       }
     },
+    "return_value": {
+      "variants": {
+        "NVRTC_SUCCESS": {},
+        "NVRTC_ERROR_OUT_OF_MEMORY": {},
+        "NVRTC_ERROR_PROGRAM_CREATION_FAILURE": {},
+        "NVRTC_ERROR_INVALID_INPUT": {},
+        "NVRTC_ERROR_INVALID_PROGRAM": {}
+      }
+    },
+    "see_also": [
+      {
+        "name": "nvrtcDestroyProgram"
+      }
+    ],
     "source": "nvrtc.h"
   },
   "nvrtcDestroyProgram": {
-    "doc": "nvrtcDestroyProgram destroys the given program.\n\n\n\n# Return value\n\n- `NVRTC_SUCCESS`\n- `NVRTC_ERROR_INVALID_PROGRAM`\n\n\n\nSee also: ::nvrtcCreateProgram",
+    "doc": "nvrtcDestroyProgram destroys the given program.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -104,10 +144,21 @@
         "doc": "CUDA Runtime Compilation program."
       }
     },
+    "return_value": {
+      "variants": {
+        "NVRTC_SUCCESS": {},
+        "NVRTC_ERROR_INVALID_PROGRAM": {}
+      }
+    },
+    "see_also": [
+      {
+        "name": "nvrtcCreateProgram"
+      }
+    ],
     "source": "nvrtc.h"
   },
   "nvrtcGetBundledHeadersInfo": {
-    "doc": "nvrtcGetBundledHeadersInfo queries information about the bundled headers without extracting them.\n\nThis function allows users to determine if bundled headers are available and get size estimates before calling nvrtcInstallBundledHeaders.\n\n\n\n# Return value\n\n- `NVRTC_SUCCESS`\n- `NVRTC_ERROR_INVALID_INPUT` (info is NULL)\n- `NVRTC_ERROR_BUILTIN_OPERATION_FAILURE` (failed to query bundled headers)",
+    "doc": "nvrtcGetBundledHeadersInfo queries information about the bundled headers without extracting them.\n\nThis function allows users to determine if bundled headers are available and get size estimates before calling nvrtcInstallBundledHeaders.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -118,10 +169,21 @@
         "doc": "Pointer to structure to receive header information."
       }
     },
+    "return_value": {
+      "variants": {
+        "NVRTC_SUCCESS": {},
+        "NVRTC_ERROR_INVALID_INPUT": {
+          "doc": "(info is NULL)"
+        },
+        "NVRTC_ERROR_BUILTIN_OPERATION_FAILURE": {
+          "doc": "(failed to query bundled headers)"
+        }
+      }
+    },
     "source": "nvrtc.h"
   },
   "nvrtcGetCUBIN": {
-    "doc": "nvrtcGetCUBIN stores the cubin generated by the previous compilation of `prog` in the memory pointed by `cubin`. No cubin is available if the value specified to `-arch` is a virtual architecture instead of an actual architecture. The cubin does not contain code for the Tile functions (`__tile__` / `__tile_global__)` or variables (`__tile__)`; use `nvrtcGetTileIR()` to extract the cuda_tile IR generated for Tile code.\n\n\n\n# Return value\n\n- `NVRTC_SUCCESS`\n- `NVRTC_ERROR_INVALID_INPUT`\n- `NVRTC_ERROR_INVALID_PROGRAM`\n\n\n\nSee also: ::nvrtcGetCUBINSize",
+    "doc": "nvrtcGetCUBIN stores the cubin generated by the previous compilation of `prog` in the memory pointed by `cubin`. No cubin is available if the value specified to `-arch` is a virtual architecture instead of an actual architecture. The cubin does not contain code for the Tile functions (`__tile__` / `__tile_global__)` or variables (`__tile__)`; use `nvrtcGetTileIR()` to extract the cuda_tile IR generated for Tile code.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -132,10 +194,22 @@
         "doc": "CUDA Runtime Compilation program."
       }
     },
+    "return_value": {
+      "variants": {
+        "NVRTC_SUCCESS": {},
+        "NVRTC_ERROR_INVALID_INPUT": {},
+        "NVRTC_ERROR_INVALID_PROGRAM": {}
+      }
+    },
+    "see_also": [
+      {
+        "name": "nvrtcGetCUBINSize"
+      }
+    ],
     "source": "nvrtc.h"
   },
   "nvrtcGetCUBINSize": {
-    "doc": "nvrtcGetCUBINSize sets the value of `cubinSizeRet` with the size of the cubin generated by the previous compilation of `prog`. The value of cubinSizeRet is set to 0 if the value specified to `-arch` is a virtual architecture instead of an actual architecture.\n\n\n\n# Return value\n\n- `NVRTC_SUCCESS`\n- `NVRTC_ERROR_INVALID_INPUT`\n- `NVRTC_ERROR_INVALID_PROGRAM`\n\n\n\nSee also: ::nvrtcGetCUBIN",
+    "doc": "nvrtcGetCUBINSize sets the value of `cubinSizeRet` with the size of the cubin generated by the previous compilation of `prog`. The value of cubinSizeRet is set to 0 if the value specified to `-arch` is a virtual architecture instead of an actual architecture.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -146,10 +220,22 @@
         "doc": "CUDA Runtime Compilation program."
       }
     },
+    "return_value": {
+      "variants": {
+        "NVRTC_SUCCESS": {},
+        "NVRTC_ERROR_INVALID_INPUT": {},
+        "NVRTC_ERROR_INVALID_PROGRAM": {}
+      }
+    },
+    "see_also": [
+      {
+        "name": "nvrtcGetCUBIN"
+      }
+    ],
     "source": "nvrtc.h"
   },
   "nvrtcGetErrorString": {
-    "doc": "nvrtcGetErrorString is a helper function that returns a string describing the given nvrtcResult code, e.g., NVRTC_SUCCESS to `\"NVRTC_SUCCESS\"`. For unrecognized enumeration values, it returns `\"NVRTC_ERROR` unknown\".\n\n\n\n# Return value\n\nMessage string for the given #nvrtcResult code.",
+    "doc": "nvrtcGetErrorString is a helper function that returns a string describing the given nvrtcResult code, e.g., NVRTC_SUCCESS to `\"NVRTC_SUCCESS\"`. For unrecognized enumeration values, it returns `\"NVRTC_ERROR` unknown\".",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -157,10 +243,13 @@
         "doc": "CUDA Runtime Compilation API result code."
       }
     },
+    "return_value": {
+      "doc": "Message string for the given #nvrtcResult code."
+    },
     "source": "nvrtc.h"
   },
   "nvrtcGetLTOIR": {
-    "doc": "nvrtcGetLTOIR stores the LTO IR generated by the previous compilation of `prog` in the memory pointed by `LTOIR`. No LTO IR is available if the program was compiled without `-dlto`.\n\n\n\n# Return value\n\n- `NVRTC_SUCCESS`\n- `NVRTC_ERROR_INVALID_INPUT`\n- `NVRTC_ERROR_INVALID_PROGRAM`\n\n\n\nSee also: ::nvrtcGetLTOIRSize",
+    "doc": "nvrtcGetLTOIR stores the LTO IR generated by the previous compilation of `prog` in the memory pointed by `LTOIR`. No LTO IR is available if the program was compiled without `-dlto`.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -171,10 +260,22 @@
         "doc": "CUDA Runtime Compilation program."
       }
     },
+    "return_value": {
+      "variants": {
+        "NVRTC_SUCCESS": {},
+        "NVRTC_ERROR_INVALID_INPUT": {},
+        "NVRTC_ERROR_INVALID_PROGRAM": {}
+      }
+    },
+    "see_also": [
+      {
+        "name": "nvrtcGetLTOIRSize"
+      }
+    ],
     "source": "nvrtc.h"
   },
   "nvrtcGetLTOIRSize": {
-    "doc": "nvrtcGetLTOIRSize sets the value of `LTOIRSizeRet` with the size of the LTO IR generated by the previous compilation of `prog`. The value of LTOIRSizeRet is set to 0 if the program was not compiled with `-dlto`.\n\n\n\n# Return value\n\n- `NVRTC_SUCCESS`\n- `NVRTC_ERROR_INVALID_INPUT`\n- `NVRTC_ERROR_INVALID_PROGRAM`\n\n\n\nSee also: ::nvrtcGetLTOIR",
+    "doc": "nvrtcGetLTOIRSize sets the value of `LTOIRSizeRet` with the size of the LTO IR generated by the previous compilation of `prog`. The value of LTOIRSizeRet is set to 0 if the program was not compiled with `-dlto`.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -185,10 +286,22 @@
         "doc": "CUDA Runtime Compilation program."
       }
     },
+    "return_value": {
+      "variants": {
+        "NVRTC_SUCCESS": {},
+        "NVRTC_ERROR_INVALID_INPUT": {},
+        "NVRTC_ERROR_INVALID_PROGRAM": {}
+      }
+    },
+    "see_also": [
+      {
+        "name": "nvrtcGetLTOIR"
+      }
+    ],
     "source": "nvrtc.h"
   },
   "nvrtcGetLoweredName": {
-    "doc": "nvrtcGetLoweredName extracts the lowered (mangled) name for a __global__ function or __device__/__constant__ variable, and updates *lowered_name to point to it. The memory containing the name is released when the NVRTC program is destroyed by nvrtcDestroyProgram. The identical name expression must have been previously provided to nvrtcAddNameExpression.\n\n\n\n# Return value\n\n- `NVRTC_SUCCESS`\n- `NVRTC_ERROR_NO_LOWERED_NAMES_BEFORE_COMPILATION`\n- `NVRTC_ERROR_INVALID_PROGRAM`\n- `NVRTC_ERROR_INVALID_INPUT`\n- `NVRTC_ERROR_NAME_EXPRESSION_NOT_VALID`\n\n\n\nSee also: ::nvrtcAddNameExpression",
+    "doc": "nvrtcGetLoweredName extracts the lowered (mangled) name for a __global__ function or __device__/__constant__ variable, and updates *lowered_name to point to it. The memory containing the name is released when the NVRTC program is destroyed by nvrtcDestroyProgram. The identical name expression must have been previously provided to nvrtcAddNameExpression.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -202,10 +315,24 @@
         "doc": "CUDA Runtime Compilation program."
       }
     },
+    "return_value": {
+      "variants": {
+        "NVRTC_SUCCESS": {},
+        "NVRTC_ERROR_NO_LOWERED_NAMES_BEFORE_COMPILATION": {},
+        "NVRTC_ERROR_INVALID_PROGRAM": {},
+        "NVRTC_ERROR_INVALID_INPUT": {},
+        "NVRTC_ERROR_NAME_EXPRESSION_NOT_VALID": {}
+      }
+    },
+    "see_also": [
+      {
+        "name": "nvrtcAddNameExpression"
+      }
+    ],
     "source": "nvrtc.h"
   },
   "nvrtcGetNumSupportedArchs": {
-    "doc": "nvrtcGetNumSupportedArchs sets the output parameter `numArchs` with the number of architectures supported by NVRTC. This can then be used to pass an array to ::nvrtcGetSupportedArchs to get the supported architectures.\n\n\n\n# Return value\n\n- `NVRTC_SUCCESS`\n- `NVRTC_ERROR_INVALID_INPUT`\n\nsee    ::nvrtcGetSupportedArchs",
+    "doc": "nvrtcGetNumSupportedArchs sets the output parameter `numArchs` with the number of architectures supported by NVRTC. This can then be used to pass an array to `nvrtcGetSupportedArchs` to get the supported architectures.\n\nsee    `nvrtcGetSupportedArchs`",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -213,10 +340,16 @@
         "doc": "number of supported architectures."
       }
     },
+    "return_value": {
+      "variants": {
+        "NVRTC_SUCCESS": {},
+        "NVRTC_ERROR_INVALID_INPUT": {}
+      }
+    },
     "source": "nvrtc.h"
   },
   "nvrtcGetOptiXIR": {
-    "doc": "nvrtcGetOptiXIR stores the OptiX IR generated by the previous compilation of `prog` in the memory pointed by `optixir`. No OptiX IR is available if the program was compiled with options incompatible with OptiX IR generation.\n\n\n\n# Return value\n\n- `NVRTC_SUCCESS`\n- `NVRTC_ERROR_INVALID_INPUT`\n- `NVRTC_ERROR_INVALID_PROGRAM`\n\n\n\nSee also: ::nvrtcGetOptiXIRSize",
+    "doc": "nvrtcGetOptiXIR stores the OptiX IR generated by the previous compilation of `prog` in the memory pointed by `optixir`. No OptiX IR is available if the program was compiled with options incompatible with OptiX IR generation.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -227,10 +360,22 @@
         "doc": "CUDA Runtime Compilation program."
       }
     },
+    "return_value": {
+      "variants": {
+        "NVRTC_SUCCESS": {},
+        "NVRTC_ERROR_INVALID_INPUT": {},
+        "NVRTC_ERROR_INVALID_PROGRAM": {}
+      }
+    },
+    "see_also": [
+      {
+        "name": "nvrtcGetOptiXIRSize"
+      }
+    ],
     "source": "nvrtc.h"
   },
   "nvrtcGetOptiXIRSize": {
-    "doc": "nvrtcGetOptiXIRSize sets the value of `optixirSizeRet` with the size of the OptiX IR generated by the previous compilation of `prog`. The value of nvrtcGetOptiXIRSize is set to 0 if the program was compiled with options incompatible with OptiX IR generation.\n\n\n\n# Return value\n\n- `NVRTC_SUCCESS`\n- `NVRTC_ERROR_INVALID_INPUT`\n- `NVRTC_ERROR_INVALID_PROGRAM`\n\n\n\nSee also: ::nvrtcGetOptiXIR",
+    "doc": "nvrtcGetOptiXIRSize sets the value of `optixirSizeRet` with the size of the OptiX IR generated by the previous compilation of `prog`. The value of nvrtcGetOptiXIRSize is set to 0 if the program was compiled with options incompatible with OptiX IR generation.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -241,10 +386,22 @@
         "doc": "CUDA Runtime Compilation program."
       }
     },
+    "return_value": {
+      "variants": {
+        "NVRTC_SUCCESS": {},
+        "NVRTC_ERROR_INVALID_INPUT": {},
+        "NVRTC_ERROR_INVALID_PROGRAM": {}
+      }
+    },
+    "see_also": [
+      {
+        "name": "nvrtcGetOptiXIR"
+      }
+    ],
     "source": "nvrtc.h"
   },
   "nvrtcGetPCHCreateStatus": {
-    "doc": "returns the PCH creation status.\n\n\n\n\n\n# Return value\n\n- `NVRTC_SUCCESS`\n- `NVRTC_ERROR_NO_PCH_CREATE_ATTEMPTED`\n- `NVRTC_ERROR_PCH_CREATE`\n- `NVRTC_ERROR_PCH_CREATE_HEAP_EXHAUSTED`\n- `NVRTC_ERROR_INVALID_PROGRAM`\n\nNVRTC_SUCCESS indicates that the PCH was successfully created. NVRTC_ERROR_NO_PCH_CREATE_ATTEMPTED indicates that no PCH creation was attempted, either because PCH functionality was not requested during the preceding nvrtcCompileProgram call, or automatic PCH processing was requested, and compiler chose not to create a PCH file. NVRTC_ERROR_PCH_CREATE_HEAP_EXHAUSTED indicates that a PCH file could potentially have been created, but the compiler ran out space in the PCH heap. In this scenario, the nvrtcGetPCHHeapSizeRequired() can be used to query the required heap size, the heap can be reallocated for this size with nvrtcSetPCHHeapSize() and PCH creation may be reattempted again invoking nvrtcCompileProgram() with a new NVRTC program instance. NVRTC_ERROR_PCH_CREATE indicates that an error condition prevented the PCH file from being created.",
+    "doc": "returns the PCH creation status.\n\nNVRTC_SUCCESS indicates that the PCH was successfully created. NVRTC_ERROR_NO_PCH_CREATE_ATTEMPTED indicates that no PCH creation was attempted, either because PCH functionality was not requested during the preceding nvrtcCompileProgram call, or automatic PCH processing was requested, and compiler chose not to create a PCH file. NVRTC_ERROR_PCH_CREATE_HEAP_EXHAUSTED indicates that a PCH file could potentially have been created, but the compiler ran out space in the PCH heap. In this scenario, the nvrtcGetPCHHeapSizeRequired() can be used to query the required heap size, the heap can be reallocated for this size with nvrtcSetPCHHeapSize() and PCH creation may be reattempted again invoking nvrtcCompileProgram() with a new NVRTC program instance. NVRTC_ERROR_PCH_CREATE indicates that an error condition prevented the PCH file from being created.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -252,10 +409,19 @@
         "doc": "CUDA Runtime Compilation program."
       }
     },
+    "return_value": {
+      "variants": {
+        "NVRTC_SUCCESS": {},
+        "NVRTC_ERROR_NO_PCH_CREATE_ATTEMPTED": {},
+        "NVRTC_ERROR_PCH_CREATE": {},
+        "NVRTC_ERROR_PCH_CREATE_HEAP_EXHAUSTED": {},
+        "NVRTC_ERROR_INVALID_PROGRAM": {}
+      }
+    },
     "source": "nvrtc.h"
   },
   "nvrtcGetPCHHeapSize": {
-    "doc": "retrieve the current size of the PCH Heap.\n\n\n\n# Return value\n\n- `NVRTC_SUCCESS`\n- `NVRTC_ERROR_INVALID_INPUT`",
+    "doc": "retrieve the current size of the PCH Heap.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -263,10 +429,16 @@
         "doc": "pointer to location where the size of the PCH Heap will be stored"
       }
     },
+    "return_value": {
+      "variants": {
+        "NVRTC_SUCCESS": {},
+        "NVRTC_ERROR_INVALID_INPUT": {}
+      }
+    },
     "source": "nvrtc.h"
   },
   "nvrtcGetPCHHeapSizeRequired": {
-    "doc": "retrieve the required size of the PCH heap required to compile the given program.\n\n\n\n\n\n# Return value\n\n- `NVRTC_SUCCESS`\n- `NVRTC_ERROR_INVALID_PROGRAM`\n- `NVRTC_ERROR_INVALID_INPUT` The size retrieved using this function is only valid if nvrtcGetPCHCreateStatus() returned NVRTC_SUCCESS or NVRTC_ERROR_PCH_CREATE_HEAP_EXHAUSTED",
+    "doc": "retrieve the required size of the PCH heap required to compile the given program.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -277,10 +449,19 @@
         "doc": "pointer to location where the required size of the PCH Heap will be stored"
       }
     },
+    "return_value": {
+      "variants": {
+        "NVRTC_SUCCESS": {},
+        "NVRTC_ERROR_INVALID_PROGRAM": {},
+        "NVRTC_ERROR_INVALID_INPUT": {
+          "doc": "The size retrieved using this function is only valid if nvrtcGetPCHCreateStatus() returned NVRTC_SUCCESS or NVRTC_ERROR_PCH_CREATE_HEAP_EXHAUSTED"
+        }
+      }
+    },
     "source": "nvrtc.h"
   },
   "nvrtcGetPTX": {
-    "doc": "nvrtcGetPTX stores the PTX generated by the previous compilation of `prog` in the memory pointed by `ptx`.\n\n\n\n# Return value\n\n- `NVRTC_SUCCESS`\n- `NVRTC_ERROR_INVALID_INPUT`\n- `NVRTC_ERROR_INVALID_PROGRAM`\n\n\n\nSee also: ::nvrtcGetPTXSize",
+    "doc": "nvrtcGetPTX stores the PTX generated by the previous compilation of `prog` in the memory pointed by `ptx`.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -291,10 +472,22 @@
         "doc": "Compiled result."
       }
     },
+    "return_value": {
+      "variants": {
+        "NVRTC_SUCCESS": {},
+        "NVRTC_ERROR_INVALID_INPUT": {},
+        "NVRTC_ERROR_INVALID_PROGRAM": {}
+      }
+    },
+    "see_also": [
+      {
+        "name": "nvrtcGetPTXSize"
+      }
+    ],
     "source": "nvrtc.h"
   },
   "nvrtcGetPTXSize": {
-    "doc": "nvrtcGetPTXSize sets the value of `ptxSizeRet` with the size of the PTX generated by the previous compilation of `prog` (including the trailing `NULL)`.\n\n\n\n# Return value\n\n- `NVRTC_SUCCESS`\n- `NVRTC_ERROR_INVALID_INPUT`\n- `NVRTC_ERROR_INVALID_PROGRAM`\n\n\n\nSee also: ::nvrtcGetPTX",
+    "doc": "nvrtcGetPTXSize sets the value of `ptxSizeRet` with the size of the PTX generated by the previous compilation of `prog` (including the trailing `NULL)`.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -305,10 +498,22 @@
         "doc": "Size of the generated PTX (including the trailing `NULL)`."
       }
     },
+    "return_value": {
+      "variants": {
+        "NVRTC_SUCCESS": {},
+        "NVRTC_ERROR_INVALID_INPUT": {},
+        "NVRTC_ERROR_INVALID_PROGRAM": {}
+      }
+    },
+    "see_also": [
+      {
+        "name": "nvrtcGetPTX"
+      }
+    ],
     "source": "nvrtc.h"
   },
   "nvrtcGetProgramLog": {
-    "doc": "nvrtcGetProgramLog stores the log generated by the previous compilation of `prog` in the memory pointed by `log`.\n\n\n\n# Return value\n\n- `NVRTC_SUCCESS`\n- `NVRTC_ERROR_INVALID_INPUT`\n- `NVRTC_ERROR_INVALID_PROGRAM`\n\n\n\nSee also: ::nvrtcGetProgramLogSize",
+    "doc": "nvrtcGetProgramLog stores the log generated by the previous compilation of `prog` in the memory pointed by `log`.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -319,10 +524,22 @@
         "doc": "CUDA Runtime Compilation program."
       }
     },
+    "return_value": {
+      "variants": {
+        "NVRTC_SUCCESS": {},
+        "NVRTC_ERROR_INVALID_INPUT": {},
+        "NVRTC_ERROR_INVALID_PROGRAM": {}
+      }
+    },
+    "see_also": [
+      {
+        "name": "nvrtcGetProgramLogSize"
+      }
+    ],
     "source": "nvrtc.h"
   },
   "nvrtcGetProgramLogSize": {
-    "doc": "nvrtcGetProgramLogSize sets `logSizeRet` with the size of the log generated by the previous compilation of `prog` (including the trailing `NULL)`.\n\nNote that compilation log may be generated with warnings and informative messages, even when the compilation of `prog` succeeds.\n\n\n\n# Return value\n\n- `NVRTC_SUCCESS`\n- `NVRTC_ERROR_INVALID_INPUT`\n- `NVRTC_ERROR_INVALID_PROGRAM`\n\n\n\nSee also: ::nvrtcGetProgramLog",
+    "doc": "nvrtcGetProgramLogSize sets `logSizeRet` with the size of the log generated by the previous compilation of `prog` (including the trailing `NULL)`.\n\nNote that compilation log may be generated with warnings and informative messages, even when the compilation of `prog` succeeds.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -333,10 +550,22 @@
         "doc": "CUDA Runtime Compilation program."
       }
     },
+    "return_value": {
+      "variants": {
+        "NVRTC_SUCCESS": {},
+        "NVRTC_ERROR_INVALID_INPUT": {},
+        "NVRTC_ERROR_INVALID_PROGRAM": {}
+      }
+    },
+    "see_also": [
+      {
+        "name": "nvrtcGetProgramLog"
+      }
+    ],
     "source": "nvrtc.h"
   },
   "nvrtcGetSupportedArchs": {
-    "doc": "nvrtcGetSupportedArchs populates the array passed via the output parameter `supportedArchs` with the architectures supported by NVRTC. The array is sorted in the ascending order. The size of the array to be passed can be determined using ::nvrtcGetNumSupportedArchs.\n\n\n\n# Return value\n\n- `NVRTC_SUCCESS`\n- `NVRTC_ERROR_INVALID_INPUT`\n\nsee    ::nvrtcGetNumSupportedArchs",
+    "doc": "nvrtcGetSupportedArchs populates the array passed via the output parameter `supportedArchs` with the architectures supported by NVRTC. The array is sorted in the ascending order. The size of the array to be passed can be determined using `nvrtcGetNumSupportedArchs`.\n\nsee    `nvrtcGetNumSupportedArchs`",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -344,10 +573,16 @@
         "doc": "sorted array of supported architectures."
       }
     },
+    "return_value": {
+      "variants": {
+        "NVRTC_SUCCESS": {},
+        "NVRTC_ERROR_INVALID_INPUT": {}
+      }
+    },
     "source": "nvrtc.h"
   },
   "nvrtcGetTileIR": {
-    "doc": "nvrtcGetTileIR stores the cuda_tile IR generated by the previous compilation of `prog` in the memory pointed by `TileIR`.\n\n\n\n# Return value\n\n- `NVRTC_SUCCESS`\n- `NVRTC_ERROR_INVALID_INPUT`\n- `NVRTC_ERROR_INVALID_PROGRAM`\n\n\n\nSee also: ::nvrtcGetTileIRSize",
+    "doc": "nvrtcGetTileIR stores the cuda_tile IR generated by the previous compilation of `prog` in the memory pointed by `TileIR`.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -358,10 +593,22 @@
         "doc": "CUDA Runtime Compilation program."
       }
     },
+    "return_value": {
+      "variants": {
+        "NVRTC_SUCCESS": {},
+        "NVRTC_ERROR_INVALID_INPUT": {},
+        "NVRTC_ERROR_INVALID_PROGRAM": {}
+      }
+    },
+    "see_also": [
+      {
+        "name": "nvrtcGetTileIRSize"
+      }
+    ],
     "source": "nvrtc.h"
   },
   "nvrtcGetTileIRSize": {
-    "doc": "nvrtcGetTileIRSize sets the value of `TileIRSizeRet` with the size of the cuda_tile IR generated by the previous compilation of `prog`.\n\n\n\n# Return value\n\n- `NVRTC_SUCCESS`\n- `NVRTC_ERROR_INVALID_INPUT`\n- `NVRTC_ERROR_INVALID_PROGRAM`\n\n\n\nSee also: ::nvrtcGetTileIR",
+    "doc": "nvrtcGetTileIRSize sets the value of `TileIRSizeRet` with the size of the cuda_tile IR generated by the previous compilation of `prog`.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -372,12 +619,30 @@
         "doc": "CUDA Runtime Compilation program."
       }
     },
+    "return_value": {
+      "variants": {
+        "NVRTC_SUCCESS": {},
+        "NVRTC_ERROR_INVALID_INPUT": {},
+        "NVRTC_ERROR_INVALID_PROGRAM": {}
+      }
+    },
+    "see_also": [
+      {
+        "name": "nvrtcGetTileIR"
+      }
+    ],
     "source": "nvrtc.h"
   },
   "nvrtcInstallBundledHeaders": {
-    "doc": "nvrtcInstallBundledHeaders extracts CUDA headers bundled with NVRTC to a specified directory for use during compilation.\n\nNVRTC bundles a set of CUDA Toolkit headers and CUDA C++ Core Libraries (CCCL) within libnvrtc-builtins. This function extracts these headers to the specified directory, allowing NVRTC programs to compile without requiring a separate CUDA Toolkit installation. The bundled headers match those available in the CUDA Toolkit plus CCCL libraries.\n\nAfter extraction, users can compile kernels by passing appropriate include paths (such as \"-I<installPath>\" and \"-I<installPath>/cccl\") to nvrtcCompileProgram.\n\nA version marker file (.nvrtc_headers_version) is created in the installation directory to track the installed version.\n\nThis function is thread-safe and process-safe. Concurrent calls from multiple threads or processes will be serialized using file locking. By default, the function waits for the lock; use NVRTC_INSTALL_HEADERS_NO_WAIT to return immediately with NVRTC_ERROR_BUSY if another process holds the lock.\n\n\n\nNote: Use NVRTC_INSTALL_HEADERS_SKIP_IF_EXISTS to avoid reinstalling if headers already exist. Use NVRTC_INSTALL_HEADERS_FORCE_OVERWRITE to guarantee consistency by clearing the directory first.\n\n\n\n# Return value\n\n- `NVRTC_SUCCESS`\n- `NVRTC_ERROR_INVALID_INPUT` (invalid path or conflicting flags like SKIP_IF_EXISTS | FORCE_OVERWRITE)\n- `NVRTC_ERROR_BUILTIN_OPERATION_FAILURE` (extraction failed or version mismatch)\n- `NVRTC_ERROR_BUSY` (lock held by another process and NVRTC_INSTALL_HEADERS_NO_WAIT was specified)\n\n\n\nSee also: nvrtcCompileProgram",
+    "doc": "nvrtcInstallBundledHeaders extracts CUDA headers bundled with NVRTC to a specified directory for use during compilation.\n\nNVRTC bundles a set of CUDA Toolkit headers and CUDA C++ Core Libraries (CCCL) within libnvrtc-builtins. This function extracts these headers to the specified directory, allowing NVRTC programs to compile without requiring a separate CUDA Toolkit installation. The bundled headers match those available in the CUDA Toolkit plus CCCL libraries.\n\nAfter extraction, users can compile kernels by passing appropriate include paths (such as \"-I<installPath>\" and \"-I<installPath>/cccl\") to nvrtcCompileProgram.\n\nA version marker file (.nvrtc_headers_version) is created in the installation directory to track the installed version.\n\nThis function is thread-safe and process-safe. Concurrent calls from multiple threads or processes will be serialized using file locking. By default, the function waits for the lock; use NVRTC_INSTALL_HEADERS_NO_WAIT to return immediately with NVRTC_ERROR_BUSY if another process holds the lock.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "Use NVRTC_INSTALL_HEADERS_SKIP_IF_EXISTS to avoid reinstalling if headers already exist. Use NVRTC_INSTALL_HEADERS_FORCE_OVERWRITE to guarantee consistency by clearing the directory first.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "errorLog": {
         "doc": "Optional pointer to receive detailed error message on failure. If non-NULL, `*errorLog` will be set to point to a string describing the error cause. Note: subsequent API calls from the same thread may overwrite this message. May be NULL if error details are not needed."
@@ -389,17 +654,42 @@
         "doc": "Path where headers should be extracted (UTF-8 encoded). The directory will be created if it doesn't exist."
       }
     },
+    "return_value": {
+      "variants": {
+        "NVRTC_SUCCESS": {},
+        "NVRTC_ERROR_INVALID_INPUT": {
+          "doc": "(invalid path or conflicting flags like SKIP_IF_EXISTS | FORCE_OVERWRITE)"
+        },
+        "NVRTC_ERROR_BUILTIN_OPERATION_FAILURE": {
+          "doc": "(extraction failed or version mismatch)"
+        },
+        "NVRTC_ERROR_BUSY": {
+          "doc": "(lock held by another process and NVRTC_INSTALL_HEADERS_NO_WAIT was specified)"
+        }
+      }
+    },
+    "see_also": [
+      {
+        "name": "nvrtcCompileProgram"
+      }
+    ],
     "source": "nvrtc.h"
   },
   "nvrtcProgram": {
-    "doc": "nvrtcProgram is the unit of compilation, and an opaque handle for a program.\n\nTo compile a CUDA program string, an instance of nvrtcProgram must be created first with ::nvrtcCreateProgram, then compiled with ::nvrtcCompileProgram.",
+    "doc": "nvrtcProgram is the unit of compilation, and an opaque handle for a program.\n\nTo compile a CUDA program string, an instance of nvrtcProgram must be created first with `nvrtcCreateProgram`, then compiled with `nvrtcCompileProgram`.",
     "members": {},
     "source": "nvrtc.h"
   },
   "nvrtcRemoveBundledHeaders": {
-    "doc": "nvrtcRemoveBundledHeaders removes previously installed bundled headers.\n\nThis function removes the headers installed by nvrtcInstallBundledHeaders, helping users manage disk space. It recursively removes all files and subdirectories within the installation directory.\n\n\n\nNote: This function will remove ALL contents of the specified directory, not just files installed by NVRTC. Use with caution.\n\n\n\n# Return value\n\n- `NVRTC_SUCCESS`\n- `NVRTC_ERROR_INVALID_INPUT` (invalid path)\n- `NVRTC_ERROR_BUILTIN_OPERATION_FAILURE` (removal failed)",
+    "doc": "nvrtcRemoveBundledHeaders removes previously installed bundled headers.\n\nThis function removes the headers installed by nvrtcInstallBundledHeaders, helping users manage disk space. It recursively removes all files and subdirectories within the installation directory.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "This function will remove ALL contents of the specified directory, not just files installed by NVRTC. Use with caution.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "errorLog": {
         "doc": "Optional pointer to receive detailed error message on failure. If non-NULL, `*errorLog` will be set to point to a string describing the error cause. Note: subsequent API calls from the same thread may overwrite this message. May be NULL if error details are not needed."
@@ -408,15 +698,84 @@
         "doc": "Path where headers were previously installed. Must be the same path used with nvrtcInstallBundledHeaders."
       }
     },
+    "return_value": {
+      "variants": {
+        "NVRTC_SUCCESS": {},
+        "NVRTC_ERROR_INVALID_INPUT": {
+          "doc": "(invalid path)"
+        },
+        "NVRTC_ERROR_BUILTIN_OPERATION_FAILURE": {
+          "doc": "(removal failed)"
+        }
+      }
+    },
     "source": "nvrtc.h"
   },
   "nvrtcResult": {
     "doc": "The enumerated type nvrtcResult defines API call result codes. NVRTC API functions return nvrtcResult to indicate the call result.",
-    "members": {},
+    "members": {
+      "NVRTC_ERROR_BUILTIN_OPERATION_FAILURE": {
+        "value": 7
+      },
+      "NVRTC_ERROR_BUSY": {
+        "value": 18
+      },
+      "NVRTC_ERROR_CANCELLED": {
+        "value": 16
+      },
+      "NVRTC_ERROR_COMPILATION": {
+        "value": 6
+      },
+      "NVRTC_ERROR_INTERNAL_ERROR": {
+        "value": 11
+      },
+      "NVRTC_ERROR_INVALID_INPUT": {
+        "value": 3
+      },
+      "NVRTC_ERROR_INVALID_OPTION": {
+        "value": 5
+      },
+      "NVRTC_ERROR_INVALID_PROGRAM": {
+        "value": 4
+      },
+      "NVRTC_ERROR_NAME_EXPRESSION_NOT_VALID": {
+        "value": 10
+      },
+      "NVRTC_ERROR_NO_LOWERED_NAMES_BEFORE_COMPILATION": {
+        "value": 9
+      },
+      "NVRTC_ERROR_NO_NAME_EXPRESSIONS_AFTER_COMPILATION": {
+        "value": 8
+      },
+      "NVRTC_ERROR_NO_PCH_CREATE_ATTEMPTED": {
+        "value": 13
+      },
+      "NVRTC_ERROR_OUT_OF_MEMORY": {
+        "value": 1
+      },
+      "NVRTC_ERROR_PCH_CREATE": {
+        "value": 15
+      },
+      "NVRTC_ERROR_PCH_CREATE_HEAP_EXHAUSTED": {
+        "value": 14
+      },
+      "NVRTC_ERROR_PROGRAM_CREATION_FAILURE": {
+        "value": 2
+      },
+      "NVRTC_ERROR_TIME_FILE_WRITE_FAILED": {
+        "value": 12
+      },
+      "NVRTC_ERROR_TIME_TRACE_FILE_WRITE_FAILED": {
+        "value": 17
+      },
+      "NVRTC_SUCCESS": {
+        "value": 0
+      }
+    },
     "source": "nvrtc.h"
   },
   "nvrtcSetFlowCallback": {
-    "doc": "nvrtcSetFlowCallback registers a callback function that the compiler will invoke at different points during a call to nvrtcCompileProgram, and the callback function can decide whether to cancel compilation by returning specific values.\n\nThe callback function must satisfy the following constraints:\n\n(1) Its signature should be:\n\n\n\n```text\n     int callback(void* param1, void* param2);\n```\n\nWhen invoking the callback, the compiler will always pass `payload` to param1 so that the callback may make decisions based on `payload` . It'll always pass NULL to param2 for now which is reserved for future extensions.\n\n(2) It must return 1 to cancel compilation or 0 to continue. Other return values are reserved for future use.\n\n(3) It must return consistent values. Once it returns 1 at one point, it must return 1 in all following invocations during the current nvrtcCompileProgram call in progress.\n\n(4) It must be thread-safe.\n\n(5) It must not invoke any nvrtc/libnvvm/ptx APIs.\n\n\n\n# Return value\n\n- `NVRTC_SUCCESS`\n- `NVRTC_ERROR_INVALID_PROGRAM`\n- `NVRTC_ERROR_INVALID_INPUT`",
+    "doc": "nvrtcSetFlowCallback registers a callback function that the compiler will invoke at different points during a call to nvrtcCompileProgram, and the callback function can decide whether to cancel compilation by returning specific values.\n\nThe callback function must satisfy the following constraints:\n\n(1) Its signature should be:\n\n```text\n     int callback(void* param1, void* param2);\n```\n\nWhen invoking the callback, the compiler will always pass `payload` to param1 so that the callback may make decisions based on `payload` . It'll always pass NULL to param2 for now which is reserved for future extensions.\n\n(2) It must return 1 to cancel compilation or 0 to continue. Other return values are reserved for future use.\n\n(3) It must return consistent values. Once it returns 1 at one point, it must return 1 in all following invocations during the current nvrtcCompileProgram call in progress.\n\n(4) It must be thread-safe.\n\n(5) It must not invoke any nvrtc/libnvvm/ptx APIs.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -430,10 +789,17 @@
         "doc": "CUDA Runtime Compilation program."
       }
     },
+    "return_value": {
+      "variants": {
+        "NVRTC_SUCCESS": {},
+        "NVRTC_ERROR_INVALID_PROGRAM": {},
+        "NVRTC_ERROR_INVALID_INPUT": {}
+      }
+    },
     "source": "nvrtc.h"
   },
   "nvrtcSetPCHHeapSize": {
-    "doc": "set the size of the PCH Heap.\n\n\n\n\n\n# Return value\n\n- `NVRTC_SUCCESS`\n\nThe requested size may be rounded up to a platform dependent alignment (e.g. page size). If the PCH Heap has already been allocated, the heap memory will be freed and a new PCH Heap will be allocated.",
+    "doc": "set the size of the PCH Heap.\n\nThe requested size may be rounded up to a platform dependent alignment (e.g. page size). If the PCH Heap has already been allocated, the heap memory will be freed and a new PCH Heap will be allocated.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -441,10 +807,15 @@
         "doc": "requested size of the PCH Heap, in bytes"
       }
     },
+    "return_value": {
+      "variants": {
+        "NVRTC_SUCCESS": {}
+      }
+    },
     "source": "nvrtc.h"
   },
   "nvrtcVersion": {
-    "doc": "nvrtcVersion sets the output parameters `major` and `minor` with the CUDA Runtime Compilation version number.\n\n\n\n# Return value\n\n- `NVRTC_SUCCESS`\n- `NVRTC_ERROR_INVALID_INPUT`",
+    "doc": "nvrtcVersion sets the output parameters `major` and `minor` with the CUDA Runtime Compilation version number.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -453,6 +824,12 @@
       },
       "minor": {
         "doc": "CUDA Runtime Compilation minor version number."
+      }
+    },
+    "return_value": {
+      "variants": {
+        "NVRTC_SUCCESS": {},
+        "NVRTC_ERROR_INVALID_INPUT": {}
       }
     },
     "source": "nvrtc.h"

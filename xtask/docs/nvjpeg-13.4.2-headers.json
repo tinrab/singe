@@ -131,7 +131,29 @@
   },
   "nvjpegBackend_t": {
     "doc": "Implementation NVJPEG_BACKEND_DEFAULT    : default value NVJPEG_BACKEND_HYBRID     : uses CPU for Huffman decode NVJPEG_BACKEND_GPU_HYBRID : uses GPU assisted Huffman decode. nvjpegDecodeBatched will use GPU decoding for baseline JPEG bitstreams with interleaved scan when batch size is bigger than 50 NVJPEG_BACKEND_HARDWARE   : supports baseline JPEG bitstream with single scan. 410 and 411 sub-samplings are not supported NVJPEG_BACKEND_GPU_HYBRID_DEVICE : nvjpegDecodeBatched will support bitstream input on device memory NVJPEG_BACKEND_HARDWARE_DEVICE   : nvjpegDecodeBatched will support bitstream input on device memory",
-    "members": {},
+    "members": {
+      "NVJPEG_BACKEND_DEFAULT": {
+        "value": 0
+      },
+      "NVJPEG_BACKEND_GPU_HYBRID": {
+        "value": 2
+      },
+      "NVJPEG_BACKEND_GPU_HYBRID_DEVICE": {
+        "value": 4
+      },
+      "NVJPEG_BACKEND_HARDWARE": {
+        "value": 3
+      },
+      "NVJPEG_BACKEND_HARDWARE_DEVICE": {
+        "value": 5
+      },
+      "NVJPEG_BACKEND_HYBRID": {
+        "value": 1
+      },
+      "NVJPEG_BACKEND_LOSSLESS_JPEG": {
+        "value": 6
+      }
+    },
     "source": "nvjpeg.h"
   },
   "nvjpegBufferPinned": {
@@ -147,7 +169,35 @@
   },
   "nvjpegChromaSubsampling_t": {
     "doc": "Enum identifies image chroma subsampling values stored inside JPEG input stream In the case of NVJPEG_CSS_GRAY only 1 luminance channel is encoded in JPEG input stream Otherwise both chroma planes are present",
-    "members": {},
+    "members": {
+      "NVJPEG_CSS_410": {
+        "value": 5
+      },
+      "NVJPEG_CSS_410V": {
+        "value": 7
+      },
+      "NVJPEG_CSS_411": {
+        "value": 4
+      },
+      "NVJPEG_CSS_420": {
+        "value": 2
+      },
+      "NVJPEG_CSS_422": {
+        "value": 1
+      },
+      "NVJPEG_CSS_440": {
+        "value": 3
+      },
+      "NVJPEG_CSS_444": {
+        "value": 0
+      },
+      "NVJPEG_CSS_GRAY": {
+        "value": 6
+      },
+      "NVJPEG_CSS_UNKNOWN": {
+        "value": -1
+      }
+    },
     "source": "nvjpeg.h"
   },
   "nvjpegCreate": {
@@ -169,21 +219,30 @@
     "source": "nvjpeg.h"
   },
   "nvjpegDecode": {
-    "doc": "Decodes single image. The API is back-end agnostic. It will decide on which implementation to use internally Destination buffers should be large enough to be able to store  output of specified format. For each color plane sizes could be retrieved for image using nvjpegGetImageInfo() and minimum required memory buffer for each plane is nPlaneHeight*nPlanePitch where nPlanePitch >= nPlaneWidth for planar output formats and nPlanePitch >= nPlaneWidth*nOutputComponents for interleaved output format.\n\nIN/OUT     handle        : Library handle INT/OUT    jpeg_handle   : Decoded jpeg image state handle IN         data          : Pointer to the buffer containing the jpeg image to be decoded. IN         length        : Length of the jpeg image buffer. IN         output_format : Output data format. See nvjpegOutputFormat_t for description IN/OUT     destination   : Pointer to structure with information about output buffers. See nvjpegImage_t description. IN/OUT     stream        : CUDA stream where to submit all GPU work\n\n\n\n# Return value\n\nNVJPEG_STATUS_SUCCESS if successful",
+    "doc": "Decodes single image. The API is back-end agnostic. It will decide on which implementation to use internally Destination buffers should be large enough to be able to store  output of specified format. For each color plane sizes could be retrieved for image using nvjpegGetImageInfo() and minimum required memory buffer for each plane is nPlaneHeight*nPlanePitch where nPlanePitch >= nPlaneWidth for planar output formats and nPlanePitch >= nPlaneWidth*nOutputComponents for interleaved output format.\n\nIN/OUT     handle        : Library handle INT/OUT    jpeg_handle   : Decoded jpeg image state handle IN         data          : Pointer to the buffer containing the jpeg image to be decoded. IN         length        : Length of the jpeg image buffer. IN         output_format : Output data format. See nvjpegOutputFormat_t for description IN/OUT     destination   : Pointer to structure with information about output buffers. See nvjpegImage_t description. IN/OUT     stream        : CUDA stream where to submit all GPU work",
     "kind": "function",
     "members": {},
+    "return_value": {
+      "doc": "NVJPEG_STATUS_SUCCESS if successful"
+    },
     "source": "nvjpeg.h"
   },
   "nvjpegDecodeBatched": {
-    "doc": "Decodes batch of images. Output buffers should be large enough to be able to store outputs of specified format, see single image decoding description for details. Call to nvjpegDecodeBatchedInitialize() is required prior to this call, batch size is expected to be the same as parameter to this batch initialization function.\n\nIN/OUT     handle        : Library handle INT/OUT    jpeg_handle   : Decoded jpeg image state handle IN         data          : Array of size batch_size of pointers to the input buffers containing the jpeg images to be decoded. IN         lengths       : Array of size batch_size with lengths of the jpeg images' buffers in the batch. IN/OUT     destinations  : Array of size batch_size with pointers to structure with information about output buffers, IN/OUT     stream        : CUDA stream where to submit all GPU work\n\n\n\n# Return value\n\nNVJPEG_STATUS_SUCCESS if successful",
+    "doc": "Decodes batch of images. Output buffers should be large enough to be able to store outputs of specified format, see single image decoding description for details. Call to nvjpegDecodeBatchedInitialize() is required prior to this call, batch size is expected to be the same as parameter to this batch initialization function.\n\nIN/OUT     handle        : Library handle INT/OUT    jpeg_handle   : Decoded jpeg image state handle IN         data          : Array of size batch_size of pointers to the input buffers containing the jpeg images to be decoded. IN         lengths       : Array of size batch_size with lengths of the jpeg images' buffers in the batch. IN/OUT     destinations  : Array of size batch_size with pointers to structure with information about output buffers, IN/OUT     stream        : CUDA stream where to submit all GPU work",
     "kind": "function",
     "members": {},
+    "return_value": {
+      "doc": "NVJPEG_STATUS_SUCCESS if successful"
+    },
     "source": "nvjpeg.h"
   },
   "nvjpegDecodeBatchedInitialize": {
-    "doc": "Resets and initizlizes batch decoder for working on the batches of specified size Should be called once for decoding bathes of this specific size, also use to reset failed batches IN/OUT     handle          : Library handle INT/OUT    jpeg_handle     : Decoded jpeg image state handle IN         batch_size      : Size of the batch IN         max_cpu_threads : Maximum number of CPU threads that will be processing this batch IN         output_format   : Output data format. Will be the same for every image in batch\n\n\n\n# Return value\n\nNVJPEG_STATUS_SUCCESS if successful",
+    "doc": "Resets and initizlizes batch decoder for working on the batches of specified size Should be called once for decoding bathes of this specific size, also use to reset failed batches IN/OUT     handle          : Library handle INT/OUT    jpeg_handle     : Decoded jpeg image state handle IN         batch_size      : Size of the batch IN         max_cpu_threads : Maximum number of CPU threads that will be processing this batch IN         output_format   : Output data format. Will be the same for every image in batch",
     "kind": "function",
     "members": {},
+    "return_value": {
+      "doc": "NVJPEG_STATUS_SUCCESS if successful"
+    },
     "source": "nvjpeg.h"
   },
   "nvjpegDecodeBatchedParseJpegTables": {
@@ -286,6 +345,21 @@
     "members": {},
     "source": "nvjpeg.h"
   },
+  "nvjpegEncBackend_t": {
+    "doc": "",
+    "members": {
+      "NVJPEG_ENC_BACKEND_DEFAULT": {
+        "value": 0
+      },
+      "NVJPEG_ENC_BACKEND_GPU": {
+        "value": 1
+      },
+      "NVJPEG_ENC_BACKEND_HARDWARE": {
+        "value": 2
+      }
+    },
+    "source": "nvjpeg.h"
+  },
   "nvjpegEncoderParamsCopyMetadata": {
     "doc": "copies metadata (JFIF, APP, EXT, COM markers) from parsed stream",
     "kind": "function",
@@ -305,12 +379,68 @@
   },
   "nvjpegExifOrientation": {
     "doc": "Enums for EXIF Orientation",
-    "members": {},
+    "members": {
+      "NVJPEG_ORIENTATION_FLIP_HORIZONTAL": {
+        "value": 2
+      },
+      "NVJPEG_ORIENTATION_FLIP_VERTICAL": {
+        "value": 4
+      },
+      "NVJPEG_ORIENTATION_NORMAL": {
+        "value": 1
+      },
+      "NVJPEG_ORIENTATION_ROTATE_180": {
+        "value": 3
+      },
+      "NVJPEG_ORIENTATION_ROTATE_270": {
+        "value": 8
+      },
+      "NVJPEG_ORIENTATION_ROTATE_90": {
+        "value": 6
+      },
+      "NVJPEG_ORIENTATION_TRANSPOSE": {
+        "value": 5
+      },
+      "NVJPEG_ORIENTATION_TRANSVERSE": {
+        "value": 7
+      },
+      "NVJPEG_ORIENTATION_UNKNOWN": {
+        "value": 0
+      }
+    },
     "source": "nvjpeg.h"
   },
   "nvjpegExifOrientation_t": {
     "doc": "Enums for EXIF Orientation",
-    "members": {},
+    "members": {
+      "NVJPEG_ORIENTATION_FLIP_HORIZONTAL": {
+        "value": 2
+      },
+      "NVJPEG_ORIENTATION_FLIP_VERTICAL": {
+        "value": 4
+      },
+      "NVJPEG_ORIENTATION_NORMAL": {
+        "value": 1
+      },
+      "NVJPEG_ORIENTATION_ROTATE_180": {
+        "value": 3
+      },
+      "NVJPEG_ORIENTATION_ROTATE_270": {
+        "value": 8
+      },
+      "NVJPEG_ORIENTATION_ROTATE_90": {
+        "value": 6
+      },
+      "NVJPEG_ORIENTATION_TRANSPOSE": {
+        "value": 5
+      },
+      "NVJPEG_ORIENTATION_TRANSVERSE": {
+        "value": 7
+      },
+      "NVJPEG_ORIENTATION_UNKNOWN": {
+        "value": 0
+      }
+    },
     "source": "nvjpeg.h"
   },
   "nvjpegGetCudartProperty": {
@@ -355,7 +485,26 @@
   },
   "nvjpegInputFormat_t": {
     "doc": "Parameter of this type specifies what type of input user provides for encoding",
-    "members": {},
+    "members": {
+      "NVJPEG_INPUT_BGR": {
+        "value": 4
+      },
+      "NVJPEG_INPUT_BGRI": {
+        "value": 6
+      },
+      "NVJPEG_INPUT_NV12": {
+        "value": 8
+      },
+      "NVJPEG_INPUT_RGB": {
+        "value": 3
+      },
+      "NVJPEG_INPUT_RGBI": {
+        "value": 5
+      },
+      "NVJPEG_INPUT_YUV": {
+        "value": 1
+      }
+    },
     "source": "nvjpeg.h"
   },
   "nvjpegJpegDecoder": {
@@ -365,7 +514,23 @@
   },
   "nvjpegJpegEncoding_t": {
     "doc": "Currently parseable JPEG encodings (SOF markers)",
-    "members": {},
+    "members": {
+      "NVJPEG_ENCODING_BASELINE_DCT": {
+        "value": 192
+      },
+      "NVJPEG_ENCODING_EXTENDED_SEQUENTIAL_DCT_HUFFMAN": {
+        "value": 193
+      },
+      "NVJPEG_ENCODING_LOSSLESS_HUFFMAN": {
+        "value": 195
+      },
+      "NVJPEG_ENCODING_PROGRESSIVE_DCT_HUFFMAN": {
+        "value": 194
+      },
+      "NVJPEG_ENCODING_UNKNOWN": {
+        "value": 0
+      }
+    },
     "source": "nvjpeg.h"
   },
   "nvjpegJpegState": {
@@ -398,12 +563,67 @@
   },
   "nvjpegOutputFormat_t": {
     "doc": "Parameter of this type specifies what type of output user wants for image decoding",
-    "members": {},
+    "members": {
+      "NVJPEG_OUTPUT_BGR": {
+        "value": 4
+      },
+      "NVJPEG_OUTPUT_BGRI": {
+        "value": 6
+      },
+      "NVJPEG_OUTPUT_FORMAT_MAX": {
+        "value": 10
+      },
+      "NVJPEG_OUTPUT_NV12": {
+        "value": 8
+      },
+      "NVJPEG_OUTPUT_RGB": {
+        "value": 3
+      },
+      "NVJPEG_OUTPUT_RGBI": {
+        "value": 5
+      },
+      "NVJPEG_OUTPUT_UNCHANGED": {
+        "value": 0
+      },
+      "NVJPEG_OUTPUT_UNCHANGEDI": {
+        "value": 10
+      },
+      "NVJPEG_OUTPUT_UNCHANGEDI_U16": {
+        "value": 7
+      },
+      "NVJPEG_OUTPUT_Y": {
+        "value": 2
+      },
+      "NVJPEG_OUTPUT_YUV": {
+        "value": 1
+      },
+      "NVJPEG_OUTPUT_YUY2": {
+        "value": 9
+      }
+    },
     "source": "nvjpeg.h"
   },
   "nvjpegPinnedAllocator_t": {
     "doc": "Pinned memory allocator using mentioned prototypes, provided to nvjpegCreate This allocator will be used for all pinned host memory allocations inside library In any way library is doing smart allocations (reallocates memory only if needed)",
     "members": {},
+    "source": "nvjpeg.h"
+  },
+  "nvjpegScaleFactor_t": {
+    "doc": "",
+    "members": {
+      "NVJPEG_SCALE_1_BY_2": {
+        "value": 1
+      },
+      "NVJPEG_SCALE_1_BY_4": {
+        "value": 2
+      },
+      "NVJPEG_SCALE_1_BY_8": {
+        "value": 3
+      },
+      "NVJPEG_SCALE_NONE": {
+        "value": 0
+      }
+    },
     "source": "nvjpeg.h"
   },
   "nvjpegSetDeviceMemoryPadding": {
@@ -426,7 +646,41 @@
   },
   "nvjpegStatus_t": {
     "doc": "nvJPEG status enums, returned by nvJPEG API",
-    "members": {},
+    "members": {
+      "NVJPEG_STATUS_ALLOCATOR_FAILURE": {
+        "value": 5
+      },
+      "NVJPEG_STATUS_ARCH_MISMATCH": {
+        "value": 7
+      },
+      "NVJPEG_STATUS_BAD_JPEG": {
+        "value": 3
+      },
+      "NVJPEG_STATUS_EXECUTION_FAILED": {
+        "value": 6
+      },
+      "NVJPEG_STATUS_IMPLEMENTATION_NOT_SUPPORTED": {
+        "value": 9
+      },
+      "NVJPEG_STATUS_INCOMPLETE_BITSTREAM": {
+        "value": 10
+      },
+      "NVJPEG_STATUS_INTERNAL_ERROR": {
+        "value": 8
+      },
+      "NVJPEG_STATUS_INVALID_PARAMETER": {
+        "value": 2
+      },
+      "NVJPEG_STATUS_JPEG_NOT_SUPPORTED": {
+        "value": 4
+      },
+      "NVJPEG_STATUS_NOT_INITIALIZED": {
+        "value": 1
+      },
+      "NVJPEG_STATUS_SUCCESS": {
+        "value": 0
+      }
+    },
     "source": "nvjpeg.h"
   },
   "tDevFree": {

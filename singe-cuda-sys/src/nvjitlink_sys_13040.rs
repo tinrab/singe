@@ -85,7 +85,13 @@ pub type nvJitLinkHandle = *mut nvJitLink;
 singe_loader::functions! { crate::NVJITLINK;
     /// nvJitLinkCreate creates an instance of nvJitLinkHandle with the given input options, and sets the output parameter `handle`.
     ///
+    /// It supports options listed in `options`.
     ///
+    /// # Parameters
+    ///
+    /// - `handle`: Address of nvJitLink handle.
+    /// - `numOptions`: Number of options passed.
+    /// - `options`: Array of size `numOptions` of option strings.
     ///
     /// # Return value
     ///
@@ -95,17 +101,7 @@ singe_loader::functions! { crate::NVJITLINK;
     /// - [`nvJitLinkResult::NVJITLINK_ERROR_INVALID_INPUT`]
     /// - [`nvJitLinkResult::NVJITLINK_ERROR_INTERNAL`]
     ///
-    /// It supports options listed in `options`.
-    ///
-    ///
-    ///
-    /// See also: nvJitLinkDestroy
-    ///
-    /// # Parameters
-    ///
-    /// - `handle`: Address of nvJitLink handle.
-    /// - `numOptions`: Number of options passed.
-    /// - `options`: Array of size `numOptions` of option strings.
+    /// See also: [`nvJitLinkDestroy`].
     pub fn __nvJitLinkCreate_13_4(
         handle: *mut nvJitLinkHandle,
         numOptions: u32,
@@ -115,7 +111,13 @@ singe_loader::functions! { crate::NVJITLINK;
 singe_loader::functions! { crate::NVJITLINK;
     /// nvJitLinkCreate creates an instance of nvJitLinkHandle with the given input options, and sets the output parameter `handle`.
     ///
+    /// It supports options listed in `options`.
     ///
+    /// # Parameters
+    ///
+    /// - `handle`: Address of nvJitLink handle.
+    /// - `numOptions`: Number of options passed.
+    /// - `options`: Array of size `numOptions` of option strings.
     ///
     /// # Return value
     ///
@@ -125,17 +127,7 @@ singe_loader::functions! { crate::NVJITLINK;
     /// - [`nvJitLinkResult::NVJITLINK_ERROR_INVALID_INPUT`]
     /// - [`nvJitLinkResult::NVJITLINK_ERROR_INTERNAL`]
     ///
-    /// It supports options listed in `options`.
-    ///
-    ///
-    ///
-    /// See also: nvJitLinkDestroy
-    ///
-    /// # Parameters
-    ///
-    /// - `handle`: Address of nvJitLink handle.
-    /// - `numOptions`: Number of options passed.
-    /// - `options`: Array of size `numOptions` of option strings.
+    /// See also: [`nvJitLinkDestroy`].
     pub fn nvJitLinkCreate(
         handle: *mut nvJitLinkHandle,
         numOptions: u32,
@@ -145,7 +137,9 @@ singe_loader::functions! { crate::NVJITLINK;
 singe_loader::functions! { crate::NVJITLINK;
     /// nvJitLinkDestroy frees the memory associated with the given handle and sets it to NULL.
     ///
+    /// # Parameters
     ///
+    /// - `handle`: Address of nvJitLink handle.
     ///
     /// # Return value
     ///
@@ -153,19 +147,15 @@ singe_loader::functions! { crate::NVJITLINK;
     /// - [`nvJitLinkResult::NVJITLINK_ERROR_INVALID_INPUT`]
     /// - [`nvJitLinkResult::NVJITLINK_ERROR_INTERNAL`]
     ///
-    ///
-    ///
-    /// See also: nvJitLinkCreate
-    ///
-    /// # Parameters
-    ///
-    /// - `handle`: Address of nvJitLink handle.
+    /// See also: [`nvJitLinkCreate`].
     pub fn __nvJitLinkDestroy_13_4(handle: *mut nvJitLinkHandle) -> nvJitLinkResult;
 }
 singe_loader::functions! { crate::NVJITLINK;
     /// nvJitLinkDestroy frees the memory associated with the given handle and sets it to NULL.
     ///
+    /// # Parameters
     ///
+    /// - `handle`: Address of nvJitLink handle.
     ///
     /// # Return value
     ///
@@ -173,25 +163,11 @@ singe_loader::functions! { crate::NVJITLINK;
     /// - [`nvJitLinkResult::NVJITLINK_ERROR_INVALID_INPUT`]
     /// - [`nvJitLinkResult::NVJITLINK_ERROR_INTERNAL`]
     ///
-    ///
-    ///
-    /// See also: nvJitLinkCreate
-    ///
-    /// # Parameters
-    ///
-    /// - `handle`: Address of nvJitLink handle.
+    /// See also: [`nvJitLinkCreate`].
     pub fn nvJitLinkDestroy(handle: *mut nvJitLinkHandle) -> nvJitLinkResult;
 }
 singe_loader::functions! { crate::NVJITLINK;
     /// nvJitLinkAddData adds data image to the link.
-    ///
-    ///
-    ///
-    /// # Return value
-    ///
-    /// - [`nvJitLinkResult::NVJITLINK_SUCCESS`]
-    /// - [`nvJitLinkResult::NVJITLINK_ERROR_INVALID_INPUT`]
-    /// - [`nvJitLinkResult::NVJITLINK_ERROR_INTERNAL`]
     ///
     /// # Parameters
     ///
@@ -200,6 +176,12 @@ singe_loader::functions! { crate::NVJITLINK;
     /// - `data`: pointer to data image in memory.
     /// - `size`: size of the data.
     /// - `name`: name of input object.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvJitLinkResult::NVJITLINK_SUCCESS`]
+    /// - [`nvJitLinkResult::NVJITLINK_ERROR_INVALID_INPUT`]
+    /// - [`nvJitLinkResult::NVJITLINK_ERROR_INTERNAL`]
     pub fn __nvJitLinkAddData_13_4(
         handle: nvJitLinkHandle,
         inputType: nvJitLinkInputType,
@@ -211,14 +193,6 @@ singe_loader::functions! { crate::NVJITLINK;
 singe_loader::functions! { crate::NVJITLINK;
     /// nvJitLinkAddData adds data image to the link.
     ///
-    ///
-    ///
-    /// # Return value
-    ///
-    /// - [`nvJitLinkResult::NVJITLINK_SUCCESS`]
-    /// - [`nvJitLinkResult::NVJITLINK_ERROR_INVALID_INPUT`]
-    /// - [`nvJitLinkResult::NVJITLINK_ERROR_INTERNAL`]
-    ///
     /// # Parameters
     ///
     /// - `handle`: nvJitLink handle.
@@ -226,6 +200,12 @@ singe_loader::functions! { crate::NVJITLINK;
     /// - `data`: pointer to data image in memory.
     /// - `size`: size of the data.
     /// - `name`: name of input object.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvJitLinkResult::NVJITLINK_SUCCESS`]
+    /// - [`nvJitLinkResult::NVJITLINK_ERROR_INVALID_INPUT`]
+    /// - [`nvJitLinkResult::NVJITLINK_ERROR_INTERNAL`]
     pub fn nvJitLinkAddData(
         handle: nvJitLinkHandle,
         inputType: nvJitLinkInputType,
@@ -237,19 +217,17 @@ singe_loader::functions! { crate::NVJITLINK;
 singe_loader::functions! { crate::NVJITLINK;
     /// nvJitLinkAddFile reads data from file and links it in.
     ///
+    /// # Parameters
     ///
+    /// - `handle`: nvJitLink handle.
+    /// - `inputType`: kind of input.
+    /// - `fileName`: name of file.
     ///
     /// # Return value
     ///
     /// - [`nvJitLinkResult::NVJITLINK_SUCCESS`]
     /// - [`nvJitLinkResult::NVJITLINK_ERROR_INVALID_INPUT`]
     /// - [`nvJitLinkResult::NVJITLINK_ERROR_INTERNAL`]
-    ///
-    /// # Parameters
-    ///
-    /// - `handle`: nvJitLink handle.
-    /// - `inputType`: kind of input.
-    /// - `fileName`: name of file.
     pub fn __nvJitLinkAddFile_13_4(
         handle: nvJitLinkHandle,
         inputType: nvJitLinkInputType,
@@ -259,19 +237,17 @@ singe_loader::functions! { crate::NVJITLINK;
 singe_loader::functions! { crate::NVJITLINK;
     /// nvJitLinkAddFile reads data from file and links it in.
     ///
+    /// # Parameters
     ///
+    /// - `handle`: nvJitLink handle.
+    /// - `inputType`: kind of input.
+    /// - `fileName`: name of file.
     ///
     /// # Return value
     ///
     /// - [`nvJitLinkResult::NVJITLINK_SUCCESS`]
     /// - [`nvJitLinkResult::NVJITLINK_ERROR_INVALID_INPUT`]
     /// - [`nvJitLinkResult::NVJITLINK_ERROR_INTERNAL`]
-    ///
-    /// # Parameters
-    ///
-    /// - `handle`: nvJitLink handle.
-    /// - `inputType`: kind of input.
-    /// - `fileName`: name of file.
     pub fn nvJitLinkAddFile(
         handle: nvJitLinkHandle,
         inputType: nvJitLinkInputType,
@@ -281,39 +257,38 @@ singe_loader::functions! { crate::NVJITLINK;
 singe_loader::functions! { crate::NVJITLINK;
     /// nvJitLinkComplete does the actual link.
     ///
+    /// # Parameters
     ///
+    /// - `handle`: nvJitLink handle.
     ///
     /// # Return value
     ///
     /// - [`nvJitLinkResult::NVJITLINK_SUCCESS`]
     /// - [`nvJitLinkResult::NVJITLINK_ERROR_INVALID_INPUT`]
     /// - [`nvJitLinkResult::NVJITLINK_ERROR_INTERNAL`]
-    ///
-    /// # Parameters
-    ///
-    /// - `handle`: nvJitLink handle.
     pub fn __nvJitLinkComplete_13_4(handle: nvJitLinkHandle) -> nvJitLinkResult;
 }
 singe_loader::functions! { crate::NVJITLINK;
     /// nvJitLinkComplete does the actual link.
     ///
+    /// # Parameters
     ///
+    /// - `handle`: nvJitLink handle.
     ///
     /// # Return value
     ///
     /// - [`nvJitLinkResult::NVJITLINK_SUCCESS`]
     /// - [`nvJitLinkResult::NVJITLINK_ERROR_INVALID_INPUT`]
     /// - [`nvJitLinkResult::NVJITLINK_ERROR_INTERNAL`]
-    ///
-    /// # Parameters
-    ///
-    /// - `handle`: nvJitLink handle.
     pub fn nvJitLinkComplete(handle: nvJitLinkHandle) -> nvJitLinkResult;
 }
 singe_loader::functions! { crate::NVJITLINK;
     /// nvJitLinkGetLinkedCubinSize gets the size of the linked cubin.
     ///
+    /// # Parameters
     ///
+    /// - `handle`: nvJitLink handle.
+    /// - `size`: Size of the linked cubin.
     ///
     /// # Return value
     ///
@@ -321,14 +296,7 @@ singe_loader::functions! { crate::NVJITLINK;
     /// - [`nvJitLinkResult::NVJITLINK_ERROR_INVALID_INPUT`]
     /// - [`nvJitLinkResult::NVJITLINK_ERROR_INTERNAL`]
     ///
-    ///
-    ///
-    /// See also: nvJitLinkGetLinkedCubin
-    ///
-    /// # Parameters
-    ///
-    /// - `handle`: nvJitLink handle.
-    /// - `size`: Size of the linked cubin.
+    /// See also: [`nvJitLinkGetLinkedCubin`].
     pub fn __nvJitLinkGetLinkedCubinSize_13_4(
         handle: nvJitLinkHandle,
         size: *mut usize,
@@ -337,7 +305,10 @@ singe_loader::functions! { crate::NVJITLINK;
 singe_loader::functions! { crate::NVJITLINK;
     /// nvJitLinkGetLinkedCubinSize gets the size of the linked cubin.
     ///
+    /// # Parameters
     ///
+    /// - `handle`: nvJitLink handle.
+    /// - `size`: Size of the linked cubin.
     ///
     /// # Return value
     ///
@@ -345,14 +316,7 @@ singe_loader::functions! { crate::NVJITLINK;
     /// - [`nvJitLinkResult::NVJITLINK_ERROR_INVALID_INPUT`]
     /// - [`nvJitLinkResult::NVJITLINK_ERROR_INTERNAL`]
     ///
-    ///
-    ///
-    /// See also: nvJitLinkGetLinkedCubin
-    ///
-    /// # Parameters
-    ///
-    /// - `handle`: nvJitLink handle.
-    /// - `size`: Size of the linked cubin.
+    /// See also: [`nvJitLinkGetLinkedCubin`].
     pub fn nvJitLinkGetLinkedCubinSize(
         handle: nvJitLinkHandle,
         size: *mut usize,
@@ -361,7 +325,12 @@ singe_loader::functions! { crate::NVJITLINK;
 singe_loader::functions! { crate::NVJITLINK;
     /// nvJitLinkGetLinkedCubin gets the linked cubin.
     ///
+    /// User is responsible for allocating enough space to hold the `cubin`.
     ///
+    /// # Parameters
+    ///
+    /// - `handle`: nvJitLink handle.
+    /// - `cubin`: The linked cubin.
     ///
     /// # Return value
     ///
@@ -369,14 +338,7 @@ singe_loader::functions! { crate::NVJITLINK;
     /// - [`nvJitLinkResult::NVJITLINK_ERROR_INVALID_INPUT`]
     /// - [`nvJitLinkResult::NVJITLINK_ERROR_INTERNAL`]
     ///
-    /// User is responsible for allocating enough space to hold the `cubin`.
-    ///
-    /// See also: nvJitLinkGetLinkedCubinSize
-    ///
-    /// # Parameters
-    ///
-    /// - `handle`: nvJitLink handle.
-    /// - `cubin`: The linked cubin.
+    /// See also: [`nvJitLinkGetLinkedCubinSize`].
     pub fn __nvJitLinkGetLinkedCubin_13_4(
         handle: nvJitLinkHandle,
         cubin: *mut ::core::ffi::c_void,
@@ -385,7 +347,12 @@ singe_loader::functions! { crate::NVJITLINK;
 singe_loader::functions! { crate::NVJITLINK;
     /// nvJitLinkGetLinkedCubin gets the linked cubin.
     ///
+    /// User is responsible for allocating enough space to hold the `cubin`.
     ///
+    /// # Parameters
+    ///
+    /// - `handle`: nvJitLink handle.
+    /// - `cubin`: The linked cubin.
     ///
     /// # Return value
     ///
@@ -393,14 +360,7 @@ singe_loader::functions! { crate::NVJITLINK;
     /// - [`nvJitLinkResult::NVJITLINK_ERROR_INVALID_INPUT`]
     /// - [`nvJitLinkResult::NVJITLINK_ERROR_INTERNAL`]
     ///
-    /// User is responsible for allocating enough space to hold the `cubin`.
-    ///
-    /// See also: nvJitLinkGetLinkedCubinSize
-    ///
-    /// # Parameters
-    ///
-    /// - `handle`: nvJitLink handle.
-    /// - `cubin`: The linked cubin.
+    /// See also: [`nvJitLinkGetLinkedCubinSize`].
     pub fn nvJitLinkGetLinkedCubin(
         handle: nvJitLinkHandle,
         cubin: *mut ::core::ffi::c_void,
@@ -409,7 +369,12 @@ singe_loader::functions! { crate::NVJITLINK;
 singe_loader::functions! { crate::NVJITLINK;
     /// nvJitLinkGetLinkedPtxSize gets the size of the linked ptx.
     ///
+    /// Linked PTX is only available when using the `-lto` option.
     ///
+    /// # Parameters
+    ///
+    /// - `handle`: nvJitLink handle.
+    /// - `size`: Size of the linked PTX.
     ///
     /// # Return value
     ///
@@ -417,14 +382,7 @@ singe_loader::functions! { crate::NVJITLINK;
     /// - [`nvJitLinkResult::NVJITLINK_ERROR_INVALID_INPUT`]
     /// - [`nvJitLinkResult::NVJITLINK_ERROR_INTERNAL`]
     ///
-    /// Linked PTX is only available when using the `-lto` option.
-    ///
-    /// See also: nvJitLinkGetLinkedPtx
-    ///
-    /// # Parameters
-    ///
-    /// - `handle`: nvJitLink handle.
-    /// - `size`: Size of the linked PTX.
+    /// See also: [`nvJitLinkGetLinkedPtx`].
     pub fn __nvJitLinkGetLinkedPtxSize_13_4(
         handle: nvJitLinkHandle,
         size: *mut usize,
@@ -433,7 +391,12 @@ singe_loader::functions! { crate::NVJITLINK;
 singe_loader::functions! { crate::NVJITLINK;
     /// nvJitLinkGetLinkedPtxSize gets the size of the linked ptx.
     ///
+    /// Linked PTX is only available when using the `-lto` option.
     ///
+    /// # Parameters
+    ///
+    /// - `handle`: nvJitLink handle.
+    /// - `size`: Size of the linked PTX.
     ///
     /// # Return value
     ///
@@ -441,14 +404,7 @@ singe_loader::functions! { crate::NVJITLINK;
     /// - [`nvJitLinkResult::NVJITLINK_ERROR_INVALID_INPUT`]
     /// - [`nvJitLinkResult::NVJITLINK_ERROR_INTERNAL`]
     ///
-    /// Linked PTX is only available when using the `-lto` option.
-    ///
-    /// See also: nvJitLinkGetLinkedPtx
-    ///
-    /// # Parameters
-    ///
-    /// - `handle`: nvJitLink handle.
-    /// - `size`: Size of the linked PTX.
+    /// See also: [`nvJitLinkGetLinkedPtx`].
     pub fn nvJitLinkGetLinkedPtxSize(
         handle: nvJitLinkHandle,
         size: *mut usize,
@@ -457,7 +413,12 @@ singe_loader::functions! { crate::NVJITLINK;
 singe_loader::functions! { crate::NVJITLINK;
     /// nvJitLinkGetLinkedPtx gets the linked ptx.
     ///
+    /// Linked PTX is only available when using the `-lto` option. User is responsible for allocating enough space to hold the `ptx`.
     ///
+    /// # Parameters
+    ///
+    /// - `handle`: nvJitLink handle.
+    /// - `ptx`: The linked PTX.
     ///
     /// # Return value
     ///
@@ -465,14 +426,7 @@ singe_loader::functions! { crate::NVJITLINK;
     /// - [`nvJitLinkResult::NVJITLINK_ERROR_INVALID_INPUT`]
     /// - [`nvJitLinkResult::NVJITLINK_ERROR_INTERNAL`]
     ///
-    /// Linked PTX is only available when using the `-lto` option. User is responsible for allocating enough space to hold the `ptx`.
-    ///
-    /// See also: nvJitLinkGetLinkedPtxSize
-    ///
-    /// # Parameters
-    ///
-    /// - `handle`: nvJitLink handle.
-    /// - `ptx`: The linked PTX.
+    /// See also: [`nvJitLinkGetLinkedPtxSize`].
     pub fn __nvJitLinkGetLinkedPtx_13_4(
         handle: nvJitLinkHandle,
         ptx: *mut ::core::ffi::c_char,
@@ -481,7 +435,12 @@ singe_loader::functions! { crate::NVJITLINK;
 singe_loader::functions! { crate::NVJITLINK;
     /// nvJitLinkGetLinkedPtx gets the linked ptx.
     ///
+    /// Linked PTX is only available when using the `-lto` option. User is responsible for allocating enough space to hold the `ptx`.
     ///
+    /// # Parameters
+    ///
+    /// - `handle`: nvJitLink handle.
+    /// - `ptx`: The linked PTX.
     ///
     /// # Return value
     ///
@@ -489,14 +448,7 @@ singe_loader::functions! { crate::NVJITLINK;
     /// - [`nvJitLinkResult::NVJITLINK_ERROR_INVALID_INPUT`]
     /// - [`nvJitLinkResult::NVJITLINK_ERROR_INTERNAL`]
     ///
-    /// Linked PTX is only available when using the `-lto` option. User is responsible for allocating enough space to hold the `ptx`.
-    ///
-    /// See also: nvJitLinkGetLinkedPtxSize
-    ///
-    /// # Parameters
-    ///
-    /// - `handle`: nvJitLink handle.
-    /// - `ptx`: The linked PTX.
+    /// See also: [`nvJitLinkGetLinkedPtxSize`].
     pub fn nvJitLinkGetLinkedPtx(
         handle: nvJitLinkHandle,
         ptx: *mut ::core::ffi::c_char,
@@ -505,7 +457,12 @@ singe_loader::functions! { crate::NVJITLINK;
 singe_loader::functions! { crate::NVJITLINK;
     /// nvJitLinkGetLinkedLTOIRSize gets the size of the linked LTOIR.
     ///
+    /// Linked LTOIR is only available when using the `-lto` option. The returned data is in LTOIR Container format (not raw bitcode).
     ///
+    /// # Parameters
+    ///
+    /// - `handle`: nvJitLink handle.
+    /// - `size`: Size of the linked LTOIR.
     ///
     /// # Return value
     ///
@@ -513,14 +470,7 @@ singe_loader::functions! { crate::NVJITLINK;
     /// - [`nvJitLinkResult::NVJITLINK_ERROR_INVALID_INPUT`]
     /// - [`nvJitLinkResult::NVJITLINK_ERROR_INTERNAL`]
     ///
-    /// Linked LTOIR is only available when using the `-lto` option. The returned data is in LTOIR Container format (not raw bitcode).
-    ///
-    /// See also: nvJitLinkGetLinkedLTOIR
-    ///
-    /// # Parameters
-    ///
-    /// - `handle`: nvJitLink handle.
-    /// - `size`: Size of the linked LTOIR.
+    /// See also: [`nvJitLinkGetLinkedLTOIR`].
     pub fn __nvJitLinkGetLinkedLTOIRSize_13_4(
         handle: nvJitLinkHandle,
         size: *mut usize,
@@ -529,7 +479,12 @@ singe_loader::functions! { crate::NVJITLINK;
 singe_loader::functions! { crate::NVJITLINK;
     /// nvJitLinkGetLinkedLTOIRSize gets the size of the linked LTOIR.
     ///
+    /// Linked LTOIR is only available when using the `-lto` option. The returned data is in LTOIR Container format (not raw bitcode).
     ///
+    /// # Parameters
+    ///
+    /// - `handle`: nvJitLink handle.
+    /// - `size`: Size of the linked LTOIR.
     ///
     /// # Return value
     ///
@@ -537,14 +492,7 @@ singe_loader::functions! { crate::NVJITLINK;
     /// - [`nvJitLinkResult::NVJITLINK_ERROR_INVALID_INPUT`]
     /// - [`nvJitLinkResult::NVJITLINK_ERROR_INTERNAL`]
     ///
-    /// Linked LTOIR is only available when using the `-lto` option. The returned data is in LTOIR Container format (not raw bitcode).
-    ///
-    /// See also: nvJitLinkGetLinkedLTOIR
-    ///
-    /// # Parameters
-    ///
-    /// - `handle`: nvJitLink handle.
-    /// - `size`: Size of the linked LTOIR.
+    /// See also: [`nvJitLinkGetLinkedLTOIR`].
     pub fn nvJitLinkGetLinkedLTOIRSize(
         handle: nvJitLinkHandle,
         size: *mut usize,
@@ -553,7 +501,12 @@ singe_loader::functions! { crate::NVJITLINK;
 singe_loader::functions! { crate::NVJITLINK;
     /// nvJitLinkGetLinkedLTOIR gets the linked LTOIR.
     ///
+    /// Linked LTOIR is only available when using the `-lto` option. User is responsible for allocating enough space to hold the `ltoir`. The returned data is in LTOIR Container format (not raw bitcode).
     ///
+    /// # Parameters
+    ///
+    /// - `handle`: nvJitLink handle.
+    /// - `ltoir`: The linked LTOIR in Container format.
     ///
     /// # Return value
     ///
@@ -561,14 +514,7 @@ singe_loader::functions! { crate::NVJITLINK;
     /// - [`nvJitLinkResult::NVJITLINK_ERROR_INVALID_INPUT`]
     /// - [`nvJitLinkResult::NVJITLINK_ERROR_INTERNAL`]
     ///
-    /// Linked LTOIR is only available when using the `-lto` option. User is responsible for allocating enough space to hold the `ltoir`. The returned data is in LTOIR Container format (not raw bitcode).
-    ///
-    /// See also: nvJitLinkGetLinkedLTOIRSize
-    ///
-    /// # Parameters
-    ///
-    /// - `handle`: nvJitLink handle.
-    /// - `ltoir`: The linked LTOIR in Container format.
+    /// See also: [`nvJitLinkGetLinkedLTOIRSize`].
     pub fn __nvJitLinkGetLinkedLTOIR_13_4(
         handle: nvJitLinkHandle,
         ltoir: *mut ::core::ffi::c_void,
@@ -577,7 +523,12 @@ singe_loader::functions! { crate::NVJITLINK;
 singe_loader::functions! { crate::NVJITLINK;
     /// nvJitLinkGetLinkedLTOIR gets the linked LTOIR.
     ///
+    /// Linked LTOIR is only available when using the `-lto` option. User is responsible for allocating enough space to hold the `ltoir`. The returned data is in LTOIR Container format (not raw bitcode).
     ///
+    /// # Parameters
+    ///
+    /// - `handle`: nvJitLink handle.
+    /// - `ltoir`: The linked LTOIR in Container format.
     ///
     /// # Return value
     ///
@@ -585,14 +536,7 @@ singe_loader::functions! { crate::NVJITLINK;
     /// - [`nvJitLinkResult::NVJITLINK_ERROR_INVALID_INPUT`]
     /// - [`nvJitLinkResult::NVJITLINK_ERROR_INTERNAL`]
     ///
-    /// Linked LTOIR is only available when using the `-lto` option. User is responsible for allocating enough space to hold the `ltoir`. The returned data is in LTOIR Container format (not raw bitcode).
-    ///
-    /// See also: nvJitLinkGetLinkedLTOIRSize
-    ///
-    /// # Parameters
-    ///
-    /// - `handle`: nvJitLink handle.
-    /// - `ltoir`: The linked LTOIR in Container format.
+    /// See also: [`nvJitLinkGetLinkedLTOIRSize`].
     pub fn nvJitLinkGetLinkedLTOIR(
         handle: nvJitLinkHandle,
         ltoir: *mut ::core::ffi::c_void,
@@ -601,7 +545,10 @@ singe_loader::functions! { crate::NVJITLINK;
 singe_loader::functions! { crate::NVJITLINK;
     /// nvJitLinkGetErrorLogSize gets the size of the error log.
     ///
+    /// # Parameters
     ///
+    /// - `handle`: nvJitLink handle.
+    /// - `size`: Size of the error log.
     ///
     /// # Return value
     ///
@@ -609,14 +556,7 @@ singe_loader::functions! { crate::NVJITLINK;
     /// - [`nvJitLinkResult::NVJITLINK_ERROR_INVALID_INPUT`]
     /// - [`nvJitLinkResult::NVJITLINK_ERROR_INTERNAL`]
     ///
-    ///
-    ///
-    /// See also: nvJitLinkGetErrorLog
-    ///
-    /// # Parameters
-    ///
-    /// - `handle`: nvJitLink handle.
-    /// - `size`: Size of the error log.
+    /// See also: [`nvJitLinkGetErrorLog`].
     pub fn __nvJitLinkGetErrorLogSize_13_4(
         handle: nvJitLinkHandle,
         size: *mut usize,
@@ -625,7 +565,10 @@ singe_loader::functions! { crate::NVJITLINK;
 singe_loader::functions! { crate::NVJITLINK;
     /// nvJitLinkGetErrorLogSize gets the size of the error log.
     ///
+    /// # Parameters
     ///
+    /// - `handle`: nvJitLink handle.
+    /// - `size`: Size of the error log.
     ///
     /// # Return value
     ///
@@ -633,14 +576,7 @@ singe_loader::functions! { crate::NVJITLINK;
     /// - [`nvJitLinkResult::NVJITLINK_ERROR_INVALID_INPUT`]
     /// - [`nvJitLinkResult::NVJITLINK_ERROR_INTERNAL`]
     ///
-    ///
-    ///
-    /// See also: nvJitLinkGetErrorLog
-    ///
-    /// # Parameters
-    ///
-    /// - `handle`: nvJitLink handle.
-    /// - `size`: Size of the error log.
+    /// See also: [`nvJitLinkGetErrorLog`].
     pub fn nvJitLinkGetErrorLogSize(
         handle: nvJitLinkHandle,
         size: *mut usize,
@@ -649,7 +585,12 @@ singe_loader::functions! { crate::NVJITLINK;
 singe_loader::functions! { crate::NVJITLINK;
     /// nvJitLinkGetErrorLog puts any error messages in the log.
     ///
+    /// User is responsible for allocating enough space to hold the `log`.
     ///
+    /// # Parameters
+    ///
+    /// - `handle`: nvJitLink handle.
+    /// - `log`: The error log.
     ///
     /// # Return value
     ///
@@ -657,14 +598,7 @@ singe_loader::functions! { crate::NVJITLINK;
     /// - [`nvJitLinkResult::NVJITLINK_ERROR_INVALID_INPUT`]
     /// - [`nvJitLinkResult::NVJITLINK_ERROR_INTERNAL`]
     ///
-    /// User is responsible for allocating enough space to hold the `log`.
-    ///
-    /// See also: nvJitLinkGetErrorLogSize
-    ///
-    /// # Parameters
-    ///
-    /// - `handle`: nvJitLink handle.
-    /// - `log`: The error log.
+    /// See also: [`nvJitLinkGetErrorLogSize`].
     pub fn __nvJitLinkGetErrorLog_13_4(
         handle: nvJitLinkHandle,
         log: *mut ::core::ffi::c_char,
@@ -673,7 +607,12 @@ singe_loader::functions! { crate::NVJITLINK;
 singe_loader::functions! { crate::NVJITLINK;
     /// nvJitLinkGetErrorLog puts any error messages in the log.
     ///
+    /// User is responsible for allocating enough space to hold the `log`.
     ///
+    /// # Parameters
+    ///
+    /// - `handle`: nvJitLink handle.
+    /// - `log`: The error log.
     ///
     /// # Return value
     ///
@@ -681,14 +620,7 @@ singe_loader::functions! { crate::NVJITLINK;
     /// - [`nvJitLinkResult::NVJITLINK_ERROR_INVALID_INPUT`]
     /// - [`nvJitLinkResult::NVJITLINK_ERROR_INTERNAL`]
     ///
-    /// User is responsible for allocating enough space to hold the `log`.
-    ///
-    /// See also: nvJitLinkGetErrorLogSize
-    ///
-    /// # Parameters
-    ///
-    /// - `handle`: nvJitLink handle.
-    /// - `log`: The error log.
+    /// See also: [`nvJitLinkGetErrorLogSize`].
     pub fn nvJitLinkGetErrorLog(
         handle: nvJitLinkHandle,
         log: *mut ::core::ffi::c_char,
@@ -697,7 +629,10 @@ singe_loader::functions! { crate::NVJITLINK;
 singe_loader::functions! { crate::NVJITLINK;
     /// nvJitLinkGetInfoLogSize gets the size of the info log.
     ///
+    /// # Parameters
     ///
+    /// - `handle`: nvJitLink handle.
+    /// - `size`: Size of the info log.
     ///
     /// # Return value
     ///
@@ -705,14 +640,7 @@ singe_loader::functions! { crate::NVJITLINK;
     /// - [`nvJitLinkResult::NVJITLINK_ERROR_INVALID_INPUT`]
     /// - [`nvJitLinkResult::NVJITLINK_ERROR_INTERNAL`]
     ///
-    ///
-    ///
-    /// See also: nvJitLinkGetInfoLog
-    ///
-    /// # Parameters
-    ///
-    /// - `handle`: nvJitLink handle.
-    /// - `size`: Size of the info log.
+    /// See also: [`nvJitLinkGetInfoLog`].
     pub fn __nvJitLinkGetInfoLogSize_13_4(
         handle: nvJitLinkHandle,
         size: *mut usize,
@@ -721,7 +649,10 @@ singe_loader::functions! { crate::NVJITLINK;
 singe_loader::functions! { crate::NVJITLINK;
     /// nvJitLinkGetInfoLogSize gets the size of the info log.
     ///
+    /// # Parameters
     ///
+    /// - `handle`: nvJitLink handle.
+    /// - `size`: Size of the info log.
     ///
     /// # Return value
     ///
@@ -729,14 +660,7 @@ singe_loader::functions! { crate::NVJITLINK;
     /// - [`nvJitLinkResult::NVJITLINK_ERROR_INVALID_INPUT`]
     /// - [`nvJitLinkResult::NVJITLINK_ERROR_INTERNAL`]
     ///
-    ///
-    ///
-    /// See also: nvJitLinkGetInfoLog
-    ///
-    /// # Parameters
-    ///
-    /// - `handle`: nvJitLink handle.
-    /// - `size`: Size of the info log.
+    /// See also: [`nvJitLinkGetInfoLog`].
     pub fn nvJitLinkGetInfoLogSize(
         handle: nvJitLinkHandle,
         size: *mut usize,
@@ -745,7 +669,12 @@ singe_loader::functions! { crate::NVJITLINK;
 singe_loader::functions! { crate::NVJITLINK;
     /// nvJitLinkGetInfoLog puts any info messages in the log.
     ///
+    /// User is responsible for allocating enough space to hold the `log`.
     ///
+    /// # Parameters
+    ///
+    /// - `handle`: nvJitLink handle.
+    /// - `log`: The info log.
     ///
     /// # Return value
     ///
@@ -753,14 +682,7 @@ singe_loader::functions! { crate::NVJITLINK;
     /// - [`nvJitLinkResult::NVJITLINK_ERROR_INVALID_INPUT`]
     /// - [`nvJitLinkResult::NVJITLINK_ERROR_INTERNAL`]
     ///
-    /// User is responsible for allocating enough space to hold the `log`.
-    ///
-    /// See also: nvJitLinkGetInfoLogSize
-    ///
-    /// # Parameters
-    ///
-    /// - `handle`: nvJitLink handle.
-    /// - `log`: The info log.
+    /// See also: [`nvJitLinkGetInfoLogSize`].
     pub fn __nvJitLinkGetInfoLog_13_4(
         handle: nvJitLinkHandle,
         log: *mut ::core::ffi::c_char,
@@ -769,7 +691,12 @@ singe_loader::functions! { crate::NVJITLINK;
 singe_loader::functions! { crate::NVJITLINK;
     /// nvJitLinkGetInfoLog puts any info messages in the log.
     ///
+    /// User is responsible for allocating enough space to hold the `log`.
     ///
+    /// # Parameters
+    ///
+    /// - `handle`: nvJitLink handle.
+    /// - `log`: The info log.
     ///
     /// # Return value
     ///
@@ -777,14 +704,7 @@ singe_loader::functions! { crate::NVJITLINK;
     /// - [`nvJitLinkResult::NVJITLINK_ERROR_INVALID_INPUT`]
     /// - [`nvJitLinkResult::NVJITLINK_ERROR_INTERNAL`]
     ///
-    /// User is responsible for allocating enough space to hold the `log`.
-    ///
-    /// See also: nvJitLinkGetInfoLogSize
-    ///
-    /// # Parameters
-    ///
-    /// - `handle`: nvJitLink handle.
-    /// - `log`: The info log.
+    /// See also: [`nvJitLinkGetInfoLogSize`].
     pub fn nvJitLinkGetInfoLog(
         handle: nvJitLinkHandle,
         log: *mut ::core::ffi::c_char,
@@ -793,18 +713,16 @@ singe_loader::functions! { crate::NVJITLINK;
 singe_loader::functions! { crate::NVJITLINK;
     /// nvJitLinkVersion returns the current version of nvJitLink.
     ///
+    /// # Parameters
     ///
+    /// - `major`: The major version.
+    /// - `minor`: The minor version.
     ///
     /// # Return value
     ///
     /// - [`nvJitLinkResult::NVJITLINK_SUCCESS`]
     /// - [`nvJitLinkResult::NVJITLINK_ERROR_INVALID_INPUT`]
     /// - [`nvJitLinkResult::NVJITLINK_ERROR_INTERNAL`]
-    ///
-    /// # Parameters
-    ///
-    /// - `major`: The major version.
-    /// - `minor`: The minor version.
     pub fn nvJitLinkVersion(
         major: *mut ::core::ffi::c_uint,
         minor: *mut ::core::ffi::c_uint,

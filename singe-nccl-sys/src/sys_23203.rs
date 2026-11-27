@@ -192,7 +192,8 @@ impl ncclNvlsHostMode_t {
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct ncclNvlsHostMode_t(pub ::core::ffi::c_int);
-/// Communicator configuration. Users can assign value to attributes to specify the behavior of a communicator.
+/// A structure-based configuration users can set to initialize a communicator; a
+/// newly created configuration must be initialized by `ncclConfig_t::NCCL_CONFIG_INITIALIZER`.
 #[repr(C)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct ncclConfig_v23100 {
@@ -202,7 +203,8 @@ pub struct ncclConfig_v23100 {
     pub magic: ::core::ffi::c_uint,
     /// Internal NCCL ABI version supplied by the native initializer; do not modify.
     pub version: ::core::ffi::c_uint,
-    /// attributes that users are able to customize.
+    /// This attribute can be set as integer 0 or 1 to indicate nonblocking or blocking
+    /// communicator behavior correspondingly. Blocking is the default behavior.
     pub blocking: ::core::ffi::c_int,
     /// Set Cooperative Group Array (CGA) size of kernels launched by NCCL.
     /// This attribute can be set between 0 and 8, and the default value is 4 since sm90 architecture
@@ -387,7 +389,16 @@ impl Default for ncclConfig_v23100 {
 /// A structure-based configuration users can set to initialize a communicator; a
 /// newly created configuration must be initialized by `ncclConfig_t::NCCL_CONFIG_INITIALIZER`.
 pub type ncclConfig_t = ncclConfig_v23100;
-/// A single vendor-specific option expressed as a key-value pair. Multiple options can be chained into a non-circular linked list through the next pointer and attached to a ncclCollConfig_t via its ext member. The official NCCL library ignores every extension; a vendor library should assign a unique value to key.vendorId to avoid collision among vendor libraries. It can usually be done by picking a random number. Vendors should choose a non-zero vendorId (less than 2^24) that is unlikely to collide with other vendor libraries. The list is unordered and must not contain duplicate keys.
+/// A vendor-specific key-value option that can be linked through its `next`
+/// member and attached to [`ncclCollConfig_t.ext`](https://docs.nvidia.com/deeplearning/nccl/archives/nccl_2323/user-guide/docs/api/types.html#c.ncclCollConfig_t.ext "ncclCollConfig_t.ext"). Each option has a key
+/// consisting of `key.vendorId` and `key.optionId` and one value in the
+/// `val.i`, `val.s`, or `val.raw` union member. The list is unordered and
+/// must not contain duplicate keys.
+///
+/// Vendors should choose a non-zero `vendorId` under `2^24` that is unlikely
+/// to collide with other vendor libraries, for example by picking a random
+/// number; `optionId` then distinguishes options within that vendor’s own
+/// namespace.
 #[repr(C)]
 #[derive(Copy, Clone)]
 pub struct ncclConfigExt {
@@ -447,7 +458,20 @@ impl Default for ncclConfigExt {
 /// number; `optionId` then distinguishes options within that vendor’s own
 /// namespace.
 pub type ncclConfigExt_t = ncclConfigExt;
-/// Per-collective configuration. Users assign values to attributes to customize an individual collective call issued through one of the nccl*Config() entry points. Like ncclConfig_t, this is a versioned, append-only struct: in the future, any new members will be added at the end, and existing members will never be removed or reordered. The user owns the storage and must keep the struct (and any linked ncclConfigExt_t) valid for the duration of every call that uses it. The same configuration must be set on every rank; NCCL validates it only locally.
+/// Per-collective configuration passed through an `nccl*Config` collective API.
+/// Every [`ncclCollConfig_t`] must be initialized with
+/// [`NCCL_COLLCONFIG_INITIALIZER`](https://docs.nvidia.com/deeplearning/nccl/archives/nccl_2323/user-guide/docs/api/types.html#c.ncclCollConfig_t.NCCL_COLLCONFIG_INITIALIZER "NCCL_COLLCONFIG_INITIALIZER") before any member is set. Passing
+/// `NULL` to a config-taking collective is equivalent to calling the
+/// corresponding collective without a configuration.
+///
+/// The application owns the configuration and any storage it references, and must
+/// keep them valid for the duration of each call that uses them. Set the same
+/// configuration on every rank unless a member is documented otherwise.
+///
+/// For options that also have environment-variable and communicator-level forms,
+/// NCCL applies values in the following order: environment variable, per-collective
+/// configuration, communicator configuration, and library default. Leave resource and CTA-policy
+/// members at `NCCL_CONFIG_UNDEF_INT` to fall through to the next source in this list.
 #[repr(C)]
 pub struct ncclCollConfig_v23200 {
     /// attributes that users should never touch.
@@ -456,25 +480,132 @@ pub struct ncclCollConfig_v23200 {
     pub magic: ::core::ffi::c_uint,
     /// Internal NCCL ABI version supplied by the native initializer; do not modify.
     pub version: ::core::ffi::c_uint,
-    /// non-circular linked list of vendor-specific extension options, or NULL.
+    /// (since 2.31)
+    ///
+    /// Head of a linked list of vendor-specific [`ncclConfigExt_t`] options,
+    /// or `NULL`. The official NCCL library does not read this member; it exists
+    /// for vendor libraries layered on top of NCCL to forward their own
+    /// vendor-defined options through the same call.
     pub ext: *mut ncclConfigExt_t,
-    /// lower bound on channels/CTAs
+    /// (since 2.31)
+    ///
+    /// Per-collective override of `minCTAs` in [`ncclConfig_t`]. Accepts the
+    /// same value range as [NCCL_MIN_CTAS](https://docs.nvidia.com/deeplearning/nccl/archives/nccl_2323/user-guide/docs/env.html#nccl-min-ctas); an out-of-range value is ignored
+    /// and NCCL falls through to the next priority source. If the resolved value
+    /// exceeds the resolved `maxCTAs`, NCCL resets `minCTAs` to `1`.
     pub minCTAs: ::core::ffi::c_int,
-    /// upper bound on channels/CTAs, must be &lt;= comm->maxCTAs
+    /// (since 2.31)
+    ///
+    /// Per-collective override of `maxCTAs` in [`ncclConfig_t`]. Accepts the
+    /// same value range as [NCCL_MAX_CTAS](https://docs.nvidia.com/deeplearning/nccl/archives/nccl_2323/user-guide/docs/env.html#nccl-max-ctas); an out-of-range value is ignored
+    /// and NCCL falls through to the next priority source. The resolved value is
+    /// further clamped to the communicator’s `maxCTAs` and applies only to this
+    /// collective, including when calls are grouped.
     pub maxCTAs: ::core::ffi::c_int,
-    /// NVLS-pool-specific channel cap
+    /// (since 2.31)
+    ///
+    /// Per-collective override of `nvlsCTAs` in [`ncclConfig_t`]. This setting applies only to NVLS algorithms.
     pub nvlsCTAs: ::core::ffi::c_int,
-    /// CUDA thread-block-cluster size (Hopper+), should be the same for all collectives in the same Group. Inconsistent cgaClusterSize in a Group is undefined behavior.
+    /// (since 2.31)
+    ///
+    /// Per-collective override of `cgaClusterSize` in [`ncclConfig_t`]. Accepts
+    /// the same value range as [NCCL_CGA_CLUSTER_SIZE](https://docs.nvidia.com/deeplearning/nccl/archives/nccl_2323/user-guide/docs/env.html#nccl-cga-cluster-size); an out-of-range value
+    /// is ignored and NCCL falls through to the next priority source. All
+    /// collectives in a group must use the same value; inconsistent values result
+    /// in undefined behavior.
     pub cgaClusterSize: ::core::ffi::c_int,
-    /// selection string; NULL/UNDEF/"" == automatic
+    /// (since 2.31)
+    ///
+    /// A case-insensitive expression that filters the algorithms and kernels NCCL may
+    /// use for this call. `NULL` or an empty string requests automatic selection.
+    ///
+    /// Each name is matched as a prefix from the start of a known name. For example,
+    /// `ring` selects `RING_LL`, `RING_LL128`, and `RING_SIMPLE`, but does not
+    /// select `SYMK_RailRing_LsaSTMC`; similarly, `nvls` selects both `NVLS_SIMPLE`
+    /// and `NVLSTREE_SIMPLE`. The supported operators are `+` (AND), `,`
+    /// (OR), and `^` (NOT); parentheses are not supported. For example,
+    /// `tree,ring` permits either family, `ring + ^RING_LL128` permits Ring except
+    /// LL128, and `^symk` excludes symmetric kernels.
+    ///
+    /// The selectable built-in names and the collectives for which they are valid are:
+    ///
+    /// * AllReduce: `TREE_LL`, `TREE_LL128`, `TREE_SIMPLE`, `RING_LL`,
+    ///   `RING_LL128`, `RING_SIMPLE`, `COLLNET_DIRECT_SIMPLE`,
+    ///   `COLLNET_CHAIN_SIMPLE`, `NVLS_SIMPLE`, `NVLSTREE_SIMPLE`,
+    ///   `SYMK_AGxLL_R`, `SYMK_AGxLLMC_R`, `SYMK_RSxTmaLD_AGxTmaST`,
+    ///   `SYMK_RSxLD_AGxST`, and `SYMK_RSxLDMC_AGxSTMC`.
+    /// * AllGather: `RING_LL`, `RING_LL128`, `RING_SIMPLE`,
+    ///   `COLLNET_DIRECT_SIMPLE`, `NVLS_SIMPLE`, `PAT_SIMPLE`, `SYMK_LL`,
+    ///   `SYMK_LLMC`, `SYMK_TmaST`, `SYMK_ST`, `SYMK_TmaSTMC`,
+    ///   `SYMK_STMC`, and `SYMK_RailRing_LsaSTMC`.
+    /// * ReduceScatter: `RING_LL`, `RING_LL128`, `RING_SIMPLE`,
+    ///   `COLLNET_DIRECT_SIMPLE`, `NVLS_SIMPLE`, `PAT_SIMPLE`, `SYMK_LL`,
+    ///   `SYMK_TmaLD`, `SYMK_LD`, `SYMK_LDMC`, `SYMK_RailA2A_LsaLD`, and
+    ///   `SYMK_RailA2A_LsaLDMC`.
+    /// * Broadcast and Reduce: `RING_LL`, `RING_LL128`, and `RING_SIMPLE`.
+    ///
+    /// The `SYMK_*` names refer to symmetric-memory kernels built on the NCCL
+    /// Device API. `LL` is a low-latency protocol that tags data with an inline
+    /// flag instead of a separate synchronization step; `LD`/`ST` are ordinary
+    /// load/store data movement and `TmaLD`/`TmaST` use the Tensor Memory
+    /// Accelerator for bulk asynchronous copies; the `MC` suffix (as in
+    /// `LLMC`, `LDMC`, `STMC`) means the load, store, or reduction is done
+    /// through NVLink SHARP multimem (multicast) instead of per-peer accesses; and
+    /// `Rail`/`Lsa` names are multi-node kernels that combine a local
+    /// NVLink-domain (`Lsa`) step with a network exchange between same-rail ranks
+    /// across nodes.
+    ///
+    /// Algorithm names are implementation details and may evolve. AllToAll,
+    /// Gather, and Scatter lower to point-to-point sends and receives and expose
+    /// no selectable names; Copy Engine paths are likewise not selectable here.
+    /// Request a Copy Engine path with `CTAPolicy` instead.
     pub algSelection: *const ::core::ffi::c_char,
-    /// default 1 (true): unsatisfiable selection is an error
+    /// (since 2.31)
+    ///
+    /// Controls what happens when `algSelection` is invalid or cannot be honored.
+    /// With the default value, `1`, NCCL returns an error. Set it to `0` to
+    /// fall back to automatic selection instead.
     pub forceAlgSelection: ::core::ffi::c_int,
-    /// NCCL_CTA_POLICY_* bitmask; UNDEF == inherit comm-level CTAPolicy
+    /// (since 2.31)
+    ///
+    /// Per-collective override of the communicator’s CTA policy. A set value replaces
+    /// the communicator value; see [NCCL Communicator CTA Policy Flags](https://docs.nvidia.com/deeplearning/nccl/archives/nccl_2323/user-guide/docs/api/flags.html#cta-policy-flags). If both
+    /// [`NCCL_CTA_POLICY_ZERO`] and [`NCCL_CTA_POLICY_EFFICIENCY`] are set, Zero-CTA
+    /// takes precedence. Copy Engine paths are selected through this policy, not
+    /// `algSelection`.
     pub CTAPolicy: ::core::ffi::c_int,
-    /// user-provided profiler tag: an opaque value delivered verbatim to profiler plugins with this call's profiler events. Default to 0 as untagged. It does not affect execution. NCCL reserves profiler-tag values with the most-significant bit set (>= 0x8000000000000000) for possible future predefined tags; applications should use values with the MSB clear.
+    /// (since 2.31)
+    ///
+    /// An opaque value delivered with the call’s events to profiler plugins that
+    /// support profiler interface v7. Zero denotes an untagged call; older profiler
+    /// interfaces ignore the tag.
+    ///
+    /// The tag does not affect execution. NCCL reserves values with the
+    /// most-significant bit set for possible future use; applications should use
+    /// values with that bit clear.
     pub userProfilerTag: u64,
-    /// Caller-owned, rank-local CUDA event recorded at collective kernel launch completion. Create it with cudaEventDisableTiming; interprocess and interop events are unsupported. Every rank must provide a non-NULL event or every rank must provide NULL. Keep the event alive through all queued waits and captured-graph executions. At most one non-NULL event per communicator is supported in a group. CUDA &lt; 12.3 records it before launch.
+    /// (since 2.32)
+    ///
+    /// A caller-owned CUDA event that NCCL records at the collective kernel-launch completion
+    /// boundary. Create the event with [cudaEventCreateWithFlags and cudaEventDisableTiming](https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__EVENT.html). It must
+    /// not be an interprocess or interop event.
+    ///
+    /// A NULL event requests no update. Event presence must match across ranks: every rank in the
+    /// corresponding collective must provide a rank-local non-NULL event, or every rank must provide
+    /// NULL. A group supports at most one non-NULL event per communicator.
+    ///
+    /// Keep the event alive through all queued waits and graph executions that use it. For a grouped
+    /// collective, enqueue a dependent `cudaStreamWaitEvent` only after [`ncclGroupEnd`] returns
+    /// [`ncclResult_t::ncclSuccess`]. With a nonblocking communicator, first poll [`ncclCommGetAsyncError`] until it
+    /// returns [`ncclResult_t::ncclSuccess`]; do not enqueue the wait after an error.
+    ///
+    /// NCCL records the event only for kernel launches; Copy Engine and RMA work do not record it.
+    ///
+    /// CUDA 12.3 or newer provides launch-completion semantics. On older CUDA platforms, NCCL
+    /// emits a warning and records the event before the kernel launch; this fallback does not
+    /// provide a launch-completion guarantee. CUDA launch completion is best effort and does not
+    /// guarantee that dependent work overlaps the collective. Graph capture is supported with a
+    /// capture-compatible event; sharing a recorded event across graphs is not supported.
     pub launchCompletionEvent: cudaEvent_t,
 }
 impl Default for ncclCollConfig_v23200 {
@@ -487,7 +618,7 @@ impl Default for ncclCollConfig_v23200 {
     }
 }
 /// Per-collective configuration passed through an `nccl*Config` collective API.
-/// Every [`ncclCollConfig_t`](https://docs.nvidia.com/deeplearning/nccl/archives/nccl_2323/user-guide/docs/api/types.html#c.ncclCollConfig_t "ncclCollConfig_t") must be initialized with
+/// Every [`ncclCollConfig_t`] must be initialized with
 /// [`NCCL_COLLCONFIG_INITIALIZER`](https://docs.nvidia.com/deeplearning/nccl/archives/nccl_2323/user-guide/docs/api/types.html#c.ncclCollConfig_t.NCCL_COLLCONFIG_INITIALIZER "NCCL_COLLCONFIG_INITIALIZER") before any member is set. Passing
 /// `NULL` to a config-taking collective is equivalent to calling the
 /// corresponding collective without a configuration.
@@ -501,7 +632,7 @@ impl Default for ncclCollConfig_v23200 {
 /// configuration, communicator configuration, and library default. Leave resource and CTA-policy
 /// members at `NCCL_CONFIG_UNDEF_INT` to fall through to the next source in this list.
 pub type ncclCollConfig_t = ncclCollConfig_v23200;
-/// This struct will be used by ncclGroupSimulateEnd() API to query information about simulation.
+/// This struct will be used by ncclGroupSimulateEnd() to return information about the calls.
 #[repr(C)]
 #[derive(Debug, Default, Copy, Clone, PartialOrd, PartialEq)]
 pub struct ncclSimInfo_v22200 {
@@ -1134,9 +1265,9 @@ singe_loader::functions! { crate::LIBRARY;
 }
 singe_loader::functions! { crate::LIBRARY;
     /// Every collective above also has an `*Config` variant that takes a trailing
-    /// [`ncclCollConfig_t`](https://docs.nvidia.com/deeplearning/nccl/archives/nccl_2323/user-guide/docs/api/types.html#c.ncclCollConfig_t "ncclCollConfig_t") argument for per-call customization (algorithm
+    /// [`ncclCollConfig_t`] argument for per-call customization (algorithm
     /// selection, CTA counts, and similar overrides described under
-    /// [ncclCollConfig_t](https://docs.nvidia.com/deeplearning/nccl/archives/nccl_2323/user-guide/docs/api/types.html#ncclcollconfig)). Initialize the config with
+    /// [`ncclCollConfig_t`]). Initialize the config with
     /// `ncclCollConfig_t::NCCL_COLLCONFIG_INITIALIZER` and set it identically on every rank.
     /// Passing `config == NULL` is equivalent to calling the plain API.
     ///
@@ -1408,7 +1539,8 @@ impl ncclEncryptionMode_t {
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct ncclEncryptionMode_t(pub ::core::ffi::c_uint);
-/// Versioned process-global network encryption configuration.
+/// A structure-based configuration used by [`ncclSetEncryption`]; a newly created configuration must be
+/// initialized by `ncclEncryptionConfig_t::NCCL_ENCRYPTION_CONFIG_INITIALIZER`.
 #[repr(C)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct ncclEncryptionConfig_v23200 {
@@ -1418,7 +1550,7 @@ pub struct ncclEncryptionConfig_v23200 {
     pub magic: ::core::ffi::c_uint,
     /// Internal NCCL ABI version supplied by the native initializer; do not modify.
     pub version: ::core::ffi::c_uint,
-    /// attributes that users are able to customize.
+    /// The encryption mode. Use [`ncclEncryptionMode_t::NCCL_ENCRYPTION_MODE_PSK`] to request TLS encryption for NCCL-owned TCP sockets.
     pub mode: ::core::ffi::c_int,
     /// Null-terminated pre-shared key string used when `mode` is [`ncclEncryptionMode_t::NCCL_ENCRYPTION_MODE_PSK`]. The key must
     /// contain at least 32 bytes.
@@ -1438,7 +1570,7 @@ impl Default for ncclEncryptionConfig_v23200 {
 pub type ncclEncryptionConfig_t = ncclEncryptionConfig_v23200;
 singe_loader::functions! { crate::LIBRARY;
     /// Configures process-global encryption for NCCL-owned TCP sockets. A configuration with `mode` set to
-    /// [`NCCL_ENCRYPTION_MODE_PSK`] requests TLS encryption using the supplied PSK.
+    /// `ncclEncryptionConfig_t::NCCL_ENCRYPTION_MODE_PSK` requests TLS encryption using the supplied PSK.
     ///
     /// Applications should call this function before [`ncclGetUniqueId`] or any other NCCL operation that may create
     /// network connections. All processes that communicate with each other must use the same PSK and keep it unchanged for the
@@ -1690,11 +1822,11 @@ impl CUmemLocationType_enum {
         2147483647,
     );
 }
-/// Specifies the type of location
+/// Specifies the type of location.
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct CUmemLocationType_enum(pub ::core::ffi::c_uint);
-/// Specifies the type of location
+/// Specifies the type of location.
 pub use self::CUmemLocationType_enum as CUmemLocationType;
 impl ncclNetDeviceType {
     /// Uses the host network interface.
@@ -1970,9 +2102,9 @@ pub struct ncclDevComm {
     pub ginNetDeviceTypes: [u8; 4usize],
     /// Opaque backend handles for the GIN connections.
     pub ginHandles: [*mut ::core::ffi::c_void; 4usize],
-    /// Specifies the number of network signals to allocate (see [`ncclGinSignal_t`](https://docs.nvidia.com/deeplearning/nccl/archives/nccl_2323/user-guide/docs/api/device_gin.html#_CPPv415ncclGinSignal_t "ncclGinSignal_t"); available since NCCL 2.28.7).
+    /// Specifies the number of network signals to allocate (see [`ncclGinSignal_t`]; available since NCCL 2.28.7).
     pub ginSignalCount: ::core::ffi::c_int,
-    /// Specifies the number of network counters to allocate (see [`ncclGinCounter_t`](https://docs.nvidia.com/deeplearning/nccl/archives/nccl_2323/user-guide/docs/api/device_gin.html#_CPPv416ncclGinCounter_t "ncclGinCounter_t"); available since NCCL 2.28.7).
+    /// Specifies the number of network counters to allocate (see [`ncclGinCounter_t`]; available since NCCL 2.28.7).
     pub ginCounterCount: ::core::ffi::c_int,
     /// Device-side shadow values used to track GIN signals.
     pub ginSignalShadows: *mut u64,
@@ -2035,9 +2167,9 @@ pub struct ncclDevResourceRequirements {
     pub bufferAlign: size_t,
     /// If non-null, target assigned during ncclDevCommCreate.
     pub outBufferHandle: *mut ncclDevResourceHandle_t,
-    /// Specifies the number of network signals to allocate (see [`ncclGinSignal_t`](https://docs.nvidia.com/deeplearning/nccl/archives/nccl_2323/user-guide/docs/api/device_gin.html#_CPPv415ncclGinSignal_t "ncclGinSignal_t"); available since NCCL 2.28.7).
+    /// Specifies the number of network signals to allocate (see [`ncclGinSignal_t`]; available since NCCL 2.28.7).
     pub ginSignalCount: ::core::ffi::c_int,
-    /// Specifies the number of network counters to allocate (see [`ncclGinCounter_t`](https://docs.nvidia.com/deeplearning/nccl/archives/nccl_2323/user-guide/docs/api/device_gin.html#_CPPv416ncclGinCounter_t "ncclGinCounter_t"); available since NCCL 2.28.7).
+    /// Specifies the number of network counters to allocate (see [`ncclGinCounter_t`]; available since NCCL 2.28.7).
     pub ginCounterCount: ::core::ffi::c_int,
     /// Output location receiving the first allocated GIN signal identifier during device communicator creation.
     pub outGinSignalStart: *mut ncclGinSignal_t,
@@ -2117,9 +2249,9 @@ pub struct ncclDevCommRequirements {
     pub ginForceEnable: bool,
     /// This is a hint, the actual context count in the devcomm may not match.
     pub ginContextCount: ::core::ffi::c_int,
-    /// Specifies the number of network signals to allocate (see [`ncclGinSignal_t`](https://docs.nvidia.com/deeplearning/nccl/archives/nccl_2323/user-guide/docs/api/device_gin.html#_CPPv415ncclGinSignal_t "ncclGinSignal_t"); available since NCCL 2.28.7).
+    /// Specifies the number of network signals to allocate (see [`ncclGinSignal_t`]; available since NCCL 2.28.7).
     pub ginSignalCount: ::core::ffi::c_int,
-    /// Specifies the number of network counters to allocate (see [`ncclGinCounter_t`](https://docs.nvidia.com/deeplearning/nccl/archives/nccl_2323/user-guide/docs/api/device_gin.html#_CPPv416ncclGinCounter_t "ncclGinCounter_t"); available since NCCL 2.28.7).
+    /// Specifies the number of network counters to allocate (see [`ncclGinCounter_t`]; available since NCCL 2.28.7).
     pub ginCounterCount: ::core::ffi::c_int,
     /// Specifies the type of GIN connection to establish (see [`ncclGinConnectionType_t`]).
     /// If GIN resources are requested (e.g., `ginSignalCount`, `ginCounterCount`, `barrierCount`, or
@@ -2178,7 +2310,7 @@ impl Default for ncclDevCommRequirements {
 /// A host-side structure specifying the list of requirements when creating device communicators (see
 /// [`ncclDevComm`]). Since NCCL 2.29, this struct must be initialized using `NCCL_DEV_COMM_REQUIREMENTS_INITIALIZER`.
 pub type ncclDevCommRequirements_t = ncclDevCommRequirements;
-/// clang-format on
+/// A structure describing the properties of the communicator. Introduced in NCCL 2.29. Properties include.
 #[repr(C)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct ncclCommProperties {
@@ -2188,9 +2320,9 @@ pub struct ncclCommProperties {
     pub magic: ::core::ffi::c_uint,
     /// Internal NCCL ABI version supplied by the native initializer; do not modify.
     pub version: ::core::ffi::c_uint,
-    /// attributes for users.
+    /// Rank within the communicator.
     pub rank: ::core::ffi::c_int,
-    /// The size of the communicator.
+    /// Size of the communicator.
     pub nRanks: ::core::ffi::c_int,
     /// CUDA device index.
     pub cudaDev: ::core::ffi::c_int,
@@ -2201,14 +2333,11 @@ pub struct ncclCommProperties {
     /// Whether ranks in the same [LSA](https://docs.nvidia.com/deeplearning/nccl/archives/nccl_2323/user-guide/docs/usage/bufferreg.html#device-api-lsa) team can communicate using multimem. If false,
     /// a [`ncclDevComm`] cannot be created with multimem resources.
     pub multimemSupport: bool,
-    /// Requests that the device communicator be connected using a specific GIN backend (see
-    /// [`ncclGinType_t`]).
-    /// [`ncclDevCommCreate`] fails if set to a specific backend that is not supported.
-    /// The default value is [`ncclGinType_t::NCCL_GIN_TYPE_NONE`],
-    /// which automatically selects a backend that is supported by the communicator.
-    ///
-    /// Multiple GIN backends can be used at once by creating two device communicators, each with a different ginType.
-    /// See [Multiple GIN Backends](https://docs.nvidia.com/deeplearning/nccl/archives/nccl_2323/user-guide/docs/usage/deviceapi.html#deviceapi-gin-multi-backend) for a worked example. Available since NCCL 2.31.
+    /// The GIN type supported by the communicator. If equal to [`ncclGinType_t::NCCL_GIN_TYPE_NONE`], a
+    /// [`ncclDevComm`] cannot be created with GIN connection type [`ncclGinConnectionType_t::NCCL_GIN_CONNECTION_FULL`].
+    /// Available since NCCL 2.29, deprecated since NCCL 2.31.
+    /// This field only reports a single GIN type and predates multi-backend GIN support. New code should use
+    /// [`ginConnectionType`](https://docs.nvidia.com/deeplearning/nccl/archives/nccl_2323/user-guide/docs/api/device_setup.html#c.ncclCommProperties_t.ginConnectionType "ginConnectionType") together with [`ginSupport`](https://docs.nvidia.com/deeplearning/nccl/archives/nccl_2323/user-guide/docs/api/device_setup.html#c.ncclCommProperties_t.ginSupport "ginSupport") instead.
     #[deprecated]
     pub ginType: ncclGinType_t,
     /// The number of [LSA](https://docs.nvidia.com/deeplearning/nccl/archives/nccl_2323/user-guide/docs/usage/bufferreg.html#device-api-lsa) teams across the entire communicator. Available since NCCL 2.29.7.
@@ -2230,12 +2359,19 @@ pub struct ncclCommProperties {
     /// does not follow a uniform stride pattern, in which case [`ncclGinConnectionType_t::NCCL_GIN_CONNECTION_CUSTOM_STRIDE`] cannot
     /// be used. Available since NCCL 2.31.
     pub ginMinStride: ::core::ffi::c_int,
-    /// Specifies the type of GIN connection to establish (see [`ncclGinConnectionType_t`]).
-    /// If GIN resources are requested (e.g., `ginSignalCount`, `ginCounterCount`, `barrierCount`, or
-    /// `railGinBarrierCount`) while this field is [`ncclGinConnectionType_t::NCCL_GIN_CONNECTION_NONE`], device communicator
-    /// creation fails with [`ncclResult_t::ncclInvalidArgument`]. Available since NCCL 2.29.7.
+    /// The type of GIN connection established across the communicator (see [`ncclGinConnectionType_t`]).
+    /// This reflects the connectivity actually negotiated for the communicator (e.g.,
+    /// [`ncclGinConnectionType_t::NCCL_GIN_CONNECTION_NONE`] if GIN is unavailable,
+    /// [`ncclGinConnectionType_t::NCCL_GIN_CONNECTION_FULL`], or
+    /// [`ncclGinConnectionType_t::NCCL_GIN_CONNECTION_RAIL`]). Use this field together with
+    /// [`ginSupport`](https://docs.nvidia.com/deeplearning/nccl/archives/nccl_2323/user-guide/docs/api/device_setup.html#c.ncclCommProperties_t.ginSupport "ginSupport") to determine which GIN backends are available before setting
+    /// [`ginConnectionType`](https://docs.nvidia.com/deeplearning/nccl/archives/nccl_2323/user-guide/docs/api/device_setup.html#c.ncclDevCommRequirements.ginConnectionType "ncclDevCommRequirements.ginConnectionType") on [`ncclDevCommRequirements_t`].
+    /// Available since NCCL 2.31.
     pub ginConnectionType: ncclGinConnectionType_t,
-    /// ginSupport\[i\] is true if gin type i is supported
+    /// Determines which GIN backends are supported.
+    /// If `ginSupport[gin_type]` is `true`, then `gin_type` is supported by every rank of the communicator.
+    /// The value `gin_type` is one of the values from [`ncclGinType_t`].
+    /// See [Multiple GIN Backends](https://docs.nvidia.com/deeplearning/nccl/archives/nccl_2323/user-guide/docs/usage/deviceapi.html#deviceapi-gin-multi-backend). Available since NCCL 2.31.
     pub ginSupport: [bool; 64usize],
     /// Byte size required for a device communicator matching the loaded NCCL runtime version.
     pub devCommRuntimeVersionSize: size_t,

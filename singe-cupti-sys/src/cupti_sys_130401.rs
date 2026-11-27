@@ -220,7 +220,7 @@ where
 ///
 /// * The CUPTI API version (CUPTI_API_VERSION) is distinct from CUDA_VERSION and CUDA_RUNTIME_VERSION.
 ///
-/// v130000 : CUDA Toolkit 13.0 v130001 : CUDA Toolkit 13.0 with CUPTI update 1 v130100 : CUDA Toolkit 13.1 v130101 : CUDA Toolkit 13.1 with CUPTI update 1 v130200 : CUDA Toolkit 13.2 v130201 : CUDA Toolkit 13.2 with CUPTI update 1 v130300 : CUDA Toolkit 13.3.
+/// v130000 : CUDA Toolkit 13.0 v130001 : CUDA Toolkit 13.0 with CUPTI update 1 v130100 : CUDA Toolkit 13.1 v130101 : CUDA Toolkit 13.1 with CUPTI update 1 v130200 : CUDA Toolkit 13.2 v130201 : CUDA Toolkit 13.2 with CUPTI update 1 v130300 : CUDA Toolkit 13.3 v130301 : CUDA Toolkit 13.3 with CUPTI update 1 v130400 : CUDA Toolkit 13.4 v130401 : CUDA Toolkit 13.4 with CUPTI update 1 v130500 : CUDA Toolkit 13.5.
 pub const CUPTI_API_VERSION: u32 = 130401;
 /// The max size of the CUPTI subscriber name in bytes.
 ///
@@ -762,7 +762,7 @@ impl CUdevice_attribute_enum {
     pub const CU_DEVICE_ATTRIBUTE_CAN_FLUSH_REMOTE_WRITES: CUdevice_attribute_enum = CUdevice_attribute_enum(
         98,
     );
-    /// Device supports host memory registration via ::cudaHostRegister.
+    /// Device supports host memory registration via `cudaHostRegister`.
     pub const CU_DEVICE_ATTRIBUTE_HOST_REGISTER_SUPPORTED: CUdevice_attribute_enum = CUdevice_attribute_enum(
         99,
     );
@@ -807,7 +807,7 @@ impl CUdevice_attribute_enum {
     pub const CU_DEVICE_ATTRIBUTE_MAX_PERSISTING_L2_CACHE_SIZE: CUdevice_attribute_enum = CUdevice_attribute_enum(
         108,
     );
-    /// Maximum value of [CUaccessPolicyWindow::num_bytes](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-driver-api/cuda_driver_api/structCUaccessPolicyWindow__v1.html#structcuaccesspolicywindow__v1_1a79ee4c983788bc68605d42aee2701eec).
+    /// Maximum value of [`CUaccessPolicyWindow::num_bytes`](CUaccessPolicyWindow_st::num_bytes).
     pub const CU_DEVICE_ATTRIBUTE_MAX_ACCESS_POLICY_WINDOW_SIZE: CUdevice_attribute_enum = CUdevice_attribute_enum(
         109,
     );
@@ -823,7 +823,7 @@ impl CUdevice_attribute_enum {
     pub const CU_DEVICE_ATTRIBUTE_SPARSE_CUDA_ARRAY_SUPPORTED: CUdevice_attribute_enum = CUdevice_attribute_enum(
         112,
     );
-    /// Device supports using the cuMemHostRegister flag ::CU_MEMHOSTERGISTER_READ_ONLY to register memory that must be mapped as read-only to the GPU.
+    /// Device supports using the cuMemHostRegister flag `CU_MEMHOSTERGISTER_READ_ONLY` to register memory that must be mapped as read-only to the GPU.
     pub const CU_DEVICE_ATTRIBUTE_READ_ONLY_HOST_REGISTER_SUPPORTED: CUdevice_attribute_enum = CUdevice_attribute_enum(
         113,
     );
@@ -831,7 +831,7 @@ impl CUdevice_attribute_enum {
     pub const CU_DEVICE_ATTRIBUTE_TIMELINE_SEMAPHORE_INTEROP_SUPPORTED: CUdevice_attribute_enum = CUdevice_attribute_enum(
         114,
     );
-    /// Device supports using the [cuMemAllocAsync](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-driver-api/cuda_driver_api/group__CUDA__MALLOC__ASYNC.html#group__cuda__malloc__async_1ga13413273e84a641bce1929eae9e6501f) and ::cuMemPool family of APIs.
+    /// Device supports using the [cuMemAllocAsync](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-driver-api/cuda_driver_api/group__CUDA__MALLOC__ASYNC.html#group__cuda__malloc__async_1ga13413273e84a641bce1929eae9e6501f) and `cuMemPool` family of APIs.
     pub const CU_DEVICE_ATTRIBUTE_MEMORY_POOLS_SUPPORTED: CUdevice_attribute_enum = CUdevice_attribute_enum(
         115,
     );
@@ -943,7 +943,7 @@ impl CUdevice_attribute_enum {
     pub const CU_DEVICE_ATTRIBUTE_HOST_NUMA_VIRTUAL_MEMORY_MANAGEMENT_SUPPORTED: CUdevice_attribute_enum = CUdevice_attribute_enum(
         141,
     );
-    /// Device supports HOST_NUMA location with the [cuMemAllocAsync](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-driver-api/cuda_driver_api/group__CUDA__MALLOC__ASYNC.html#group__cuda__malloc__async_1ga13413273e84a641bce1929eae9e6501f) and ::cuMemPool family of APIs.
+    /// Device supports HOST_NUMA location with the [cuMemAllocAsync](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-driver-api/cuda_driver_api/group__CUDA__MALLOC__ASYNC.html#group__cuda__malloc__async_1ga13413273e84a641bce1929eae9e6501f) and `cuMemPool` family of APIs.
     pub const CU_DEVICE_ATTRIBUTE_HOST_NUMA_MEMORY_POOLS_SUPPORTED: CUdevice_attribute_enum = CUdevice_attribute_enum(
         142,
     );
@@ -951,7 +951,7 @@ impl CUdevice_attribute_enum {
     pub const CU_DEVICE_ATTRIBUTE_HOST_NUMA_MULTINODE_IPC_SUPPORTED: CUdevice_attribute_enum = CUdevice_attribute_enum(
         143,
     );
-    /// Device suports HOST location with the [cuMemAllocAsync](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-driver-api/cuda_driver_api/group__CUDA__MALLOC__ASYNC.html#group__cuda__malloc__async_1ga13413273e84a641bce1929eae9e6501f) and ::cuMemPool family of APIs.
+    /// Device suports HOST location with the [cuMemAllocAsync](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-driver-api/cuda_driver_api/group__CUDA__MALLOC__ASYNC.html#group__cuda__malloc__async_1ga13413273e84a641bce1929eae9e6501f) and `cuMemPool` family of APIs.
     pub const CU_DEVICE_ATTRIBUTE_HOST_MEMORY_POOLS_SUPPORTED: CUdevice_attribute_enum = CUdevice_attribute_enum(
         144,
     );
@@ -1020,11 +1020,11 @@ impl CUdevice_attribute_enum {
         162,
     );
 }
-/// Device properties
+/// Device properties.
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct CUdevice_attribute_enum(pub ::core::ffi::c_uint);
-/// Device properties
+/// Device properties.
 pub use self::CUdevice_attribute_enum as CUdevice_attribute;
 impl CUaccessProperty_enum {
     /// Normal cache persistence.
@@ -1040,25 +1040,33 @@ impl CUaccessProperty_enum {
         2,
     );
 }
-/// Specifies performance hint with ::CUaccessPolicyWindow for hitProp and missProp members.
+/// Specifies performance hint with [`CUaccessPolicyWindow`] for hitProp and missProp members.
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct CUaccessProperty_enum(pub ::core::ffi::c_uint);
-/// Specifies performance hint with ::CUaccessPolicyWindow for hitProp and missProp members.
+/// Specifies performance hint with [`CUaccessPolicyWindow`] for hitProp and missProp members.
 pub use self::CUaccessProperty_enum as CUaccessProperty;
-/// Specifies an access policy for a window, a contiguous extent of memory beginning at base_ptr and ending at base_ptr + num_bytes. num_bytes is limited by CU_DEVICE_ATTRIBUTE_MAX_ACCESS_POLICY_WINDOW_SIZE. Partition into many segments and assign segments such that: sum of "hit segments" / window == approx. ratio. sum of "miss segments" / window == approx 1-ratio. Segments and ratio specifications are fitted to the capabilities of the architecture. Accesses in a hit segment apply the hitProp access policy. Accesses in a miss segment apply the missProp access policy.
+/// Specifies an access policy for a window, a contiguous extent of memory beginning at base_ptr and ending at base_ptr + num_bytes.
+///
+/// num_bytes is limited by [`CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_ACCESS_POLICY_WINDOW_SIZE`]. Partition into many segments and assign segments such that: sum of “hit segments” / window == approx. ratio. sum of “miss segments” / window == approx 1-ratio. Segments and ratio specifications are fitted to the capabilities of the architecture. Accesses in a hit segment apply the hitProp access policy. Accesses in a miss segment apply the missProp access policy.
 #[repr(C)]
 #[derive(Debug, Copy, Clone, PartialOrd, PartialEq)]
 pub struct CUaccessPolicyWindow_st {
-    /// Starting address of the access policy window. CUDA driver may align it.
+    /// Starting address of the access policy window.
+    ///
+    /// CUDA driver may align it.
     pub base_ptr: *mut ::core::ffi::c_void,
-    /// Size in bytes of the window policy. CUDA driver may restrict the maximum size and alignment.
+    /// Size in bytes of the window policy.
+    ///
+    /// CUDA driver may restrict the maximum size and alignment.
     pub num_bytes: size_t,
     /// hitRatio specifies percentage of lines assigned hitProp, rest are assigned missProp.
     pub hitRatio: f32,
-    /// ::CUaccessProperty set for hit.
+    /// [`CUaccessProperty`] set for hit.
     pub hitProp: CUaccessProperty,
-    /// ::CUaccessProperty set for miss. Must be either NORMAL or STREAMING
+    /// [`CUaccessProperty`] set for miss.
+    ///
+    /// Must be either NORMAL or STREAMING.
     pub missProp: CUaccessProperty,
 }
 impl Default for CUaccessPolicyWindow_st {
@@ -1118,6 +1126,24 @@ impl CUgraphNodeType_enum {
         12,
     );
     /// Conditional Node.
+    ///
+    /// ```text
+    /// May be used to implement a conditional execution path or loop
+    /// inside of a graph. The graph(s) contained within the body of the conditional node
+    /// can be selectively executed or iterated upon based on the value of a conditional
+    /// variable.
+    ///
+    /// Handles must be created in advance of creating the node
+    /// using ::cuGraphConditionalHandleCreate.
+    ///
+    /// The following restrictions apply to graphs which contain conditional nodes:
+    /// The graph cannot be used in a child node.
+    /// Only one instantiation of the graph may exist at any point in time.
+    /// The graph cannot be cloned.
+    ///
+    /// To set the control value, supply a default value when creating the handle and/or
+    /// call ::cudaGraphSetConditional from device code.
+    /// ```
     pub const CU_GRAPH_NODE_TYPE_CONDITIONAL: CUgraphNodeType_enum = CUgraphNodeType_enum(
         13,
     );
@@ -1126,11 +1152,11 @@ impl CUgraphNodeType_enum {
         16,
     );
 }
-/// Graph node types
+/// Graph node types.
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct CUgraphNodeType_enum(pub ::core::ffi::c_uint);
-/// Graph node types
+/// Graph node types.
 pub use self::CUgraphNodeType_enum as CUgraphNodeType;
 impl CUsynchronizationPolicy_enum {
     /// Selects the synchronization policy automatically.
@@ -1177,11 +1203,15 @@ impl CUclusterSchedulingPolicy_enum {
         3,
     );
 }
-/// Cluster scheduling policies. These may be passed to ::cuFuncSetAttribute or ::cuKernelSetAttribute
+/// Cluster scheduling policies.
+///
+/// These may be passed to [cuFuncSetAttribute](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-driver-api/cuda_driver_api/group__CUDA__EXEC.html#group__cuda__exec_1ga0e37dce0173bc883aa1e5b14dd747f26) or [cuKernelSetAttribute](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-driver-api/cuda_driver_api/group__CUDA__LIBRARY.html#group__cuda__library_1ga1093ade718915249de3b14320d567067).
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct CUclusterSchedulingPolicy_enum(pub ::core::ffi::c_uint);
-/// Cluster scheduling policies. These may be passed to ::cuFuncSetAttribute or ::cuKernelSetAttribute
+/// Cluster scheduling policies.
+///
+/// These may be passed to [cuFuncSetAttribute](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-driver-api/cuda_driver_api/group__CUDA__EXEC.html#group__cuda__exec_1ga0e37dce0173bc883aa1e5b14dd747f26) or [cuKernelSetAttribute](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-driver-api/cuda_driver_api/group__CUDA__LIBRARY.html#group__cuda__library_1ga1093ade718915249de3b14320d567067).
 pub use self::CUclusterSchedulingPolicy_enum as CUclusterSchedulingPolicy;
 impl CUlaunchMemSyncDomain_enum {
     /// Launch kernels in the default domain.
@@ -1193,51 +1223,44 @@ impl CUlaunchMemSyncDomain_enum {
         1,
     );
 }
-/// Memory Synchronization Domain
+/// Memory Synchronization Domain.
 ///
 /// A kernel can be launched in a specified memory synchronization domain that affects all memory operations issued by that kernel. A memory barrier issued in one domain will only order memory operations in that domain, thus eliminating latency increase from memory barriers ordering unrelated traffic.
 ///
-/// By default, kernels are launched in domain 0. Kernel launched with ::CU_LAUNCH_MEM_SYNC_DOMAIN_REMOTE will have a different domain ID. User may also alter the domain ID with ::CUlaunchMemSyncDomainMap for a specific stream / graph node / kernel launch. See ::CU_LAUNCH_ATTRIBUTE_MEM_SYNC_DOMAIN, ::cuStreamSetAttribute, ::cuLaunchKernelEx, ::cuGraphKernelNodeSetAttribute.
+/// By default, kernels are launched in domain 0. Kernel launched with [`CUlaunchMemSyncDomain_enum::CU_LAUNCH_MEM_SYNC_DOMAIN_REMOTE`] will have a different domain ID. User may also alter the domain ID with [`CUlaunchMemSyncDomainMap`] for a specific stream / graph node / kernel launch. See [`CUlaunchAttributeID_enum::CU_LAUNCH_ATTRIBUTE_MEM_SYNC_DOMAIN`], [cuStreamSetAttribute](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-driver-api/cuda_driver_api/group__CUDA__STREAM.html#group__cuda__stream_1gaa2c5fc0292861a42f264af6ca48be8c0), [cuLaunchKernelEx](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-driver-api/cuda_driver_api/group__CUDA__EXEC.html#group__cuda__exec_1gab9c891eb6bb8f4089758e64c9c976db9), [cuGraphKernelNodeSetAttribute](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-driver-api/cuda_driver_api/group__CUDA__GRAPH.html#group__cuda__graph_1gad888774df6c1d0774bee49ec9442eefc).
 ///
 /// Memory operations done in kernels launched in different domains are considered system-scope distanced. In other words, a GPU scoped memory synchronization is not sufficient for memory order to be observed by kernels in another memory synchronization domain even if they are on the same GPU.
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct CUlaunchMemSyncDomain_enum(pub ::core::ffi::c_uint);
-/** Memory Synchronization Domain
-
- A kernel can be launched in a specified memory synchronization domain that affects all memory operations issued by
- that kernel. A memory barrier issued in one domain will only order memory operations in that domain, thus eliminating
- latency increase from memory barriers ordering unrelated traffic.
-
- By default, kernels are launched in domain 0. Kernel launched with ::CU_LAUNCH_MEM_SYNC_DOMAIN_REMOTE will have a
- different domain ID. User may also alter the domain ID with ::CUlaunchMemSyncDomainMap for a specific stream /
- graph node / kernel launch. See ::CU_LAUNCH_ATTRIBUTE_MEM_SYNC_DOMAIN, ::cuStreamSetAttribute, ::cuLaunchKernelEx,
- ::cuGraphKernelNodeSetAttribute.
-
- Memory operations done in kernels launched in different domains are considered system-scope distanced. In other
- words, a GPU scoped memory synchronization is not sufficient for memory order to be observed by kernels in another
- memory synchronization domain even if they are on the same GPU.*/
+/// Memory Synchronization Domain.
+///
+/// A kernel can be launched in a specified memory synchronization domain that affects all memory operations issued by that kernel. A memory barrier issued in one domain will only order memory operations in that domain, thus eliminating latency increase from memory barriers ordering unrelated traffic.
+///
+/// By default, kernels are launched in domain 0. Kernel launched with [`CUlaunchMemSyncDomain_enum::CU_LAUNCH_MEM_SYNC_DOMAIN_REMOTE`] will have a different domain ID. User may also alter the domain ID with [`CUlaunchMemSyncDomainMap`] for a specific stream / graph node / kernel launch. See [`CUlaunchAttributeID_enum::CU_LAUNCH_ATTRIBUTE_MEM_SYNC_DOMAIN`], [cuStreamSetAttribute](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-driver-api/cuda_driver_api/group__CUDA__STREAM.html#group__cuda__stream_1gaa2c5fc0292861a42f264af6ca48be8c0), [cuLaunchKernelEx](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-driver-api/cuda_driver_api/group__CUDA__EXEC.html#group__cuda__exec_1gab9c891eb6bb8f4089758e64c9c976db9), [cuGraphKernelNodeSetAttribute](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-driver-api/cuda_driver_api/group__CUDA__GRAPH.html#group__cuda__graph_1gad888774df6c1d0774bee49ec9442eefc).
+///
+/// Memory operations done in kernels launched in different domains are considered system-scope distanced. In other words, a GPU scoped memory synchronization is not sufficient for memory order to be observed by kernels in another memory synchronization domain even if they are on the same GPU.
 pub use self::CUlaunchMemSyncDomain_enum as CUlaunchMemSyncDomain;
-/// Memory Synchronization Domain map
+/// Memory Synchronization Domain map.
 ///
-/// See ::cudaLaunchMemSyncDomain.
+/// See `cudaLaunchMemSyncDomain`.
 ///
-/// By default, kernels are launched in domain 0. Kernel launched with ::CU_LAUNCH_MEM_SYNC_DOMAIN_REMOTE will have a different domain ID. User may also alter the domain ID with ::CUlaunchMemSyncDomainMap for a specific stream / graph node / kernel launch. See ::CU_LAUNCH_ATTRIBUTE_MEM_SYNC_DOMAIN_MAP.
+/// By default, kernels are launched in domain 0. Kernel launched with [`CUlaunchMemSyncDomain_enum::CU_LAUNCH_MEM_SYNC_DOMAIN_REMOTE`] will have a different domain ID. User may also alter the domain ID with [`CUlaunchMemSyncDomainMap`] for a specific stream / graph node / kernel launch. See [`CUlaunchAttributeID_enum::CU_LAUNCH_ATTRIBUTE_MEM_SYNC_DOMAIN_MAP`].
 ///
-/// Domain ID range is available through ::CU_DEVICE_ATTRIBUTE_MEM_SYNC_DOMAIN_COUNT.
+/// Domain ID range is available through [`CUdevice_attribute_enum::CU_DEVICE_ATTRIBUTE_MEM_SYNC_DOMAIN_COUNT`].
 #[repr(C)]
 #[derive(Debug, Default, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct CUlaunchMemSyncDomainMap_st {
-    /// The default domain ID to use for designated kernels
+    /// The default domain ID to use for designated kernels.
     pub default_: ::core::ffi::c_uchar,
-    /// The remote domain ID to use for designated kernels
+    /// The remote domain ID to use for designated kernels.
     pub remote: ::core::ffi::c_uchar,
 }
 /// Memory Synchronization Domain map.
 ///
-/// See ::cudaLaunchMemSyncDomain.
+/// See `cudaLaunchMemSyncDomain`.
 ///
-/// By default, kernels are launched in domain 0. Kernel launched with [`CUlaunchMemSyncDomain_enum::CU_LAUNCH_MEM_SYNC_DOMAIN_REMOTE`] will have a different domain ID. User may also alter the domain ID with [CUlaunchMemSyncDomainMap](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-driver-api/cuda_driver_api/structCUlaunchMemSyncDomainMap.html#structculaunchmemsyncdomainmap) for a specific stream / graph node / kernel launch. See [`CUlaunchAttributeID_enum::CU_LAUNCH_ATTRIBUTE_MEM_SYNC_DOMAIN_MAP`].
+/// By default, kernels are launched in domain 0. Kernel launched with [`CUlaunchMemSyncDomain_enum::CU_LAUNCH_MEM_SYNC_DOMAIN_REMOTE`] will have a different domain ID. User may also alter the domain ID with [`CUlaunchMemSyncDomainMap`] for a specific stream / graph node / kernel launch. See [`CUlaunchAttributeID_enum::CU_LAUNCH_ATTRIBUTE_MEM_SYNC_DOMAIN_MAP`].
 ///
 /// Domain ID range is available through [`CUdevice_attribute_enum::CU_DEVICE_ATTRIBUTE_MEM_SYNC_DOMAIN_COUNT`].
 pub type CUlaunchMemSyncDomainMap = CUlaunchMemSyncDomainMap_st;
@@ -1255,11 +1278,11 @@ impl CUlaunchAttributePortableClusterMode_enum {
         2,
     );
 }
-/// Enum for defining applicability of portable cluster size, used with ::cuLaunchKernelEx
+/// Enum for defining applicability of portable cluster size, used with [cuLaunchKernelEx](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-driver-api/cuda_driver_api/group__CUDA__EXEC.html#group__cuda__exec_1gab9c891eb6bb8f4089758e64c9c976db9).
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct CUlaunchAttributePortableClusterMode_enum(pub ::core::ffi::c_uint);
-/// Enum for defining applicability of portable cluster size, used with ::cuLaunchKernelEx
+/// Enum for defining applicability of portable cluster size, used with [cuLaunchKernelEx](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-driver-api/cuda_driver_api/group__CUDA__EXEC.html#group__cuda__exec_1gab9c891eb6bb8f4089758e64c9c976db9).
 pub use self::CUlaunchAttributePortableClusterMode_enum as CUlaunchAttributePortableClusterMode;
 impl CUsharedMemoryMode_enum {
     /// The default to use for shared memory on launch - uses current function attribute for [CU_FUNC_ATTRIBUTE_MAX_DYNAMIC_SHARED_SIZE_BYTES](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-driver-api/cuda_driver_api/group__CUDA__TYPES.html#group__cuda__types_1gga9d955dde0904a9b43ca4d875ac1551bca75b33d145e83462ef7292575015be03e).
@@ -1283,11 +1306,11 @@ impl CUsharedMemoryMode_enum {
         4,
     );
 }
-/// Shared memory related attributes for use with ::cuLaunchKernelEx
+/// Shared memory related attributes for use with [cuLaunchKernelEx](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-driver-api/cuda_driver_api/group__CUDA__EXEC.html#group__cuda__exec_1gab9c891eb6bb8f4089758e64c9c976db9).
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct CUsharedMemoryMode_enum(pub ::core::ffi::c_uint);
-/// Shared memory related attributes for use with ::cuLaunchKernelEx
+/// Shared memory related attributes for use with [cuLaunchKernelEx](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-driver-api/cuda_driver_api/group__CUDA__EXEC.html#group__cuda__exec_1gab9c891eb6bb8f4089758e64c9c976db9).
 pub use self::CUsharedMemoryMode_enum as CUsharedMemoryMode;
 impl CUlaunchAttributeID_enum {
     /// Ignored entry, for convenient composition.
@@ -1296,89 +1319,97 @@ impl CUlaunchAttributeID_enum {
     );
     /// Valid for streams, graph nodes, launches.
     ///
-    /// See [CUlaunchAttributeValue::accessPolicyWindow](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-driver-api/cuda_driver_api/unionCUlaunchAttributeValue.html#unionculaunchattributevalue_1a154aa6110d2610fb68ec60bc9337073b).
+    /// See [`CUlaunchAttributeValue::accessPolicyWindow`](CUlaunchAttributeValue_union::accessPolicyWindow).
     pub const CU_LAUNCH_ATTRIBUTE_ACCESS_POLICY_WINDOW: CUlaunchAttributeID_enum = CUlaunchAttributeID_enum(
         1,
     );
     /// Valid for graph nodes, launches.
     ///
-    /// See [CUlaunchAttributeValue::cooperative](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-driver-api/cuda_driver_api/unionCUlaunchAttributeValue.html#unionculaunchattributevalue_1a3015f3dc785dce3a2c250b852457082a).
+    /// See [`CUlaunchAttributeValue::cooperative`](CUlaunchAttributeValue_union::cooperative).
     pub const CU_LAUNCH_ATTRIBUTE_COOPERATIVE: CUlaunchAttributeID_enum = CUlaunchAttributeID_enum(
         2,
     );
     /// Valid for streams.
     ///
-    /// See [CUlaunchAttributeValue::syncPolicy](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-driver-api/cuda_driver_api/unionCUlaunchAttributeValue.html#unionculaunchattributevalue_1abfc7b2566d09fbd679636513d5c07cd8).
+    /// See [`CUlaunchAttributeValue::syncPolicy`](CUlaunchAttributeValue_union::syncPolicy).
     pub const CU_LAUNCH_ATTRIBUTE_SYNCHRONIZATION_POLICY: CUlaunchAttributeID_enum = CUlaunchAttributeID_enum(
         3,
     );
     /// Valid for graph nodes, launches.
     ///
-    /// See [CUlaunchAttributeValue::clusterDim](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-driver-api/cuda_driver_api/unionCUlaunchAttributeValue.html#unionculaunchattributevalue_1a70d79310f04581a60df6069b7d7d432a).
+    /// See [`CUlaunchAttributeValue::clusterDim`](CUlaunchAttributeValue_union::clusterDim).
     pub const CU_LAUNCH_ATTRIBUTE_CLUSTER_DIMENSION: CUlaunchAttributeID_enum = CUlaunchAttributeID_enum(
         4,
     );
     /// Valid for graph nodes, launches.
     ///
-    /// See [CUlaunchAttributeValue::clusterSchedulingPolicyPreference](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-driver-api/cuda_driver_api/unionCUlaunchAttributeValue.html#unionculaunchattributevalue_1a714fd4571d6ef99a53a20d378eebb2ba).
+    /// See [`CUlaunchAttributeValue::clusterSchedulingPolicyPreference`](CUlaunchAttributeValue_union::clusterSchedulingPolicyPreference).
     pub const CU_LAUNCH_ATTRIBUTE_CLUSTER_SCHEDULING_POLICY_PREFERENCE: CUlaunchAttributeID_enum = CUlaunchAttributeID_enum(
         5,
     );
     /// Valid for launches.
     ///
-    /// Setting [CUlaunchAttributeValue::programmaticStreamSerializationAllowed](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-driver-api/cuda_driver_api/unionCUlaunchAttributeValue.html#unionculaunchattributevalue_1a21590ca9c3de21690d12d9c7f73917ab) to non-0 signals that the kernel will use programmatic means to resolve its stream dependency, so that the CUDA runtime should opportunistically allow the grid’s execution to overlap with the previous kernel in the stream, if that kernel requests the overlap. The dependent launches can choose to wait on the dependency using the programmatic sync (cudaGridDependencySynchronize() or equivalent PTX instructions).
+    /// Setting [`CUlaunchAttributeValue::programmaticStreamSerializationAllowed`](CUlaunchAttributeValue_union::programmaticStreamSerializationAllowed) to non-0 signals that the kernel will use programmatic means to resolve its stream dependency, so that the CUDA runtime should opportunistically allow the grid’s execution to overlap with the previous kernel in the stream, if that kernel requests the overlap. The dependent launches can choose to wait on the dependency using the programmatic sync (cudaGridDependencySynchronize() or equivalent PTX instructions).
     pub const CU_LAUNCH_ATTRIBUTE_PROGRAMMATIC_STREAM_SERIALIZATION: CUlaunchAttributeID_enum = CUlaunchAttributeID_enum(
         6,
     );
     /// Valid for launches.
     ///
-    /// Set [CUlaunchAttributeValue::programmaticEvent](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-driver-api/cuda_driver_api/unionCUlaunchAttributeValue.html#unionculaunchattributevalue_1ae1eb628b29c538c9fb1e5a3d829b0777) to record the event. Event recorded through this launch attribute is guaranteed to only trigger after all block in the associated kernel trigger the event. A block can trigger the event through PTX launchdep.release or CUDA builtin function cudaTriggerProgrammaticLaunchCompletion(). A trigger can also be inserted at the beginning of each block’s execution if triggerAtBlockStart is set to non-0. The dependent launches can choose to wait on the dependency using the programmatic sync (cudaGridDependencySynchronize() or equivalent PTX instructions). Note that dependents (including the CPU thread calling [cuEventSynchronize()](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-driver-api/cuda_driver_api/group__CUDA__EVENT.html#group__cuda__event_1ga9e520d34e51af7f5375610bca4add99c)) are not guaranteed to observe the release precisely when it is released. For example, [cuEventSynchronize()](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-driver-api/cuda_driver_api/group__CUDA__EVENT.html#group__cuda__event_1ga9e520d34e51af7f5375610bca4add99c)
+    /// Set [`CUlaunchAttributeValue::programmaticEvent`](CUlaunchAttributeValue_union::programmaticEvent) to record the event. Event recorded through this launch attribute is guaranteed to only trigger after all block in the associated kernel trigger the event. A block can trigger the event through PTX launchdep.release or CUDA builtin function cudaTriggerProgrammaticLaunchCompletion(). A trigger can also be inserted at the beginning of each block’s execution if triggerAtBlockStart is set to non-0. The dependent launches can choose to wait on the dependency using the programmatic sync (cudaGridDependencySynchronize() or equivalent PTX instructions). Note that dependents (including the CPU thread calling [cuEventSynchronize()](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-driver-api/cuda_driver_api/group__CUDA__EVENT.html#group__cuda__event_1ga9e520d34e51af7f5375610bca4add99c)) are not guaranteed to observe the release precisely when it is released. For example, [cuEventSynchronize()](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-driver-api/cuda_driver_api/group__CUDA__EVENT.html#group__cuda__event_1ga9e520d34e51af7f5375610bca4add99c)
     ///
     /// may only observe the event trigger long after the associated kernel has completed. This recording type is primarily meant for establishing programmatic dependency between device tasks. Note also this type of dependency allows, but does not guarantee, concurrent execution of tasks.
     ///
-    /// The event supplied must not be an interprocess or interop event. The event must disable timing (i.e. must be created with the.
+    /// The event supplied must not be an interprocess or interop event. The event must disable timing (i.e. must be created with the
+    ///
+    /// CU_EVENT_DISABLE_TIMING flag set).
     pub const CU_LAUNCH_ATTRIBUTE_PROGRAMMATIC_EVENT: CUlaunchAttributeID_enum = CUlaunchAttributeID_enum(
         7,
     );
     /// Valid for streams, graph nodes, launches.
     ///
-    /// See [CUlaunchAttributeValue::priority](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-driver-api/cuda_driver_api/unionCUlaunchAttributeValue.html#unionculaunchattributevalue_1a8b3a370124a50866fcdb1c9cb5580e96).
+    /// See [`CUlaunchAttributeValue::priority`](CUlaunchAttributeValue_union::priority).
     pub const CU_LAUNCH_ATTRIBUTE_PRIORITY: CUlaunchAttributeID_enum = CUlaunchAttributeID_enum(
         8,
     );
     /// Valid for streams, graph nodes, launches.
     ///
-    /// See [CUlaunchAttributeValue::memSyncDomainMap](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-driver-api/cuda_driver_api/unionCUlaunchAttributeValue.html#unionculaunchattributevalue_1a34552cdc66a0a5373d8515108d9c63d6).
+    /// See [`CUlaunchAttributeValue::memSyncDomainMap`](CUlaunchAttributeValue_union::memSyncDomainMap).
     pub const CU_LAUNCH_ATTRIBUTE_MEM_SYNC_DOMAIN_MAP: CUlaunchAttributeID_enum = CUlaunchAttributeID_enum(
         9,
     );
     /// Valid for streams, graph nodes, launches.
     ///
-    /// See [CUlaunchAttributeValue::memSyncDomain](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-driver-api/cuda_driver_api/unionCUlaunchAttributeValue.html#unionculaunchattributevalue_1a68b8301d88ce5c6e69fc5f08734e55a8).
+    /// See [`CUlaunchAttributeValue::memSyncDomain`](CUlaunchAttributeValue_union::memSyncDomain).
     pub const CU_LAUNCH_ATTRIBUTE_MEM_SYNC_DOMAIN: CUlaunchAttributeID_enum = CUlaunchAttributeID_enum(
         10,
     );
     /// Valid for graph nodes, launches.
     ///
-    /// Set [CUlaunchAttributeValue::preferredClusterDim](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-driver-api/cuda_driver_api/unionCUlaunchAttributeValue.html#unionculaunchattributevalue_1ad78976fd10fa7429385d312a34df8c5a) to allow the kernel launch to specify a preferred substitute cluster dimension. Blocks may be grouped according to either the dimensions specified with this attribute (grouped into a “preferred substitute cluster”), or the one specified with [`CUlaunchAttributeID_enum::CU_LAUNCH_ATTRIBUTE_CLUSTER_DIMENSION`]
+    /// Set [`CUlaunchAttributeValue::preferredClusterDim`](CUlaunchAttributeValue_union::preferredClusterDim) to allow the kernel launch to specify a preferred substitute cluster dimension. Blocks may be grouped according to either the dimensions specified with this attribute (grouped into a “preferred substitute cluster”), or the one specified with [`CUlaunchAttributeID_enum::CU_LAUNCH_ATTRIBUTE_CLUSTER_DIMENSION`]
     ///
     /// attribute (grouped into a “regular cluster”). The cluster dimensions of a “preferred substitute cluster” shall be an integer multiple greater than zero of the regular cluster dimensions. The device will attempt - on a best-effort basis - to group thread blocks into preferred clusters over grouping them into regular clusters. When it deems necessary (primarily when the device temporarily runs out of physical resources to launch the larger preferred clusters), the device may switch to launch the regular clusters instead to attempt to utilize as much of the physical device resources as possible.
     ///
     /// Each type of cluster will have its enumeration / coordinate setup as if the grid consists solely of its type of cluster. For example, if the preferred substitute cluster dimensions double the regular cluster dimensions, there might be simultaneously a regular cluster indexed at (1,0,0), and a preferred cluster indexed at (1,0,0). In this example, the preferred substitute cluster (1,0,0) replaces regular clusters (2,0,0) and (3,0,0) and groups their blocks.
+    ///
+    /// This attribute will only take effect when a regular cluster dimension has been specified. The preferred substitute cluster dimension must be an integer multiple greater than zero of the regular cluster dimension and must divide the grid. It must also be no more than `maxBlocksPerCluster` , if it is set in the kernel’s `__launch_bounds__` . Otherwise it must be less than the maximum value the driver can support. Otherwise, setting this attribute to a value physically unable to fit on any particular device is permitted.
     pub const CU_LAUNCH_ATTRIBUTE_PREFERRED_CLUSTER_DIMENSION: CUlaunchAttributeID_enum = CUlaunchAttributeID_enum(
         11,
     );
     /// Valid for launches.
     ///
-    /// Set [CUlaunchAttributeValue::launchCompletionEvent](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-driver-api/cuda_driver_api/unionCUlaunchAttributeValue.html#unionculaunchattributevalue_1acbf92a20afbb58ef233b0d9facfb8940)
+    /// Set [`CUlaunchAttributeValue::launchCompletionEvent`](CUlaunchAttributeValue_union::launchCompletionEvent)
     ///
     /// to record the event.
     ///
     /// Nominally, the event is triggered once all blocks of the kernel have begun execution. Currently this is a best effort. If a kernel B has a launch completion dependency on a kernel A, B may wait until A is complete. Alternatively, blocks of B may begin before all blocks of A have begun, for example if B can claim execution resources unavailable to A (e.g. they run on different GPUs) or if B is a higher priority than A. Exercise caution if such an ordering inversion could lead to deadlock.
     ///
+    /// A launch completion event is nominally similar to a programmatic event with `triggerAtBlockStart`
+    ///
     /// set except that it is not visible to cudaGridDependencySynchronize() and can be used with compute capability less than 9.0.
     ///
-    /// The event supplied must not be an interprocess or interop event. The event must disable timing (i.e. must be created with the.
+    /// The event supplied must not be an interprocess or interop event. The event must disable timing (i.e. must be created with the
+    ///
+    /// CU_EVENT_DISABLE_TIMING flag set).
     pub const CU_LAUNCH_ATTRIBUTE_LAUNCH_COMPLETION_EVENT: CUlaunchAttributeID_enum = CUlaunchAttributeID_enum(
         12,
     );
@@ -1386,17 +1417,21 @@ impl CUlaunchAttributeID_enum {
     ///
     /// This attribute is graphs-only, and passing it to a launch in a non-capturing stream will result in an error.
     ///
-    /// ::CUlaunchAttributeValue::deviceUpdatableKernelNode::deviceUpdatable can only be set to 0 or 1. Setting the field to 1 indicates that the corresponding kernel node should be device-updatable. On success, a handle will be returned via ::CUlaunchAttributeValue::deviceUpdatableKernelNode::devNode which can be passed to the various device-side update functions to update the node’s kernel parameters from within another kernel. For more information on the types of device updates that can be made, as well as the relevant limitations thereof, see ::cudaGraphKernelNodeUpdatesApply.
+    /// `CUlaunchAttributeValue::deviceUpdatableKernelNode::deviceUpdatable` can only be set to 0 or 1. Setting the field to 1 indicates that the corresponding kernel node should be device-updatable. On success, a handle will be returned via `CUlaunchAttributeValue::deviceUpdatableKernelNode::devNode` which can be passed to the various device-side update functions to update the node’s kernel parameters from within another kernel. For more information on the types of device updates that can be made, as well as the relevant limitations thereof, see `cudaGraphKernelNodeUpdatesApply`.
+    ///
+    /// Nodes which are device-updatable have additional restrictions compared to regular kernel nodes. Firstly, device-updatable nodes cannot be removed from their graph via [cuGraphDestroyNode](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-driver-api/cuda_driver_api/group__CUDA__GRAPH.html#group__cuda__graph_1ga00ed16434d983d8f0011683eacaf19b9) . Additionally, once opted-in to this functionality, a node cannot opt out, and any attempt to set the deviceUpdatable attribute to 0 will result in an error. Device-updatable kernel nodes also cannot have their attributes copied to/from another kernel node via [cuGraphKernelNodeCopyAttributes](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-driver-api/cuda_driver_api/group__CUDA__GRAPH.html#group__cuda__graph_1gaa5f4e6786704bf710b61a26146c51c9e)
     ///
     /// . Graphs containing one or more device-updatable nodes also do not allow multiple instantiation, and neither the graph nor its instantiated version can be passed to cuGraphExecUpdate.
     ///
-    /// If a graph contains device-updatable nodes and updates those nodes from the device from within the graph, the graph must be uploaded with.
+    /// If a graph contains device-updatable nodes and updates those nodes from the device from within the graph, the graph must be uploaded with
+    ///
+    /// [cuGraphUpload](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-driver-api/cuda_driver_api/group__CUDA__GRAPH.html#group__cuda__graph_1gaa7eb9849e6e4604864a482b38f25be48) before it is launched. For such a graph, if host-side executable graph updates are made to the device-updatable nodes, the graph must be uploaded before it is launched again.
     pub const CU_LAUNCH_ATTRIBUTE_DEVICE_UPDATABLE_KERNEL_NODE: CUlaunchAttributeID_enum = CUlaunchAttributeID_enum(
         13,
     );
     /// Valid for launches.
     ///
-    /// On devices where the L1 cache and shared memory use the same hardware resources, setting [CUlaunchAttributeValue::sharedMemCarveout](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-driver-api/cuda_driver_api/unionCUlaunchAttributeValue.html#unionculaunchattributevalue_1ab4890866538ded7d27e648d399caaff2) to a percentage between 0-100 signals the CUDA driver to set the shared memory carveout preference, in percent of the total shared memory for that kernel launch. This attribute takes precedence over [CU_FUNC_ATTRIBUTE_PREFERRED_SHARED_MEMORY_CARVEOUT](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-driver-api/cuda_driver_api/group__CUDA__TYPES.html#group__cuda__types_1gga9d955dde0904a9b43ca4d875ac1551bcac75f6fd470b848653f026b8c82c10ae3). This is only a hint, and the CUDA driver can choose a different configuration if required for the launch.
+    /// On devices where the L1 cache and shared memory use the same hardware resources, setting [`CUlaunchAttributeValue::sharedMemCarveout`](CUlaunchAttributeValue_union::sharedMemCarveout) to a percentage between 0-100 signals the CUDA driver to set the shared memory carveout preference, in percent of the total shared memory for that kernel launch. This attribute takes precedence over [CU_FUNC_ATTRIBUTE_PREFERRED_SHARED_MEMORY_CARVEOUT](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-driver-api/cuda_driver_api/group__CUDA__TYPES.html#group__cuda__types_1gga9d955dde0904a9b43ca4d875ac1551bcac75f6fd470b848653f026b8c82c10ae3). This is only a hint, and the CUDA driver can choose a different configuration if required for the launch.
     pub const CU_LAUNCH_ATTRIBUTE_PREFERRED_SHARED_MEMORY_CARVEOUT: CUlaunchAttributeID_enum = CUlaunchAttributeID_enum(
         14,
     );
@@ -1414,7 +1449,7 @@ impl CUlaunchAttributeID_enum {
     );
     /// Valid for graph nodes, launches.
     ///
-    /// This controls whether the kernel launch is allowed to use a non-portable cluster size. Valid values for [CUlaunchAttributeValue::portableClusterSizeMode](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-driver-api/cuda_driver_api/unionCUlaunchAttributeValue.html#unionculaunchattributevalue_1ab59ceb6906a7de4ce07de5f2269d18b3) are described in [CUlaunchAttributePortableClusterMode](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-driver-api/cuda_driver_api/group__CUDA__TYPES.html#group__cuda__types_1gaeb6323dd92d20fdf48e4cf68122e77a1). Any other value will return [CUDA_ERROR_INVALID_VALUE](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-driver-api/cuda_driver_api/group__CUDA__TYPES.html#group__cuda__types_1ggac6c391505e117393cc2558fff6bfc2e9a90696c86fcee1f536a1ec7d25867feeb).
+    /// This controls whether the kernel launch is allowed to use a non-portable cluster size. Valid values for [`CUlaunchAttributeValue::portableClusterSizeMode`](CUlaunchAttributeValue_union::portableClusterSizeMode) are described in [`CUlaunchAttributePortableClusterMode`]. Any other value will return [CUDA_ERROR_INVALID_VALUE](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-driver-api/cuda_driver_api/group__CUDA__TYPES.html#group__cuda__types_1ggac6c391505e117393cc2558fff6bfc2e9a90696c86fcee1f536a1ec7d25867feeb).
     pub const CU_LAUNCH_ATTRIBUTE_PORTABLE_CLUSTER_SIZE_MODE: CUlaunchAttributeID_enum = CUlaunchAttributeID_enum(
         17,
     );
@@ -1425,67 +1460,92 @@ impl CUlaunchAttributeID_enum {
         18,
     );
 }
-/// Launch attributes enum; used as id field of ::CUlaunchAttribute
+/// Launch attributes enum; used as id field of [CUlaunchAttribute](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-driver-api/cuda_driver_api/structCUlaunchAttribute.html#structculaunchattribute).
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct CUlaunchAttributeID_enum(pub ::core::ffi::c_uint);
-/// Launch attributes enum; used as id field of ::CUlaunchAttribute
+/// Launch attributes enum; used as id field of [CUlaunchAttribute](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-driver-api/cuda_driver_api/structCUlaunchAttribute.html#structculaunchattribute).
 pub use self::CUlaunchAttributeID_enum as CUlaunchAttributeID;
-/// Launch attributes union; used as value field of ::CUlaunchAttribute
+/// Launch attributes union; used as value field of [CUlaunchAttribute](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-driver-api/cuda_driver_api/structCUlaunchAttribute.html#structculaunchattribute).
 #[repr(C)]
 #[derive(Copy, Clone)]
 pub union CUlaunchAttributeValue_union {
     /// Pad to 64 bytes
     pub pad: [::core::ffi::c_char; 64usize],
-    /// Value of launch attribute ::CU_LAUNCH_ATTRIBUTE_ACCESS_POLICY_WINDOW.
+    /// Value of launch attribute [`CUlaunchAttributeID_enum::CU_LAUNCH_ATTRIBUTE_ACCESS_POLICY_WINDOW`].
     pub accessPolicyWindow: CUaccessPolicyWindow,
-    /// Value of launch attribute ::CU_LAUNCH_ATTRIBUTE_COOPERATIVE. Nonzero indicates a cooperative kernel (see ::cuLaunchCooperativeKernel).
+    /// Value of launch attribute [`CUlaunchAttributeID_enum::CU_LAUNCH_ATTRIBUTE_COOPERATIVE`].
+    ///
+    /// Nonzero indicates a cooperative kernel (see [cuLaunchCooperativeKernel](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-driver-api/cuda_driver_api/group__CUDA__EXEC.html#group__cuda__exec_1ga06d753134145c4584c0c62525c1894cb)).
     pub cooperative: ::core::ffi::c_int,
-    /// Value of launch attribute ::CU_LAUNCH_ATTRIBUTE_SYNCHRONIZATION_POLICY. ::CUsynchronizationPolicy for work queued up in this stream
+    /// Value of launch attribute [`CUlaunchAttributeID_enum::CU_LAUNCH_ATTRIBUTE_SYNCHRONIZATION_POLICY`].
+    ///
+    /// CUsynchronizationPolicy for work queued up in this stream.
     pub syncPolicy: CUsynchronizationPolicy,
-    /// Value of launch attribute ::CU_LAUNCH_ATTRIBUTE_CLUSTER_DIMENSION that represents the desired cluster dimensions for the kernel. Opaque type with the following fields:
-    /// - `x` - The X dimension of the cluster, in blocks. Must be a divisor of the grid X dimension.
-    /// - `y` - The Y dimension of the cluster, in blocks. Must be a divisor of the grid Y dimension.
-    /// - `z` - The Z dimension of the cluster, in blocks. Must be a divisor of the grid Z dimension.
+    /// Value of launch attribute [`CUlaunchAttributeID_enum::CU_LAUNCH_ATTRIBUTE_CLUSTER_DIMENSION`] that represents the desired cluster dimensions for the kernel.
+    ///
+    /// Opaque type with the following fields:
+    ///
+    /// * `x` - The X dimension of the cluster, in blocks. Must be a divisor of the grid X dimension.
+    /// * `y` - The Y dimension of the cluster, in blocks. Must be a divisor of the grid Y dimension.
+    /// * `z` - The Z dimension of the cluster, in blocks. Must be a divisor of the grid Z dimension.
     pub clusterDim: CUlaunchAttributeValue_union__bindgen_ty_1,
-    /// Value of launch attribute ::CU_LAUNCH_ATTRIBUTE_CLUSTER_SCHEDULING_POLICY_PREFERENCE. Cluster scheduling policy preference for the kernel.
+    /// Value of launch attribute [`CUlaunchAttributeID_enum::CU_LAUNCH_ATTRIBUTE_CLUSTER_SCHEDULING_POLICY_PREFERENCE`].
+    ///
+    /// Cluster scheduling policy preference for the kernel.
     pub clusterSchedulingPolicyPreference: CUclusterSchedulingPolicy,
-    /// Value of launch attribute ::CU_LAUNCH_ATTRIBUTE_PROGRAMMATIC_STREAM_SERIALIZATION.
+    /// Value of launch attribute [`CUlaunchAttributeID_enum::CU_LAUNCH_ATTRIBUTE_PROGRAMMATIC_STREAM_SERIALIZATION`].
     pub programmaticStreamSerializationAllowed: ::core::ffi::c_int,
-    /// Value of launch attribute ::CU_LAUNCH_ATTRIBUTE_PROGRAMMATIC_EVENT with the following fields:
-    /// - [`CUevent`] event - Event to fire when all blocks trigger it.
-    /// - `Event` record flags, see ::cuEventRecordWithFlags. Does not accept :CU_EVENT_RECORD_EXTERNAL.
-    /// - `triggerAtBlockStart` - If this is set to non-0, each block launch will automatically trigger the event.
+    /// Value of launch attribute [`CUlaunchAttributeID_enum::CU_LAUNCH_ATTRIBUTE_PROGRAMMATIC_EVENT`] with the following fields:
+    ///
+    /// * [`CUevent`] event - Event to fire when all blocks trigger it.
+    /// * `Event` record flags, see [cuEventRecordWithFlags](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-driver-api/cuda_driver_api/group__CUDA__EVENT.html#group__cuda__event_1gae577e0c132d9c4961f220d79f6762c4b). Does not accept :CU_EVENT_RECORD_EXTERNAL.
+    /// * `triggerAtBlockStart` - If this is set to non-0, each block launch will automatically trigger the event.
     pub programmaticEvent: CUlaunchAttributeValue_union__bindgen_ty_2,
-    /// Value of launch attribute ::CU_LAUNCH_ATTRIBUTE_LAUNCH_COMPLETION_EVENT with the following fields:
-    /// - [`CUevent`] event - Event to fire when the last block launches
-    /// - `int` flags; - Event record flags, see ::cuEventRecordWithFlags. Does not accept ::CU_EVENT_RECORD_EXTERNAL.
+    /// Value of launch attribute [`CUlaunchAttributeID_enum::CU_LAUNCH_ATTRIBUTE_LAUNCH_COMPLETION_EVENT`] with the following fields:
+    ///
+    /// * [`CUevent`] event - Event to fire when the last block launches
+    /// * `int` flags; - Event record flags, see [cuEventRecordWithFlags](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-driver-api/cuda_driver_api/group__CUDA__EVENT.html#group__cuda__event_1gae577e0c132d9c4961f220d79f6762c4b). Does not accept [CU_EVENT_RECORD_EXTERNAL](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-driver-api/cuda_driver_api/group__CUDA__TYPES.html#group__cuda__types_1gga223a74c96434bb4e1d01c8685cbdef22aa47a6b397953152dfed8186e84b686b2).
     pub launchCompletionEvent: CUlaunchAttributeValue_union__bindgen_ty_3,
-    /// Value of launch attribute ::CU_LAUNCH_ATTRIBUTE_PRIORITY. Execution priority of the kernel.
+    /// Value of launch attribute [`CUlaunchAttributeID_enum::CU_LAUNCH_ATTRIBUTE_PRIORITY`].
+    ///
+    /// Execution priority of the kernel.
     pub priority: ::core::ffi::c_int,
-    /// Value of launch attribute ::CU_LAUNCH_ATTRIBUTE_MEM_SYNC_DOMAIN_MAP. See ::CUlaunchMemSyncDomainMap.
+    /// Value of launch attribute [`CUlaunchAttributeID_enum::CU_LAUNCH_ATTRIBUTE_MEM_SYNC_DOMAIN_MAP`].
+    ///
+    /// See [`CUlaunchMemSyncDomainMap`].
     pub memSyncDomainMap: CUlaunchMemSyncDomainMap,
-    /// Value of launch attribute ::CU_LAUNCH_ATTRIBUTE_MEM_SYNC_DOMAIN. See::CUlaunchMemSyncDomain
+    /// Value of launch attribute [`CUlaunchAttributeID_enum::CU_LAUNCH_ATTRIBUTE_MEM_SYNC_DOMAIN`].
+    ///
+    /// See::CUlaunchMemSyncDomain.
     pub memSyncDomain: CUlaunchMemSyncDomain,
-    /// Value of launch attribute ::CU_LAUNCH_ATTRIBUTE_PREFERRED_CLUSTER_DIMENSION that represents the desired preferred cluster dimensions for the kernel. Opaque type with the following fields:
-    /// - `x` - The X dimension of the preferred cluster, in blocks. Must be a divisor of the grid X dimension, and must be a multiple of the `x` field of ::CUlaunchAttributeValue::clusterDim.
-    /// - `y` - The Y dimension of the preferred cluster, in blocks. Must be a divisor of the grid Y dimension, and must be a multiple of the `y` field of ::CUlaunchAttributeValue::clusterDim.
-    /// - `z` - The Z dimension of the preferred cluster, in blocks. Must be equal to the `z` field of ::CUlaunchAttributeValue::clusterDim.
+    /// Value of launch attribute [`CUlaunchAttributeID_enum::CU_LAUNCH_ATTRIBUTE_PREFERRED_CLUSTER_DIMENSION`] that represents the desired preferred cluster dimensions for the kernel.
+    ///
+    /// Opaque type with the following fields:
+    ///
+    /// * `x` - The X dimension of the preferred cluster, in blocks. Must be a divisor of the grid X dimension, and must be a multiple of the `x` field of [`CUlaunchAttributeValue::clusterDim`](CUlaunchAttributeValue_union::clusterDim).
+    /// * `y` - The Y dimension of the preferred cluster, in blocks. Must be a divisor of the grid Y dimension, and must be a multiple of the `y` field of [`CUlaunchAttributeValue::clusterDim`](CUlaunchAttributeValue_union::clusterDim).
+    /// * `z` - The Z dimension of the preferred cluster, in blocks. Must be equal to the `z` field of [`CUlaunchAttributeValue::clusterDim`](CUlaunchAttributeValue_union::clusterDim).
     pub preferredClusterDim: CUlaunchAttributeValue_union__bindgen_ty_4,
-    /// Value of launch attribute ::CU_LAUNCH_ATTRIBUTE_DEVICE_UPDATABLE_KERNEL_NODE. with the following fields:
-    /// - `int` deviceUpdatable - Whether or not the resulting kernel node should be device-updatable.
-    /// - [`CUgraphDeviceNode`] devNode - Returns a handle to pass to the various device-side update functions.
+    /// Value of launch attribute [`CUlaunchAttributeID_enum::CU_LAUNCH_ATTRIBUTE_DEVICE_UPDATABLE_KERNEL_NODE`].
+    ///
+    /// with the following fields:
+    ///
+    /// * `int` deviceUpdatable - Whether or not the resulting kernel node should be device-updatable.
+    /// * [`CUgraphDeviceNode`] devNode - Returns a handle to pass to the various device-side update functions.
     pub deviceUpdatableKernelNode: CUlaunchAttributeValue_union__bindgen_ty_5,
-    /// Value of launch attribute ::CU_LAUNCH_ATTRIBUTE_PREFERRED_SHARED_MEMORY_CARVEOUT.
+    /// Value of launch attribute [`CUlaunchAttributeID_enum::CU_LAUNCH_ATTRIBUTE_PREFERRED_SHARED_MEMORY_CARVEOUT`].
     pub sharedMemCarveout: ::core::ffi::c_uint,
     /// Enables NVLink-utilization-centric scheduling when 1; 0 disables it.
     pub nvlinkUtilCentricScheduling: ::core::ffi::c_uint,
-    /// Value of launch attribute ::CU_LAUNCH_ATTRIBUTE_PORTABLE_CLUSTER_SIZE_MODE.
+    /// Value of launch attribute [`CUlaunchAttributeID_enum::CU_LAUNCH_ATTRIBUTE_PORTABLE_CLUSTER_SIZE_MODE`].
     pub portableClusterSizeMode: CUlaunchAttributePortableClusterMode,
-    /// Value of launch attribute ::CU_LAUNCH_ATTRIBUTE_SHARED_MEMORY_MODE. See ::CUsharedMemoryMode for acceptable values.
+    /// Value of launch attribute [`CUlaunchAttributeID_enum::CU_LAUNCH_ATTRIBUTE_SHARED_MEMORY_MODE`].
+    ///
+    /// See [`CUsharedMemoryMode`] for acceptable values.
     pub sharedMemoryMode: CUsharedMemoryMode,
 }
-/// Value of launch attribute ::CU_LAUNCH_ATTRIBUTE_CLUSTER_DIMENSION that represents the desired cluster dimensions for the kernel. Opaque type with the following fields:
+/// Value of launch attribute [`CUlaunchAttributeID_enum::CU_LAUNCH_ATTRIBUTE_CLUSTER_DIMENSION`] that represents the desired cluster dimensions for the kernel. Opaque type with the following fields:
 /// - `x` - The X dimension of the cluster, in blocks. Must be a divisor of the grid X dimension.
 /// - `y` - The Y dimension of the cluster, in blocks. Must be a divisor of the grid Y dimension.
 /// - `z` - The Z dimension of the cluster, in blocks. Must be a divisor of the grid Z dimension.
@@ -1499,9 +1559,9 @@ pub struct CUlaunchAttributeValue_union__bindgen_ty_1 {
     /// The Z dimension of the cluster, in blocks. Must be a divisor of the grid Z dimension.
     pub z: ::core::ffi::c_uint,
 }
-/// Value of launch attribute ::CU_LAUNCH_ATTRIBUTE_PROGRAMMATIC_EVENT with the following fields:
+/// Value of launch attribute [`CUlaunchAttributeID_enum::CU_LAUNCH_ATTRIBUTE_PROGRAMMATIC_EVENT`] with the following fields:
 /// - [`CUevent`] event - Event to fire when all blocks trigger it.
-/// - `Event` record flags, see ::cuEventRecordWithFlags. Does not accept :CU_EVENT_RECORD_EXTERNAL.
+/// - `Event` record flags, see `cuEventRecordWithFlags`. Does not accept :CU_EVENT_RECORD_EXTERNAL.
 /// - `triggerAtBlockStart` - If this is set to non-0, each block launch will automatically trigger the event.
 #[repr(C)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
@@ -1522,15 +1582,15 @@ impl Default for CUlaunchAttributeValue_union__bindgen_ty_2 {
         }
     }
 }
-/// Value of launch attribute ::CU_LAUNCH_ATTRIBUTE_LAUNCH_COMPLETION_EVENT with the following fields:
+/// Value of launch attribute [`CUlaunchAttributeID_enum::CU_LAUNCH_ATTRIBUTE_LAUNCH_COMPLETION_EVENT`] with the following fields:
 /// - [`CUevent`] event - Event to fire when the last block launches
-/// - `int` flags; - Event record flags, see ::cuEventRecordWithFlags. Does not accept ::CU_EVENT_RECORD_EXTERNAL.
+/// - `int` flags; - Event record flags, see `cuEventRecordWithFlags`. Does not accept `CU_EVENT_RECORD_EXTERNAL`.
 #[repr(C)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct CUlaunchAttributeValue_union__bindgen_ty_3 {
     /// Event to fire when the last block launches
     pub event: CUevent,
-    /// Event record flags, see ::cuEventRecordWithFlags. Does not accept ::CU_EVENT_RECORD_EXTERNAL.
+    /// Event record flags, see `cuEventRecordWithFlags`. Does not accept `CU_EVENT_RECORD_EXTERNAL`.
     pub flags: ::core::ffi::c_int,
 }
 impl Default for CUlaunchAttributeValue_union__bindgen_ty_3 {
@@ -1542,21 +1602,21 @@ impl Default for CUlaunchAttributeValue_union__bindgen_ty_3 {
         }
     }
 }
-/// Value of launch attribute ::CU_LAUNCH_ATTRIBUTE_PREFERRED_CLUSTER_DIMENSION that represents the desired preferred cluster dimensions for the kernel. Opaque type with the following fields:
-/// - `x` - The X dimension of the preferred cluster, in blocks. Must be a divisor of the grid X dimension, and must be a multiple of the `x` field of ::CUlaunchAttributeValue::clusterDim.
-/// - `y` - The Y dimension of the preferred cluster, in blocks. Must be a divisor of the grid Y dimension, and must be a multiple of the `y` field of ::CUlaunchAttributeValue::clusterDim.
-/// - `z` - The Z dimension of the preferred cluster, in blocks. Must be equal to the `z` field of ::CUlaunchAttributeValue::clusterDim.
+/// Value of launch attribute [`CUlaunchAttributeID_enum::CU_LAUNCH_ATTRIBUTE_PREFERRED_CLUSTER_DIMENSION`] that represents the desired preferred cluster dimensions for the kernel. Opaque type with the following fields:
+/// - `x` - The X dimension of the preferred cluster, in blocks. Must be a divisor of the grid X dimension, and must be a multiple of the `x` field of `CUlaunchAttributeValue::clusterDim`(CUlaunchAttributeValue_union::clusterDim).
+/// - `y` - The Y dimension of the preferred cluster, in blocks. Must be a divisor of the grid Y dimension, and must be a multiple of the `y` field of `CUlaunchAttributeValue::clusterDim`(CUlaunchAttributeValue_union::clusterDim).
+/// - `z` - The Z dimension of the preferred cluster, in blocks. Must be equal to the `z` field of `CUlaunchAttributeValue::clusterDim`(CUlaunchAttributeValue_union::clusterDim).
 #[repr(C)]
 #[derive(Debug, Default, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct CUlaunchAttributeValue_union__bindgen_ty_4 {
-    /// The X dimension of the preferred cluster, in blocks. Must be a divisor of the grid X dimension, and must be a multiple of the `x` field of ::CUlaunchAttributeValue::clusterDim.
+    /// The X dimension of the preferred cluster, in blocks. Must be a divisor of the grid X dimension, and must be a multiple of the `x` field of `CUlaunchAttributeValue::clusterDim`(CUlaunchAttributeValue_union::clusterDim).
     pub x: ::core::ffi::c_uint,
-    /// The Y dimension of the preferred cluster, in blocks. Must be a divisor of the grid Y dimension, and must be a multiple of the `y` field of ::CUlaunchAttributeValue::clusterDim.
+    /// The Y dimension of the preferred cluster, in blocks. Must be a divisor of the grid Y dimension, and must be a multiple of the `y` field of `CUlaunchAttributeValue::clusterDim`(CUlaunchAttributeValue_union::clusterDim).
     pub y: ::core::ffi::c_uint,
-    /// The Z dimension of the preferred cluster, in blocks. Must be equal to the `z` field of ::CUlaunchAttributeValue::clusterDim.
+    /// The Z dimension of the preferred cluster, in blocks. Must be equal to the `z` field of `CUlaunchAttributeValue::clusterDim`(CUlaunchAttributeValue_union::clusterDim).
     pub z: ::core::ffi::c_uint,
 }
-/// Value of launch attribute ::CU_LAUNCH_ATTRIBUTE_DEVICE_UPDATABLE_KERNEL_NODE. with the following fields:
+/// Value of launch attribute [`CUlaunchAttributeID_enum::CU_LAUNCH_ATTRIBUTE_DEVICE_UPDATABLE_KERNEL_NODE`]. with the following fields:
 /// - `int` deviceUpdatable - Whether or not the resulting kernel node should be device-updatable.
 /// - [`CUgraphDeviceNode`] devNode - Returns a handle to pass to the various device-side update functions.
 #[repr(C)]
@@ -1585,13 +1645,13 @@ impl Default for CUlaunchAttributeValue_union {
         }
     }
 }
-/// Launch attributes union; used as value field of ::CUlaunchAttribute
+/// Launch attributes union; used as value field of [CUlaunchAttribute](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-driver-api/cuda_driver_api/structCUlaunchAttribute.html#structculaunchattribute).
 pub type CUlaunchAttributeValue = CUlaunchAttributeValue_union;
-/// Launch attributes enum; used as id field of ::CUlaunchAttribute
+/// Launch attributes enum; used as id field of `CUlaunchAttribute`
 pub use self::CUlaunchAttributeID as CUstreamAttrID;
-/// Launch attributes union; used as value field of ::CUlaunchAttribute
+/// Launch attributes union; used as value field of `CUlaunchAttribute`
 pub type CUstreamAttrValue_v1 = CUlaunchAttributeValue;
-/// Launch attributes union; used as value field of ::CUlaunchAttribute
+/// Launch attributes union; used as value field of `CUlaunchAttribute`
 pub type CUstreamAttrValue = CUstreamAttrValue_v1;
 impl CUptiResult {
     /// No error.
@@ -1625,6 +1685,8 @@ impl CUptiResult {
     /// The current operation is not compatible with the current state of the object.
     pub const CUPTI_ERROR_NOT_COMPATIBLE: CUptiResult = CUptiResult(14);
     /// CUPTI is unable to initialize its connection to the CUDA driver.
+    ///
+    /// When returned from the profiling APIs (such as cuptiProfilerInitialize or cuptiProfilerHostInitialize), it may also indicate that CUPTI could not dynamically load the nvperf\* libraries; ensure libnvperf_host.so and libnvperf_target.so, which ship alongside libcupti.so, are discoverable by the dynamic linker.
     pub const CUPTI_ERROR_NOT_INITIALIZED: CUptiResult = CUptiResult(15);
     /// The metric id is invalid.
     pub const CUPTI_ERROR_INVALID_METRIC_ID: CUptiResult = CUptiResult(16);
@@ -1692,7 +1754,7 @@ impl CUptiResult {
     pub const CUPTI_ERROR_OPENACC_UNDEFINED_ROUTINE: CUptiResult = CUptiResult(37);
     /// Legacy CUPTI Profiling API i.e.
     ///
-    /// event API from the header cupti_events.h and metric API from the header cupti_metrics.h are not supported on devices with compute capability 7.5 and higher (i.e. Turing and later GPU architectures). These APIs were deprecated in CUDA 12.8 and removed in CUDA 13.0. These are replaced by the host profiling API in the header cupti_profiler_host.h and target profiling API in the header cupti_range_profiler.h which are supported on devices with compute capability 7.5 and higher (i.e. Turing and later GPU architectures). Further, the PC Sampling Activity API and the source/SASS level metrics from the header cupti_activity.h are removed in CUDA 13.0.
+    /// event API from the header cupti_events.h and metric API from the header cupti_metrics.h are not supported on devices with compute capability 7.5 and higher (i.e. Turing and later GPU architectures). These APIs were deprecated in CUDA 12.8 and removed in CUDA 13.0. These are replaced by the host profiling API in the header cupti_profiler_host.h and target profiling API in the header cupti_range_profiler.h which are supported on devices with compute capability 7.5 and higher (i.e. Turing and later GPU architectures). Further, the PC Sampling Activity API and the source/SASS level metrics from the header cupti_activity.h are removed in CUDA 13.0. Additionally, the legacy range profiling API i.e. the cuptiProfiler\* APIs from the header cupti_profiler_target.h are not supported on Rubin and newer GPU architectures. Use the new cuptiRangeProfiler\* APIs from the header cupti_range_profiler.h as a substitute on these architectures.
     #[deprecated]
     pub const CUPTI_ERROR_LEGACY_PROFILER_NOT_SUPPORTED: CUptiResult = CUptiResult(38);
     /// CUPTI doesn’t allow multiple callback subscribers.
@@ -1739,6 +1801,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Return the descriptive string for a CUptiResult in `*str`.
     ///
+    /// Note: **Thread-safety**: this function is thread safe.
+    ///
     /// # Parameters
     ///
     /// - `result`: The result to get the string for.
@@ -1746,8 +1810,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `str` is NULL or `result` is not a valid CUptiResult.
     /// - [`CUptiResult::CUPTI_SUCCESS`]: on success.
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `str` is NULL or `result` is not a valid CUptiResult.
     pub fn cuptiGetResultString(
         result: CUptiResult,
         str_: *mut *const ::core::ffi::c_char,
@@ -1758,6 +1822,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Return the descriptive error message for a CUptiResult in `*str`.
     ///
+    /// Note: **Thread-safety**: this function is thread safe.
+    ///
     /// # Parameters
     ///
     /// - `result`: The result to get the descriptive error message for.
@@ -1765,8 +1831,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `str` is NULL or `result` is not a valid CUptiResult.
     /// - [`CUptiResult::CUPTI_SUCCESS`]: on success.
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `str` is NULL or `result` is not a valid CUptiResult.
     pub fn cuptiGetErrorMessage(
         result: CUptiResult,
         str_: *mut *const ::core::ffi::c_char,
@@ -1787,8 +1853,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `version` is NULL.
     /// - [`CUptiResult::CUPTI_SUCCESS`]: on success.
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `version` is NULL.
     pub fn cuptiGetVersion(version: *mut u32) -> CUptiResult;
 }
 impl CUpti_ApiCallbackSite {
@@ -1803,7 +1869,7 @@ impl CUpti_ApiCallbackSite {
 }
 /// Specifies the point in an API call that a callback is issued.
 ///
-/// Specifies the point in an API call that a callback is issued. This value is communicated to the callback function via [CUpti_CallbackData::callbackSite](https://docs.nvidia.com/cupti/api/structCUpti__CallbackData.html#structcupti__callbackdata_1a01337ce329bea0e08d803cb99c1f1f01).
+/// Specifies the point in an API call that a callback is issued. This value is communicated to the callback function via [`CUpti_CallbackData::callbackSite`](CUpti_CallbackData::callbackSite).
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct CUpti_ApiCallbackSite(pub ::core::ffi::c_uint);
@@ -1989,6 +2055,8 @@ impl CUpti_CallbackIdState {
     /// Notification of non fatal errors - high impact, but recoverable.
     pub const CUPTI_CBID_STATE_ERROR: CUpti_CallbackIdState = CUpti_CallbackIdState(2);
     /// Notification of warnings - low impact, recoverable.
+    ///
+    /// This callback can be invoked on CUPTI’s internal worker thread, since some warnings are raised while that thread populates activity records. The handler should not call CUPTI APIs which block until an activity flush completes, such as [`cuptiActivityFlushAll`]. When the handler runs on the worker thread, such a call cannot wait for the thread which invoked it, so the flush is only requested and may not have happened by the time the call returns.
     pub const CUPTI_CBID_STATE_WARNING: CUpti_CallbackIdState = CUpti_CallbackIdState(3);
     /// Upper-bound sentinel for the values of [`CUpti_CallbackIdState`].
     pub const CUPTI_CBID_STATE_SIZE: CUpti_CallbackIdState = CUpti_CallbackIdState(4);
@@ -2297,6 +2365,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Returns in `*domainTable` an array of size `*domainCount` of all the available callback domains.
     ///
+    /// Note: **Thread-safety**: this function is thread safe.
+    ///
     /// # Parameters
     ///
     /// - `domainCount`: Returns number of callback domains.
@@ -2304,9 +2374,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `domainCount` or `domainTable` are NULL.
-    /// - [`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]: if unable to initialize CUPTI.
     /// - [`CUptiResult::CUPTI_SUCCESS`]: on success.
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]: if unable to initialize CUPTI.
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `domainCount` or `domainTable` are NULL.
     pub fn cuptiSupportedDomains(
         domainCount: *mut size_t,
         domainTable: *mut CUpti_DomainTable,
@@ -2317,6 +2387,14 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Initializes a callback subscriber with a callback function and (optionally) a pointer to user data. The returned subscriber handle can be used to enable and disable the callback for specific domains and callback IDs.
     ///
+    /// Note: Only a single subscriber can be registered at a time. To ensure that no other CUPTI client interrupts the profiling session, it’s the responsibility of all the CUPTI clients to call this function before starting the profling session. In case profiling session is already started by another CUPTI client, this function returns the error code [`CUptiResult::CUPTI_ERROR_MULTIPLE_SUBSCRIBERS_NOT_SUPPORTED`]. Note that this function returns the same error when application is launched using NVIDIA tools like Nsight Systems, Nsight Compute, cuda-gdb and cuda-memcheck.
+    ///
+    /// Note: This function does not enable any callbacks.
+    ///
+    /// Note: **Thread-safety**: this function is thread safe.
+    ///
+    /// Note: This API will be deprecated in a future release. The corresponding V2 API is [`cuptiSubscribe_v2`]. See the V1 to V2 API Migration section in the CUPTI documentation for more details.
+    ///
     /// # Parameters
     ///
     /// - `subscriber`: Returns handle to initialize subscriber.
@@ -2325,10 +2403,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `subscriber` is NULL.
-    /// - [`CUptiResult::CUPTI_ERROR_MULTIPLE_SUBSCRIBERS_NOT_SUPPORTED`]: if there is already a CUPTI subscriber, or if the application is launched with NVIDIA tools like Nsight Systems, Nsight Compute, cuda-gdb and cuda-memcheck.
-    /// - [`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]: if unable to initialize CUPTI.
     /// - [`CUptiResult::CUPTI_SUCCESS`]: on success.
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]: if unable to initialize CUPTI.
+    /// - [`CUptiResult::CUPTI_ERROR_MULTIPLE_SUBSCRIBERS_NOT_SUPPORTED`]: if there is already a CUPTI subscriber, or if the application is launched with NVIDIA tools like Nsight Systems, Nsight Compute, cuda-gdb and cuda-memcheck.
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `subscriber` is NULL.
     pub fn cuptiSubscribe(
         subscriber: *mut CUpti_SubscriberHandle,
         callback: CUpti_CallbackFunc,
@@ -2376,6 +2454,12 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Initializes a callback subscriber with a callback function and (optionally) a pointer to user data. The returned subscriber handle can be used to enable and disable the callback for specific domains and callback IDs.
     ///
+    /// Note: Only a single subscriber can be registered at a time. To ensure that no other CUPTI client interrupts the profiling session, it’s the responsibility of all the CUPTI clients to call this function before starting the profling session. In case profiling session is already started by another CUPTI client, this function returns the error code [`CUptiResult::CUPTI_ERROR_MULTIPLE_SUBSCRIBERS_NOT_SUPPORTED`]. Note that this function returns the same error when application is launched using NVIDIA tools like Nsight Systems, Nsight Compute, cuda-gdb and cuda-memcheck.
+    ///
+    /// Note: This function does not enable any callbacks.
+    ///
+    /// Note: **Thread-safety**: this function is thread safe.
+    ///
     /// # Parameters
     ///
     /// - `subscriber`: Returns handle to initialize subscriber.
@@ -2385,12 +2469,12 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`CUptiResult::CUPTI_SUCCESS`]: on success.
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]: if unable to initialize CUPTI.
+    /// - [`CUptiResult::CUPTI_ERROR_MULTIPLE_SUBSCRIBERS_NOT_SUPPORTED`]: if there is already a CUPTI subscriber, or if the application is launched with NVIDIA tools like Nsight Systems, Nsight Compute, cuda-gdb and cuda-memcheck.
     /// - `- **CUPTI_ERROR_INVALID_PARAMETER** – if:
     ///   * `pParams.structSize` is not filled with the size of the structure`: **[`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]** – if:
     ///   * `pParams.structSize` is not filled with the size of the structure.
-    /// - [`CUptiResult::CUPTI_ERROR_MULTIPLE_SUBSCRIBERS_NOT_SUPPORTED`]: if there is already a CUPTI subscriber, or if the application is launched with NVIDIA tools like Nsight Systems, Nsight Compute, cuda-gdb and cuda-memcheck.
-    /// - [`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]: if unable to initialize CUPTI.
-    /// - [`CUptiResult::CUPTI_SUCCESS`]: on success.
     pub fn cuptiSubscribe_v2(
         subscriber: *mut CUpti_SubscriberHandle,
         callback: CUpti_CallbackFunc,
@@ -2403,21 +2487,29 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Removes a callback subscriber so that no future callbacks will be issued to that subscriber.
     ///
+    /// Note: **Thread-safety**: this function is thread safe.
+    ///
     /// # Parameters
     ///
     /// - `subscriber`: Handle to the initialize subscriber
     ///
     /// # Return value
     ///
-    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `subscriber` is NULL or not initialized.
-    /// - [`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]: if unable to initialized CUPTI.
     /// - [`CUptiResult::CUPTI_SUCCESS`]: on success.
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]: if unable to initialized CUPTI.
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `subscriber` is NULL or not initialized.
     pub fn cuptiUnsubscribe(subscriber: CUpti_SubscriberHandle) -> CUptiResult;
 }
 singe_loader::functions! { crate::LIBRARY;
     /// Get the current enabled/disabled state of a callback for a specific domain and function ID.
     ///
     /// Returns non-zero in `*enable` if the callback for a domain and callback ID is enabled, and zero if not enabled.
+    ///
+    /// Note: **Thread-safety**
+    ///
+    /// : a subscriber must serialize access to cuptiGetCallbackState, cuptiEnableCallback, cuptiEnableDomain, and cuptiEnableAllDomains. For example, if cuptiGetCallbackState(sub,
+    ///
+    /// d, c) and cuptiEnableCallback(sub, d, c) are called concurrently, the results are undefined.
     ///
     /// # Parameters
     ///
@@ -2428,9 +2520,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `enabled` is NULL, or if `subscriber`, `domain` or `cbid` is invalid.
-    /// - [`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]: if unable to initialized CUPTI.
     /// - [`CUptiResult::CUPTI_SUCCESS`]: on success.
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]: if unable to initialized CUPTI.
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `enabled` is NULL, or if `subscriber`, `domain` or `cbid` is invalid.
     pub fn cuptiGetCallbackState(
         enable: *mut u32,
         subscriber: CUpti_SubscriberHandle,
@@ -2440,6 +2532,8 @@ singe_loader::functions! { crate::LIBRARY;
 }
 singe_loader::functions! { crate::LIBRARY;
     /// Get the enabled callbacks for a subscriber.
+    ///
+    /// Note: If the provided buffer size is not sufficient to store all the enabled callbacks, we populate the buffer with as much as we can, but return the true value of the number of enabled callbacks in `enabledCallbacksCount`.
     ///
     /// # Parameters
     ///
@@ -2466,6 +2560,12 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Enable or disabled callbacks for a subscriber for a specific domain and callback ID.
     ///
+    /// Note: **Thread-safety**
+    ///
+    /// : a subscriber must serialize access to cuptiGetCallbackState, cuptiEnableCallback, cuptiEnableDomain, and cuptiEnableAllDomains. For example, if cuptiGetCallbackState(sub,
+    ///
+    /// d, c) and cuptiEnableCallback(sub, d, c) are called concurrently, the results are undefined.
+    ///
     /// # Parameters
     ///
     /// - `enable`: New enable state for the callback. Zero disables the callback, non-zero enables the callback.
@@ -2475,9 +2575,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `subscriber`, `domain` or `cbid` is invalid.
-    /// - [`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]: if unable to initialized CUPTI.
     /// - [`CUptiResult::CUPTI_SUCCESS`]: on success.
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]: if unable to initialized CUPTI.
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `subscriber`, `domain` or `cbid` is invalid.
     pub fn cuptiEnableCallback(
         enable: u32,
         subscriber: CUpti_SubscriberHandle,
@@ -2490,6 +2590,12 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Enable or disabled all callbacks for a specific domain.
     ///
+    /// Note: **Thread-safety**
+    ///
+    /// : a subscriber must serialize access to cuptiGetCallbackState, cuptiEnableCallback, cuptiEnableDomain, and cuptiEnableAllDomains. For example, if cuptiGetCallbackEnabled(sub,
+    ///
+    /// d, \*) and cuptiEnableDomain(sub, d) are called concurrently, the results are undefined.
+    ///
     /// # Parameters
     ///
     /// - `enable`: New enable state for all callbacks in the domain. Zero disables all callbacks, non-zero enables all callbacks.
@@ -2498,9 +2604,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `subscriber` or `domain` is invalid.
-    /// - [`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]: if unable to initialized CUPTI.
     /// - [`CUptiResult::CUPTI_SUCCESS`]: on success.
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]: if unable to initialized CUPTI.
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `subscriber` or `domain` is invalid.
     pub fn cuptiEnableDomain(
         enable: u32,
         subscriber: CUpti_SubscriberHandle,
@@ -2512,6 +2618,12 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Enable or disable all callbacks in all domains.
     ///
+    /// Note: **Thread-safety**
+    ///
+    /// : a subscriber must serialize access to cuptiGetCallbackState, cuptiEnableCallback, cuptiEnableDomain, and cuptiEnableAllDomains. For example, if cuptiGetCallbackState(sub,
+    ///
+    /// d, \*) and cuptiEnableAllDomains(sub) are called concurrently, the results are undefined.
+    ///
     /// # Parameters
     ///
     /// - `enable`: New enable state for all callbacks in all domain. Zero disables all callbacks, non-zero enables all callbacks.
@@ -2519,9 +2631,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `subscriber` is invalid.
-    /// - [`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]: if unable to initialized CUPTI.
     /// - [`CUptiResult::CUPTI_SUCCESS`]: on success.
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]: if unable to initialized CUPTI.
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `subscriber` is invalid.
     pub fn cuptiEnableAllDomains(
         enable: u32,
         subscriber: CUpti_SubscriberHandle,
@@ -2532,6 +2644,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Returns a pointer to the name c_string in `**name`.
     ///
+    /// Note: **Names** are available only for the DRIVER and RUNTIME domains.
+    ///
     /// # Parameters
     ///
     /// - `domain`: The domain of the callback.
@@ -2540,8 +2654,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `name` is NULL, or if `domain` or `cbid` is invalid.
     /// - [`CUptiResult::CUPTI_SUCCESS`]: on success.
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `name` is NULL, or if `domain` or `cbid` is invalid.
     pub fn cuptiGetCallbackName(
         domain: CUpti_CallbackDomain,
         cbid: u32,
@@ -2929,28 +3043,22 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Set the event collection mode for a `context`.  The `mode` controls the event collection behavior of all events in event groups created in the `context`. This API is invalid in kernel replay mode.
     ///
-    /// Note: **Thread-safety:** this function is thread safe.
-    ///
     /// Starting with CUDA 13.0, this function is unsupported and should not be used. It always returns the error code CUPTI_ERROR_LEGACY_PROFILER_NOT_SUPPORTED.
     ///
-    ///
-    ///
-    ///
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval: if called when replay mode is enabled
-    ///
-    /// retval: if mode is not supported on the device
+    /// Note: **Thread-safety:** this function is thread safe.
     ///
     /// # Parameters
     ///
     /// - `context`: The context
     /// - `mode`: The event collection mode
+    ///
+    /// # Return value
+    ///
+    /// - [`CUptiResult::CUPTI_SUCCESS`]
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_CONTEXT`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_OPERATION`]: if called when replay mode is enabled
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_SUPPORTED`]: if mode is not supported on the device
     pub fn cuptiSetEventCollectionMode(
         context: CUcontext,
         mode: CUpti_EventCollectionMode,
@@ -2961,23 +3069,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Read a device attribute and return it in `*value`.
     ///
-    /// Note: **Thread-safety:** this function is thread safe.
-    ///
     /// Starting with CUDA 13.0, this function is unsupported and should not be used. It always returns the error code CUPTI_ERROR_LEGACY_PROFILER_NOT_SUPPORTED.
     ///
-    ///
-    ///
-    ///
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval: if `valueSize` or `value` is NULL, or if `attrib` is not a device attribute
-    ///
-    /// retval: For non-c-string attribute values, indicates that the `value` buffer is too small to hold the attribute value.
+    /// Note: **Thread-safety:** this function is thread safe.
     ///
     /// # Parameters
     ///
@@ -2985,6 +3079,14 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `attrib`: The attribute to read
     /// - `valueSize`: Size of buffer pointed by the value, and returns the number of bytes written to `value`
     /// - `value`: Returns the value of the attribute
+    ///
+    /// # Return value
+    ///
+    /// - [`CUptiResult::CUPTI_SUCCESS`]
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_DEVICE`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `valueSize` or `value` is NULL, or if `attrib` is not a device attribute
+    /// - [`CUptiResult::CUPTI_ERROR_PARAMETER_SIZE_NOT_SUFFICIENT`]: For non-c-string attribute values, indicates that the `value` buffer is too small to hold the attribute value.
     pub fn cuptiDeviceGetAttribute(
         device: CUdevice,
         attrib: CUpti_DeviceAttribute,
@@ -2997,26 +3099,21 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Returns the number of domains in `numDomains` for a device.
     ///
-    /// Note: **Thread-safety:** this function is thread safe.
-    ///
     /// Starting with CUDA 13.0, this function is unsupported and should not be used. It always returns the error code CUPTI_ERROR_LEGACY_PROFILER_NOT_SUPPORTED.
     ///
-    ///
-    ///
-    ///
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval: if `numDomains` is NULL
+    /// Note: **Thread-safety:** this function is thread safe.
     ///
     /// # Parameters
     ///
     /// - `device`: CUDA device
     /// - `numDomains`: Returns the number of domains
+    ///
+    /// # Return value
+    ///
+    /// - [`CUptiResult::CUPTI_SUCCESS`]
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_DEVICE`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `numDomains` is NULL
     pub fn cuptiDeviceGetNumEventDomains(
         device: CUdevice,
         numDomains: *mut u32,
@@ -3027,27 +3124,22 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Returns the event domains IDs in `domainArray` for a device.  The size of the `domainArray` buffer is given by `*arraySizeBytes`. The size of the `domainArray` buffer must be at least `numdomains` * sizeof(CUpti_EventDomainID) or else all domains will not be returned. The value returned in `*arraySizeBytes` contains the number of bytes returned in `domainArray`.
     ///
-    /// Note: **Thread-safety:** this function is thread safe.
-    ///
     /// Starting with CUDA 13.0, this function is unsupported and should not be used. It always returns the error code CUPTI_ERROR_LEGACY_PROFILER_NOT_SUPPORTED.
     ///
-    ///
-    ///
-    ///
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval: if `arraySizeBytes` or `domainArray` are NULL
+    /// Note: **Thread-safety:** this function is thread safe.
     ///
     /// # Parameters
     ///
     /// - `device`: CUDA device
     /// - `arraySizeBytes`: The size of `domainArray` in bytes, and returns the number of bytes written to `domainArray`
     /// - `domainArray`: Returns the IDs of the event domains for the device
+    ///
+    /// # Return value
+    ///
+    /// - [`CUptiResult::CUPTI_SUCCESS`]
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_DEVICE`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `arraySizeBytes` or `domainArray` are NULL
     pub fn cuptiDeviceEnumEventDomains(
         device: CUdevice,
         arraySizeBytes: *mut size_t,
@@ -3061,25 +3153,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// If the attribute value is a c-string that is longer than `*valueSize`, then only the first `*valueSize` characters will be returned and there will be no terminating null byte.
     ///
-    /// Note: **Thread-safety:** this function is thread safe.
-    ///
     /// Starting with CUDA 13.0, this function is unsupported and should not be used. It always returns the error code CUPTI_ERROR_LEGACY_PROFILER_NOT_SUPPORTED.
     ///
-    ///
-    ///
-    ///
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval: if `valueSize` or `value` is NULL, or if `attrib` is not an event domain attribute
-    ///
-    /// retval: For non-c-string attribute values, indicates that the `value` buffer is too small to hold the attribute value.
+    /// Note: **Thread-safety:** this function is thread safe.
     ///
     /// # Parameters
     ///
@@ -3088,6 +3164,15 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `attrib`: The event domain attribute to read
     /// - `valueSize`: The size of the `value` buffer in bytes, and returns the number of bytes written to `value`
     /// - `value`: Returns the attribute's value
+    ///
+    /// # Return value
+    ///
+    /// - [`CUptiResult::CUPTI_SUCCESS`]
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_DEVICE`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_EVENT_DOMAIN_ID`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `valueSize` or `value` is NULL, or if `attrib` is not an event domain attribute
+    /// - [`CUptiResult::CUPTI_ERROR_PARAMETER_SIZE_NOT_SUFFICIENT`]: For non-c-string attribute values, indicates that the `value` buffer is too small to hold the attribute value.
     pub fn cuptiDeviceGetEventDomainAttribute(
         device: CUdevice,
         eventDomain: CUpti_EventDomainID,
@@ -3101,21 +3186,18 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Returns the total number of event domains available on any CUDA-capable device.
     ///
-    /// Note: **Thread-safety:** this function is thread safe.
-    ///
     /// Starting with CUDA 13.0, this function is unsupported and should not be used. It always returns the error code CUPTI_ERROR_LEGACY_PROFILER_NOT_SUPPORTED.
     ///
-    ///
-    ///
-    ///
-    ///
-    /// retval:
-    ///
-    /// retval: if `numDomains` is NULL
+    /// Note: **Thread-safety:** this function is thread safe.
     ///
     /// # Parameters
     ///
     /// - `numDomains`: Returns the number of domains
+    ///
+    /// # Return value
+    ///
+    /// - [`CUptiResult::CUPTI_SUCCESS`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `numDomains` is NULL
     pub fn cuptiGetNumEventDomains(numDomains: *mut u32) -> CUptiResult;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -3123,22 +3205,19 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Returns all the event domains available on any CUDA-capable device. Event domain IDs are returned in `domainArray`. The size of the `domainArray` buffer is given by `*arraySizeBytes`. The size of the `domainArray` buffer must be at least `numDomains` * sizeof(CUpti_EventDomainID) or all domains will not be returned. The value returned in `*arraySizeBytes` contains the number of bytes returned in `domainArray`.
     ///
-    /// Note: **Thread-safety:** this function is thread safe.
-    ///
-    ///
-    ///
     /// Starting with CUDA 13.0, this function is unsupported and should not be used. It always returns the error code CUPTI_ERROR_LEGACY_PROFILER_NOT_SUPPORTED.
     ///
-    ///
-    ///
-    /// retval:
-    ///
-    /// retval: if `arraySizeBytes` or `domainArray` are NULL
+    /// Note: **Thread-safety:** this function is thread safe.
     ///
     /// # Parameters
     ///
     /// - `arraySizeBytes`: The size of `domainArray` in bytes, and returns the number of bytes written to `domainArray`
     /// - `domainArray`: Returns all the event domains
+    ///
+    /// # Return value
+    ///
+    /// - [`CUptiResult::CUPTI_SUCCESS`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `arraySizeBytes` or `domainArray` are NULL
     pub fn cuptiEnumEventDomains(
         arraySizeBytes: *mut size_t,
         domainArray: *mut CUpti_EventDomainID,
@@ -3151,23 +3230,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// If the attribute value is a c-string that is longer than `*valueSize`, then only the first `*valueSize` characters will be returned and there will be no terminating null byte.
     ///
-    /// Note: **Thread-safety:** this function is thread safe.
-    ///
-    ///
-    ///
     /// Starting with CUDA 13.0, this function is unsupported and should not be used. It always returns the error code CUPTI_ERROR_LEGACY_PROFILER_NOT_SUPPORTED.
     ///
-    ///
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval: if `valueSize` or `value` is NULL, or if `attrib` is not an event domain attribute
-    ///
-    /// retval: For non-c-string attribute values, indicates that the `value` buffer is too small to hold the attribute value.
+    /// Note: **Thread-safety:** this function is thread safe.
     ///
     /// # Parameters
     ///
@@ -3175,6 +3240,14 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `attrib`: The event domain attribute to read
     /// - `valueSize`: The size of the `value` buffer in bytes, and returns the number of bytes written to `value`
     /// - `value`: Returns the attribute's value
+    ///
+    /// # Return value
+    ///
+    /// - [`CUptiResult::CUPTI_SUCCESS`]
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_EVENT_DOMAIN_ID`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `valueSize` or `value` is NULL, or if `attrib` is not an event domain attribute
+    /// - [`CUptiResult::CUPTI_ERROR_PARAMETER_SIZE_NOT_SUFFICIENT`]: For non-c-string attribute values, indicates that the `value` buffer is too small to hold the attribute value.
     pub fn cuptiEventDomainGetAttribute(
         eventDomain: CUpti_EventDomainID,
         attrib: CUpti_EventDomainAttribute,
@@ -3187,26 +3260,21 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Returns the number of events in `numEvents` for a domain.
     ///
-    /// Note: **Thread-safety:** this function is thread safe.
-    ///
     /// Starting with CUDA 13.0, this function is unsupported and should not be used. It always returns the error code CUPTI_ERROR_LEGACY_PROFILER_NOT_SUPPORTED.
     ///
-    ///
-    ///
-    ///
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval: if `numEvents` is NULL
+    /// Note: **Thread-safety:** this function is thread safe.
     ///
     /// # Parameters
     ///
     /// - `eventDomain`: ID of the event domain
     /// - `numEvents`: Returns the number of events in the domain
+    ///
+    /// # Return value
+    ///
+    /// - [`CUptiResult::CUPTI_SUCCESS`]
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_EVENT_DOMAIN_ID`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `numEvents` is NULL
     pub fn cuptiEventDomainGetNumEvents(
         eventDomain: CUpti_EventDomainID,
         numEvents: *mut u32,
@@ -3217,27 +3285,22 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Returns the event IDs in `eventArray` for a domain.  The size of the `eventArray` buffer is given by `*arraySizeBytes`. The size of the `eventArray` buffer must be at least `numdomainevents` * sizeof(CUpti_EventID) or else all events will not be returned. The value returned in `*arraySizeBytes` contains the number of bytes returned in `eventArray`.
     ///
-    /// Note: **Thread-safety:** this function is thread safe.
-    ///
     /// Starting with CUDA 13.0, this function is unsupported and should not be used. It always returns the error code CUPTI_ERROR_LEGACY_PROFILER_NOT_SUPPORTED.
     ///
-    ///
-    ///
-    ///
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval: if `arraySizeBytes` or `eventArray` are NULL
+    /// Note: **Thread-safety:** this function is thread safe.
     ///
     /// # Parameters
     ///
     /// - `eventDomain`: ID of the event domain
     /// - `arraySizeBytes`: The size of `eventArray` in bytes, and returns the number of bytes written to `eventArray`
     /// - `eventArray`: Returns the IDs of the events in the domain
+    ///
+    /// # Return value
+    ///
+    /// - [`CUptiResult::CUPTI_SUCCESS`]
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_EVENT_DOMAIN_ID`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `arraySizeBytes` or `eventArray` are NULL
     pub fn cuptiEventDomainEnumEvents(
         eventDomain: CUpti_EventDomainID,
         arraySizeBytes: *mut size_t,
@@ -3251,23 +3314,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// If the attribute value is a c-string that is longer than `*valueSize`, then only the first `*valueSize` characters will be returned and there will be no terminating null byte.
     ///
-    /// Note: **Thread-safety:** this function is thread safe.
-    ///
     /// Starting with CUDA 13.0, this function is unsupported and should not be used. It always returns the error code CUPTI_ERROR_LEGACY_PROFILER_NOT_SUPPORTED.
     ///
-    ///
-    ///
-    ///
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval: if `valueSize` or `value` is NULL, or if `attrib` is not an event attribute
-    ///
-    /// retval: For non-c-string attribute values, indicates that the `value` buffer is too small to hold the attribute value.
+    /// Note: **Thread-safety:** this function is thread safe.
     ///
     /// # Parameters
     ///
@@ -3275,6 +3324,14 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `attrib`: The event attribute to read
     /// - `valueSize`: The size of the `value` buffer in bytes, and returns the number of bytes written to `value`
     /// - `value`: Returns the attribute's value
+    ///
+    /// # Return value
+    ///
+    /// - [`CUptiResult::CUPTI_SUCCESS`]
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_EVENT_ID`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `valueSize` or `value` is NULL, or if `attrib` is not an event attribute
+    /// - [`CUptiResult::CUPTI_ERROR_PARAMETER_SIZE_NOT_SUFFICIENT`]: For non-c-string attribute values, indicates that the `value` buffer is too small to hold the attribute value.
     pub fn cuptiEventGetAttribute(
         event: CUpti_EventID,
         attrib: CUpti_EventAttribute,
@@ -3287,29 +3344,23 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Find an event by name and return the event ID in `*event`.
     ///
-    /// Note: **Thread-safety:** this function is thread safe.
-    ///
     /// Starting with CUDA 13.0, this function is unsupported and should not be used. It always returns the error code CUPTI_ERROR_LEGACY_PROFILER_NOT_SUPPORTED.
     ///
-    ///
-    ///
-    ///
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval: if unable to find an event with name `eventName`. In this case `*event` is undefined
-    ///
-    /// retval: if `eventName` or `event` are NULL
+    /// Note: **Thread-safety:** this function is thread safe.
     ///
     /// # Parameters
     ///
     /// - `device`: CUDA device
     /// - `eventName`: The name of the event to find
     /// - `event`: Returns the ID of the found event or undefined if unable to find the event
+    ///
+    /// # Return value
+    ///
+    /// - [`CUptiResult::CUPTI_SUCCESS`]
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_DEVICE`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_EVENT_NAME`]: if unable to find an event with name `eventName`. In this case `*event` is undefined
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `eventName` or `event` are NULL
     pub fn cuptiEventGetIdFromName(
         device: CUdevice,
         eventName: *const ::core::ffi::c_char,
@@ -3321,31 +3372,25 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Creates a new event group for `context` and returns the new group in `*eventGroup`.
     ///
+    /// Starting with CUDA 13.0, this function is unsupported and should not be used. It always returns the error code CUPTI_ERROR_LEGACY_PROFILER_NOT_SUPPORTED.
+    ///
     /// Note: `flags` are reserved for future use and should be set to zero.
     ///
     /// Note: **Thread-safety:** this function is thread safe.
-    ///
-    /// Starting with CUDA 13.0, this function is unsupported and should not be used. It always returns the error code CUPTI_ERROR_LEGACY_PROFILER_NOT_SUPPORTED.
-    ///
-    ///
-    ///
-    ///
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval: if `eventGroup` is NULL
     ///
     /// # Parameters
     ///
     /// - `context`: The context for the event group
     /// - `eventGroup`: Returns the new event group
     /// - `flags`: Reserved - must be zero
+    ///
+    /// # Return value
+    ///
+    /// - [`CUptiResult::CUPTI_SUCCESS`]
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_CONTEXT`]
+    /// - [`CUptiResult::CUPTI_ERROR_OUT_OF_MEMORY`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `eventGroup` is NULL
     pub fn cuptiEventGroupCreate(
         context: CUcontext,
         eventGroup: *mut CUpti_EventGroup,
@@ -3357,25 +3402,20 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Destroy an `eventGroup` and free its resources. An event group cannot be destroyed if it is enabled.
     ///
-    /// Note: **Thread-safety:** this function is thread safe.
-    ///
     /// Starting with CUDA 13.0, this function is unsupported and should not be used. It always returns the error code CUPTI_ERROR_LEGACY_PROFILER_NOT_SUPPORTED.
     ///
-    ///
-    ///
-    ///
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval: if the event group is enabled
-    ///
-    /// retval: if eventGroup is NULL
+    /// Note: **Thread-safety:** this function is thread safe.
     ///
     /// # Parameters
     ///
     /// - `eventGroup`: The event group to destroy
+    ///
+    /// # Return value
+    ///
+    /// - [`CUptiResult::CUPTI_SUCCESS`]
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_OPERATION`]: if the event group is enabled
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if eventGroup is NULL
     pub fn cuptiEventGroupDestroy(eventGroup: CUpti_EventGroup) -> CUptiResult;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -3383,21 +3423,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Read an event group attribute and return it in `*value`.
     ///
-    /// Note: **Thread-safety:** this function is thread safe but client must guard against simultaneous destruction or modification of `eventGroup` (for example, client must guard against simultaneous calls to [`cuptiEventGroupDestroy`], [`cuptiEventGroupAddEvent`], etc.), and must guard against simultaneous destruction of the context in which `eventGroup` was created (for example, client must guard against simultaneous calls to cudaDeviceReset, cuCtxDestroy, etc.).
-    ///
     /// Starting with CUDA 13.0, this function is unsupported and should not be used. It always returns the error code CUPTI_ERROR_LEGACY_PROFILER_NOT_SUPPORTED.
     ///
-    ///
-    ///
-    ///
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval: if `valueSize` or `value` is NULL, or if `attrib` is not an eventgroup attribute
-    ///
-    /// retval: For non-c-string attribute values, indicates that the `value` buffer is too small to hold the attribute value.
+    /// Note: **Thread-safety:** this function is thread safe but client must guard against simultaneous destruction or modification of `eventGroup` (for example, client must guard against simultaneous calls to [`cuptiEventGroupDestroy`], [`cuptiEventGroupAddEvent`], etc.), and must guard against simultaneous destruction of the context in which `eventGroup` was created (for example, client must guard against simultaneous calls to cudaDeviceReset, cuCtxDestroy, etc.).
     ///
     /// # Parameters
     ///
@@ -3405,6 +3433,13 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `attrib`: The attribute to read
     /// - `valueSize`: Size of buffer pointed by the value, and returns the number of bytes written to `value`
     /// - `value`: Returns the value of the attribute
+    ///
+    /// # Return value
+    ///
+    /// - [`CUptiResult::CUPTI_SUCCESS`]
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `valueSize` or `value` is NULL, or if `attrib` is not an eventgroup attribute
+    /// - [`CUptiResult::CUPTI_ERROR_PARAMETER_SIZE_NOT_SUFFICIENT`]: For non-c-string attribute values, indicates that the `value` buffer is too small to hold the attribute value.
     pub fn cuptiEventGroupGetAttribute(
         eventGroup: CUpti_EventGroup,
         attrib: CUpti_EventGroupAttribute,
@@ -3417,21 +3452,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Write an event group attribute.
     ///
-    /// Note: **Thread-safety:** this function is thread safe.
-    ///
     /// Starting with CUDA 13.0, this function is unsupported and should not be used. It always returns the error code CUPTI_ERROR_LEGACY_PROFILER_NOT_SUPPORTED.
     ///
-    ///
-    ///
-    ///
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval: if `valueSize` or `value` is NULL, or if `attrib` is not an event group attribute, or if `attrib` is not a writable attribute
-    ///
-    /// retval: Indicates that the `value` buffer is too small to hold the attribute value.
+    /// Note: **Thread-safety:** this function is thread safe.
     ///
     /// # Parameters
     ///
@@ -3439,6 +3462,13 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `attrib`: The attribute to write
     /// - `valueSize`: The size, in bytes, of the value
     /// - `value`: The attribute value to write
+    ///
+    /// # Return value
+    ///
+    /// - [`CUptiResult::CUPTI_SUCCESS`]
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `valueSize` or `value` is NULL, or if `attrib` is not an event group attribute, or if `attrib` is not a writable attribute
+    /// - [`CUptiResult::CUPTI_ERROR_PARAMETER_SIZE_NOT_SUFFICIENT`]: Indicates that the `value` buffer is too small to hold the attribute value.
     pub fn cuptiEventGroupSetAttribute(
         eventGroup: CUpti_EventGroup,
         attrib: CUpti_EventGroupAttribute,
@@ -3459,36 +3489,25 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// li: The event group is full
     ///
-    ///
-    ///
-    /// Note: **Thread-safety:** this function is thread safe.
-    ///
     /// Starting with CUDA 13.0, this function is unsupported and should not be used. It always returns the error code CUPTI_ERROR_LEGACY_PROFILER_NOT_SUPPORTED.
     ///
-    ///
-    ///
-    ///
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval: if `eventGroup` is enabled
-    ///
-    /// retval: if `event` belongs to a different event domain than the events already in `eventGroup`, or if a device limitation prevents `event` from being collected at the same time as the events already in `eventGroup`
-    ///
-    /// retval: if `eventGroup` is full
-    ///
-    /// retval: if `eventGroup` is NULL
+    /// Note: **Thread-safety:** this function is thread safe.
     ///
     /// # Parameters
     ///
     /// - `eventGroup`: The event group
     /// - `event`: The event to add to the group
+    ///
+    /// # Return value
+    ///
+    /// - [`CUptiResult::CUPTI_SUCCESS`]
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_EVENT_ID`]
+    /// - [`CUptiResult::CUPTI_ERROR_OUT_OF_MEMORY`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_OPERATION`]: if `eventGroup` is enabled
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_COMPATIBLE`]: if `event` belongs to a different event domain than the events already in `eventGroup`, or if a device limitation prevents `event` from being collected at the same time as the events already in `eventGroup`
+    /// - [`CUptiResult::CUPTI_ERROR_MAX_LIMIT_REACHED`]: if `eventGroup` is full
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `eventGroup` is NULL
     pub fn cuptiEventGroupAddEvent(
         eventGroup: CUpti_EventGroup,
         event: CUpti_EventID,
@@ -3499,28 +3518,22 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Remove `event` from the an event group. The event cannot be removed if the event group is enabled.
     ///
-    /// Note: **Thread-safety:** this function is thread safe.
-    ///
     /// Starting with CUDA 13.0, this function is unsupported and should not be used. It always returns the error code CUPTI_ERROR_LEGACY_PROFILER_NOT_SUPPORTED.
     ///
-    ///
-    ///
-    ///
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval: if `eventGroup` is enabled
-    ///
-    /// retval: if `eventGroup` is NULL
+    /// Note: **Thread-safety:** this function is thread safe.
     ///
     /// # Parameters
     ///
     /// - `eventGroup`: The event group
     /// - `event`: The event to remove from the group
+    ///
+    /// # Return value
+    ///
+    /// - [`CUptiResult::CUPTI_SUCCESS`]
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_EVENT_ID`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_OPERATION`]: if `eventGroup` is enabled
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `eventGroup` is NULL
     pub fn cuptiEventGroupRemoveEvent(
         eventGroup: CUpti_EventGroup,
         event: CUpti_EventID,
@@ -3531,25 +3544,20 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Remove all events from an event group. Events cannot be removed if the event group is enabled.
     ///
-    /// Note: **Thread-safety:** this function is thread safe.
-    ///
     /// Starting with CUDA 13.0, this function is unsupported and should not be used. It always returns the error code CUPTI_ERROR_LEGACY_PROFILER_NOT_SUPPORTED.
     ///
-    ///
-    ///
-    ///
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval: if `eventGroup` is enabled
-    ///
-    /// retval: if `eventGroup` is NULL
+    /// Note: **Thread-safety:** this function is thread safe.
     ///
     /// # Parameters
     ///
     /// - `eventGroup`: The event group
+    ///
+    /// # Return value
+    ///
+    /// - [`CUptiResult::CUPTI_SUCCESS`]
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_OPERATION`]: if `eventGroup` is enabled
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `eventGroup` is NULL
     pub fn cuptiEventGroupRemoveAllEvents(eventGroup: CUpti_EventGroup) -> CUptiResult;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -3557,25 +3565,20 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Zero all the event counts in an event group.
     ///
-    /// Note: **Thread-safety:** this function is thread safe but client must guard against simultaneous destruction or modification of `eventGroup` (for example, client must guard against simultaneous calls to [`cuptiEventGroupDestroy`], [`cuptiEventGroupAddEvent`], etc.), and must guard against simultaneous destruction of the context in which `eventGroup` was created (for example, client must guard against simultaneous calls to cudaDeviceReset, cuCtxDestroy, etc.).
-    ///
     /// Starting with CUDA 13.0, this function is unsupported and should not be used. It always returns the error code CUPTI_ERROR_LEGACY_PROFILER_NOT_SUPPORTED.
     ///
-    ///
-    ///
-    ///
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval: if `eventGroup` is NULL
+    /// Note: **Thread-safety:** this function is thread safe but client must guard against simultaneous destruction or modification of `eventGroup` (for example, client must guard against simultaneous calls to [`cuptiEventGroupDestroy`], [`cuptiEventGroupAddEvent`], etc.), and must guard against simultaneous destruction of the context in which `eventGroup` was created (for example, client must guard against simultaneous calls to cudaDeviceReset, cuCtxDestroy, etc.).
     ///
     /// # Parameters
     ///
     /// - `eventGroup`: The event group
+    ///
+    /// # Return value
+    ///
+    /// - [`CUptiResult::CUPTI_SUCCESS`]
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]
+    /// - [`CUptiResult::CUPTI_ERROR_HARDWARE`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `eventGroup` is NULL
     pub fn cuptiEventGroupResetAllEvents(eventGroup: CUpti_EventGroup) -> CUptiResult;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -3583,31 +3586,23 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Enable an event group. Enabling an event group zeros the value of all the events in the group and then starts collection of those events.
     ///
-    /// Note: **Thread-safety:** this function is thread safe.
-    ///
     /// Starting with CUDA 13.0, this function is unsupported and should not be used. It always returns the error code CUPTI_ERROR_LEGACY_PROFILER_NOT_SUPPORTED.
     ///
-    ///
-    ///
-    ///
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval: if `eventGroup` does not contain any events
-    ///
-    /// retval: if `eventGroup` cannot be enabled due to other already enabled event groups
-    ///
-    /// retval: if `eventGroup` is NULL
-    ///
-    /// retval: if another client is profiling and hardware is busy
+    /// Note: **Thread-safety:** this function is thread safe.
     ///
     /// # Parameters
     ///
     /// - `eventGroup`: The event group
+    ///
+    /// # Return value
+    ///
+    /// - [`CUptiResult::CUPTI_SUCCESS`]
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]
+    /// - [`CUptiResult::CUPTI_ERROR_HARDWARE`]
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_READY`]: if `eventGroup` does not contain any events
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_COMPATIBLE`]: if `eventGroup` cannot be enabled due to other already enabled event groups
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `eventGroup` is NULL
+    /// - [`CUptiResult::CUPTI_ERROR_HARDWARE_BUSY`]: if another client is profiling and hardware is busy
     pub fn cuptiEventGroupEnable(eventGroup: CUpti_EventGroup) -> CUptiResult;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -3615,59 +3610,36 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Disable an event group. Disabling an event group stops collection of events contained in the group.
     ///
-    /// Note: **Thread-safety:** this function is thread safe.
-    ///
     /// Starting with CUDA 13.0, this function is unsupported and should not be used. It always returns the error code CUPTI_ERROR_LEGACY_PROFILER_NOT_SUPPORTED.
     ///
-    ///
-    ///
-    ///
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval: if `eventGroup` is NULL
+    /// Note: **Thread-safety:** this function is thread safe.
     ///
     /// # Parameters
     ///
     /// - `eventGroup`: The event group
+    ///
+    /// # Return value
+    ///
+    /// - [`CUptiResult::CUPTI_SUCCESS`]
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]
+    /// - [`CUptiResult::CUPTI_ERROR_HARDWARE`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `eventGroup` is NULL
     pub fn cuptiEventGroupDisable(eventGroup: CUpti_EventGroup) -> CUptiResult;
 }
 singe_loader::functions! { crate::LIBRARY;
     /// Read the value for an event in an event group.
     ///
-    /// Read the value for an event in an event group. The event value is returned in the `eventValueBuffer` buffer. `eventValueBufferSizeBytes` indicates the size of the `eventValueBuffer` buffer. The buffer must be at least sizeof(uint64) if ::CUPTI_EVENT_GROUP_ATTR_PROFILE_ALL_DOMAIN_INSTANCES is not set on the group containing the event.  The buffer must be at least (sizeof(uint64) * number of domain instances) if ::CUPTI_EVENT_GROUP_ATTR_PROFILE_ALL_DOMAIN_INSTANCES is set on the group.
+    /// Read the value for an event in an event group. The event value is returned in the `eventValueBuffer` buffer. `eventValueBufferSizeBytes` indicates the size of the `eventValueBuffer` buffer. The buffer must be at least sizeof(uint64) if [`CUpti_EventGroupAttribute::CUPTI_EVENT_GROUP_ATTR_PROFILE_ALL_DOMAIN_INSTANCES`] is not set on the group containing the event.  The buffer must be at least (sizeof(uint64) * number of domain instances) if [`CUpti_EventGroupAttribute::CUPTI_EVENT_GROUP_ATTR_PROFILE_ALL_DOMAIN_INSTANCES`] is set on the group.
     ///
-    /// If any instance of an event counter overflows, the value returned for that event instance will be ::CUPTI_EVENT_OVERFLOW.
+    /// If any instance of an event counter overflows, the value returned for that event instance will be `CUPTI_EVENT_OVERFLOW`.
     ///
-    /// The only allowed value for `flags` is ::CUPTI_EVENT_READ_FLAG_NONE.
+    /// The only allowed value for `flags` is [`CUpti_ReadEventFlags::CUPTI_EVENT_READ_FLAG_NONE`].
     ///
     /// Reading an event from a disabled event group is not allowed. After being read, an event's value is reset to zero.
     ///
-    /// Note: **Thread-safety:** this function is thread safe but client must guard against simultaneous destruction or modification of `eventGroup` (for example, client must guard against simultaneous calls to [`cuptiEventGroupDestroy`], [`cuptiEventGroupAddEvent`], etc.), and must guard against simultaneous destruction of the context in which `eventGroup` was created (for example, client must guard against simultaneous calls to cudaDeviceReset, cuCtxDestroy, etc.). If [`cuptiEventGroupResetAllEvents`] is called simultaneously with this function, then returned event values are undefined.
-    ///
     /// Starting with CUDA 13.0, this function is unsupported and should not be used. It always returns the error code CUPTI_ERROR_LEGACY_PROFILER_NOT_SUPPORTED.
     ///
-    ///
-    ///
-    ///
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval: if `eventGroup` is disabled
-    ///
-    /// retval: if `eventGroup`, `eventValueBufferSizeBytes` or `eventValueBuffer` is NULL
-    ///
-    /// retval: if size of `eventValueBuffer` is not sufficient
+    /// Note: **Thread-safety:** this function is thread safe but client must guard against simultaneous destruction or modification of `eventGroup` (for example, client must guard against simultaneous calls to [`cuptiEventGroupDestroy`], [`cuptiEventGroupAddEvent`], etc.), and must guard against simultaneous destruction of the context in which `eventGroup` was created (for example, client must guard against simultaneous calls to cudaDeviceReset, cuCtxDestroy, etc.). If [`cuptiEventGroupResetAllEvents`] is called simultaneously with this function, then returned event values are undefined.
     ///
     /// # Parameters
     ///
@@ -3676,6 +3648,16 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `event`: The event to read
     /// - `eventValueBufferSizeBytes`: The size of `eventValueBuffer` in bytes, and returns the number of bytes written to `eventValueBuffer`
     /// - `eventValueBuffer`: Returns the event value(s)
+    ///
+    /// # Return value
+    ///
+    /// - [`CUptiResult::CUPTI_SUCCESS`]
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_EVENT_ID`]
+    /// - [`CUptiResult::CUPTI_ERROR_HARDWARE`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_OPERATION`]: if `eventGroup` is disabled
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `eventGroup`, `eventValueBufferSizeBytes` or `eventValueBuffer` is NULL
+    /// - [`CUptiResult::CUPTI_ERROR_PARAMETER_SIZE_NOT_SUFFICIENT`]: if size of `eventValueBuffer` is not sufficient
     pub fn cuptiEventGroupReadEvent(
         eventGroup: CUpti_EventGroup,
         flags: CUpti_ReadEventFlags,
@@ -3687,7 +3669,7 @@ singe_loader::functions! { crate::LIBRARY;
 singe_loader::functions! { crate::LIBRARY;
     /// Read the values for all the events in an event group.
     ///
-    /// Read the values for all the events in an event group. The event values are returned in the `eventValueBuffer` buffer. `eventValueBufferSizeBytes` indicates the size of `eventValueBuffer`. The buffer must be at least (sizeof(uint64) * number of events in group) if ::CUPTI_EVENT_GROUP_ATTR_PROFILE_ALL_DOMAIN_INSTANCES is not set on the group containing the events.  The buffer must be at least (sizeof(uint64) * number of domain instances * number of events in group) if ::CUPTI_EVENT_GROUP_ATTR_PROFILE_ALL_DOMAIN_INSTANCES is set on the group.
+    /// Read the values for all the events in an event group. The event values are returned in the `eventValueBuffer` buffer. `eventValueBufferSizeBytes` indicates the size of `eventValueBuffer`. The buffer must be at least (sizeof(uint64) * number of events in group) if [`CUpti_EventGroupAttribute::CUPTI_EVENT_GROUP_ATTR_PROFILE_ALL_DOMAIN_INSTANCES`] is not set on the group containing the events.  The buffer must be at least (sizeof(uint64) * number of domain instances * number of events in group) if [`CUpti_EventGroupAttribute::CUPTI_EVENT_GROUP_ATTR_PROFILE_ALL_DOMAIN_INSTANCES`] is set on the group.
     ///
     /// The data format returned in `eventValueBuffer` is:
     /// - domain instance 0: event0 event1 ... eventN
@@ -3697,31 +3679,15 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// The event order in `eventValueBuffer` is returned in `eventIdArray`. The size of `eventIdArray` is specified in `eventIdArraySizeBytes`. The size should be at least (sizeof(CUpti_EventID) * number of events in group).
     ///
-    /// If any instance of any event counter overflows, the value returned for that event instance will be ::CUPTI_EVENT_OVERFLOW.
+    /// If any instance of any event counter overflows, the value returned for that event instance will be `CUPTI_EVENT_OVERFLOW`.
     ///
-    /// The only allowed value for `flags` is ::CUPTI_EVENT_READ_FLAG_NONE.
+    /// The only allowed value for `flags` is [`CUpti_ReadEventFlags::CUPTI_EVENT_READ_FLAG_NONE`].
     ///
     /// Reading events from a disabled event group is not allowed. After being read, an event's value is reset to zero.
     ///
-    /// Note: **Thread-safety:** this function is thread safe but client must guard against simultaneous destruction or modification of `eventGroup` (for example, client must guard against simultaneous calls to [`cuptiEventGroupDestroy`], [`cuptiEventGroupAddEvent`], etc.), and must guard against simultaneous destruction of the context in which `eventGroup` was created (for example, client must guard against simultaneous calls to cudaDeviceReset, cuCtxDestroy, etc.). If [`cuptiEventGroupResetAllEvents`] is called simultaneously with this function, then returned event values are undefined.
-    ///
     /// Starting with CUDA 13.0, this function is unsupported and should not be used. It always returns the error code CUPTI_ERROR_LEGACY_PROFILER_NOT_SUPPORTED.
     ///
-    ///
-    ///
-    ///
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval: if `eventGroup` is disabled
-    ///
-    /// retval: if `eventGroup`, `eventValueBufferSizeBytes`, `eventValueBuffer`, `eventIdArraySizeBytes`, `eventIdArray` or `numEventIdsRead` is NULL
-    ///
-    /// retval: if size of `eventValueBuffer` or `eventIdArray` is not sufficient
+    /// Note: **Thread-safety:** this function is thread safe but client must guard against simultaneous destruction or modification of `eventGroup` (for example, client must guard against simultaneous calls to [`cuptiEventGroupDestroy`], [`cuptiEventGroupAddEvent`], etc.), and must guard against simultaneous destruction of the context in which `eventGroup` was created (for example, client must guard against simultaneous calls to cudaDeviceReset, cuCtxDestroy, etc.). If [`cuptiEventGroupResetAllEvents`] is called simultaneously with this function, then returned event values are undefined.
     ///
     /// # Parameters
     ///
@@ -3732,6 +3698,15 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `eventIdArraySizeBytes`: The size of `eventIdArray` in bytes, and returns the number of bytes written to `eventIdArray`
     /// - `eventIdArray`: Returns the IDs of the events in the same order as the values return in eventValueBuffer.
     /// - `numEventIdsRead`: Returns the number of event IDs returned in `eventIdArray`
+    ///
+    /// # Return value
+    ///
+    /// - [`CUptiResult::CUPTI_SUCCESS`]
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]
+    /// - [`CUptiResult::CUPTI_ERROR_HARDWARE`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_OPERATION`]: if `eventGroup` is disabled
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `eventGroup`, `eventValueBufferSizeBytes`, `eventValueBuffer`, `eventIdArraySizeBytes`, `eventIdArray` or `numEventIdsRead` is NULL
+    /// - [`CUptiResult::CUPTI_ERROR_PARAMETER_SIZE_NOT_SUFFICIENT`]: if size of `eventValueBuffer` or `eventIdArray` is not sufficient
     pub fn cuptiEventGroupReadAllEvents(
         eventGroup: CUpti_EventGroup,
         flags: CUpti_ReadEventFlags,
@@ -3751,26 +3726,20 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Note: **Thread-safety:** this function is thread safe, but client must guard against another thread simultaneously destroying `context`. Starting with CUDA 13.0, this function is unsupported and should not be used. It always returns the error code CUPTI_ERROR_LEGACY_PROFILER_NOT_SUPPORTED.
     ///
-    ///
-    ///
-    ///
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval: if `eventIdArray` or `eventGroupPasses` is NULL
-    ///
     /// # Parameters
     ///
     /// - `context`: The context for event collection
     /// - `eventIdArraySizeBytes`: Size of `eventIdArray` in bytes
     /// - `eventIdArray`: Array of event IDs that need to be grouped
     /// - `eventGroupPasses`: Returns a CUpti_EventGroupSets object that indicates the number of passes required to collect the events and the events to collect on each pass
+    ///
+    /// # Return value
+    ///
+    /// - [`CUptiResult::CUPTI_SUCCESS`]
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_CONTEXT`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_EVENT_ID`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `eventIdArray` or `eventGroupPasses` is NULL
     pub fn cuptiEventGroupSetsCreate(
         context: CUcontext,
         eventIdArraySizeBytes: size_t,
@@ -3783,25 +3752,20 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Destroy a CUpti_EventGroupSets object.
     ///
-    /// Note: **Thread-safety:** this function is thread safe.
-    ///
     /// Starting with CUDA 13.0, this function is unsupported and should not be used. It always returns the error code CUPTI_ERROR_LEGACY_PROFILER_NOT_SUPPORTED.
     ///
-    ///
-    ///
-    ///
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval: if any of the event groups contained in the sets is enabled
-    ///
-    /// retval: if `eventGroupSets` is NULL
+    /// Note: **Thread-safety:** this function is thread safe.
     ///
     /// # Parameters
     ///
     /// - `eventGroupSets`: The object to destroy
+    ///
+    /// # Return value
+    ///
+    /// - [`CUptiResult::CUPTI_SUCCESS`]
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_OPERATION`]: if any of the event groups contained in the sets is enabled
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `eventGroupSets` is NULL
     pub fn cuptiEventGroupSetsDestroy(
         eventGroupSets: *mut CUpti_EventGroupSets,
     ) -> CUptiResult;
@@ -3811,31 +3775,23 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Enable a set of event groups. Enabling a set of event groups zeros the value of all the events in all the groups and then starts collection of those events.
     ///
-    /// Note: **Thread-safety:** this function is thread safe.
-    ///
     /// Starting with CUDA 13.0, this function is unsupported and should not be used. It always returns the error code CUPTI_ERROR_LEGACY_PROFILER_NOT_SUPPORTED.
     ///
-    ///
-    ///
-    ///
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval: if `eventGroup` does not contain any events
-    ///
-    /// retval: if `eventGroup` cannot be enabled due to other already enabled event groups
-    ///
-    /// retval: if `eventGroupSet` is NULL
-    ///
-    /// retval: if other client is profiling and hardware is busy
+    /// Note: **Thread-safety:** this function is thread safe.
     ///
     /// # Parameters
     ///
     /// - `eventGroupSet`: The pointer to the event group set
+    ///
+    /// # Return value
+    ///
+    /// - [`CUptiResult::CUPTI_SUCCESS`]
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]
+    /// - [`CUptiResult::CUPTI_ERROR_HARDWARE`]
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_READY`]: if `eventGroup` does not contain any events
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_COMPATIBLE`]: if `eventGroup` cannot be enabled due to other already enabled event groups
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `eventGroupSet` is NULL
+    /// - [`CUptiResult::CUPTI_ERROR_HARDWARE_BUSY`]: if other client is profiling and hardware is busy
     pub fn cuptiEventGroupSetEnable(
         eventGroupSet: *mut CUpti_EventGroupSet,
     ) -> CUptiResult;
@@ -3845,25 +3801,22 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Disable a set of event groups. Disabling a set of event groups stops collection of events contained in the groups.
     ///
+    /// Starting with CUDA 13.0, this function is unsupported and should not be used. It always returns the error code CUPTI_ERROR_LEGACY_PROFILER_NOT_SUPPORTED.
+    ///
     /// Note: **Thread-safety:** this function is thread safe.
     ///
     /// Note: **If** this call fails, some of the event groups in the set may be disabled and other event groups may remain enabled.
     ///
-    /// Starting with CUDA 13.0, this function is unsupported and should not be used. It always returns the error code CUPTI_ERROR_LEGACY_PROFILER_NOT_SUPPORTED.
-    ///
-    ///
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval: if `eventGroupSet` is NULL
-    ///
     /// # Parameters
     ///
     /// - `eventGroupSet`: The pointer to the event group set
+    ///
+    /// # Return value
+    ///
+    /// - [`CUptiResult::CUPTI_SUCCESS`]
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]
+    /// - [`CUptiResult::CUPTI_ERROR_HARDWARE`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `eventGroupSet` is NULL
     pub fn cuptiEventGroupSetDisable(
         eventGroupSet: *mut CUpti_EventGroupSet,
     ) -> CUptiResult;
@@ -3873,19 +3826,19 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Set profiling mode for the context to replay mode. In this mode, any number of events can be collected in one run of the kernel. The event collection mode will automatically switch to CUPTI_EVENT_COLLECTION_MODE_KERNEL.  In this mode, [`cuptiSetEventCollectionMode`] will return CUPTI_ERROR_INVALID_OPERATION.
     ///
+    /// Starting with CUDA 13.0, this function is unsupported and should not be used. It always returns the error code CUPTI_ERROR_LEGACY_PROFILER_NOT_SUPPORTED.
+    ///
     /// Note: **Kernels** might take longer to run if many events are enabled.
     ///
     /// Note: **Thread-safety:** this function is thread safe.
     ///
-    /// Starting with CUDA 13.0, this function is unsupported and should not be used. It always returns the error code CUPTI_ERROR_LEGACY_PROFILER_NOT_SUPPORTED.
-    ///
-    ///
-    ///
-    /// retval:
-    ///
     /// # Parameters
     ///
     /// - `context`: The context
+    ///
+    /// # Return value
+    ///
+    /// - [`CUptiResult::CUPTI_SUCCESS`]
     pub fn cuptiEnableKernelReplayMode(context: CUcontext) -> CUptiResult;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -3893,24 +3846,22 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Set profiling mode for the context to non-replay (default) mode. Event collection mode will be set to CUPTI_EVENT_COLLECTION_MODE_KERNEL.  All previously enabled event groups and event group sets will be disabled.
     ///
-    /// Note: **Thread-safety:** this function is thread safe.
-    ///
     /// Starting with CUDA 13.0, this function is unsupported and should not be used. It always returns the error code CUPTI_ERROR_LEGACY_PROFILER_NOT_SUPPORTED.
     ///
-    ///
-    ///
-    /// retval:
+    /// Note: **Thread-safety:** this function is thread safe.
     ///
     /// # Parameters
     ///
     /// - `context`: The context
+    ///
+    /// # Return value
+    ///
+    /// - [`CUptiResult::CUPTI_SUCCESS`]
     pub fn cuptiDisableKernelReplayMode(context: CUcontext) -> CUptiResult;
 }
 /// Function type for getting updates on kernel replay.
 ///
 /// Starting with CUDA 13.0, this function is unsupported and should not be used. It always returns the error code CUPTI_ERROR_LEGACY_PROFILER_NOT_SUPPORTED.
-///
-///
 ///
 /// The mangled kernel name
 ///
@@ -3931,14 +3882,14 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Starting with CUDA 13.0, this function is unsupported and should not be used. It always returns the error code CUPTI_ERROR_LEGACY_PROFILER_NOT_SUPPORTED.
     ///
-    ///
-    ///
-    /// retval:
-    ///
     /// # Parameters
     ///
     /// - `updateFunc`: The update function pointer
     /// - `customData`: Pointer to any custom data
+    ///
+    /// # Return value
+    ///
+    /// - [`CUptiResult::CUPTI_SUCCESS`]
     pub fn cuptiKernelReplaySubscribeUpdate(
         updateFunc: CUpti_KernelReplayUpdateFunc,
         customData: *mut ::core::ffi::c_void,
@@ -4275,17 +4226,14 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Starting with CUDA 13.0, this function is unsupported and should not be used. It always returns the error code CUPTI_ERROR_LEGACY_PROFILER_NOT_SUPPORTED.
     ///
-    ///
-    ///
-    ///
-    ///
-    /// retval:
-    ///
-    /// retval: if `numMetrics` is NULL
-    ///
     /// # Parameters
     ///
     /// - `numMetrics`: Returns the number of metrics
+    ///
+    /// # Return value
+    ///
+    /// - [`CUptiResult::CUPTI_SUCCESS`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `numMetrics` is NULL
     pub fn cuptiGetNumMetrics(numMetrics: *mut u32) -> CUptiResult;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -4293,18 +4241,15 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Returns the metric IDs in `metricArray` for all CUDA-capable devices.  The size of the `metricArray` buffer is given by `*arraySizeBytes`. The size of the `metricArray` buffer must be at least `numMetrics` * sizeof(CUpti_MetricID) or all metric IDs will not be returned. The value returned in `*arraySizeBytes` contains the number of bytes returned in `metricArray`. Starting with CUDA 13.0, this function is unsupported and should not be used. It always returns the error code CUPTI_ERROR_LEGACY_PROFILER_NOT_SUPPORTED.
     ///
-    ///
-    ///
-    ///
-    ///
-    /// retval:
-    ///
-    /// retval: if `arraySizeBytes` or `metricArray` are NULL
-    ///
     /// # Parameters
     ///
     /// - `arraySizeBytes`: The size of `metricArray` in bytes, and returns the number of bytes written to `metricArray`
     /// - `metricArray`: Returns the IDs of the metrics
+    ///
+    /// # Return value
+    ///
+    /// - [`CUptiResult::CUPTI_SUCCESS`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `arraySizeBytes` or `metricArray` are NULL
     pub fn cuptiEnumMetrics(
         arraySizeBytes: *mut size_t,
         metricArray: *mut CUpti_MetricID,
@@ -4317,22 +4262,17 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Starting with CUDA 13.0, this function is unsupported and should not be used. It always returns the error code CUPTI_ERROR_LEGACY_PROFILER_NOT_SUPPORTED.
     ///
-    ///
-    ///
-    ///
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval: if `numMetrics` is NULL
-    ///
     /// # Parameters
     ///
     /// - `device`: The CUDA device
     /// - `numMetrics`: Returns the number of metrics available for the device
+    ///
+    /// # Return value
+    ///
+    /// - [`CUptiResult::CUPTI_SUCCESS`]
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_DEVICE`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `numMetrics` is NULL
     pub fn cuptiDeviceGetNumMetrics(
         device: CUdevice,
         numMetrics: *mut u32,
@@ -4343,23 +4283,18 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Returns the metric IDs in `metricArray` for a device.  The size of the `metricArray` buffer is given by `*arraySizeBytes`. The size of the `metricArray` buffer must be at least `numMetrics` * sizeof(CUpti_MetricID) or else all metric IDs will not be returned. The value returned in `*arraySizeBytes` contains the number of bytes returned in `metricArray`. Starting with CUDA 13.0, this function is unsupported and should not be used. It always returns the error code CUPTI_ERROR_LEGACY_PROFILER_NOT_SUPPORTED.
     ///
-    ///
-    ///
-    ///
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval: if `arraySizeBytes` or `metricArray` are NULL
-    ///
     /// # Parameters
     ///
     /// - `device`: The CUDA device
     /// - `arraySizeBytes`: The size of `metricArray` in bytes, and returns the number of bytes written to `metricArray`
     /// - `metricArray`: Returns the IDs of the metrics for the device
+    ///
+    /// # Return value
+    ///
+    /// - [`CUptiResult::CUPTI_SUCCESS`]
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_DEVICE`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `arraySizeBytes` or `metricArray` are NULL
     pub fn cuptiDeviceEnumMetrics(
         device: CUdevice,
         arraySizeBytes: *mut size_t,
@@ -4375,26 +4310,20 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Starting with CUDA 13.0, this function is unsupported and should not be used. It always returns the error code CUPTI_ERROR_LEGACY_PROFILER_NOT_SUPPORTED.
     ///
-    ///
-    ///
-    ///
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval: if `valueSize` or `value` is NULL, or if `attrib` is not a metric attribute
-    ///
-    /// retval: For non-c-string attribute values, indicates that the `value` buffer is too small to hold the attribute value.
-    ///
     /// # Parameters
     ///
     /// - `metric`: ID of the metric
     /// - `attrib`: The metric attribute to read
     /// - `valueSize`: The size of the `value` buffer in bytes, and returns the number of bytes written to `value`
     /// - `value`: Returns the attribute's value
+    ///
+    /// # Return value
+    ///
+    /// - [`CUptiResult::CUPTI_SUCCESS`]
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_METRIC_ID`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `valueSize` or `value` is NULL, or if `attrib` is not a metric attribute
+    /// - [`CUptiResult::CUPTI_ERROR_PARAMETER_SIZE_NOT_SUFFICIENT`]: For non-c-string attribute values, indicates that the `value` buffer is too small to hold the attribute value.
     pub fn cuptiMetricGetAttribute(
         metric: CUpti_MetricID,
         attrib: CUpti_MetricAttribute,
@@ -4407,25 +4336,19 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Find a metric by name and return the metric ID in `*metric`. Starting with CUDA 13.0, this function is unsupported and should not be used. It always returns the error code CUPTI_ERROR_LEGACY_PROFILER_NOT_SUPPORTED.
     ///
-    ///
-    ///
-    ///
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval: if unable to find a metric with name `metricName`. In this case `*metric` is undefined
-    ///
-    /// retval: if `metricName` or `metric` are NULL.
-    ///
     /// # Parameters
     ///
     /// - `device`: The CUDA device
     /// - `metricName`: The name of metric to find
     /// - `metric`: Returns the ID of the found metric or undefined if unable to find the metric
+    ///
+    /// # Return value
+    ///
+    /// - [`CUptiResult::CUPTI_SUCCESS`]
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_DEVICE`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_METRIC_NAME`]: if unable to find a metric with name `metricName`. In this case `*metric` is undefined
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `metricName` or `metric` are NULL.
     pub fn cuptiMetricGetIdFromName(
         device: CUdevice,
         metricName: *const ::core::ffi::c_char,
@@ -4439,22 +4362,17 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Starting with CUDA 13.0, this function is unsupported and should not be used. It always returns the error code CUPTI_ERROR_LEGACY_PROFILER_NOT_SUPPORTED.
     ///
-    ///
-    ///
-    ///
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval: if `numEvents` is NULL
-    ///
     /// # Parameters
     ///
     /// - `metric`: ID of the metric
     /// - `numEvents`: Returns the number of events required for the metric
+    ///
+    /// # Return value
+    ///
+    /// - [`CUptiResult::CUPTI_SUCCESS`]
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_METRIC_ID`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `numEvents` is NULL
     pub fn cuptiMetricGetNumEvents(
         metric: CUpti_MetricID,
         numEvents: *mut u32,
@@ -4465,23 +4383,18 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Gets the event IDs in `eventIdArray` required to calculate a `metric`. The size of the `eventIdArray` buffer is given by `*eventIdArraySizeBytes` and must be at least `numEvents` * sizeof(CUpti_EventID) or all events will not be returned. The value returned in `*eventIdArraySizeBytes` contains the number of bytes returned in `eventIdArray`. Starting with CUDA 13.0, this function is unsupported and should not be used. It always returns the error code CUPTI_ERROR_LEGACY_PROFILER_NOT_SUPPORTED.
     ///
-    ///
-    ///
-    ///
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval: if `eventIdArraySizeBytes` or `eventIdArray` are NULL.
-    ///
     /// # Parameters
     ///
     /// - `metric`: ID of the metric
     /// - `eventIdArraySizeBytes`: The size of `eventIdArray` in bytes, and returns the number of bytes written to `eventIdArray`
     /// - `eventIdArray`: Returns the IDs of the events required to calculate `metric`
+    ///
+    /// # Return value
+    ///
+    /// - [`CUptiResult::CUPTI_SUCCESS`]
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_METRIC_ID`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `eventIdArraySizeBytes` or `eventIdArray` are NULL.
     pub fn cuptiMetricEnumEvents(
         metric: CUpti_MetricID,
         eventIdArraySizeBytes: *mut size_t,
@@ -4495,22 +4408,17 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Starting with CUDA 13.0, this function is unsupported and should not be used. It always returns the error code CUPTI_ERROR_LEGACY_PROFILER_NOT_SUPPORTED.
     ///
-    ///
-    ///
-    ///
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval: if `numProp` is NULL
-    ///
     /// # Parameters
     ///
     /// - `metric`: ID of the metric
     /// - `numProp`: Returns the number of properties required for the metric
+    ///
+    /// # Return value
+    ///
+    /// - [`CUptiResult::CUPTI_SUCCESS`]
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_METRIC_ID`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `numProp` is NULL
     pub fn cuptiMetricGetNumProperties(
         metric: CUpti_MetricID,
         numProp: *mut u32,
@@ -4521,23 +4429,18 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Gets the property IDs in `propIdArray` required to calculate a `metric`. The size of the `propIdArray` buffer is given by `*propIdArraySizeBytes` and must be at least `numProp` * sizeof(CUpti_DeviceAttribute) or all properties will not be returned. The value returned in `*propIdArraySizeBytes` contains the number of bytes returned in `propIdArray`. Starting with CUDA 13.0, this function is unsupported and should not be used. It always returns the error code CUPTI_ERROR_LEGACY_PROFILER_NOT_SUPPORTED.
     ///
-    ///
-    ///
-    ///
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval: if `propIdArraySizeBytes` or `propIdArray` are NULL.
-    ///
     /// # Parameters
     ///
     /// - `metric`: ID of the metric
     /// - `propIdArraySizeBytes`: The size of `propIdArray` in bytes, and returns the number of bytes written to `propIdArray`
     /// - `propIdArray`: Returns the IDs of the properties required to calculate `metric`
+    ///
+    /// # Return value
+    ///
+    /// - [`CUptiResult::CUPTI_SUCCESS`]
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_METRIC_ID`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `propIdArraySizeBytes` or `propIdArray` are NULL.
     pub fn cuptiMetricEnumProperties(
         metric: CUpti_MetricID,
         propIdArraySizeBytes: *mut size_t,
@@ -4553,19 +4456,17 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Starting with CUDA 13.0, this function is unsupported and should not be used. It always returns the error code CUPTI_ERROR_LEGACY_PROFILER_NOT_SUPPORTED.
     ///
-    ///
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
     /// # Parameters
     ///
     /// - `context`: The context for event collection
     /// - `metric`: The metric ID
     /// - `eventGroupSets`: Returns a CUpti_EventGroupSets object that indicates the events that must be collected in the same pass to ensure the metric is calculated correctly.  Returns NULL if no grouping is required for metric
+    ///
+    /// # Return value
+    ///
+    /// - [`CUptiResult::CUPTI_SUCCESS`]
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_METRIC_ID`]
     pub fn cuptiMetricGetRequiredEventGroupSets(
         context: CUcontext,
         metric: CUpti_MetricID,
@@ -4579,30 +4480,22 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Starting with CUDA 13.0, this function is unsupported and should not be used. It always returns the error code CUPTI_ERROR_LEGACY_PROFILER_NOT_SUPPORTED.
     ///
-    ///
-    ///
-    /// See also: cuptiEventGroupSetsCreate for details on event group set creation.
-    ///
-    ///
-    ///
-    ///
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval: if `metricIdArray` or `eventGroupPasses` is NULL
-    ///
     /// # Parameters
     ///
     /// - `context`: The context for event collection
     /// - `metricIdArraySizeBytes`: Size of the metricIdArray in bytes
     /// - `metricIdArray`: Array of metric IDs
     /// - `eventGroupPasses`: Returns a CUpti_EventGroupSets object that indicates the number of passes required to collect the events and the events to collect on each pass
+    ///
+    /// # Return value
+    ///
+    /// - [`CUptiResult::CUPTI_SUCCESS`]
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_CONTEXT`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_METRIC_ID`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `metricIdArray` or `eventGroupPasses` is NULL
+    ///
+    /// See also: cuptiEventGroupSetsCreate for details on event group set creation.
     pub fn cuptiMetricCreateEventGroupSets(
         context: CUcontext,
         metricIdArraySizeBytes: size_t,
@@ -4617,26 +4510,6 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Starting with CUDA 13.0, this function is unsupported and should not be used. It always returns the error code CUPTI_ERROR_LEGACY_PROFILER_NOT_SUPPORTED.
     ///
-    ///
-    ///
-    ///
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval: if the eventIdArray does not contain all the events needed for metric
-    ///
-    /// retval: if any of the event values required for the metric is CUPTI_EVENT_OVERFLOW
-    ///
-    /// retval: if the computed metric value cannot be represented in the metric's value type. For example, if the metric value type is unsigned and the computed metric value is negative
-    ///
-    /// retval: if `metricValue`, `eventIdArray` or `eventValueArray` is NULL
-    ///
     /// # Parameters
     ///
     /// - `device`: The CUDA device that the metric is being calculated for
@@ -4647,6 +4520,17 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `eventValueArray`: The normalized event values required to calculate `metric`. The values must be order to match the order of events in `eventIdArray`
     /// - `timeDuration`: The duration over which the events were collected, in ns
     /// - `metricValue`: Returns the value for the metric
+    ///
+    /// # Return value
+    ///
+    /// - [`CUptiResult::CUPTI_SUCCESS`]
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_METRIC_ID`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_OPERATION`]
+    /// - [`CUptiResult::CUPTI_ERROR_PARAMETER_SIZE_NOT_SUFFICIENT`]: if the eventIdArray does not contain all the events needed for metric
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_EVENT_VALUE`]: if any of the event values required for the metric is CUPTI_EVENT_OVERFLOW
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_METRIC_VALUE`]: if the computed metric value cannot be represented in the metric's value type. For example, if the metric value type is unsigned and the computed metric value is negative
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `metricValue`, `eventIdArray` or `eventValueArray` is NULL
     pub fn cuptiMetricGetValue(
         device: CUdevice,
         metric: CUpti_MetricID,
@@ -4665,26 +4549,6 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Starting with CUDA 13.0, this function is unsupported and should not be used. It always returns the error code CUPTI_ERROR_LEGACY_PROFILER_NOT_SUPPORTED.
     ///
-    ///
-    ///
-    ///
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval: if the eventIdArray does not contain all the events needed for metric
-    ///
-    /// retval: if any of the event values required for the metric is CUPTI_EVENT_OVERFLOW
-    ///
-    /// retval: if the computed metric value cannot be represented in the metric's value type. For example, if the metric value type is unsigned and the computed metric value is negative
-    ///
-    /// retval: if `metricValue`, `eventIdArray` or `eventValueArray` is NULL
-    ///
     /// # Parameters
     ///
     /// - `metric`: The metric ID
@@ -4697,6 +4561,17 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `propValueArraySizeBytes`: The size of `propValueArray` in bytes
     /// - `propValueArray`: The metric property values required to calculate `metric`. The values must be order to match the order of metric properties in `propIdArray`
     /// - `metricValue`: Returns the value for the metric
+    ///
+    /// # Return value
+    ///
+    /// - [`CUptiResult::CUPTI_SUCCESS`]
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_METRIC_ID`]
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_OPERATION`]
+    /// - [`CUptiResult::CUPTI_ERROR_PARAMETER_SIZE_NOT_SUFFICIENT`]: if the eventIdArray does not contain all the events needed for metric
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_EVENT_VALUE`]: if any of the event values required for the metric is CUPTI_EVENT_OVERFLOW
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_COMPATIBLE`]: if the computed metric value cannot be represented in the metric's value type. For example, if the metric value type is unsigned and the computed metric value is negative
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `metricValue`, `eventIdArray` or `eventValueArray` is NULL
     pub fn cuptiMetricGetValue2(
         metric: CUpti_MetricID,
         eventIdArraySizeBytes: size_t,
@@ -4715,15 +4590,15 @@ impl CUpti_ActivityKind {
     pub const CUPTI_ACTIVITY_KIND_INVALID: CUpti_ActivityKind = CUpti_ActivityKind(0);
     /// A host&lt;->host, host&lt;->device, or device&lt;->device memory copy.
     ///
-    /// For peer to peer memory copy, use the kind [`CUpti_ActivityKind::CUPTI_ACTIVITY_KIND_MEMCPY2`]. The corresponding activity record structure is [`CUpti_ActivityMemcpy6`].
+    /// For peer to peer memory copy, use the kind [`CUpti_ActivityKind::CUPTI_ACTIVITY_KIND_MEMCPY2`]. The corresponding activity record structure is [`CUpti_ActivityMemcpy7`].
     pub const CUPTI_ACTIVITY_KIND_MEMCPY: CUpti_ActivityKind = CUpti_ActivityKind(1);
     /// A memory set executing on the GPU.
     ///
-    /// The corresponding activity record structure is [`CUpti_ActivityMemset4`].
+    /// The corresponding activity record structure is [`CUpti_ActivityMemset5`].
     pub const CUPTI_ACTIVITY_KIND_MEMSET: CUpti_ActivityKind = CUpti_ActivityKind(2);
     /// A kernel executing on the GPU.
     ///
-    /// This activity kind may significantly change the overall performance characteristics of the application because all kernel executions are serialized on the GPU. Other activity kind for kernel [`CUpti_ActivityKind::CUPTI_ACTIVITY_KIND_CONCURRENT_KERNEL`] doesn’t break kernel concurrency. The corresponding activity record structure is [`CUpti_ActivityKernel12`].
+    /// This activity kind may significantly change the overall performance characteristics of the application because all kernel executions are serialized on the GPU. Other activity kind for kernel [`CUpti_ActivityKind::CUPTI_ACTIVITY_KIND_CONCURRENT_KERNEL`] doesn’t break kernel concurrency. The corresponding activity record structure is [`CUpti_ActivityKernel13`].
     pub const CUPTI_ACTIVITY_KIND_KERNEL: CUpti_ActivityKind = CUpti_ActivityKind(3);
     /// A CUDA driver API function execution.
     ///
@@ -4751,7 +4626,7 @@ impl CUpti_ActivityKind {
     pub const CUPTI_ACTIVITY_KIND_CONTEXT: CUpti_ActivityKind = CUpti_ActivityKind(9);
     /// A kernel executing on the GPU.
     ///
-    /// This activity kind doesn’t break kernel concurrency. The corresponding activity record structure is [`CUpti_ActivityKernel12`].
+    /// This activity kind doesn’t break kernel concurrency. The corresponding activity record structure is [`CUpti_ActivityKernel13`].
     pub const CUPTI_ACTIVITY_KIND_CONCURRENT_KERNEL: CUpti_ActivityKind = CUpti_ActivityKind(
         10,
     );
@@ -4893,7 +4768,7 @@ impl CUpti_ActivityKind {
     );
     /// Information about a CUDA event (cudaEvent).
     ///
-    /// The corresponding activity record structure is [`CUpti_ActivityCudaEvent2`].
+    /// The corresponding activity record structure is [CUpti_ActivityCudaEvent3](https://docs.nvidia.com/cupti/api/structCUpti__ActivityCudaEvent3.html#structcupti__activitycudaevent3).
     pub const CUPTI_ACTIVITY_KIND_CUDA_EVENT: CUpti_ActivityKind = CUpti_ActivityKind(
         36,
     );
@@ -4967,7 +4842,7 @@ impl CUpti_ActivityKind {
     );
     /// Activity record for graph-level information.
     ///
-    /// The corresponding activity record structure is [`CUpti_ActivityGraphTrace2`].
+    /// Successfully enabling this activity selects graph-level tracing for the CUPTI session. Disabling the activity stops delivery of graph records but does not restore node level tracing of graph nodes. The corresponding activity record structure is [`CUpti_ActivityGraphTrace2`].
     pub const CUPTI_ACTIVITY_KIND_GRAPH_TRACE: CUpti_ActivityKind = CUpti_ActivityKind(
         51,
     );
@@ -4975,9 +4850,9 @@ impl CUpti_ActivityKind {
     ///
     /// The corresponding activity record structure is [`CUpti_ActivityJit2`].
     pub const CUPTI_ACTIVITY_KIND_JIT: CUpti_ActivityKind = CUpti_ActivityKind(52);
-    /// This activity can not be directly enabled or disabled.
+    /// This activity can not be directly enabled or disabled when using predefined records.
     ///
-    /// It is enabled when [`CUpti_ActivityKind::CUPTI_ACTIVITY_KIND_GRAPH_TRACE`] is enabled and device graph trace is enabled through API [`cuptiActivityEnableDeviceGraph`]. The corresponding activity record structure is [`CUpti_ActivityDeviceGraphTrace`].
+    /// It is enabled when [`CUpti_ActivityKind::CUPTI_ACTIVITY_KIND_GRAPH_TRACE`] is enabled and device graph trace is enabled through API [`cuptiActivityEnableDeviceGraph`]. For user defined activity records, this activity kind must be explicitly enabled through API [`cuptiActivityEnable_v2`] The corresponding activity record structure is [`CUpti_ActivityDeviceGraphTrace`].
     pub const CUPTI_ACTIVITY_KIND_DEVICE_GRAPH_TRACE: CUpti_ActivityKind = CUpti_ActivityKind(
         53,
     );
@@ -5013,7 +4888,7 @@ impl CUpti_ActivityKind {
     );
     /// An activity kind denoting the allocation of a green context.
     ///
-    /// The corresponding activity record structure is [`CUpti_ActivityGreenContext2`].
+    /// The corresponding activity record structure is [`CUpti_ActivityGreenContext3`].
     pub const CUPTI_ACTIVITY_KIND_GREEN_CONTEXT: CUpti_ActivityKind = CUpti_ActivityKind(
         59,
     );
@@ -5138,6 +5013,10 @@ impl CUpti_ActivityKind {
 ///
 /// See also
 ///
+/// [`CUpti_ActivityKernel13`]
+///
+/// See also
+///
 /// [`CUpti_ActivityCdpKernel`]
 ///
 /// See also
@@ -5163,6 +5042,10 @@ impl CUpti_ActivityKind {
 /// See also
 ///
 /// [`CUpti_ActivityMemcpy6`]
+///
+/// See also
+///
+/// [`CUpti_ActivityMemcpy7`]
 ///
 /// See also
 ///
@@ -5195,6 +5078,10 @@ impl CUpti_ActivityKind {
 /// See also
 ///
 /// [`CUpti_ActivityMemset4`]
+///
+/// See also
+///
+/// [`CUpti_ActivityMemset5`]
 ///
 /// See also
 ///
@@ -5318,7 +5205,7 @@ impl CUpti_ActivityKind {
 ///
 /// See also
 ///
-/// [`CUpti_ActivityCudaEvent2`]
+/// [CUpti_ActivityCudaEvent3](https://docs.nvidia.com/cupti/api/structCUpti__ActivityCudaEvent3.html#structcupti__activitycudaevent3)
 ///
 /// See also
 ///
@@ -6729,33 +6616,45 @@ impl Default for CUpti_Activity {
 }
 /// The activity record for memory copies (version 7).
 ///
-/// This activity record represents a memory copy (CUPTI_ACTIVITY_KIND_MEMCPY).
+/// This activity record represents a memory copy ([`CUpti_ActivityKind::CUPTI_ACTIVITY_KIND_MEMCPY`]).
 #[repr(C, packed(8))]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct CUpti_ActivityMemcpy7 {
-    /// The activity record kind, must be CUPTI_ACTIVITY_KIND_MEMCPY.
+    /// The activity record kind, must be [`CUpti_ActivityKind::CUPTI_ACTIVITY_KIND_MEMCPY`].
     pub kind: CUpti_ActivityKind,
     /// The kind of the memory copy, stored as a byte to reduce record size.
     ///
-    /// See also: CUpti_ActivityMemcpyKind
+    /// See also
+    ///
+    /// [`CUpti_ActivityMemcpyKind`].
     pub copyKind: u8,
     /// The source memory kind read by the memory copy, stored as a byte to reduce record size.
     ///
-    /// See also: CUpti_ActivityMemoryKind
+    /// See also
+    ///
+    /// [`CUpti_ActivityMemoryKind`].
     pub srcKind: u8,
     /// The destination memory kind read by the memory copy, stored as a byte to reduce record size.
     ///
-    /// See also: CUpti_ActivityMemoryKind
+    /// See also
+    ///
+    /// [`CUpti_ActivityMemoryKind`].
     pub dstKind: u8,
     /// The flags associated with the memory copy.
     ///
-    /// See also: CUpti_ActivityFlag
+    /// See also
+    ///
+    /// [`CUpti_ActivityFlag`].
     pub flags: u8,
     /// The number of bytes transferred by the memory copy.
     pub bytes: u64,
-    /// The start timestamp for the memory copy, in ns. A value of 0 for both the start and end timestamps indicates that timestamp information could not be collected for the memory copy.
+    /// The start timestamp for the memory copy, in ns.
+    ///
+    /// A value of 0 for both the start and end timestamps indicates that timestamp information could not be collected for the memory copy.
     pub start: u64,
-    /// The end timestamp for the memory copy, in ns. A value of 0 for both the start and end timestamps indicates that timestamp information could not be collected for the memory copy.
+    /// The end timestamp for the memory copy, in ns.
+    ///
+    /// A value of 0 for both the start and end timestamps indicates that timestamp information could not be collected for the memory copy.
     pub end: u64,
     /// The ID of the device where the memory copy is occurring.
     pub deviceId: u32,
@@ -6763,33 +6662,53 @@ pub struct CUpti_ActivityMemcpy7 {
     pub contextId: u32,
     /// The ID of the stream where the memory copy is occurring.
     pub streamId: u32,
-    /// The correlation ID of the memory copy. Each memory copy is assigned a unique correlation ID that is identical to the correlation ID in the driver API activity record that launched the memory copy.
+    /// The correlation ID of the memory copy.
+    ///
+    /// Each memory copy is assigned a unique correlation ID that is identical to the correlation ID in the driver API activity record that launched the memory copy.
     pub correlationId: u32,
-    /// The runtime correlation ID of the memory copy. Each memory copy is assigned a unique runtime correlation ID that is identical to the correlation ID in the runtime API activity record that launched the memory copy.
+    /// The runtime correlation ID of the memory copy.
+    ///
+    /// Each memory copy is assigned a unique runtime correlation ID that is identical to the correlation ID in the runtime API activity record that launched the memory copy.
     pub runtimeCorrelationId: u32,
-    /// Undefined. Reserved for internal use.
+    /// Undefined.
+    ///
+    /// Reserved for internal use.
     pub pad: u32,
-    /// Undefined. Reserved for internal use.
+    /// Undefined.
+    ///
+    /// Reserved for internal use.
     pub reserved0: *mut ::core::ffi::c_void,
-    /// The unique ID of the graph node that executed this memcpy through graph launch. This field will be 0 if the memcpy is not done through graph launch.
+    /// The unique ID of the graph node that executed this memcpy through graph launch.
+    ///
+    /// This field will be 0 if the memcpy is not done through graph launch.
     pub graphNodeId: u64,
-    /// The unique ID of the graph that executed this memcpy through graph launch. This field will be 0 if the memcpy is not done through graph launch.
+    /// The unique ID of the graph that executed this memcpy through graph launch.
+    ///
+    /// This field will be 0 if the memcpy is not done through graph launch.
     pub graphId: u32,
     /// The ID of the HW channel on which the memory copy is occurring.
+    ///
+    /// This field would be CUPTI_INVALID_CHANNEL_ID if the [isDeviceLaunched](https://docs.nvidia.com/cupti/api/structCUpti__ActivityMemcpy7.html#structcupti__activitymemcpy7_1a97d4a19de6b441719fb7f4ac15434659) is set to 1.
     pub channelID: u32,
-    /// The type of the channel
+    /// The type of the channel.
     pub channelType: CUpti_ChannelType,
     /// This field is used to indicate if the memcpy operation is part of a device graph launch.
     pub isDeviceLaunched: u8,
     /// Reserved for internal use.
     pub pad2: [u8; 3usize],
-    /// The total number of memcopy operations traced in this record. This field is valid for memcpy operations happening using MemcpyBatchAsync APIs in CUDA. In MemcpyBatchAsync APIs, multiple memcpy operations are batched together for optimization purposes based on certain heuristics. For other memcpy operations, this field will be 1.
+    /// The total number of memcopy operations traced in this record.
+    ///
+    /// This field is valid for memcpy operations happening using MemcpyBatchAsync APIs in CUDA. In MemcpyBatchAsync APIs, multiple memcpy operations are batched together for optimization purposes based on certain heuristics. For other memcpy operations, this field will be 1.
     pub copyCount: u64,
-    /// The unique graph ID of the node from which the memcpy node was instantiated or last updated. This field will be 0 if the memcpy is not launched through graph launch APIs.
+    /// The unique graph ID of the node from which the memcpy node was instantiated or last updated.
+    ///
+    /// This field will be 0 if the memcpy is not launched through graph launch APIs.
     pub sourceGraphId: u32,
     /// Reserved for internal use.
     pub pad3: u32,
-    /// The unique graph node ID of the node from which the memcpy node was instantiated or last updated. This field will be 0 if the memcpy is not launched through graph launch APIs.
+    /// The unique graph node ID of the node from which the memcpy node was instantiated or last updated.
+    ///
+    /// This field will be 0 if the memcpy is not launched through graph launch APIs.
     pub sourceGraphNodeId: u64,
 }
 impl Default for CUpti_ActivityMemcpy7 {
@@ -6887,6 +6806,8 @@ impl CUpti_ActivityMemcpyFieldIds {
         13,
     );
     /// uint32_t channelID; ID of the hardware channel on which this memory copy was executed.
+    ///
+    /// This field would be CUPTI_INVALID_CHANNEL_ID if the [`CUpti_ActivityMemcpyFieldIds::MEMCPY_FIELD_IS_DEVICE_LAUNCHED`] is set to 1.
     pub const MEMCPY_FIELD_CHANNEL_ID: CUpti_ActivityMemcpyFieldIds = CUpti_ActivityMemcpyFieldIds(
         14,
     );
@@ -6894,7 +6815,7 @@ impl CUpti_ActivityMemcpyFieldIds {
     pub const MEMCPY_FIELD_CHANNEL_TYPE: CUpti_ActivityMemcpyFieldIds = CUpti_ActivityMemcpyFieldIds(
         15,
     );
-    /// uint8_t isDeviceLaunched; This field is set to 1 if the kernel is part of a device launched graph.
+    /// uint8_t isDeviceLaunched; This field is set to 1 if the memcpy is part of a device launched graph.
     pub const MEMCPY_FIELD_IS_DEVICE_LAUNCHED: CUpti_ActivityMemcpyFieldIds = CUpti_ActivityMemcpyFieldIds(
         16,
     );
@@ -6904,11 +6825,15 @@ impl CUpti_ActivityMemcpyFieldIds {
     pub const MEMCPY_FIELD_COPY_COUNT: CUpti_ActivityMemcpyFieldIds = CUpti_ActivityMemcpyFieldIds(
         17,
     );
-    /// uint32_t sourceGraphId; The unique graph ID of the node from which the memcpy node was instantiated or last updated. This field will be 0 if the memcpy is not launched through graph launch APIs.
+    /// uint32_t sourceGraphId; The unique graph ID of the node from which the memcpy node was instantiated or last updated.
+    ///
+    /// This field will be 0 if the memcpy is not launched through graph launch APIs.
     pub const MEMCPY_FIELD_SOURCE_GRAPH_ID: CUpti_ActivityMemcpyFieldIds = CUpti_ActivityMemcpyFieldIds(
         18,
     );
-    /// uint64_t sourceGraphNodeId; The unique graph node ID of the node from which the memcpy node was instantiated or last updated. This field will be 0 if the memcpy is not launched through graph launch APIs.
+    /// uint64_t sourceGraphNodeId; The unique graph node ID of the node from which the memcpy node was instantiated or last updated.
+    ///
+    /// This field will be 0 if the memcpy is not launched through graph launch APIs.
     pub const MEMCPY_FIELD_SOURCE_GRAPH_NODE_ID: CUpti_ActivityMemcpyFieldIds = CUpti_ActivityMemcpyFieldIds(
         19,
     );
@@ -7133,19 +7058,23 @@ impl CUpti_ActivityMemcpy2FieldIds {
 pub struct CUpti_ActivityMemcpy2FieldIds(pub ::core::ffi::c_uint);
 /// The activity record for memset (version 5).
 ///
-/// This activity record represents a memory set operation (CUPTI_ACTIVITY_KIND_MEMSET).
+/// This activity record represents a memory set operation ([`CUpti_ActivityKind::CUPTI_ACTIVITY_KIND_MEMSET`]).
 #[repr(C, packed(8))]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct CUpti_ActivityMemset5 {
-    /// The activity record kind, must be CUPTI_ACTIVITY_KIND_MEMSET.
+    /// The activity record kind, must be [`CUpti_ActivityKind::CUPTI_ACTIVITY_KIND_MEMSET`].
     pub kind: CUpti_ActivityKind,
     /// The value being assigned to memory by the memory set.
     pub value: u32,
     /// The number of bytes being set by the memory set.
     pub bytes: u64,
-    /// The start timestamp for the memory set, in ns. A value of 0 for both the start and end timestamps indicates that timestamp information could not be collected for the memory set.
+    /// The start timestamp for the memory set, in ns.
+    ///
+    /// A value of 0 for both the start and end timestamps indicates that timestamp information could not be collected for the memory set.
     pub start: u64,
-    /// The end timestamp for the memory set, in ns. A value of 0 for both the start and end timestamps indicates that timestamp information could not be collected for the memory set.
+    /// The end timestamp for the memory set, in ns.
+    ///
+    /// A value of 0 for both the start and end timestamps indicates that timestamp information could not be collected for the memory set.
     pub end: u64,
     /// The ID of the device where the memory set is occurring.
     pub deviceId: u32,
@@ -7153,37 +7082,61 @@ pub struct CUpti_ActivityMemset5 {
     pub contextId: u32,
     /// The ID of the stream where the memory set is occurring.
     pub streamId: u32,
-    /// The correlation ID of the memory set. Each memory set is assigned a unique correlation ID that is identical to the correlation ID in the driver API activity record that launched the memory set.
+    /// The correlation ID of the memory set.
+    ///
+    /// Each memory set is assigned a unique correlation ID that is identical to the correlation ID in the driver API activity record that launched the memory set.
     pub correlationId: u32,
     /// The flags associated with the memset.
     ///
-    /// See also: CUpti_ActivityFlag
-    pub flags: u16,
-    /// The memory kind of the memory set
+    /// See also
     ///
-    /// See also: CUpti_ActivityMemoryKind
+    /// [`CUpti_ActivityFlag`].
+    pub flags: u16,
+    /// The memory kind of the memory set.
+    ///
+    /// See also
+    ///
+    /// [`CUpti_ActivityMemoryKind`].
     pub memoryKind: u16,
-    /// Undefined. Reserved for internal use.
+    /// Undefined.
+    ///
+    /// Reserved for internal use.
     pub pad: u32,
-    /// Undefined. Reserved for internal use.
+    /// Undefined.
+    ///
+    /// Reserved for internal use.
     pub reserved0: *mut ::core::ffi::c_void,
-    /// The unique ID of the graph node that executed this memset through graph launch. This field will be 0 if the memset is not executed through graph launch.
+    /// The unique ID of the graph node that executed this memset through graph launch.
+    ///
+    /// This field will be 0 if the memset is not executed through graph launch.
     pub graphNodeId: u64,
-    /// The unique ID of the graph that executed this memset through graph launch. This field will be 0 if the memset is not executed through graph launch.
+    /// The unique ID of the graph that executed this memset through graph launch.
+    ///
+    /// This field will be 0 if the memset is not executed through graph launch.
     pub graphId: u32,
     /// The ID of the HW channel on which the memory set is occurring.
+    ///
+    /// This field would be CUPTI_INVALID_CHANNEL_ID if the [isDeviceLaunched](https://docs.nvidia.com/cupti/api/structCUpti__ActivityMemset5.html#structcupti__activitymemset5_1af6e5879ecf37efc63369e4c51432b8e8) is set to 1.
     pub channelID: u32,
-    /// The type of the channel
+    /// The type of the channel.
     pub channelType: CUpti_ChannelType,
     /// This field is used to indicate if the memset operation is part of a device graph launch.
     pub isDeviceLaunched: u8,
-    /// Undefined. Reserved for internal use
+    /// Undefined.
+    ///
+    /// Reserved for internal use.
     pub pad2: [u8; 3usize],
-    /// The unique graph ID of the node from which the memset node was instantiated or last updated. This field will be 0 if the memset is not launched through graph launch APIs.
+    /// The unique graph ID of the node from which the memset node was instantiated or last updated.
+    ///
+    /// This field will be 0 if the memset is not launched through graph launch APIs.
     pub sourceGraphId: u32,
-    /// Undefined. Reserved for internal use
+    /// Undefined.
+    ///
+    /// Reserved for internal use.
     pub pad3: u32,
-    /// The unique graph node ID of the node from which the memset node was instantiated or last updated. This field will be 0 if the memset is not launched through graph launch APIs.
+    /// The unique graph node ID of the node from which the memset node was instantiated or last updated.
+    ///
+    /// This field will be 0 if the memset is not launched through graph launch APIs.
     pub sourceGraphNodeId: u64,
 }
 impl Default for CUpti_ActivityMemset5 {
@@ -7265,6 +7218,8 @@ impl CUpti_ActivityMemsetFieldIds {
         12,
     );
     /// uint32_t channelID; Hardware channel ID used by the memset.
+    ///
+    /// This field would be CUPTI_INVALID_CHANNEL_ID if the [`CUpti_ActivityMemsetFieldIds::MEMSET_FIELD_IS_DEVICE_LAUNCHED`] is set to 1.
     pub const MEMSET_FIELD_CHANNEL_ID: CUpti_ActivityMemsetFieldIds = CUpti_ActivityMemsetFieldIds(
         13,
     );
@@ -7276,11 +7231,15 @@ impl CUpti_ActivityMemsetFieldIds {
     pub const MEMSET_FIELD_IS_DEVICE_LAUNCHED: CUpti_ActivityMemsetFieldIds = CUpti_ActivityMemsetFieldIds(
         15,
     );
-    /// uint32_t sourceGraphId; The unique graph ID of the node from which the memset node was instantiated or last updated. This field will be 0 if the memset is not launched through graph launch APIs.
+    /// uint32_t sourceGraphId; The unique graph ID of the node from which the memset node was instantiated or last updated.
+    ///
+    /// This field will be 0 if the memset is not launched through graph launch APIs.
     pub const MEMSET_FIELD_SOURCE_GRAPH_ID: CUpti_ActivityMemsetFieldIds = CUpti_ActivityMemsetFieldIds(
         16,
     );
-    /// uint64_t sourceGraphNodeId; The unique graph node ID of the node from which the memset node was instantiated or last updated. This field will be 0 if the memset is not launched through graph launch APIs.
+    /// uint64_t sourceGraphNodeId; The unique graph node ID of the node from which the memset node was instantiated or last updated.
+    ///
+    /// This field will be 0 if the memset is not launched through graph launch APIs.
     pub const MEMSET_FIELD_SOURCE_GRAPH_NODE_ID: CUpti_ActivityMemsetFieldIds = CUpti_ActivityMemsetFieldIds(
         17,
     );
@@ -7753,29 +7712,41 @@ impl CUpti_FuncExecutionModel {
 pub struct CUpti_FuncExecutionModel(pub ::core::ffi::c_uint);
 /// The activity record for kernel (version 13).
 ///
-/// This activity record represents a kernel execution (CUPTI_ACTIVITY_KIND_KERNEL and CUPTI_ACTIVITY_KIND_CONCURRENT_KERNEL)
+/// This activity record represents a kernel execution ([`CUpti_ActivityKind::CUPTI_ACTIVITY_KIND_KERNEL`] and [`CUpti_ActivityKind::CUPTI_ACTIVITY_KIND_CONCURRENT_KERNEL`])
 ///
 /// This version adds source graph node ID and source graph ID fields.
 #[repr(C, packed(8))]
 #[derive(Copy, Clone)]
 pub struct CUpti_ActivityKernel13 {
-    /// The activity record kind, must be CUPTI_ACTIVITY_KIND_KERNEL or CUPTI_ACTIVITY_KIND_CONCURRENT_KERNEL.
+    /// The activity record kind, must be [`CUpti_ActivityKind::CUPTI_ACTIVITY_KIND_KERNEL`] or [`CUpti_ActivityKind::CUPTI_ACTIVITY_KIND_CONCURRENT_KERNEL`].
     pub kind: CUpti_ActivityKind,
-    /// For devices with compute capability 7.5+ cacheConfig values are not updated in case field isSharedMemoryCarveoutRequested is set
+    /// For devices with compute capability 7.5+ cacheConfig values are not updated in case field isSharedMemoryCarveoutRequested is set.
     pub cacheConfig: CUpti_ActivityKernel13__bindgen_ty_1,
-    /// The shared memory configuration used for the kernel. The value is one of the CUsharedconfig enumeration values from cuda.h.
+    /// The shared memory configuration used for the kernel.
+    ///
+    /// The value is one of the CUsharedconfig enumeration values from cuda.h.
     pub sharedMemoryConfig: u8,
     /// The number of registers required for each thread executing the kernel.
     pub registersPerThread: u16,
-    /// The partitioned global caching requested for the kernel. Partitioned global caching is required to enable caching on certain chips, such as devices with compute capability 5.2.
+    /// The partitioned global caching requested for the kernel.
+    ///
+    /// Partitioned global caching is required to enable caching on certain chips, such as devices with compute capability 5.2.
     pub partitionedGlobalCacheRequested: CUpti_ActivityPartitionedGlobalCacheConfig,
-    /// The partitioned global caching executed for the kernel. Partitioned global caching is required to enable caching on certain chips, such as devices with compute capability 5.2. Partitioned global caching can be automatically disabled if the occupancy requirement of the launch cannot support caching.
+    /// The partitioned global caching executed for the kernel.
+    ///
+    /// Partitioned global caching is required to enable caching on certain chips, such as devices with compute capability 5.2. Partitioned global caching can be automatically disabled if the occupancy requirement of the launch cannot support caching.
     pub partitionedGlobalCacheExecuted: CUpti_ActivityPartitionedGlobalCacheConfig,
-    /// The start timestamp for the kernel execution, in ns. A value of 0 for both the start and end timestamps indicates that timestamp information could not be collected for the kernel.
+    /// The start timestamp for the kernel execution, in ns.
+    ///
+    /// A value of 0 for both the start and end timestamps indicates that timestamp information could not be collected for the kernel.
     pub start: u64,
-    /// The end timestamp for the kernel execution, in ns. A value of 0 for both the start and end timestamps indicates that timestamp information could not be collected for the kernel.
+    /// The end timestamp for the kernel execution, in ns.
+    ///
+    /// A value of 0 for both the start and end timestamps indicates that timestamp information could not be collected for the kernel.
     pub end: u64,
-    /// The completed timestamp for the kernel execution, in ns.  It represents the completion of all it's child kernels and the kernel itself. A value of CUPTI_TIMESTAMP_UNKNOWN indicates that the completion time is unknown.
+    /// The completed timestamp for the kernel execution, in ns.
+    ///
+    /// It represents the completion of all it’s child kernels and the kernel itself. A value of CUPTI_TIMESTAMP_UNKNOWN indicates that the completion time is unknown.
     pub completed: u64,
     /// The ID of the device where the kernel is executing.
     pub deviceId: u32,
@@ -7801,59 +7772,98 @@ pub struct CUpti_ActivityKernel13 {
     pub dynamicSharedMemory: i32,
     /// The amount of local memory reserved for each thread, in bytes.
     pub localMemoryPerThread: u32,
-    /// The total amount of local memory reserved for the kernel, in bytes (deprecated in CUDA 11.8). Refer field localMemoryTotal_v2
-    pub localMemoryTotal: u32,
-    /// The correlation ID of the kernel. Each kernel execution is assigned a unique correlation ID that is identical to the correlation ID in the driver or runtime API activity record that launched the kernel.
-    pub correlationId: u32,
-    /// The grid ID of the kernel. Each kernel is assigned a unique grid ID at runtime.
-    pub gridId: i64,
-    /// The name of the kernel. This name is shared across all activity records representing the same kernel, and so should not be modified.
-    pub name: *const ::core::ffi::c_char,
-    /// Undefined. Reserved for internal use.
-    pub reserved0: *mut ::core::ffi::c_void,
-    /// The timestamp when the kernel is queued up in the command buffer, in ns. A value of CUPTI_TIMESTAMP_UNKNOWN indicates that the queued time could not be collected for the kernel. This timestamp is not collected by default. Use API [`cuptiActivityEnableLatencyTimestamps`] to enable collection.
+    /// The total amount of local memory reserved for the kernel, in bytes (deprecated in CUDA 11.8).
     ///
-    /// Command buffer is a buffer written by CUDA driver to send commands like kernel launch, memory copy etc to the GPU. All launches of CUDA kernels are asynchronous with respect to the host, the host requests the launch by writing commands into the command buffer, then returns without checking the GPU's progress.
+    /// Refer field localMemoryTotal_v2.
+    #[deprecated]
+    pub localMemoryTotal: u32,
+    /// The correlation ID of the kernel.
+    ///
+    /// Each kernel execution is assigned a unique correlation ID that is identical to the correlation ID in the driver or runtime API activity record that launched the kernel.
+    pub correlationId: u32,
+    /// The grid ID of the kernel.
+    ///
+    /// Each kernel is assigned a unique grid ID at runtime.
+    pub gridId: i64,
+    /// The name of the kernel.
+    ///
+    /// This name is shared across all activity records representing the same kernel, and so should not be modified.
+    pub name: *const ::core::ffi::c_char,
+    /// Undefined.
+    ///
+    /// Reserved for internal use.
+    pub reserved0: *mut ::core::ffi::c_void,
+    /// The timestamp when the kernel is queued up in the command buffer, in ns.
+    ///
+    /// A value of CUPTI_TIMESTAMP_UNKNOWN indicates that the queued time could not be collected for the kernel. This timestamp is not collected by default. Use API [`cuptiActivityEnableLatencyTimestamps`] to enable collection.
+    ///
+    /// Command buffer is a buffer written by CUDA driver to send commands like kernel launch, memory copy etc to the GPU. All launches of CUDA kernels are asynchronous with respect to the host, the host requests the launch by writing commands into the command buffer, then returns without checking the GPU’s progress.
     pub queued: u64,
-    /// The timestamp when the command buffer containing the kernel launch is submitted to the GPU, in ns. A value of CUPTI_TIMESTAMP_UNKNOWN indicates that the submitted time could not be collected for the kernel. This timestamp is not collected by default. Use API [`cuptiActivityEnableLatencyTimestamps`] to enable collection.
+    /// The timestamp when the command buffer containing the kernel launch is submitted to the GPU, in ns.
+    ///
+    /// A value of CUPTI_TIMESTAMP_UNKNOWN indicates that the submitted time could not be collected for the kernel. This timestamp is not collected by default. Use API [`cuptiActivityEnableLatencyTimestamps`] to enable collection.
     pub submitted: u64,
     /// The indicates if the kernel was executed via a regular launch or via a single/multi device cooperative launch.
     ///
-    /// See also: CUpti_ActivityLaunchType
+    /// See also
+    ///
+    /// [`CUpti_ActivityLaunchType`].
     pub launchType: u8,
-    /// This indicates if CU_FUNC_ATTRIBUTE_PREFERRED_SHARED_MEMORY_CARVEOUT was updated for the kernel launch
+    /// This indicates if CU_FUNC_ATTRIBUTE_PREFERRED_SHARED_MEMORY_CARVEOUT was updated for the kernel launch.
     pub isSharedMemoryCarveoutRequested: u8,
-    /// Shared memory carveout value requested for the function in percentage of the total resource. The value will be updated only if field isSharedMemoryCarveoutRequested is set.
+    /// Shared memory carveout value requested for the function in percentage of the total resource.
+    ///
+    /// The value will be updated only if field isSharedMemoryCarveoutRequested is set.
     pub sharedMemoryCarveoutRequested: u8,
-    /// Undefined. Reserved for internal use.
+    /// Undefined.
+    ///
+    /// Reserved for internal use.
     pub padding: u8,
     /// Shared memory size set by the driver.
     pub sharedMemoryExecuted: u32,
-    /// The unique ID of the graph node that launched this kernel through graph launch APIs. This field will be 0 if the kernel is not launched through graph launch APIs.
+    /// The unique ID of the graph node that launched this kernel through graph launch APIs.
+    ///
+    /// This field will be 0 if the kernel is not launched through graph launch APIs.
     pub graphNodeId: u64,
-    /// The shared memory limit config for the kernel. This field shows whether user has opted for a higher per block limit of dynamic shared memory.
+    /// The shared memory limit config for the kernel.
+    ///
+    /// This field shows whether user has opted for a higher per block limit of dynamic shared memory.
     pub shmemLimitConfig: CUpti_FuncShmemLimitConfig,
-    /// The unique ID of the graph that launched this kernel through graph launch APIs. This field will be 0 if the kernel is not launched through graph launch APIs.
+    /// The unique ID of the graph that launched this kernel through graph launch APIs.
+    ///
+    /// This field will be 0 if the kernel is not launched through graph launch APIs.
     pub graphId: u32,
-    /// The pointer to the access policy window. The structure CUaccessPolicyWindow is defined in cuda.h.
+    /// The pointer to the access policy window.
+    ///
+    /// The structure CUaccessPolicyWindow is defined in cuda.h.
     pub pAccessPolicyWindow: *mut CUaccessPolicyWindow,
     /// The ID of the HW channel on which the kernel is launched.
+    ///
+    /// This field would be CUPTI_INVALID_CHANNEL_ID if the [isDeviceLaunched](https://docs.nvidia.com/cupti/api/structCUpti__ActivityKernel13.html#structcupti__activitykernel13_1a82daf04d65bae826ea38713b79a48c85) is set to 1.
     pub channelID: u32,
-    /// The type of the channel
+    /// The type of the channel.
     pub channelType: CUpti_ChannelType,
-    /// The X-dimension cluster size for the kernel. Field is valid for devices with compute capability 9.0 and higher
+    /// The X-dimension cluster size for the kernel.
+    ///
+    /// Field is valid for devices with compute capability 9.0 and higher.
     pub clusterX: u32,
-    /// The Y-dimension cluster size for the kernel. Field is valid for devices with compute capability 9.0 and higher
+    /// The Y-dimension cluster size for the kernel.
+    ///
+    /// Field is valid for devices with compute capability 9.0 and higher.
     pub clusterY: u32,
-    /// The Z-dimension cluster size for the kernel. Field is valid for devices with compute capability 9.0 and higher
+    /// The Z-dimension cluster size for the kernel.
+    ///
+    /// Field is valid for devices with compute capability 9.0 and higher.
     pub clusterZ: u32,
-    /// The cluster scheduling policy for the kernel. Refer CUclusterSchedulingPolicy Field is valid for devices with compute capability 9.0 and higher
+    /// The cluster scheduling policy for the kernel.
+    ///
+    /// Refer CUclusterSchedulingPolicy Field is valid for devices with compute capability 9.0 and higher.
     pub clusterSchedulingPolicy: u32,
     /// The total amount of local memory reserved for the kernel, in bytes.
     pub localMemoryTotal_v2: u64,
-    /// The maximum cluster size for the kernel
+    /// The maximum cluster size for the kernel.
     pub maxPotentialClusterSize: u32,
-    /// The maximum clusters that could co-exist on the target device for the kernel
+    /// The maximum clusters that could co-exist on the target device for the kernel.
     pub maxActiveClusters: u32,
     /// This field is set to 1 if the kernel is part of a device launched graph.
     pub isDeviceLaunched: u8,
@@ -7865,15 +7875,21 @@ pub struct CUpti_ActivityKernel13 {
     pub padding4: u32,
     /// The execution model of the kernel function.
     ///
-    /// See also: CUpti_FuncExecutionModel
+    /// See also
+    ///
+    /// [`CUpti_FuncExecutionModel`].
     pub executionModel: u32,
     /// Native ABI padding; contains no activity data.
     pub padding5: u32,
-    /// The unique graph ID of the node from which the kernel node was instantiated or last updated. This field will be 0 if the kernel is not launched through graph launch APIs.
+    /// The unique graph ID of the node from which the kernel node was instantiated or last updated.
+    ///
+    /// This field will be 0 if the kernel is not launched through graph launch APIs.
     pub sourceGraphId: u32,
-    /// Reserved for internal use
+    /// Reserved for internal use.
     pub padding6: u32,
-    /// The unique graph node ID of the node from which the kernel node was instantiated or last updated. This field will be 0 if the kernel is not launched through graph launch APIs.
+    /// The unique graph node ID of the node from which the kernel node was instantiated or last updated.
+    ///
+    /// This field will be 0 if the kernel is not launched through graph launch APIs.
     pub sourceGraphNodeId: u64,
 }
 /// For devices with compute capability 7.5+ cacheConfig values are not updated in case field isSharedMemoryCarveoutRequested is set
@@ -8221,6 +8237,8 @@ impl CUpti_ActivityKernelFieldIds {
         34,
     );
     /// uint32_t channelID; ID of the hardware channel on which the kernel is launched.
+    ///
+    /// This field would be CUPTI_INVALID_CHANNEL_ID if the [`CUpti_ActivityKernelFieldIds::KERNEL_FIELD_IS_DEVICE_LAUNCHED`] is set to 1.
     pub const KERNEL_FIELD_CHANNEL_ID: CUpti_ActivityKernelFieldIds = CUpti_ActivityKernelFieldIds(
         35,
     );
@@ -8280,11 +8298,15 @@ impl CUpti_ActivityKernelFieldIds {
     pub const KERNEL_FIELD_EXECUTION_MODEL: CUpti_ActivityKernelFieldIds = CUpti_ActivityKernelFieldIds(
         46,
     );
-    /// uint32_t sourceGraphId; The unique graph ID of the node from which the kernel node was instantiated or last updated. This field will be 0 if the kernel is not launched through graph launch APIs.
+    /// uint32_t sourceGraphId; The unique graph ID of the node from which the kernel node was instantiated or last updated.
+    ///
+    /// This field will be 0 if the kernel is not launched through graph launch APIs.
     pub const KERNEL_FIELD_SOURCE_GRAPH_ID: CUpti_ActivityKernelFieldIds = CUpti_ActivityKernelFieldIds(
         47,
     );
-    /// uint64_t sourceGraphNodeId; The unique graph node ID of the node from which the kernel node was instantiated or last updated. This field will be 0 if the kernel is not launched through graph launch APIs.
+    /// uint64_t sourceGraphNodeId; The unique graph node ID of the node from which the kernel node was instantiated or last updated.
+    ///
+    /// This field will be 0 if the kernel is not launched through graph launch APIs.
     pub const KERNEL_FIELD_SOURCE_GRAPH_NODE_ID: CUpti_ActivityKernelFieldIds = CUpti_ActivityKernelFieldIds(
         48,
     );
@@ -8677,15 +8699,18 @@ pub struct CUpti_ActivityApiFieldIds(pub ::core::ffi::c_uint);
 ///
 /// When enable = 1 (allowlist), records are generated only for the cbids listed in pCbids. When enable = 0 (denylist), records are generated for all cbids except those listed.
 ///
-///
-///
-/// since: CUPTI_API_VERSION 130400
+/// **Since**
+/// :   CUPTI_API_VERSION 130400.
 #[repr(C)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct CUpti_ActivityApiCbidOptions {
-    /// Size of the data structure. CUPTI client should set the size of the structure. It will be used in CUPTI to check what fields are available in the structure. Used to preserve backward compatibility.
+    /// Size of the data structure.
+    ///
+    /// CUPTI client should set the size of the structure. It will be used in CUPTI to check what fields are available in the structure. Used to preserve backward compatibility.
     pub structSize: size_t,
-    /// Array of callback IDs to allow or deny. Must not be NULL when numCbids > 0.
+    /// Array of callback IDs to allow or deny.
+    ///
+    /// Must not be NULL when numCbids > 0.
     pub pCbids: *mut CUpti_CallbackId,
     /// Number of entries in pCbids.
     pub numCbids: size_t,
@@ -8703,17 +8728,20 @@ impl Default for CUpti_ActivityApiCbidOptions {
 }
 /// Kind-specific options for API activity kinds (RUNTIME, DRIVER).
 ///
-/// Pass a pointer to this struct via CUpti_ActivityConfig::pKindOptions when calling cuptiActivityEnable_v2 to enable only a subset of cbids (allowlist) or to exclude specific noisy cbids (denylist). Supported only for CUPTI_ACTIVITY_KIND_RUNTIME and CUPTI_ACTIVITY_KIND_DRIVER.
+/// Pass a pointer to this struct via [`CUpti_ActivityConfig::pKindOptions`](CUpti_ActivityConfig::pKindOptions) when calling cuptiActivityEnable_v2 to enable only a subset of cbids (allowlist) or to exclude specific noisy cbids (denylist). Supported only for [`CUpti_ActivityKind::CUPTI_ACTIVITY_KIND_RUNTIME`] and [`CUpti_ActivityKind::CUPTI_ACTIVITY_KIND_DRIVER`].
 ///
-///
-///
-/// since: CUPTI_API_VERSION 130400
+/// **Since**
+/// :   CUPTI_API_VERSION 130400.
 #[repr(C)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct CUpti_ActivityApiOptions {
-    /// Size of the data structure. CUPTI client should set the size of the structure. It will be used in CUPTI to check what fields are available in the structure. Used to preserve backward compatibility.
+    /// Size of the data structure.
+    ///
+    /// CUPTI client should set the size of the structure. It will be used in CUPTI to check what fields are available in the structure. Used to preserve backward compatibility.
     pub structSize: size_t,
-    /// Pointer to per-cbid filter options. If NULL, all cbids for the kind are enabled.
+    /// Pointer to per-cbid filter options.
+    ///
+    /// If NULL, all cbids for the kind are enabled.
     pub pCbidOptions: *mut CUpti_ActivityApiCbidOptions,
 }
 impl Default for CUpti_ActivityApiOptions {
@@ -10229,6 +10257,8 @@ impl Default for CUpti_ActivitySharedAccess {
 /// The activity record for CUDA event.
 ///
 /// This activity is used to track recorded events. ([`CUpti_ActivityKind::CUPTI_ACTIVITY_KIND_CUDA_EVENT`]).
+///
+/// Structure deprecated in CUDA 13.5: Refer to [CUpti_ActivityCudaEvent3](https://docs.nvidia.com/cupti/api/structCUpti__ActivityCudaEvent3.html#structcupti__activitycudaevent3) for the latest structure.
 #[repr(C, packed(8))]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct CUpti_ActivityCudaEvent2 {
@@ -10261,10 +10291,6 @@ pub struct CUpti_ActivityCudaEvent2 {
     /// Timestamp is in nanoseconds. Collection of this field is disabled by default. It can be enabled by calling CUPTI API [`cuptiActivityEnableCudaEventDeviceTimestamps`].
     pub deviceTimestamp: u64,
     /// A unique ID to associate event synchronization records with the latest CUDA Event record.
-    ///
-    /// Similar field is added in [`CUpti_ActivitySynchronization2`] to associate CUDA Event record to the synchronization record.
-    ///
-    /// The same CUDA event can be used multiple times, so the event id will not be unique to correlate the synchronization record with the latest CUDA Event record. This field will be unique and can be used to do the required correlation.
     pub cudaEventSyncId: u64,
 }
 impl Default for CUpti_ActivityCudaEvent2 {
@@ -10431,7 +10457,7 @@ pub struct CUpti_ActivitySynchronization2 {
     pub cudaEventId: u32,
     /// A unique ID to associate event synchronization records with the latest CUDA Event record.
     ///
-    /// Similar field is added in [`CUpti_ActivityCudaEvent2`] to associate synchronization record to the CUDA Event record.
+    /// Similar field is added in [CUpti_ActivityCudaEvent3](https://docs.nvidia.com/cupti/api/structCUpti__ActivityCudaEvent3.html#structcupti__activitycudaevent3) to associate synchronization record to the CUDA Event record.
     ///
     /// The same CUDA event can be used multiple times, so the event id will not be unique to correlate the synchronization record with the latest CUDA Event record. This field will be unique and can be used to do the required correlation.
     ///
@@ -12595,14 +12621,18 @@ pub struct CUpti_ActivityDeviceGraphTrace {
     /// The unique ID of the graph that is launched.
     pub graphId: u32,
     /// The unique ID of the graph that has launched this graph.
+    ///
+    /// This value is not valid if Hardware Event System (HES) is turned ON.
     pub launcherGraphId: u32,
     /// The type of launch.
     ///
-    /// See [`CUpti_DeviceGraphLaunchMode`].
+    /// See [`CUpti_DeviceGraphLaunchMode`] This value is not valid if Hardware Event System (HES) is turned ON.
     pub deviceLaunchMode: u32,
     /// The ID of the context where the first node of the graph is executed.
     pub contextId: u32,
     /// The ID of the stream where the graph is being launched.
+    ///
+    /// This value is not valid if Hardware Event System (HES) is turned ON.
     pub streamId: u64,
     /// This field is reserved for internal use.
     pub reserved: *mut ::core::ffi::c_void,
@@ -13052,19 +13082,18 @@ impl CUpti_ActivityHostLaunchFieldIds {
 pub struct CUpti_ActivityHostLaunchFieldIds(pub ::core::ffi::c_uint);
 /// The activity record for a green context (version 3).
 ///
-/// This activity record represents information about a green context (CUPTI_ACTIVITY_KIND_GREEN_CONTEXT). This is an enhanced version of [`CUpti_ActivityGreenContext2`] that adds work queue channel information fields.
+/// This activity record represents information about a green context ([`CUpti_ActivityKind::CUPTI_ACTIVITY_KIND_GREEN_CONTEXT`]). This is an enhanced version of [`CUpti_ActivityGreenContext2`] that adds work queue channel information fields.
 ///
-/// The corresponding activity kind is CUPTI_ACTIVITY_KIND_GREEN_CONTEXT.
+/// The corresponding activity kind is [`CUpti_ActivityKind::CUPTI_ACTIVITY_KIND_GREEN_CONTEXT`].
 ///
 /// Green contexts enable resource partitioning by allocating a subset of SMs (Streaming Multiprocessors) from the GPU to a context.
 ///
-///
-///
-/// Thread Processing Clusters are hardware units within a GPC (Graphics Processing Cluster). Each TPC contains one or more SMs, along with texture units, L1 cache, instruction cache, and constant cache. Green contexts allocate resources at the TPC level.
+/// **TPC (Thread Processing Cluster)**
+/// :   Thread Processing Clusters are hardware units within a GPC (Graphics Processing Cluster). Each TPC contains one or more SMs, along with texture units, L1 cache, instruction cache, and constant cache. Green contexts allocate resources at the TPC level.
 #[repr(C, packed(8))]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct CUpti_ActivityGreenContext3 {
-    /// The activity record kind, must be CUPTI_ACTIVITY_KIND_GREEN_CONTEXT.
+    /// The activity record kind, must be [`CUpti_ActivityKind::CUPTI_ACTIVITY_KIND_GREEN_CONTEXT`].
     pub kind: CUpti_ActivityKind,
     /// The context ID of the green context.
     pub contextId: u32,
@@ -13078,32 +13107,46 @@ pub struct CUpti_ActivityGreenContext3 {
     pub numMultiprocessors: u16,
     /// The size (in 32-bit words) of the logical TPC mask stored in logicalTpcMask[].
     pub logicalTpcMaskSize: u8,
-    /// Undefined. Reserved for internal use.
+    /// Undefined.
+    ///
+    /// Reserved for internal use.
     pub padding: u8,
-    /// Bitset of allocated TPC IDs represented as 32-bit words. Valid words are specified by logicalTpcMaskSize; unused entries are zeroed. The array supports up to 1024 TPCs (32 words × 32 bits). Each bit represents a logical TPC ID assigned to the green context. For example, if bit k is set, logical TPC ID k is assigned to the context.
+    /// Bitset of allocated TPC IDs represented as 32-bit words.
     ///
+    /// Valid words are specified by logicalTpcMaskSize; unused entries are zeroed. The array supports up to 1024 TPCs (32 words × 32 bits). Each bit represents a logical TPC ID assigned to the green context. For example, if bit k is set, logical TPC ID k is assigned to the context.
     ///
+    /// **Example: Interpreting the TPC Mask**
+    /// :   For a green context with numTpcs=3, logicalTpcMaskSize=8, and logicalTpcMask={66,8,0,0,0,0,0,0}:
     ///
-    /// For a green context with numTpcs=3, logicalTpcMaskSize=8, and logicalTpcMask={66,8,0,0,0,0,0,0}:
-    /// - Word 0: Value 66 (binary: ...01000010, showing lowest 8 bits of 32-bit word) indicates TPCs 1 and 6
-    /// - Word 1: Value 8 (binary: ...00001000) indicates TPC 35 (bit 3 of word 1, i.e., global TPC ID 32+3)
-    /// - Each word is 32 bits covering TPCs 0-31 (word 0), 32-63 (word 1), etc.
-    /// - To check if TPC N is allocated: `(logicalTpcMask\[N/32\]` & (1U &lt;&lt; (N%32)))
-    /// - logicalTpcMaskSize indicates how many words in the array contain valid data
+    /// * Word 0: Value 66 (binary: …01000010, showing lowest 8 bits of 32-bit word) indicates TPCs 1 and 6
+    /// * Word 1: Value 8 (binary: …00001000) indicates TPC 35 (bit 3 of word 1, i.e., global TPC ID 32+3)
+    /// * Each word is 32 bits covering TPCs 0-31 (word 0), 32-63 (word 1), etc.
+    /// * To check if TPC N is allocated: (logicalTpcMask\[N/32\] & (1U &lt;&lt; (N%32)))
+    /// * logicalTpcMaskSize indicates how many words in the array contain valid data.
     pub logicalTpcMask: [u32; 32usize],
-    /// The work queue resource ID associated with the green context. This is a unique identifier for the work queue resource used by this green context.
-    pub workqueueResourceId: u64,
-    /// The concurrency limit for the work queue associated with the green context. This defines the maximum number of concurrent operations allowed on this work queue.
-    pub workqueueConcurrencyLimit: u32,
-    /// The sharing scope for the work queue associated with the green context. This defines how the work queue can be shared across different contexts or processes. Refer
+    /// The work queue resource ID associated with the green context.
     ///
-    /// in cuda.h for possible values.
+    /// This is a unique identifier for the work queue resource used by this green context.
+    pub workqueueResourceId: u64,
+    /// The concurrency limit for the work queue associated with the green context.
+    ///
+    /// This defines the maximum number of concurrent operations allowed on this work queue.
+    pub workqueueConcurrencyLimit: u32,
+    /// The sharing scope for the work queue associated with the green context.
+    ///
+    /// This defines how the work queue can be shared across different contexts or processes. Refer.
     pub workqueueSharingScope: u32,
-    /// The number of HW channels assigned to this green context's work queue. This reflects the actual channel assignment at green context creation time. A value of 0 indicates that channel information is not available.
+    /// The number of HW channels assigned to this green context’s work queue.
+    ///
+    /// This reflects the actual channel assignment at green context creation time. A value of 0 indicates that channel information is not available.
     pub workqueueChannelCount: u32,
-    /// Undefined. Reserved for internal use.
+    /// Undefined.
+    ///
+    /// Reserved for internal use.
     pub padding2: u32,
-    /// Array of HW channel IDs assigned to this green context's work queue. Valid entries are specified by workqueueChannelCount; unused entries are zeroed. The array supports up to 32 channel IDs.
+    /// Array of HW channel IDs assigned to this green context’s work queue.
+    ///
+    /// Valid entries are specified by workqueueChannelCount; unused entries are zeroed. The array supports up to 32 channel IDs.
     pub workqueueChannelIds: [u32; 32usize],
 }
 impl Default for CUpti_ActivityGreenContext3 {
@@ -13164,11 +13207,11 @@ impl CUpti_ActivityGreenContextFieldIds {
     pub const GREEN_CONTEXT_FIELD_WORKQUEUE_SHARING_SCOPE: CUpti_ActivityGreenContextFieldIds = CUpti_ActivityGreenContextFieldIds(
         10,
     );
-    /// uint32_t workqueueChannelCount; The number of HW channels assigned to this green context's work queue.
+    /// uint32_t workqueueChannelCount; The number of HW channels assigned to this green context’s work queue.
     pub const GREEN_CONTEXT_FIELD_WORKQUEUE_CHANNEL_COUNT: CUpti_ActivityGreenContextFieldIds = CUpti_ActivityGreenContextFieldIds(
         11,
     );
-    /// uint32_t workqueueChannelIds\[32\]; Array of HW channel IDs assigned to this green context's work queue.
+    /// uint32_t workqueueChannelIds\[32\]; Array of HW channel IDs assigned to this green context’s work queue.
     pub const GREEN_CONTEXT_FIELD_WORKQUEUE_CHANNEL_IDS: CUpti_ActivityGreenContextFieldIds = CUpti_ActivityGreenContextFieldIds(
         12,
     );
@@ -13345,7 +13388,7 @@ impl CUpti_ActivityAttribute {
     ///
     /// This attribute must be set before enabling any CUPTI activity kinds. The activity kinds should be enabled/disabled using CUPTI API [`cuptiActivityEnable_v2`] and [`cuptiActivityDisable_v2`] respectively.
     ///
-    /// Minimum CUPTI Version: CUPTI_API_VERSION 130200 (CUDA 13.2). The CUPTI version can be queried using [`cuptiGetVersion`] API.
+    /// Minimum CUPTI Version: CUPTI_API_VERSION 130200 (CUDA 13.2) — beta. Productized (no longer beta) in CUPTI_API_VERSION 130300 (CUDA 13.3). The CUPTI version can be queried using [`cuptiGetVersion`] API.
     ///
     /// Refer these links for online documentation: CUPTI Activity User-Defined Records: <https://docs.nvidia.com/cupti/main/main.html#cupti-user-defined-activity-records> Tutorial: <https://docs.nvidia.com/cupti/tutorial/tutorial.html#tutorial-activity-user-defined-records> Refer sample cupti_user_defined_records for usage.
     ///
@@ -13423,9 +13466,9 @@ impl CUpti_ActivityAttribute {
     ///
     /// The value is a uint8_t.
     ///
-    /// This attribute is only relevant for multi-subscriber mode. CUPTI currently does not support different subscribers to ask for node level trace and graph level trace concurrently. If this flag is disabled, body nodes of a graph are reported under normal concurrent kernel/ memcpy/ memset records. If this flag is enabled, body nodes of a graph are not reported under normal concurrent kernel/ memcpy/ memset records, but the graph is entirely reported as part of a single graph trace record(if [`CUpti_ActivityKind::CUPTI_ACTIVITY_KIND_GRAPH_TRACE`] is enabled for the subscriber). Note that this behavior is consistent across all subscribers, regardless of which activities each subscriber is enabling.
+    /// This attribute is honored only when allowMultipleSubscribers is set to 1 in [`cuptiSubscribe_v2`]. Otherwise setting it succeeds without changing the trace mode. CUPTI does not support different subscribers requesting node-level and graph-level trace concurrently. If this flag is disabled, body nodes of a graph are reported under normal concurrent kernel/ memcpy/ memset records. If this flag is enabled, body nodes of a graph are not reported under normal concurrent kernel/ memcpy/ memset records, but the graph is entirely reported as part of a single graph trace record(if [`CUpti_ActivityKind::CUPTI_ACTIVITY_KIND_GRAPH_TRACE`] is enabled for the subscriber). Note that this behavior is consistent across all subscribers, regardless of which activities each subscriber is enabling.
     ///
-    /// If 0, multi-subscriber graph level trace is disabled. If 1, multi-subscriber graph level trace is enabled. The default value is 0. Note that this attribute can be set by cuptiActivitySetAttribute_v2 and queried using cuptiActivityGetAttribute_v2 for the specified subscriber. However, this attribute must be set before enabling any activity kind by any subscriber. This attribute is not subscriber specific, and the subscriber parameter is ignored. All subscribers will share the same multi-subscriber graph level trace enabled flag.
+    /// If 0, multi-subscriber graph level trace is disabled. If 1, multi-subscriber graph level trace is enabled. The default value is 0. This attribute can be set by cuptiActivitySetAttribute_v2 and queried using cuptiActivityGetAttribute_v2. In multi-subscriber mode, it must be set before any activity kind is enabled by any subscriber. The first value is global and remains locked after activity disable and subscriber teardown. A value of 0 prevents [`CUpti_ActivityKind::CUPTI_ACTIVITY_KIND_GRAPH_TRACE`] from being enabled. A value of 1 immediately selects graph-level trace globally; each subscriber must still enable [`CUpti_ActivityKind::CUPTI_ACTIVITY_KIND_GRAPH_TRACE`] to receive graph records. Graph trace mode remains active after the activity is disabled or all subscribers unsubscribe.
     pub const CUPTI_ACTIVITY_ATTR_ENABLE_MULTI_SUBSCRIBER_GRAPH_TRACE: CUpti_ActivityAttribute = CUpti_ActivityAttribute(
         20,
     );
@@ -13499,6 +13542,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Returns a timestamp normalized to correspond with the start and end timestamps reported in the CUPTI activity records. The timestamp is reported in nanoseconds.
     ///
+    /// Note: This API will be deprecated in a future release. In CUDA 13.4 and later, the corresponding V2 API is [`cuptiGetTimestamp_v2`]. See the V1 to V2 API Migration section in the CUPTI documentation for more details.
+    ///
     /// # Parameters
     ///
     /// - `timestamp`: Returns the CUPTI timestamp
@@ -13510,9 +13555,9 @@ singe_loader::functions! { crate::LIBRARY;
     pub fn cuptiGetTimestamp(timestamp: *mut u64) -> CUptiResult;
 }
 singe_loader::functions! { crate::LIBRARY;
-    /// Get the CUPTI timestamp (API currently in beta).
+    /// Get the CUPTI timestamp.
     ///
-    /// If a subscriber registers a particular timestamp callback, this API will use that callback to get the timestamp. In CUDA 13.3, this will fall back to [`cuptiGetTimestamp`]. In future versions, this will provide the timestamp callback registered by the requesting subscriber, and fallback to [`cuptiGetTimestamp`] if no callback is registered.
+    /// If a subscriber registers a particular timestamp callback, this API will use that callback to get the timestamp. In CUDA 13.3, this API falls back to [`cuptiGetTimestamp`]. In CUDA 13.4 and later, this API provides the timestamp callback registered by the requesting subscriber.
     ///
     /// Returns a timestamp normalized to correspond with the start and end timestamps reported in the CUPTI activity records. The timestamp is reported in nanoseconds.
     ///
@@ -13542,8 +13587,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - `- **CUPTI_SUCCESS** –`: **[`CUptiResult::CUPTI_SUCCESS`]** –.
+    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - [`CUptiResult::CUPTI_ERROR_INVALID_CONTEXT`]: The context is NULL or not valid.
     /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `contextId` is NULL.
     pub fn cuptiGetContextId(context: CUcontext, contextId: *mut u32) -> CUptiResult;
@@ -13563,10 +13608,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - `- **CUPTI_SUCCESS** –`: **[`CUptiResult::CUPTI_SUCCESS`]** –.
-    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `streamId` is NULL.
+    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - [`CUptiResult::CUPTI_ERROR_INVALID_STREAM`]: if unable to get stream ID, or if `context` is non-NULL and `stream` does not belong to the context.
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `streamId` is NULL.
     pub fn cuptiGetStreamId(
         context: CUcontext,
         stream: CUstream,
@@ -13587,10 +13632,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - `- **CUPTI_SUCCESS** –`: **[`CUptiResult::CUPTI_SUCCESS`]** –.
-    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `streamId` is NULL.
+    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - [`CUptiResult::CUPTI_ERROR_INVALID_STREAM`]: if unable to get stream ID, or if `context` is non-NULL and `stream` does not belong to the context.
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `streamId` is NULL.
     pub fn cuptiGetStreamIdEx(
         context: CUcontext,
         stream: CUstream,
@@ -13610,8 +13655,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - `- **CUPTI_SUCCESS** –`: **[`CUptiResult::CUPTI_SUCCESS`]** –.
+    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - [`CUptiResult::CUPTI_ERROR_INVALID_DEVICE`]: if unable to get device ID.
     /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `deviceId` is NULL.
     pub fn cuptiGetDeviceId(context: CUcontext, deviceId: *mut u32) -> CUptiResult;
@@ -13628,8 +13673,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - `- **CUPTI_SUCCESS** –`: **[`CUptiResult::CUPTI_SUCCESS`]** –.
+    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `node` is NULL.
     pub fn cuptiGetGraphNodeId(node: CUgraphNode, nodeId: *mut u64) -> CUptiResult;
 }
@@ -13645,8 +13690,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - `- **CUPTI_SUCCESS** –`: **[`CUptiResult::CUPTI_SUCCESS`]** –.
+    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `graph` is NULL.
     pub fn cuptiGetGraphId(graph: CUgraph, pId: *mut u32) -> CUptiResult;
 }
@@ -13662,30 +13707,26 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - `- **CUPTI_SUCCESS** –`: **[`CUptiResult::CUPTI_SUCCESS`]** –.
+    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `graph` is NULL.
     pub fn cuptiGetGraphExecId(graphExec: CUgraphExec, pId: *mut u32) -> CUptiResult;
 }
 singe_loader::functions! { crate::LIBRARY;
-    /// Get the unique ID of a CUDA event
+    /// Get the unique ID of a CUDA event.
     ///
-    /// Returns the unique ID of the CUDA event. The ID matches the eventId field reported in [`CUpti_ActivityCudaEvent2`] activity records.
-    ///
-    ///
-    ///
-    ///
-    ///
-    /// retval:
-    ///
-    /// retval:
-    ///
-    /// retval: if `event` or `pEventId` is NULL
+    /// Returns the unique ID of the CUDA event. The ID matches the eventId field reported in [CUpti_ActivityCudaEvent3](https://docs.nvidia.com/cupti/api/structCUpti__ActivityCudaEvent3.html#structcupti__activitycudaevent3) activity records.
     ///
     /// # Parameters
     ///
     /// - `event`: The CUDA event.
     /// - `pEventId`: Returns the unique ID of the event.
+    ///
+    /// # Return value
+    ///
+    /// - `- **CUPTI_SUCCESS** –`: **[`CUptiResult::CUPTI_SUCCESS`]** –.
+    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `event` or `pEventId` is NULL.
     pub fn cuptiGetCudaEventId(event: CUevent, pEventId: *mut u32) -> CUptiResult;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -13693,16 +13734,18 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Enable collection of a specific kind of activity record. Multiple kinds can be enabled by calling this function multiple times. By default all activity kinds are disabled for collection.
     ///
+    /// Note: This API will be deprecated in a future release. The corresponding V2 API is [`cuptiActivityEnable_v2`]. See the V1 to V2 API Migration section in the CUPTI documentation for more details.
+    ///
     /// # Parameters
     ///
     /// - `kind`: The kind of activity record to collect
     ///
     /// # Return value
     ///
-    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - `- **CUPTI_SUCCESS** –`: **[`CUptiResult::CUPTI_SUCCESS`]** –.
-    /// - [`CUptiResult::CUPTI_ERROR_INVALID_KIND`]: if the activity kind is not supported.
+    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - [`CUptiResult::CUPTI_ERROR_NOT_COMPATIBLE`]: if the activity kind cannot be enabled.
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_KIND`]: if the activity kind is not supported.
     pub fn cuptiActivityEnable(kind: CUpti_ActivityKind) -> CUptiResult;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -13716,17 +13759,19 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Before calling this function, the user must register buffer callbacks to get the activity records by calling [`cuptiActivityRegisterCallbacks`]. If the user does not register the buffers and calls API [`cuptiActivityEnableAndDump`], then CUPTI will enable the activity kind but not provide any records for that activity kind.
     ///
+    /// Note: This API will be deprecated in a future release. The corresponding V2 API is [`cuptiActivityEnableAndDump_v2`]. See the V1 to V2 API Migration section in the CUPTI documentation for more details.
+    ///
     /// # Parameters
     ///
     /// - `kind`: The kind of activity record to collect
     ///
     /// # Return value
     ///
-    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - `- **CUPTI_SUCCESS** –`: **[`CUptiResult::CUPTI_SUCCESS`]** –.
-    /// - [`CUptiResult::CUPTI_ERROR_INVALID_KIND`]: if the activity kind is not supported.
-    /// - [`CUptiResult::CUPTI_ERROR_NOT_COMPATIBLE`]: if the activity kind cannot be enabled.
+    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - [`CUptiResult::CUPTI_ERROR_UNKNOWN`]: if buffer is not initialized.
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_COMPATIBLE`]: if the activity kind cannot be enabled.
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_KIND`]: if the activity kind is not supported.
     pub fn cuptiActivityEnableAndDump(kind: CUpti_ActivityKind) -> CUptiResult;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -13734,14 +13779,16 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Disable collection of a specific kind of activity record. Multiple kinds can be disabled by calling this function multiple times. By default all activity kinds are disabled for collection.
     ///
+    /// Note: This API will be deprecated in a future release. The corresponding V2 API is [`cuptiActivityDisable_v2`]. See the V1 to V2 API Migration section in the CUPTI documentation for more details.
+    ///
     /// # Parameters
     ///
     /// - `kind`: The kind of activity record to stop collecting
     ///
     /// # Return value
     ///
-    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - `- **CUPTI_SUCCESS** –`: **[`CUptiResult::CUPTI_SUCCESS`]** –.
+    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - [`CUptiResult::CUPTI_ERROR_INVALID_KIND`]: if the activity kind is not supported.
     pub fn cuptiActivityDisable(kind: CUpti_ActivityKind) -> CUptiResult;
 }
@@ -13755,7 +13802,9 @@ pub struct CUpti_ActivityConfig {
     pub structSize: size_t,
     /// Selection of the fields to collect for the activity kind.
     pub fieldSelection: CUpti_ActivityFieldSelection,
-    /// Optional pointer to kind-specific options. For CUPTI_ACTIVITY_KIND_RUNTIME and CUPTI_ACTIVITY_KIND_DRIVER, this may point to a CUpti_ActivityApiOptions struct to enable allowlist or denylist filtering of individual cbids. NULL disables filtering (all cbids enabled). Ignored for all other activity kinds. Available since CUPTI_API_VERSION 130400.
+    /// Optional pointer to kind-specific options.
+    ///
+    /// For [`CUpti_ActivityKind::CUPTI_ACTIVITY_KIND_RUNTIME`] and [`CUpti_ActivityKind::CUPTI_ACTIVITY_KIND_DRIVER`], this may point to a [`CUpti_ActivityApiOptions`] struct to enable allowlist or denylist filtering of individual cbids. NULL disables filtering (all cbids enabled). Ignored for all other activity kinds. Available since CUPTI_API_VERSION 130400.
     pub pKindOptions: *mut ::core::ffi::c_void,
 }
 impl Default for CUpti_ActivityConfig {
@@ -13780,10 +13829,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - `- **CUPTI_SUCCESS** –`: **[`CUptiResult::CUPTI_SUCCESS`]** –.
-    /// - [`CUptiResult::CUPTI_ERROR_INVALID_KIND`]: if the activity kind is not supported.
+    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - [`CUptiResult::CUPTI_ERROR_NOT_COMPATIBLE`]: if the activity kind cannot be enabled.
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_KIND`]: if the activity kind is not supported.
     pub fn cuptiActivityEnable_v2(
         subscriber: CUpti_SubscriberHandle,
         kind: CUpti_ActivityKind,
@@ -13803,8 +13852,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - `- **CUPTI_SUCCESS** –`: **[`CUptiResult::CUPTI_SUCCESS`]** –.
+    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - [`CUptiResult::CUPTI_ERROR_INVALID_KIND`]: if the activity kind is not supported.
     pub fn cuptiActivityDisable_v2(
         subscriber: CUpti_SubscriberHandle,
@@ -13831,11 +13880,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - `- **CUPTI_SUCCESS** –`: **[`CUptiResult::CUPTI_SUCCESS`]** –.
-    /// - [`CUptiResult::CUPTI_ERROR_INVALID_KIND`]: if the activity kind is not supported.
-    /// - [`CUptiResult::CUPTI_ERROR_NOT_COMPATIBLE`]: if the activity kind cannot be enabled.
+    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - [`CUptiResult::CUPTI_ERROR_UNKNOWN`]: if buffer is not initialized.
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_COMPATIBLE`]: if the activity kind cannot be enabled.
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_KIND`]: if the activity kind is not supported.
     pub fn cuptiActivityEnableAndDump_v2(
         subscriber: CUpti_SubscriberHandle,
         kind: CUpti_ActivityKind,
@@ -13844,6 +13893,8 @@ singe_loader::functions! { crate::LIBRARY;
 }
 singe_loader::functions! { crate::LIBRARY;
     /// Get the enabled activity kinds for a subscriber.
+    ///
+    /// Note: If the provided buffer size is not sufficient to store all the enabled activity kinds, we populate the buffer with as much as we can, but return the true value of the number of enabled activity kinds in `enabledKindsCount`.
     ///
     /// # Parameters
     ///
@@ -13877,8 +13928,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Return value
     ///
     /// - `- **CUPTI_SUCCESS** –`: **[`CUptiResult::CUPTI_SUCCESS`]** –.
-    /// - [`CUptiResult::CUPTI_ERROR_INVALID_KIND`]: if `activityKind` is invalid.
     /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `activityStructSize` is NULL.
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_KIND`]: if `activityKind` is invalid.
     /// - [`CUptiResult::CUPTI_ERROR_NOT_SUPPORTED`]: if `version` is non-zero and is less than 130000.
     pub fn cuptiActivityGetStructSize(
         activityKind: CUpti_ActivityKind,
@@ -13914,10 +13965,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - `- **CUPTI_SUCCESS** –`: **[`CUptiResult::CUPTI_SUCCESS`]** –.
-    /// - [`CUptiResult::CUPTI_ERROR_INVALID_KIND`]: if the activity kind is not supported.
+    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - [`CUptiResult::CUPTI_ERROR_NOT_COMPATIBLE`]: if the activity kind cannot be enabled.
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_KIND`]: if the activity kind is not supported.
     pub fn cuptiActivityEnableContext(
         context: CUcontext,
         kind: CUpti_ActivityKind,
@@ -13935,8 +13986,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - `- **CUPTI_SUCCESS** –`: **[`CUptiResult::CUPTI_SUCCESS`]** –.
+    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - [`CUptiResult::CUPTI_ERROR_INVALID_KIND`]: if the activity kind is not supported.
     pub fn cuptiActivityDisableContext(
         context: CUcontext,
@@ -13948,6 +13999,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Get the number of records that were dropped because of insufficient buffer space. The dropped count includes records that could not be recorded because CUPTI did not have activity buffer space available for the record (because the CUpti_BuffersCallbackRequestFunc callback did not return an empty buffer of sufficient size) and also CDP records that could not be record because the device-size buffer was full (size is controlled by the [`CUpti_ActivityAttribute::CUPTI_ACTIVITY_ATTR_DEVICE_BUFFER_SIZE_CDP`] attribute). The dropped count maintained for the queue is reset to zero when this function is called.
     ///
+    /// Note: This API will be deprecated in a future release. The corresponding V2 API is [`cuptiActivityGetNumDroppedRecords_v2`]. See the V1 to V2 API Migration section in the CUPTI documentation for more details.
+    ///
     /// # Parameters
     ///
     /// - `context`: The context, or NULL to get dropped count from global queue.
@@ -13956,8 +14009,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - `- **CUPTI_SUCCESS** –`: **[`CUptiResult::CUPTI_SUCCESS`]** –.
+    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `dropped` is NULL.
     pub fn cuptiActivityGetNumDroppedRecords(
         context: CUcontext,
@@ -13970,6 +14023,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This is the per-subscriber version of [`cuptiActivityGetNumDroppedRecords`].
     ///
+    /// Note: This API resets the subscriber’s dropped record count to 0 after reading.
+    ///
     /// # Parameters
     ///
     /// - `subscriber`: The subscriber handle.
@@ -13979,8 +14034,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `subscriber` or `dropped` is NULL.
     /// - [`CUptiResult::CUPTI_SUCCESS`]: on success.
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `subscriber` or `dropped` is NULL.
     pub fn cuptiActivityGetNumDroppedRecords_v2(
         subscriber: CUpti_SubscriberHandle,
         context: CUcontext,
@@ -14013,6 +14068,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///    } while (1);
     /// ```
     ///
+    /// Note: This API will be deprecated in a future release. The corresponding V2 API is [`cuptiActivityGetNextRecord_v2`]. See the V1 to V2 API Migration section in the CUPTI documentation for more details.
+    ///
     /// # Parameters
     ///
     /// - `buffer`: The buffer containing activity records.
@@ -14021,11 +14078,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - `- **CUPTI_SUCCESS** –`: **[`CUptiResult::CUPTI_SUCCESS`]** –.
-    /// - [`CUptiResult::CUPTI_ERROR_INVALID_KIND`]: if activity record is either incomplete or invalid.
-    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `buffer` is NULL.
+    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - [`CUptiResult::CUPTI_ERROR_MAX_LIMIT_REACHED`]: if no more records in the buffer.
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `buffer` is NULL.
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_KIND`]: if activity record is either incomplete or invalid.
     pub fn cuptiActivityGetNextRecord(
         buffer: *mut u8,
         validBufferSizeBytes: size_t,
@@ -14066,11 +14123,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - `- **CUPTI_SUCCESS** –`: **[`CUptiResult::CUPTI_SUCCESS`]** –.
-    /// - [`CUptiResult::CUPTI_ERROR_INVALID_KIND`]: if activity record is either incomplete or invalid.
-    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `subscriber`, `buffer` or `record` is NULL.
+    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - [`CUptiResult::CUPTI_ERROR_MAX_LIMIT_REACHED`]: if no more records in the buffer.
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `subscriber`, `buffer` or `record` is NULL.
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_KIND`]: if activity record is either incomplete or invalid.
     pub fn cuptiActivityGetNextRecord_v2(
         subscriber: CUpti_SubscriberHandle,
         buffer: *mut u8,
@@ -14106,6 +14163,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// This function registers two callback functions to be used in asynchronous buffer handling. If registered, activity record buffers are handled using asynchronous requested/completed callbacks from CUPTI.
     ///
     /// Registering these callbacks prevents the client from using CUPTI’s blocking enqueue/dequeue functions.
+    ///
+    /// Note: This API will be deprecated in a future release. The corresponding V2 API is [`cuptiActivityRegisterCallbacks_v2`]. See the V1 to V2 API Migration section in the CUPTI documentation for more details.
     ///
     /// # Parameters
     ///
@@ -14214,7 +14273,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Before calling this function, the buffer handling callback api must be activated by calling cuptiActivityRegisterCallbacks.
     ///
-    /// **DEPRECATED** This method is deprecated CONTEXT and STREAMID will be ignored. Use cuptiActivityFlushAll to flush all data.
+    /// **DEPRECATED** This method is deprecated CONTEXT and STREAMID will be ignored. Use cuptiActivityFlushAll to flush all data. Calling restrictions are the same as for cuptiActivityFlushAll.
     ///
     /// # Parameters
     ///
@@ -14224,8 +14283,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - `- **CUPTI_SUCCESS** –`: **[`CUptiResult::CUPTI_SUCCESS`]** –.
+    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - `CUPTI_ERROR_CUPTI_ERROR_INVALID_OPERATION`: if not preceded by a successful call to cuptiActivityRegisterCallbacks.
     /// - [`CUptiResult::CUPTI_ERROR_UNKNOWN`]: an internal error occurred.
     pub fn cuptiActivityFlush(
@@ -14245,6 +14304,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Before calling this function, the buffer handling callback api must be activated by calling cuptiActivityRegisterCallbacks.
     ///
+    /// This function can be called from application or control threads outside a CUPTI callback. If called from a CUPTI callback, it must be called only from API trace callbacks in [`CUpti_CallbackDomain::CUPTI_CB_DOMAIN_RUNTIME_API`] or [`CUpti_CallbackDomain::CUPTI_CB_DOMAIN_DRIVER_API`] callback domains. Do not call this function from activity buffer callbacks or any other non-API-trace callbacks, including callbacks related to state, resource, synchronization, launch, memory operations, or graph activity.
+    ///
     /// When multiple subscribers are allowed, the buffers of all subscribers are flushed with the same flag. It is not possible to flush the buffers of only a specific subscriber.
     ///
     /// See also
@@ -14257,8 +14318,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - `- **CUPTI_SUCCESS** –`: **[`CUptiResult::CUPTI_SUCCESS`]** –.
+    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - [`CUptiResult::CUPTI_ERROR_INVALID_OPERATION`]: if not preceded by a successful call to cuptiActivityRegisterCallbacks.
     /// - [`CUptiResult::CUPTI_ERROR_UNKNOWN`]: an internal error occurred.
     pub fn cuptiActivityFlushAll(flag: u32) -> CUptiResult;
@@ -14268,6 +14329,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Read an activity API attribute and return it in `*value`. In case of multiple subscribers, use cuptiActivityGetAttribute_v2 to read the attribute for the subscriber.
     ///
+    /// Note: This API will be deprecated in a future release. The corresponding V2 API is [`cuptiActivityGetAttribute_v2`]. See the V1 to V2 API Migration section in the CUPTI documentation for more details.
+    ///
     /// # Parameters
     ///
     /// - `attr`: The attribute to read.
@@ -14276,8 +14339,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - `- **CUPTI_SUCCESS** –`: **[`CUptiResult::CUPTI_SUCCESS`]** –.
+    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `valueSize` or `value` is NULL, or if `attr` is not an activity attribute.
     /// - [`CUptiResult::CUPTI_ERROR_PARAMETER_SIZE_NOT_SUFFICIENT`]: Indicates that the `value` buffer is too small to hold the attribute value.
     pub fn cuptiActivityGetAttribute(
@@ -14302,8 +14365,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - `- **CUPTI_SUCCESS** –`: **[`CUptiResult::CUPTI_SUCCESS`]** –.
+    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `valueSize` or `value` is NULL, or if `attr` is not an activity attribute.
     /// - [`CUptiResult::CUPTI_ERROR_PARAMETER_SIZE_NOT_SUFFICIENT`]: Indicates that the `value` buffer is too small to hold the attribute value.
     pub fn cuptiActivityGetAttribute_v2(
@@ -14318,6 +14381,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Write an activity API attribute. In case of multiple subscribers, use cuptiActivitySetAttribute_v2 to write the attribute for the subscriber.
     ///
+    /// Note: This API will be deprecated in a future release. The corresponding V2 API is [`cuptiActivitySetAttribute_v2`]. See the V1 to V2 API Migration section in the CUPTI documentation for more details.
+    ///
     /// # Parameters
     ///
     /// - `attr`: The attribute to write.
@@ -14326,10 +14391,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - `- **CUPTI_SUCCESS** –`: **[`CUptiResult::CUPTI_SUCCESS`]** –.
-    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `valueSize` or `value` is NULL, or if `attr` is not an activity attribute.
+    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - [`CUptiResult::CUPTI_ERROR_NOT_SUPPORTED`]: if multiple subscribers are not allowed.
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `valueSize` or `value` is NULL, or if `attr` is not an activity attribute.
     /// - [`CUptiResult::CUPTI_ERROR_PARAMETER_SIZE_NOT_SUFFICIENT`]: Indicates that the `value` buffer is too small to hold the attribute value.
     pub fn cuptiActivitySetAttribute(
         attr: CUpti_ActivityAttribute,
@@ -14351,8 +14416,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - `- **CUPTI_SUCCESS** –`: **[`CUptiResult::CUPTI_SUCCESS`]** –.
+    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `valueSize` or `value` is NULL, or if `attr` is not an activity attribute.
     /// - [`CUptiResult::CUPTI_ERROR_PARAMETER_SIZE_NOT_SUFFICIENT`]: Indicates that the `value` buffer is too small to hold the attribute value.
     pub fn cuptiActivitySetAttribute_v2(
@@ -14374,8 +14439,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - `- **CUPTI_SUCCESS** –`: **[`CUptiResult::CUPTI_SUCCESS`]** –.
+    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `config` is NULL or any parameter in the `config` structures is not a valid value.
     /// - [`CUptiResult::CUPTI_ERROR_UM_PROFILING_NOT_SUPPORTED`]: One potential reason is that platform (OS/arch) does not support the unified memory counters.
     /// - [`CUptiResult::CUPTI_ERROR_UM_PROFILING_NOT_SUPPORTED_ON_DEVICE`]: Indicates that the device does not support the unified memory counters.
@@ -14440,7 +14505,9 @@ singe_loader::functions! { crate::LIBRARY;
 singe_loader::functions! { crate::LIBRARY;
     /// Set the thread-id type.
     ///
-    /// CUPTI uses the method corresponding to set type to generate the thread-id. See enum [`CUpti_ActivityThreadIdType`] for the list of methods. Activity records having thread-id field contain the same value. Thread id type must not be changed during the profiling session to avoid thread-id value mismatch across activity records. This API is not supported when multiple subscribers are allowed. Use the corresponding attribute instead: [`CUpti_ActivityAttribute::CUPTI_ACTIVITY_ATTR_THREAD_ID_TYPE`].
+    /// CUPTI uses the method corresponding to set type to generate the thread-id. See enum [`CUpti_ActivityThreadIdType`] for the list of methods. Activity records having thread-id field contain the same value. Thread id type must not be changed during the profiling session to avoid thread-id value mismatch across activity records. This API is not supported when multiple subscribers are allowed.
+    ///
+    /// Note: This API will be deprecated in a future release. The corresponding V2 activity attribute is [`CUpti_ActivityAttribute::CUPTI_ACTIVITY_ATTR_THREAD_ID_TYPE`], which can be queried or modified via [`cuptiActivityGetAttribute_v2`] and [`cuptiActivitySetAttribute_v2`]. See the V1 to V2 API Migration section in the CUPTI documentation for more details.
     ///
     /// # Return value
     ///
@@ -14451,7 +14518,9 @@ singe_loader::functions! { crate::LIBRARY;
 singe_loader::functions! { crate::LIBRARY;
     /// Get the thread-id type.
     ///
-    /// Returns the thread-id type used in CUPTI This API is not supported when multiple subscribers are allowed. Use the corresponding attribute instead: [`CUpti_ActivityAttribute::CUPTI_ACTIVITY_ATTR_THREAD_ID_TYPE`].
+    /// Returns the thread-id type used in CUPTI This API is not supported when multiple subscribers are allowed.
+    ///
+    /// Note: This API will be deprecated in a future release. The corresponding V2 activity attribute is [`CUpti_ActivityAttribute::CUPTI_ACTIVITY_ATTR_THREAD_ID_TYPE`], which can be queried or modified via [`cuptiActivityGetAttribute_v2`] and [`cuptiActivitySetAttribute_v2`]. See the V1 to V2 API Migration section in the CUPTI documentation for more details.
     ///
     /// # Return value
     ///
@@ -14501,8 +14570,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Return value
     ///
     /// - `- **CUPTI_SUCCESS** –`: **[`CUptiResult::CUPTI_SUCCESS`]** –.
-    /// - [`CUptiResult::CUPTI_ERROR_INVALID_DEVICE`]: if `dev` is not a valid device.
     /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `support` is NULL.
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_DEVICE`]: if `dev` is not a valid device.
     pub fn cuptiDeviceSupported(
         dev: CUdevice,
         support: *mut ::core::ffi::c_int,
@@ -14592,6 +14661,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function notifies CUPTI that the calling thread is entering an external API region. When a CUPTI activity API record is created while within an external API region and [`CUpti_ActivityKind::CUPTI_ACTIVITY_KIND_EXTERNAL_CORRELATION`] is enabled, the activity API record will be preceded by a [`CUpti_ActivityExternalCorrelation`] record for each [`CUpti_ExternalCorrelationKind`].
     ///
+    /// Note: This API will be deprecated in a future release. The corresponding V2 API is [`cuptiActivityPushExternalCorrelationId_v2`]. See the V1 to V2 API Migration section in the CUPTI documentation for more details.
+    ///
     /// # Parameters
     ///
     /// - `kind`: The kind of external API activities should be correlated with.
@@ -14610,6 +14681,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// Pop an external correlation id for the calling thread.
     ///
     /// This function notifies CUPTI that the calling thread is leaving an external API region.
+    ///
+    /// Note: This API will be deprecated in a future release. The corresponding V2 API is [`cuptiActivityPopExternalCorrelationId_v2`]. See the V1 to V2 API Migration section in the CUPTI documentation for more details.
     ///
     /// # Parameters
     ///
@@ -14672,9 +14745,11 @@ singe_loader::functions! { crate::LIBRARY;
 singe_loader::functions! { crate::LIBRARY;
     /// Controls the collection of queued and submitted timestamps for kernels.
     ///
-    /// This API is used to control the collection of queued and submitted timestamps for kernels whose records are provided through the struct [`CUpti_ActivityKernel12`]. Default value is 0, i.e. these timestamps are not collected. This API needs to be called before initialization of CUDA and this setting should not be changed during the profiling session.
+    /// This API is used to control the collection of queued and submitted timestamps for kernels whose records are provided through the struct [`CUpti_ActivityKernel13`]. Default value is 0, i.e. these timestamps are not collected. This API needs to be called before initialization of CUDA and this setting should not be changed during the profiling session.
     ///
     /// This API is not supported if the HW trace is enabled through the API [`cuptiActivityEnableHWTrace`].
+    ///
+    /// Note: This API will be deprecated in a future release. The corresponding V2 activity attribute is [`CUpti_ActivityAttribute::CUPTI_ACTIVITY_ATTR_ENABLE_KERNEL_LATENCY_TIMESTAMPS`], which can be queried or modified via [`cuptiActivityGetAttribute_v2`] and [`cuptiActivitySetAttribute_v2`]. See the V1 to V2 API Migration section in the CUPTI documentation for more details.
     ///
     /// # Parameters
     ///
@@ -14682,8 +14757,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - `- **CUPTI_SUCCESS** –`: **[`CUptiResult::CUPTI_SUCCESS`]** –.
+    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     pub fn cuptiActivityEnableLatencyTimestamps(enable: u8) -> CUptiResult;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -14707,14 +14782,16 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - `- **CUPTI_SUCCESS** –`: **[`CUptiResult::CUPTI_SUCCESS`]** –.
+    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     pub fn cuptiActivityFlushPeriod(time: u32) -> CUptiResult;
 }
 singe_loader::functions! { crate::LIBRARY;
     /// Controls the collection of launch attributes for kernels.
     ///
-    /// This API is used to control the collection of launch attributes for kernels whose records are provided through the struct [`CUpti_ActivityKernel12`]. Default value is 0, i.e. these attributes are not collected.
+    /// This API is used to control the collection of launch attributes for kernels whose records are provided through the struct [`CUpti_ActivityKernel13`]. Default value is 0, i.e. these attributes are not collected.
+    ///
+    /// Note: This API will be deprecated in a future release. The corresponding V2 activity attribute is [`CUpti_ActivityAttribute::CUPTI_ACTIVITY_ATTR_ENABLE_KERNEL_LAUNCH_ATTRIBUTES`], which can be queried or modified via [`cuptiActivityGetAttribute_v2`] and [`cuptiActivitySetAttribute_v2`]. See the V1 to V2 API Migration section in the CUPTI documentation for more details.
     ///
     /// # Parameters
     ///
@@ -14742,15 +14819,17 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Changing the timestamp callback function in CUPTI through cuptiActivityRegisterTimestampCallback API in the middle of the profiling session can cause records generated prior to the change to report timestamps through previous timestamp method.
     ///
+    /// Note: This API will be deprecated in a future release. In CUDA 13.4 and later, the corresponding V2 activity attribute is [`CUpti_ActivityAttribute::CUPTI_ACTIVITY_ATTR_TIMESTAMP_CALLBACK`], which can be queried or modified via [`cuptiActivityGetAttribute_v2`] and [`cuptiActivitySetAttribute_v2`]. See the V1 to V2 API Migration section in the CUPTI documentation for more details.
+    ///
     /// # Parameters
     ///
     /// - `funcTimestamp`: callback which is invoked when a timestamp is needed by CUPTI
     ///
     /// # Return value
     ///
-    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - `- **CUPTI_SUCCESS** –`: **[`CUptiResult::CUPTI_SUCCESS`]** –.
     /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if `funcTimestamp` is NULL.
+    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     pub fn cuptiActivityRegisterTimestampCallback(
         funcTimestamp: CUpti_TimestampCallbackFunc,
     ) -> CUptiResult;
@@ -14758,7 +14837,9 @@ singe_loader::functions! { crate::LIBRARY;
 singe_loader::functions! { crate::LIBRARY;
     /// Controls the collection of records for device launched graphs.
     ///
-    /// This API is used to control the collection of records for device launched graphs. Default value is 0, i.e. these records are not collected. This API needs to be called before initialization of CUDA and this setting should not be changed during the profiling session.
+    /// This API is used to control the collection of records for device launched graphs. Default value is 0, i.e. these records are not collected. If the kind [`CUpti_ActivityKind::CUPTI_ACTIVITY_KIND_GRAPH_TRACE`] is selected, then [`CUpti_ActivityKind::CUPTI_ACTIVITY_KIND_DEVICE_GRAPH_TRACE`] records will also be emitted for device graphs. This applies for both Hardware Event System (HES) and SW instrumentation method. Otherwise records for device graphs will be collected at node granularity and the field ‘isDeviceLaunched’ for memcpy, memset and kernel records will be set for device graph nodes. This collection is done only if Hardware Event System (HES) is enabled. This API needs to be called before initialization of CUDA and this setting should not be changed during the profiling session.
+    ///
+    /// Note: This API will be deprecated in a future release. The corresponding V2 activity attribute is [`CUpti_ActivityAttribute::CUPTI_ACTIVITY_ATTR_ENABLE_DEVICE_GRAPH_TRACE`], which can be queried or modified via [`cuptiActivityGetAttribute_v2`] and [`cuptiActivitySetAttribute_v2`]. See the V1 to V2 API Migration section in the CUPTI documentation for more details.
     ///
     /// # Parameters
     ///
@@ -14766,8 +14847,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - `- **CUPTI_SUCCESS** –`: **[`CUptiResult::CUPTI_SUCCESS`]** –.
+    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     pub fn cuptiActivityEnableDeviceGraph(enable: u8) -> CUptiResult;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -14777,6 +14858,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Note: Activity kind [`CUpti_ActivityKind::CUPTI_ACTIVITY_KIND_DRIVER`] overrides the settings done by this API if it is called after the API.
     ///
+    /// Note: This API will be deprecated in a future release. The corresponding V2 API is [`cuptiActivityEnableDriverApi_v2`]. See the V1 to V2 API Migration section in the CUPTI documentation for more details.
+    ///
     /// # Parameters
     ///
     /// - `cbid`: callback id of the CUDA Driver API. This can be found in the header cupti_driver_cbid.h.
@@ -14784,8 +14867,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - `- **CUPTI_SUCCESS** –`: **[`CUptiResult::CUPTI_SUCCESS`]** –.
+    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     pub fn cuptiActivityEnableDriverApi(
         cbid: CUpti_CallbackId,
         enable: u8,
@@ -14796,6 +14879,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This is the per-subscriber version of [`cuptiActivityEnableDriverApi`]. It allows each subscriber to independently enable or disable tracing of specific CUDA Driver APIs.
     ///
+    /// Note: This API is supported with user-defined activity records (see [`cuptiActivityEnable_v2`] with [`CUpti_ActivityConfig::fieldSelection`](CUpti_ActivityConfig::fieldSelection)). When using user-defined records, the activity kind must first be registered via [`cuptiActivityEnable_v2`] before calling this API to control per-cbid collection. Support for cbid filtering with user-defined records requires CUPTI_API_VERSION 130400 or later.
+    ///
+    /// Note: If cbid-level filtering is only needed at enable time and does not change thereafter, the [`CUpti_ActivityApiCbidOptions`] allowlist/denylist passed through [`cuptiActivityEnable_v2`] is a simpler alternative to calling this API per cbid.
+    ///
     /// # Parameters
     ///
     /// - `subscriber`: Handle to the subscriber. Must have been previously created via [`cuptiSubscribe_v2`].
@@ -14804,8 +14891,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - `- **CUPTI_SUCCESS** –`: **[`CUptiResult::CUPTI_SUCCESS`]** –.
+    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if the subscriber handle is invalid or cbid is out of range.
     pub fn cuptiActivityEnableDriverApi_v2(
         subscriber: CUpti_SubscriberHandle,
@@ -14820,6 +14907,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Note: Activity kind [`CUpti_ActivityKind::CUPTI_ACTIVITY_KIND_RUNTIME`] overrides the settings done by this API if it is called after the API.
     ///
+    /// Note: This API will be deprecated in a future release. The corresponding V2 API is [`cuptiActivityEnableRuntimeApi_v2`]. See the V1 to V2 API Migration section in the CUPTI documentation for more details.
+    ///
     /// # Parameters
     ///
     /// - `cbid`: callback id of the CUDA Runtime API. This can be found in the header cupti_runtime_cbid.h.
@@ -14827,8 +14916,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - `- **CUPTI_SUCCESS** –`: **[`CUptiResult::CUPTI_SUCCESS`]** –.
+    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     pub fn cuptiActivityEnableRuntimeApi(
         cbid: CUpti_CallbackId,
         enable: u8,
@@ -14839,6 +14928,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This is the per-subscriber version of [`cuptiActivityEnableRuntimeApi`]. It allows each subscriber to independently enable or disable tracing of specific CUDA Runtime APIs.
     ///
+    /// Note: This API is supported with user-defined activity records (see [`cuptiActivityEnable_v2`] with [`CUpti_ActivityConfig::fieldSelection`](CUpti_ActivityConfig::fieldSelection)). When using user-defined records, the activity kind must first be registered via [`cuptiActivityEnable_v2`] before calling this API to control per-cbid collection. Support for cbid filtering with user-defined records requires CUPTI_API_VERSION 130400 or later.
+    ///
+    /// Note: If cbid-level filtering is only needed at enable time and does not change thereafter, the [`CUpti_ActivityApiCbidOptions`] allowlist/denylist passed through [`cuptiActivityEnable_v2`] is a simpler alternative to calling this API per cbid.
+    ///
     /// # Parameters
     ///
     /// - `subscriber`: Handle to the subscriber. Must have been previously created via [`cuptiSubscribe_v2`].
@@ -14847,8 +14940,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - `- **CUPTI_SUCCESS** –`: **[`CUptiResult::CUPTI_SUCCESS`]** –.
+    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if the subscriber handle is invalid or cbid is out of range.
     pub fn cuptiActivityEnableRuntimeApi_v2(
         subscriber: CUpti_SubscriberHandle,
@@ -14865,21 +14958,25 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This API can also be called before CUDA driver initialization. After driver initialization, CUPTI may switch to traditional semaphore-based tracing and return error through callback with domain [`CUpti_CallbackDomain::CUPTI_CB_DOMAIN_STATE`] if HES-based tracing cannot be supported.
     ///
+    /// Note: This feature is only available on NVIDIA Blackwell architecture and later.
+    ///
+    /// Note: This API will be deprecated in a future release. The corresponding V2 activity attribute is [`CUpti_ActivityAttribute::CUPTI_ACTIVITY_ATTR_ENABLE_HES`], which can be queried or modified via [`cuptiActivityGetAttribute_v2`] and [`cuptiActivitySetAttribute_v2`]. See the V1 to V2 API Migration section in the CUPTI documentation for more details.
+    ///
     /// # Parameters
     ///
     /// - `enable`: is a boolean flag to enable (true) HES-based timestamp collection.
     ///
     /// # Return value
     ///
-    /// - `- **CUPTI_ERROR_CMP_DEVICE_NOT_SUPPORTED** –`: **[`CUptiResult::CUPTI_ERROR_CMP_DEVICE_NOT_SUPPORTED`]** –.
-    /// - `- **CUPTI_ERROR_CONFIDENTIAL_COMPUTING_NOT_SUPPORTED** –`: **[`CUptiResult::CUPTI_ERROR_CONFIDENTIAL_COMPUTING_NOT_SUPPORTED`]** –.
-    /// - `- **CUPTI_ERROR_HES_TRACE_NOT_SUPPORTED_ON_MPS** –`: **[`CUptiResult::CUPTI_ERROR_HES_TRACE_NOT_SUPPORTED_ON_MPS`]** –.
-    /// - `- **CUPTI_ERROR_MIG_DEVICE_NOT_SUPPORTED** –`: **[`CUptiResult::CUPTI_ERROR_MIG_DEVICE_NOT_SUPPORTED`]** –.
-    /// - `- **CUPTI_ERROR_SLI_DEVICE_NOT_SUPPORTED** –`: **[`CUptiResult::CUPTI_ERROR_SLI_DEVICE_NOT_SUPPORTED`]** –.
-    /// - `- **CUPTI_ERROR_VIRTUALIZED_DEVICE_NOT_SUPPORTED** –`: **[`CUptiResult::CUPTI_ERROR_VIRTUALIZED_DEVICE_NOT_SUPPORTED`]** –.
-    /// - `- **CUPTI_ERROR_WSL_DEVICE_NOT_SUPPORTED** –`: **[`CUptiResult::CUPTI_ERROR_WSL_DEVICE_NOT_SUPPORTED`]** –.
     /// - `- **CUPTI_SUCCESS** –`: **[`CUptiResult::CUPTI_SUCCESS`]** –.
     /// - [`CUptiResult::CUPTI_ERROR_NOT_SUPPORTED`]: if HW trace cannot be enabled on the current platform.
+    /// - `- **CUPTI_ERROR_VIRTUALIZED_DEVICE_NOT_SUPPORTED** –`: **[`CUptiResult::CUPTI_ERROR_VIRTUALIZED_DEVICE_NOT_SUPPORTED`]** –.
+    /// - `- **CUPTI_ERROR_CONFIDENTIAL_COMPUTING_NOT_SUPPORTED** –`: **[`CUptiResult::CUPTI_ERROR_CONFIDENTIAL_COMPUTING_NOT_SUPPORTED`]** –.
+    /// - `- **CUPTI_ERROR_CMP_DEVICE_NOT_SUPPORTED** –`: **[`CUptiResult::CUPTI_ERROR_CMP_DEVICE_NOT_SUPPORTED`]** –.
+    /// - `- **CUPTI_ERROR_MIG_DEVICE_NOT_SUPPORTED** –`: **[`CUptiResult::CUPTI_ERROR_MIG_DEVICE_NOT_SUPPORTED`]** –.
+    /// - `- **CUPTI_ERROR_SLI_DEVICE_NOT_SUPPORTED** –`: **[`CUptiResult::CUPTI_ERROR_SLI_DEVICE_NOT_SUPPORTED`]** –.
+    /// - `- **CUPTI_ERROR_WSL_DEVICE_NOT_SUPPORTED** –`: **[`CUptiResult::CUPTI_ERROR_WSL_DEVICE_NOT_SUPPORTED`]** –.
+    /// - `- **CUPTI_ERROR_HES_TRACE_NOT_SUPPORTED_ON_MPS** –`: **[`CUptiResult::CUPTI_ERROR_HES_TRACE_NOT_SUPPORTED_ON_MPS`]** –.
     pub fn cuptiActivityEnableHWTrace(enable: u8) -> CUptiResult;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -14887,14 +14984,16 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This API is used to control whether or not we track the source library of memory allocation requests. Default value is 0, i.e. it is not tracked. The activity kind [`CUpti_ActivityKind::CUPTI_ACTIVITY_KIND_MEMORY2`] needs to be enabled, and if this flag is set, we get the full path of the shared object responsible for the GPU memory allocation request in the member source in the [`CUpti_ActivityMemory4`] records. Also note that this feature adds runtime overhead.
     ///
+    /// Note: This API will be deprecated in a future release. The corresponding V2 activity attribute is [`CUpti_ActivityAttribute::CUPTI_ACTIVITY_ATTR_ENABLE_ALLOCATION_SOURCE_TRACKING`], which can be queried or modified via [`cuptiActivityGetAttribute_v2`] and [`cuptiActivitySetAttribute_v2`]. See the V1 to V2 API Migration section in the CUPTI documentation for more details.
+    ///
     /// # Parameters
     ///
     /// - `enable`: is a boolean, denoting whether the source library of the memory allocation request needs to be tracked
     ///
     /// # Return value
     ///
-    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - `- **CUPTI_SUCCESS** –`: **[`CUptiResult::CUPTI_SUCCESS`]** –.
+    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     pub fn cuptiActivityEnableAllocationSource(enable: u8) -> CUptiResult;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -14904,14 +15003,16 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// By default, the record is generated for all CUDA events and stream irrespective of whether the operations have been completed on the CUDA event/stream.
     ///
+    /// Note: This API will be deprecated in a future release. The corresponding V2 activity attribute is [`CUpti_ActivityAttribute::CUPTI_ACTIVITY_ATTR_ENABLE_ALL_SYNC_RECORDS`], which can be queried or modified via [`cuptiActivityGetAttribute_v2`] and [`cuptiActivitySetAttribute_v2`]. See the V1 to V2 API Migration section in the CUPTI documentation for more details.
+    ///
     /// # Parameters
     ///
     /// - `enable`: is a boolean, denoting whether to enable or disable the collection of all CUDA event query and stream query records
     ///
     /// # Return value
     ///
-    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - `- **CUPTI_SUCCESS** –`: **[`CUptiResult::CUPTI_SUCCESS`]** –.
+    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     pub fn cuptiActivityEnableAllSyncRecords(enable: u8) -> CUptiResult;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -14919,14 +15020,16 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// CUPTI provides device timestamps via ‘deviceTimestamp’ field in [`CUpti_ActivityKind::CUPTI_ACTIVITY_KIND_CUDA_EVENT`] records. Using this API, CUPTI client can enable or disable the collection of CUDA event device timestamps. By default, the collection of CUDA event device timestamps is disabled.
     ///
+    /// Note: This API will be deprecated in a future release. The corresponding V2 activity attribute is [`CUpti_ActivityAttribute::CUPTI_ACTIVITY_ATTR_ENABLE_CUDA_EVENT_DEVICE_TIMESTAMPS`], which can be queried or modified via [`cuptiActivityGetAttribute_v2`] and [`cuptiActivitySetAttribute_v2`]. See the V1 to V2 API Migration section in the CUPTI documentation for more details.
+    ///
     /// # Parameters
     ///
     /// - `enable`: is a boolean, denoting whether to enable or disable the collection of CUDA event device timestamps
     ///
     /// # Return value
     ///
-    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     /// - `- **CUPTI_SUCCESS** –`: **[`CUptiResult::CUPTI_SUCCESS`]** –.
+    /// - `- **CUPTI_ERROR_NOT_INITIALIZED** –`: **[`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]** –.
     pub fn cuptiActivityEnableCudaEventDeviceTimestamps(enable: u8) -> CUptiResult;
 }
 /// The activity record for CUPTI and driver overheads.
@@ -18547,170 +18650,71 @@ impl Default for CUpti_ActivityKernel11 {
 }
 /// The activity record for kernel (version 12).
 ///
+/// (deprecated)
+///
 /// This activity record represents a kernel execution ([`CUpti_ActivityKind::CUPTI_ACTIVITY_KIND_KERNEL`] and [`CUpti_ActivityKind::CUPTI_ACTIVITY_KIND_CONCURRENT_KERNEL`])
 ///
 /// This version adds execution model for the kernel function.
+///
+/// See also
+///
+/// [`CUpti_ActivityKernel13`].
 #[repr(C, packed(8))]
 #[derive(Copy, Clone)]
 pub struct CUpti_ActivityKernel12 {
-    /// The activity record kind, must be [`CUpti_ActivityKind::CUPTI_ACTIVITY_KIND_KERNEL`] or [`CUpti_ActivityKind::CUPTI_ACTIVITY_KIND_CONCURRENT_KERNEL`].
     pub kind: CUpti_ActivityKind,
-    /// For devices with compute capability 7.5+ cacheConfig values are not updated in case field isSharedMemoryCarveoutRequested is set.
+    /// Packed requested and executed kernel cache configurations.
     pub cacheConfig: CUpti_ActivityKernel12__bindgen_ty_1,
-    /// The shared memory configuration used for the kernel.
-    ///
-    /// The value is one of the CUsharedconfig enumeration values from cuda.h.
     pub sharedMemoryConfig: u8,
-    /// The number of registers required for each thread executing the kernel.
     pub registersPerThread: u16,
-    /// The partitioned global caching requested for the kernel.
-    ///
-    /// Partitioned global caching is required to enable caching on certain chips, such as devices with compute capability 5.2.
     pub partitionedGlobalCacheRequested: CUpti_ActivityPartitionedGlobalCacheConfig,
-    /// The partitioned global caching executed for the kernel.
-    ///
-    /// Partitioned global caching is required to enable caching on certain chips, such as devices with compute capability 5.2. Partitioned global caching can be automatically disabled if the occupancy requirement of the launch cannot support caching.
     pub partitionedGlobalCacheExecuted: CUpti_ActivityPartitionedGlobalCacheConfig,
-    /// The start timestamp for the kernel execution, in ns.
-    ///
-    /// A value of 0 for both the start and end timestamps indicates that timestamp information could not be collected for the kernel.
     pub start: u64,
-    /// The end timestamp for the kernel execution, in ns.
-    ///
-    /// A value of 0 for both the start and end timestamps indicates that timestamp information could not be collected for the kernel.
     pub end: u64,
-    /// The completed timestamp for the kernel execution, in ns.
-    ///
-    /// It represents the completion of all it’s child kernels and the kernel itself. A value of CUPTI_TIMESTAMP_UNKNOWN indicates that the completion time is unknown.
     pub completed: u64,
-    /// The ID of the device where the kernel is executing.
     pub deviceId: u32,
-    /// The ID of the context where the kernel is executing.
     pub contextId: u32,
-    /// The ID of the stream where the kernel is executing.
     pub streamId: u32,
-    /// The X-dimension grid size for the kernel.
     pub gridX: i32,
-    /// The Y-dimension grid size for the kernel.
     pub gridY: i32,
-    /// The Z-dimension grid size for the kernel.
     pub gridZ: i32,
-    /// The X-dimension block size for the kernel.
     pub blockX: i32,
-    /// The Y-dimension block size for the kernel.
     pub blockY: i32,
-    /// The Z-dimension grid size for the kernel.
     pub blockZ: i32,
-    /// The static shared memory allocated for the kernel, in bytes.
     pub staticSharedMemory: i32,
-    /// The dynamic shared memory reserved for the kernel, in bytes.
     pub dynamicSharedMemory: i32,
-    /// The amount of local memory reserved for each thread, in bytes.
     pub localMemoryPerThread: u32,
-    /// The total amount of local memory reserved for the kernel, in bytes (deprecated in CUDA 11.8).
-    ///
-    /// Refer field localMemoryTotal_v2.
-    #[deprecated]
     pub localMemoryTotal: u32,
-    /// The correlation ID of the kernel.
-    ///
-    /// Each kernel execution is assigned a unique correlation ID that is identical to the correlation ID in the driver or runtime API activity record that launched the kernel.
     pub correlationId: u32,
-    /// The grid ID of the kernel.
-    ///
-    /// Each kernel is assigned a unique grid ID at runtime.
     pub gridId: i64,
-    /// The name of the kernel.
-    ///
-    /// This name is shared across all activity records representing the same kernel, and so should not be modified.
     pub name: *const ::core::ffi::c_char,
-    /// Undefined.
-    ///
-    /// Reserved for internal use.
     pub reserved0: *mut ::core::ffi::c_void,
-    /// The timestamp when the kernel is queued up in the command buffer, in ns.
-    ///
-    /// A value of CUPTI_TIMESTAMP_UNKNOWN indicates that the queued time could not be collected for the kernel. This timestamp is not collected by default. Use API [`cuptiActivityEnableLatencyTimestamps`] to enable collection.
-    ///
-    /// Command buffer is a buffer written by CUDA driver to send commands like kernel launch, memory copy etc to the GPU. All launches of CUDA kernels are asynchronous with respect to the host, the host requests the launch by writing commands into the command buffer, then returns without checking the GPU’s progress.
     pub queued: u64,
-    /// The timestamp when the command buffer containing the kernel launch is submitted to the GPU, in ns.
-    ///
-    /// A value of CUPTI_TIMESTAMP_UNKNOWN indicates that the submitted time could not be collected for the kernel. This timestamp is not collected by default. Use API [`cuptiActivityEnableLatencyTimestamps`] to enable collection.
     pub submitted: u64,
-    /// The indicates if the kernel was executed via a regular launch or via a single/multi device cooperative launch.
-    ///
-    /// See also
-    ///
-    /// [`CUpti_ActivityLaunchType`].
     pub launchType: u8,
-    /// This indicates if CU_FUNC_ATTRIBUTE_PREFERRED_SHARED_MEMORY_CARVEOUT was updated for the kernel launch.
     pub isSharedMemoryCarveoutRequested: u8,
-    /// Shared memory carveout value requested for the function in percentage of the total resource.
-    ///
-    /// The value will be updated only if field isSharedMemoryCarveoutRequested is set.
     pub sharedMemoryCarveoutRequested: u8,
-    /// Undefined.
-    ///
-    /// Reserved for internal use.
     pub padding: u8,
-    /// Shared memory size set by the driver.
     pub sharedMemoryExecuted: u32,
-    /// The unique ID of the graph node that launched this kernel through graph launch APIs.
-    ///
-    /// This field will be 0 if the kernel is not launched through graph launch APIs.
     pub graphNodeId: u64,
-    /// The shared memory limit config for the kernel.
-    ///
-    /// This field shows whether user has opted for a higher per block limit of dynamic shared memory.
     pub shmemLimitConfig: CUpti_FuncShmemLimitConfig,
-    /// The unique ID of the graph that launched this kernel through graph launch APIs.
-    ///
-    /// This field will be 0 if the kernel is not launched through graph launch APIs.
     pub graphId: u32,
-    /// The pointer to the access policy window.
-    ///
-    /// The structure CUaccessPolicyWindow is defined in cuda.h.
     pub pAccessPolicyWindow: *mut CUaccessPolicyWindow,
-    /// The ID of the HW channel on which the kernel is launched.
     pub channelID: u32,
-    /// The type of the channel.
     pub channelType: CUpti_ChannelType,
-    /// The X-dimension cluster size for the kernel.
-    ///
-    /// Field is valid for devices with compute capability 9.0 and higher.
     pub clusterX: u32,
-    /// The Y-dimension cluster size for the kernel.
-    ///
-    /// Field is valid for devices with compute capability 9.0 and higher.
     pub clusterY: u32,
-    /// The Z-dimension cluster size for the kernel.
-    ///
-    /// Field is valid for devices with compute capability 9.0 and higher.
     pub clusterZ: u32,
-    /// The cluster scheduling policy for the kernel.
-    ///
-    /// Refer CUclusterSchedulingPolicy Field is valid for devices with compute capability 9.0 and higher.
     pub clusterSchedulingPolicy: u32,
-    /// The total amount of local memory reserved for the kernel, in bytes.
     pub localMemoryTotal_v2: u64,
-    /// The maximum cluster size for the kernel.
     pub maxPotentialClusterSize: u32,
-    /// The maximum clusters that could co-exist on the target device for the kernel.
     pub maxActiveClusters: u32,
-    /// This field is set to 1 if the kernel is part of a device launched graph.
     pub isDeviceLaunched: u8,
     /// Native ABI padding; contains no activity data.
     pub padding3: [u8; 7usize],
-    /// The launch priority of the kernel.
     pub priority: i32,
     /// Native ABI padding; contains no activity data.
     pub padding4: u32,
-    /// The execution model of the kernel function.
-    ///
-    /// See also
-    ///
-    /// [`CUpti_FuncExecutionModel`].
     pub executionModel: u32,
     /// Native ABI padding; contains no activity data.
     pub padding5: u32,
@@ -19208,7 +19212,7 @@ impl Default for CUpti_ActivityMemcpyPtoP {
 }
 /// The activity record for peer-to-peer memory copies.
 ///
-/// This activity record represents a peer-to-peer memory copy (CUPTI_ACTIVITY_KIND_MEMCPY2) but is no longer generated by CUPTI. Peer-to-peer memory copy activities are now reported using the CUpti_ActivityMemcpyPtoP2 activity record..
+/// This activity record represents a peer-to-peer memory copy ([`CUpti_ActivityKind::CUPTI_ACTIVITY_KIND_MEMCPY2`]) but is no longer generated by CUPTI. Peer-to-peer memory copy activities are now reported using the [`CUpti_ActivityMemcpyPtoP2`] activity record.
 pub type CUpti_ActivityMemcpy2 = CUpti_ActivityMemcpyPtoP;
 /// The activity record for peer-to-peer memory copies.
 ///
@@ -19580,73 +19584,36 @@ impl Default for CUpti_ActivityMemset3 {
         }
     }
 }
-/// The activity record for memset.
+/// The activity record for memset (version 4).
+///
+/// (deprecated)
 ///
 /// This activity record represents a memory set operation ([`CUpti_ActivityKind::CUPTI_ACTIVITY_KIND_MEMSET`]).
+///
+/// See also
+///
+/// [`CUpti_ActivityMemset5`].
 #[repr(C, packed(8))]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct CUpti_ActivityMemset4 {
-    /// The activity record kind, must be [`CUpti_ActivityKind::CUPTI_ACTIVITY_KIND_MEMSET`].
     pub kind: CUpti_ActivityKind,
-    /// The value being assigned to memory by the memory set.
     pub value: u32,
-    /// The number of bytes being set by the memory set.
     pub bytes: u64,
-    /// The start timestamp for the memory set, in ns.
-    ///
-    /// A value of 0 for both the start and end timestamps indicates that timestamp information could not be collected for the memory set.
     pub start: u64,
-    /// The end timestamp for the memory set, in ns.
-    ///
-    /// A value of 0 for both the start and end timestamps indicates that timestamp information could not be collected for the memory set.
     pub end: u64,
-    /// The ID of the device where the memory set is occurring.
     pub deviceId: u32,
-    /// The ID of the context where the memory set is occurring.
     pub contextId: u32,
-    /// The ID of the stream where the memory set is occurring.
     pub streamId: u32,
-    /// The correlation ID of the memory set.
-    ///
-    /// Each memory set is assigned a unique correlation ID that is identical to the correlation ID in the driver API activity record that launched the memory set.
     pub correlationId: u32,
-    /// The flags associated with the memset.
-    ///
-    /// See also
-    ///
-    /// [`CUpti_ActivityFlag`].
     pub flags: u16,
-    /// The memory kind of the memory set.
-    ///
-    /// See also
-    ///
-    /// [`CUpti_ActivityMemoryKind`].
     pub memoryKind: u16,
-    /// Undefined.
-    ///
-    /// Reserved for internal use.
     pub pad: u32,
-    /// Undefined.
-    ///
-    /// Reserved for internal use.
     pub reserved0: *mut ::core::ffi::c_void,
-    /// The unique ID of the graph node that executed this memset through graph launch.
-    ///
-    /// This field will be 0 if the memset is not executed through graph launch.
     pub graphNodeId: u64,
-    /// The unique ID of the graph that executed this memset through graph launch.
-    ///
-    /// This field will be 0 if the memset is not executed through graph launch.
     pub graphId: u32,
-    /// The ID of the HW channel on which the memory set is occurring.
     pub channelID: u32,
-    /// The type of the channel.
     pub channelType: CUpti_ChannelType,
-    /// This field is used to indicate if the memset operation is part of a device graph launch.
     pub isDeviceLaunched: u8,
-    /// Undefined.
-    ///
-    /// Reserved for internal use.
     pub pad2: [u8; 3usize],
 }
 impl Default for CUpti_ActivityMemset4 {
@@ -21116,89 +21083,39 @@ impl Default for CUpti_ActivityMemcpy5 {
         }
     }
 }
-/// The activity record for memory copies.
+/// The activity record for memory copies (version 6).
+///
+/// (deprecated)
 ///
 /// This activity record represents a memory copy ([`CUpti_ActivityKind::CUPTI_ACTIVITY_KIND_MEMCPY`]).
+///
+/// See also
+///
+/// [`CUpti_ActivityMemcpy7`].
 #[repr(C, packed(8))]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct CUpti_ActivityMemcpy6 {
-    /// The activity record kind, must be [`CUpti_ActivityKind::CUPTI_ACTIVITY_KIND_MEMCPY`].
     pub kind: CUpti_ActivityKind,
-    /// The kind of the memory copy, stored as a byte to reduce record size.
-    ///
-    /// See also
-    ///
-    /// [`CUpti_ActivityMemcpyKind`].
     pub copyKind: u8,
-    /// The source memory kind read by the memory copy, stored as a byte to reduce record size.
-    ///
-    /// See also
-    ///
-    /// [`CUpti_ActivityMemoryKind`].
     pub srcKind: u8,
-    /// The destination memory kind read by the memory copy, stored as a byte to reduce record size.
-    ///
-    /// See also
-    ///
-    /// [`CUpti_ActivityMemoryKind`].
     pub dstKind: u8,
-    /// The flags associated with the memory copy.
-    ///
-    /// See also
-    ///
-    /// [`CUpti_ActivityFlag`].
     pub flags: u8,
-    /// The number of bytes transferred by the memory copy.
     pub bytes: u64,
-    /// The start timestamp for the memory copy, in ns.
-    ///
-    /// A value of 0 for both the start and end timestamps indicates that timestamp information could not be collected for the memory copy.
     pub start: u64,
-    /// The end timestamp for the memory copy, in ns.
-    ///
-    /// A value of 0 for both the start and end timestamps indicates that timestamp information could not be collected for the memory copy.
     pub end: u64,
-    /// The ID of the device where the memory copy is occurring.
     pub deviceId: u32,
-    /// The ID of the context where the memory copy is occurring.
     pub contextId: u32,
-    /// The ID of the stream where the memory copy is occurring.
     pub streamId: u32,
-    /// The correlation ID of the memory copy.
-    ///
-    /// Each memory copy is assigned a unique correlation ID that is identical to the correlation ID in the driver API activity record that launched the memory copy.
     pub correlationId: u32,
-    /// The runtime correlation ID of the memory copy.
-    ///
-    /// Each memory copy is assigned a unique runtime correlation ID that is identical to the correlation ID in the runtime API activity record that launched the memory copy.
     pub runtimeCorrelationId: u32,
-    /// Undefined.
-    ///
-    /// Reserved for internal use.
     pub pad: u32,
-    /// Undefined.
-    ///
-    /// Reserved for internal use.
     pub reserved0: *mut ::core::ffi::c_void,
-    /// The unique ID of the graph node that executed this memcpy through graph launch.
-    ///
-    /// This field will be 0 if the memcpy is not done through graph launch.
     pub graphNodeId: u64,
-    /// The unique ID of the graph that executed this memcpy through graph launch.
-    ///
-    /// This field will be 0 if the memcpy is not done through graph launch.
     pub graphId: u32,
-    /// The ID of the HW channel on which the memory copy is occurring.
     pub channelID: u32,
-    /// The type of the channel.
     pub channelType: CUpti_ChannelType,
-    /// This field is used to indicate if the memcpy operation is part of a device graph launch.
     pub isDeviceLaunched: u8,
-    /// Reserved for internal use.
     pub pad2: [u8; 3usize],
-    /// The total number of memcopy operations traced in this record.
-    ///
-    /// This field is valid for memcpy operations happening using MemcpyBatchAsync APIs in CUDA. In MemcpyBatchAsync APIs, multiple memcpy operations are batched together for optimization purposes based on certain heuristics. For other memcpy operations, this field will be 1.
     pub copyCount: u64,
 }
 impl Default for CUpti_ActivityMemcpy6 {
@@ -27435,6 +27352,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `- **CUPTI_SUCCESS** –`: **[`CUptiResult::CUPTI_SUCCESS`]** –.
     /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if any `pParams` is not valid.
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]: if CUPTI could not dynamically load the nvperf\* libraries. Ensure libnvperf_host.so and libnvperf_target.so, shipped alongside libcupti.so, are discoverable by the dynamic linker.
     /// - [`CUptiResult::CUPTI_ERROR_UNKNOWN`]: for any internal error.
     pub fn cuptiProfilerHostInitialize(
         pParams: *mut CUpti_Profiler_Host_Initialize_Params,
@@ -27594,8 +27512,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Return value
     ///
     /// - `- **CUPTI_SUCCESS** –`: **[`CUptiResult::CUPTI_SUCCESS`]** –.
-    /// - [`CUptiResult::CUPTI_ERROR_INVALID_METRIC_NAME`]: if the metric name is not valid or not supported for the chip.
     /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if any `pParams` is not valid.
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_METRIC_NAME`]: if the metric name is not valid or not supported for the chip.
     /// - [`CUptiResult::CUPTI_ERROR_UNKNOWN`]: for any internal error.
     pub fn cuptiProfilerHostGetSubMetrics(
         pParams: *mut CUpti_Profiler_Host_GetSubMetrics_Params,
@@ -27643,8 +27561,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Return value
     ///
     /// - `- **CUPTI_SUCCESS** –`: **[`CUptiResult::CUPTI_SUCCESS`]** –.
-    /// - [`CUptiResult::CUPTI_ERROR_INVALID_METRIC_NAME`]: if the metric name is not valid or not supported for the chip.
     /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if any `pParams` is not valid.
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_METRIC_NAME`]: if the metric name is not valid or not supported for the chip.
     /// - [`CUptiResult::CUPTI_ERROR_UNKNOWN`]: for any internal error.
     pub fn cuptiProfilerHostGetMetricProperties(
         pParams: *mut CUpti_Profiler_Host_GetMetricProperties_Params,
@@ -27738,8 +27656,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Return value
     ///
     /// - `- **CUPTI_SUCCESS** –`: **[`CUptiResult::CUPTI_SUCCESS`]** –.
-    /// - [`CUptiResult::CUPTI_ERROR_INVALID_METRIC_NAME`]: if the metric name is not valid or not supported for the chip.
     /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if any `pParams` is not valid.
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_METRIC_NAME`]: if the metric name is not valid or not supported for the chip.
     /// - [`CUptiResult::CUPTI_ERROR_UNKNOWN`]: for any internal error.
     pub fn cuptiProfilerHostEvaluateToGpuValues(
         pParams: *mut CUpti_Profiler_Host_EvaluateToGpuValues_Params,
@@ -27786,8 +27704,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Return value
     ///
     /// - `- **CUPTI_SUCCESS** –`: **[`CUptiResult::CUPTI_SUCCESS`]** –.
-    /// - [`CUptiResult::CUPTI_ERROR_INVALID_METRIC_NAME`]: if the metric name is not valid or not supported for the chip.
     /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if any `pParams` is not valid.
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_METRIC_NAME`]: if the metric name is not valid or not supported for the chip.
     /// - [`CUptiResult::CUPTI_ERROR_UNKNOWN`]: for any internal error.
     pub fn cuptiProfilerHostConfigAddMetrics(
         pParams: *mut CUpti_Profiler_Host_ConfigAddMetrics_Params,
@@ -28188,6 +28106,11 @@ singe_loader::functions! { crate::LIBRARY;
     /// Initializes the profiler interface.
     ///
     /// Loads the required libraries in the process address space. Sets up the hooks with the CUDA driver.
+    ///
+    /// # Return value
+    ///
+    /// - `- **CUPTI_SUCCESS** –`: **[`CUptiResult::CUPTI_SUCCESS`]** –.
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_INITIALIZED`]: if CUPTI could not dynamically load the nvperf\* libraries. Ensure libnvperf_host.so and libnvperf_target.so, shipped alongside libcupti.so, are discoverable by the dynamic linker.
     pub fn cuptiProfilerInitialize(
         pParams: *mut CUpti_Profiler_Initialize_Params,
     ) -> CUptiResult;
@@ -28909,11 +28832,15 @@ singe_loader::functions! { crate::LIBRARY;
     ) -> CUptiResult;
 }
 impl CUpti_ClockControl_Mode {
-    /// Lock GPU clocks to the base (rated TDP) frequency. Exact clock domains that are pinned may depend on the driver and board configuration.
+    /// Lock GPU clocks to the base (rated TDP) frequency.
+    ///
+    /// Exact clock domains that are pinned may depend on the driver and board configuration.
     pub const CUPTI_CLOCK_CONTROL_MODE_BASE: CUpti_ClockControl_Mode = CUpti_ClockControl_Mode(
         1,
     );
-    /// Lock GPU clocks to the boost frequency. Returns an error if boost locking is not supported by the driver or platform -- no automatic fallback to base. Clients that want a fallback can retry with [`CUpti_ClockControl_Mode::CUPTI_CLOCK_CONTROL_MODE_BASE`] on error.
+    /// Lock GPU clocks to the boost frequency.
+    ///
+    /// Returns an error if boost locking is not supported by the driver or platform — no automatic fallback to base. Clients that want a fallback can retry with [`CUpti_ClockControl_Mode::CUPTI_CLOCK_CONTROL_MODE_BASE`] on error.
     pub const CUPTI_CLOCK_CONTROL_MODE_BOOST: CUpti_ClockControl_Mode = CUpti_ClockControl_Mode(
         2,
     );
@@ -28926,13 +28853,12 @@ impl CUpti_ClockControl_Mode {
 ///
 /// Determines the frequency to which GPU clocks are pinned for a profiling session. Locking clocks produces reproducible metric values across kernel launches and replay passes.
 ///
-/// Clock locking is device-global -- affects all contexts on the GPU. It is not supported on platforms where the underlying driver clock-control operation is unavailable, such as MIG-partitioned devices.
+/// Clock locking is device-global — affects all contexts on the GPU. It is not supported on platforms where the underlying driver clock-control operation is unavailable, such as MIG-partitioned devices. Clock control is currently supported on Windows and Linux desktop platforms; on all other platforms the clock-control APIs return [`CUptiResult::CUPTI_ERROR_NOT_SUPPORTED`]. Tegra SoC GPUs do not support clock control either, and report the same error regardless of which platform build of CUPTI is used to profile them.
 ///
 /// To skip clock locking entirely, simply do not call [`cuptiClockControlLock`]. Numeric values start at 1 so that an uninitialized / zero-valued [`CUpti_ClockControl_Mode`] is rejected with [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`] rather than silently locking clocks.
 ///
-///
-///
-/// since: CUDA 13.4
+/// **Since**
+/// :   CUDA 13.4.
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct CUpti_ClockControl_Mode(pub ::core::ffi::c_uint);
@@ -28941,7 +28867,9 @@ impl CUpti_ClockControl_Status {
     pub const CUPTI_CLOCK_CONTROL_STATUS_UNLOCKED: CUpti_ClockControl_Status = CUpti_ClockControl_Status(
         1,
     );
-    /// The driver reports that clocks are locked to a fixed level. This may be a CUPTI-owned lock or an externally-created lock.
+    /// The driver reports that clocks are locked to a fixed level.
+    ///
+    /// This may be a CUPTI-owned lock or an externally-created lock.
     pub const CUPTI_CLOCK_CONTROL_STATUS_LOCKED: CUpti_ClockControl_Status = CUpti_ClockControl_Status(
         2,
     );
@@ -28970,9 +28898,8 @@ impl CUpti_ClockControl_Status {
 ///
 /// A status of [`CUpti_ClockControl_Status::CUPTI_CLOCK_CONTROL_STATUS_UNLOCKED`] only means the driver currently reports no explicit clock lock. It does not guarantee fixed, deterministic, or non-boosting clocks.
 ///
-///
-///
-/// since: CUDA 13.4
+/// **Since**
+/// :   CUDA 13.4.
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct CUpti_ClockControl_Status(pub ::core::ffi::c_uint);
@@ -28983,26 +28910,22 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This API does not create, take ownership of, release, or otherwise modify any clock lock. It only reports the current driver-visible state. In particular, receiving [`CUpti_ClockControl_Status::CUPTI_CLOCK_CONTROL_STATUS_LOCKED`] does not imply that a later [`cuptiClockControlUnlock`] call will release the lock; unlock only releases locks that were created by [`cuptiClockControlLock`] in this process.
     ///
-    /// If the query fails, `pStatus` is not modified. Failures can happen on platforms where clock-control state is unavailable or access is restricted.
+    /// If the query fails, `pStatus` is not modified. Failures can happen on devices or platforms where clock-control state is unavailable or access is restricted.
     ///
-    ///
-    ///
-    ///
-    ///
-    /// retval:
-    ///
-    /// retval: ctx is NULL or pStatus is NULL
-    ///
-    /// retval: An unspecified error occurred, preventing the query.
-    ///
-    ///
-    ///
-    /// since: CUDA 13.4
+    /// **Since**
+    /// :   CUDA 13.4.
     ///
     /// # Parameters
     ///
     /// - `ctx`: A valid CUDA context on the device whose clock status should be queried.
     /// - `pStatus`: Returns the device clock-control status.
+    ///
+    /// # Return value
+    ///
+    /// - `- **CUPTI_SUCCESS** –`: **[`CUptiResult::CUPTI_SUCCESS`]** –.
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: ctx is NULL or pStatus is NULL.
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_SUPPORTED`]: Device or platform does not support clock control.
+    /// - [`CUptiResult::CUPTI_ERROR_UNKNOWN`]: An unspecified error occurred, preventing the query.
     pub fn cuptiClockControlGetStatus(
         ctx: CUcontext,
         pStatus: *mut CUpti_ClockControl_Status,
@@ -29013,34 +28936,27 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Lock GPU clocks to a fixed level (base/rated-TDP or boost) so profiling sessions collect deterministic metrics. Clocks remain locked until [`cuptiClockControlUnlock`] is called. If the process exits beforehand, clocks are not automatically unlocked.
     ///
-    /// Intended to be called BEFORE the profiling session is enabled (e.g., before `cuptiRangeProfilerEnable)`, and matched with a call to [`cuptiClockControlUnlock`] AFTER the session is disabled.
+    /// Intended to be called BEFORE the profiling session is enabled (e.g., before [`cuptiRangeProfilerEnable`]), and matched with a call to [`cuptiClockControlUnlock`] AFTER the session is disabled.
     ///
     /// Only one lock can be active at a time per process; calling this API again while a lock is active is a no-op that returns [`CUptiResult::CUPTI_SUCCESS`]. Before attempting a new lock, CUPTI queries the device status. If clocks are already locked before this API is called, CUPTI leaves the existing lock untouched and returns [`CUptiResult::CUPTI_SUCCESS`] without taking ownership of that lock. This external-lock check is performed before CUPTI rejects platforms where it cannot create a new lock, such as MIG-partitioned devices.
     ///
-    /// To skip clock locking entirely, do not call this API -- passing an uninitialized or zero-valued mode returns [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`].
+    /// To skip clock locking entirely, do not call this API — passing an uninitialized or zero-valued mode returns [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`].
     ///
-    ///
-    ///
-    ///
-    ///
-    /// retval:
-    ///
-    /// retval: ctx is NULL or mode is not a valid enum value
-    ///
-    /// retval: Device does not support clock control
-    ///
-    /// retval: BOOST mode failed -- typically requires elevated privileges
-    ///
-    /// retval: An unspecified error occurred, preventing the lock.
-    ///
-    ///
-    ///
-    /// since: CUDA 13.4
+    /// **Since**
+    /// :   CUDA 13.4.
     ///
     /// # Parameters
     ///
     /// - `ctx`: A valid CUDA context on the device whose clocks should be locked.
-    /// - `mode`: Clock control mode (see `CUpti_ClockControl_Mode)`.
+    /// - `mode`: Clock control mode (see [`CUpti_ClockControl_Mode`]).
+    ///
+    /// # Return value
+    ///
+    /// - `- **CUPTI_SUCCESS** –`: **[`CUptiResult::CUPTI_SUCCESS`]** –.
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: ctx is NULL or mode is not a valid enum value.
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_SUPPORTED`]: Device or platform does not support clock control.
+    /// - [`CUptiResult::CUPTI_ERROR_INSUFFICIENT_PRIVILEGES`]: BOOST mode failed — typically requires elevated privileges.
+    /// - [`CUptiResult::CUPTI_ERROR_UNKNOWN`]: An unspecified error occurred, preventing the lock.
     pub fn cuptiClockControlLock(
         ctx: CUcontext,
         mode: CUpti_ClockControl_Mode,
@@ -29051,17 +28967,16 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Releases any clock lock created by CUPTI in this process. No-op if no lock is currently held. Safe to call even without a matching lock (e.g., as a defensive cleanup). This API does not release a pre-existing external lock that was observed by [`cuptiClockControlLock`].
     ///
-    /// Intended to be called AFTER the profiling session is disabled (e.g., after `cuptiRangeProfilerDisable)`.
+    /// Intended to be called AFTER the profiling session is disabled (e.g., after [`cuptiRangeProfilerDisable`]).
     ///
+    /// **Since**
+    /// :   CUDA 13.4.
     ///
+    /// # Return value
     ///
-    /// retval:
-    ///
-    /// retval: An unspecified error occurred, preventing the unlock.
-    ///
-    ///
-    ///
-    /// since: CUDA 13.4
+    /// - `- **CUPTI_SUCCESS** –`: **[`CUptiResult::CUPTI_SUCCESS`]** –.
+    /// - [`CUptiResult::CUPTI_ERROR_NOT_SUPPORTED`]: Clock control is not supported on this platform.
+    /// - [`CUptiResult::CUPTI_ERROR_UNKNOWN`]: An unspecified error occurred, preventing the unlock.
     pub fn cuptiClockControlUnlock() -> CUptiResult;
 }
 /// Opaque range profiler object created and managed by the CUPTI range profiler APIs.
@@ -29128,11 +29043,15 @@ singe_loader::functions! { crate::LIBRARY;
     ) -> CUptiResult;
 }
 impl CUpti_CacheControl_Mode {
-    /// Disable cache control. Replay passes may observe cache state from earlier passes, matching behavior before this field was added.
+    /// Disable cache control.
+    ///
+    /// Replay passes may observe cache state from earlier passes, matching behavior before this field was added.
     pub const CUPTI_CACHE_CONTROL_MODE_NONE: CUpti_CacheControl_Mode = CUpti_CacheControl_Mode(
         0,
     );
-    /// Reset all cache state supported by this CUPTI version before each pass. Currently, this resets supported L2 cache state.
+    /// Reset all cache state supported by this CUPTI version before each pass.
+    ///
+    /// Currently, this resets supported L2 cache state.
     pub const CUPTI_CACHE_CONTROL_MODE_ALL: CUpti_CacheControl_Mode = CUpti_CacheControl_Mode(
         1,
     );
@@ -29151,9 +29070,8 @@ impl CUpti_CacheControl_Mode {
 ///
 /// Currently, L2 cache state is supported.
 ///
-///
-///
-/// since: CUDA 13.4
+/// **Since**
+/// :   CUDA 13.4.
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct CUpti_CacheControl_Mode(pub ::core::ffi::c_uint);
@@ -29169,7 +29087,7 @@ pub struct CUpti_RangeProfiler_Enable_Params {
     pub ctx: CUcontext,
     /// \[out\] Range Profiler Object.
     pub pRangeProfilerObject: *mut CUpti_RangeProfiler_Object,
-    /// \[in\] Cache-control mode. Defaults to CUPTI_CACHE_CONTROL_MODE_NONE for zero-initialized structs.
+    /// \[in\] Cache-control mode. Defaults to [`CUpti_CacheControl_Mode::CUPTI_CACHE_CONTROL_MODE_NONE`] for zero-initialized structs.
     pub cacheControlMode: CUpti_CacheControl_Mode,
 }
 impl Default for CUpti_RangeProfiler_Enable_Params {
@@ -29191,9 +29109,9 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Return value
     ///
     /// - `- **CUPTI_SUCCESS** –`: **[`CUptiResult::CUPTI_SUCCESS`]** –.
-    /// - [`CUptiResult::CUPTI_ERROR_INSUFFICIENT_PRIVILEGES`]: if the user does not have sufficient privileges to perform the operation.
     /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if any `pParams` is not valid.
-    /// - [`CUptiResult::CUPTI_ERROR_OUT_OF_MEMORY`]: if memory allocation fails while creating the PM sampling object.
+    /// - [`CUptiResult::CUPTI_ERROR_OUT_OF_MEMORY`]: if memory allocation fails while creating the Range Profiler object or cache-control resources.
+    /// - [`CUptiResult::CUPTI_ERROR_INSUFFICIENT_PRIVILEGES`]: if the user does not have sufficient privileges to perform the operation.
     /// - [`CUptiResult::CUPTI_ERROR_UNKNOWN`]: for any internal error.
     pub fn cuptiRangeProfilerEnable(
         pParams: *mut CUpti_RangeProfiler_Enable_Params,
@@ -29264,8 +29182,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Return value
     ///
     /// - `- **CUPTI_SUCCESS** –`: **[`CUptiResult::CUPTI_SUCCESS`]** –.
-    /// - [`CUptiResult::CUPTI_ERROR_INVALID_OPERATION`]: if range profiler Start is called without enabling range profiler.
     /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if any `pParams` is not valid.
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_OPERATION`]: if range profiler Start is called without enabling range profiler.
     /// - [`CUptiResult::CUPTI_ERROR_UNKNOWN`]: for any internal error.
     pub fn cuptiRangeProfilerStart(
         pParams: *mut CUpti_RangeProfiler_Start_Params,
@@ -29307,8 +29225,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Return value
     ///
     /// - `- **CUPTI_SUCCESS** –`: **[`CUptiResult::CUPTI_SUCCESS`]** –.
-    /// - [`CUptiResult::CUPTI_ERROR_INVALID_OPERATION`]: if range profiler Stop is called without enabling range profiler.
     /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if any `pParams` is not valid.
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_OPERATION`]: if range profiler Stop is called without enabling range profiler.
     /// - [`CUptiResult::CUPTI_ERROR_UNKNOWN`]: for any internal error.
     pub fn cuptiRangeProfilerStop(
         pParams: *mut CUpti_RangeProfiler_Stop_Params,
@@ -29348,8 +29266,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Return value
     ///
     /// - `- **CUPTI_SUCCESS** –`: **[`CUptiResult::CUPTI_SUCCESS`]** –.
-    /// - [`CUptiResult::CUPTI_ERROR_INVALID_OPERATION`]: if range profiler PushRange is called without enabling range profiler.
     /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if any `pParams` is not valid.
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_OPERATION`]: if range profiler PushRange is called without enabling range profiler.
     /// - [`CUptiResult::CUPTI_ERROR_UNKNOWN`]: for any internal error.
     pub fn cuptiRangeProfilerPushRange(
         pParams: *mut CUpti_RangeProfiler_PushRange_Params,
@@ -29387,8 +29305,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Return value
     ///
     /// - `- **CUPTI_SUCCESS** –`: **[`CUptiResult::CUPTI_SUCCESS`]** –.
-    /// - [`CUptiResult::CUPTI_ERROR_INVALID_OPERATION`]: if range profiler PopRange is called without enabling range profiler.
     /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if any `pParams` is not valid.
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_OPERATION`]: if range profiler PopRange is called without enabling range profiler.
     /// - [`CUptiResult::CUPTI_ERROR_UNKNOWN`]: for any internal error.
     pub fn cuptiRangeProfilerPopRange(
         pParams: *mut CUpti_RangeProfiler_PopRange_Params,
@@ -29430,8 +29348,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Return value
     ///
     /// - `- **CUPTI_SUCCESS** –`: **[`CUptiResult::CUPTI_SUCCESS`]** –.
-    /// - [`CUptiResult::CUPTI_ERROR_INVALID_OPERATION`]: if range profiler DecodeData is called without enabling range profiler.
     /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if any `pParams` is not valid.
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_OPERATION`]: if range profiler DecodeData is called without enabling range profiler.
     /// - [`CUptiResult::CUPTI_ERROR_UNKNOWN`]: for any internal error.
     pub fn cuptiRangeProfilerDecodeData(
         pParams: *mut CUpti_RangeProfiler_DecodeData_Params,
@@ -29477,8 +29395,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Return value
     ///
     /// - `- **CUPTI_SUCCESS** –`: **[`CUptiResult::CUPTI_SUCCESS`]** –.
-    /// - [`CUptiResult::CUPTI_ERROR_INVALID_OPERATION`]: if range profiler GetCounterDataSize is called without enabling range profiler.
     /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if any `pParams` is not valid.
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_OPERATION`]: if range profiler GetCounterDataSize is called without enabling range profiler.
     /// - [`CUptiResult::CUPTI_ERROR_UNKNOWN`]: for any internal error.
     pub fn cuptiRangeProfilerGetCounterDataSize(
         pParams: *mut CUpti_RangeProfiler_GetCounterDataSize_Params,
@@ -29518,8 +29436,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Return value
     ///
     /// - `- **CUPTI_SUCCESS** –`: **[`CUptiResult::CUPTI_SUCCESS`]** –.
-    /// - [`CUptiResult::CUPTI_ERROR_INVALID_OPERATION`]: if range profiler CounterDataImageInitialize is called without enabling range profiler.
     /// - [`CUptiResult::CUPTI_ERROR_INVALID_PARAMETER`]: if any `pParams` is not valid.
+    /// - [`CUptiResult::CUPTI_ERROR_INVALID_OPERATION`]: if range profiler CounterDataImageInitialize is called without enabling range profiler.
     /// - [`CUptiResult::CUPTI_ERROR_UNKNOWN`]: for any internal error.
     pub fn cuptiRangeProfilerCounterDataImageInitialize(
         pParams: *mut CUpti_RangeProfiler_CounterDataImage_Initialize_Params,

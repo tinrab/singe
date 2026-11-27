@@ -15,7 +15,7 @@ impl<T> __BindgenUnionField<T> {
     ///
     /// # Safety
     ///
-    /// The marker address must identify backing storage of at least `size_of::&lt;T>()` bytes, aligned for `T`, that contains a valid initialized `T`. The bytes must remain readable and must not be mutated for the returned reference lifetime, except through interior mutability permitted by `T`.
+    /// The marker address must identify backing storage of at least `size_of::<T>()` bytes, aligned for `T`, that contains a valid initialized `T`. The bytes must remain readable and must not be mutated for the returned reference lifetime, except through interior mutability permitted by `T`.
     #[inline]
     pub unsafe fn as_ref(&self) -> &T {
         ::core::mem::transmute(self)
@@ -24,7 +24,7 @@ impl<T> __BindgenUnionField<T> {
     ///
     /// # Safety
     ///
-    /// The marker address must identify backing storage of at least `size_of::&lt;T>()` bytes, aligned for `T`, that contains a valid initialized `T`. The caller must hold exclusive access to all bytes covered by the returned reference for its lifetime, including storage shared with other union members.
+    /// The marker address must identify backing storage of at least `size_of::<T>()` bytes, aligned for `T`, that contains a valid initialized `T`. The caller must hold exclusive access to all bytes covered by the returned reference for its lifetime, including storage shared with other union members.
     #[inline]
     pub unsafe fn as_mut(&mut self) -> &mut T {
         ::core::mem::transmute(self)
@@ -294,11 +294,11 @@ pub struct CUdevResourceDesc_st {
 }
 /// An opaque descriptor handle.
 ///
-/// The descriptor encapsulates multiple created and configured resources. Created via ::cudaDeviceResourceGenerateDesc.
+/// The descriptor encapsulates multiple created and configured resources. Created via `cudaDeviceResourceGenerateDesc`.
 pub type cudaDevResourceDesc_t = *mut CUdevResourceDesc_st;
 /// An opaque handle to a CUDA execution context.
 ///
-/// It represents an execution context created via CUDA Runtime APIs such as [cudaGreenCtxCreate](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/group__CUDART__EXECUTION__CONTEXT.html#group__cudart__execution__context_1ga382a6e584f1e94865254f90080ff8f2c).
+/// It represents an execution context created via CUDA Runtime APIs such as [`cudaGreenCtxCreate`].
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
 pub struct cudaExecutionContext_st {
@@ -306,7 +306,7 @@ pub struct cudaExecutionContext_st {
 }
 /// An opaque handle to a CUDA execution context.
 ///
-/// It represents an execution context created via CUDA Runtime APIs such as [cudaGreenCtxCreate](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/group__CUDART__EXECUTION__CONTEXT.html#group__cudart__execution__context_1ga382a6e584f1e94865254f90080ff8f2c).
+/// It represents an execution context created via CUDA Runtime APIs such as [`cudaGreenCtxCreate`].
 pub type cudaExecutionContext_t = *mut cudaExecutionContext_st;
 /// CUDA Channel format descriptor.
 #[repr(C)]
@@ -365,6 +365,8 @@ impl cudaMemcpyKind {
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct cudaMemcpyKind(pub ::core::ffi::c_uint);
 /// CUDA Pitched memory pointer.
+///
+/// See also: [`make_cudaPitchedPtr`](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/group__CUDART__MEMORY.html#group__cudart__memory_1gac3f66f8f11f9949768ae8d10cad5a1a0).
 #[repr(C)]
 pub struct cudaPitchedPtr {
     /// Pointer to allocated memory.
@@ -386,6 +388,8 @@ impl Default for cudaPitchedPtr {
     }
 }
 /// CUDA extent.
+///
+/// See also: [`make_cudaExtent`](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/group__CUDART__MEMORY.html#group__cudart__memory_1ga66d2e640656aa155d4ed6650fc7a2a5e).
 #[repr(C)]
 pub struct cudaExtent {
     /// Width in elements when referring to array memory, in bytes when referring to linear memory.
@@ -405,6 +409,8 @@ impl Default for cudaExtent {
     }
 }
 /// CUDA 3D position.
+///
+/// See also: [`make_cudaPos`](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/group__CUDART__MEMORY.html#group__cudart__memory_1gafdde5695fcf95a6ec8899c3943f7dd8c).
 #[repr(C)]
 pub struct cudaPos {
     /// x.
@@ -572,7 +578,7 @@ impl cudaClusterSchedulingPolicy {
 }
 /// Cluster scheduling policies.
 ///
-/// These may be passed to [cudaFuncSetAttribute](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/group__CUDART__EXECUTION.html#group__cudart__execution_1ga317e77d2657abf915fd9ed03e75f3eb0).
+/// These may be passed to [`cudaFuncSetAttribute`].
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct cudaClusterSchedulingPolicy(pub ::core::ffi::c_uint);
@@ -586,7 +592,7 @@ impl cudaStreamUpdateCaptureDependenciesFlags {
         1,
     );
 }
-/// Flags for [cudaStreamUpdateCaptureDependencies](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/group__CUDART__STREAM.html#group__cudart__stream_1ga5d24e83040683a297f2d160bedf25175).
+/// Flags for [`cudaStreamUpdateCaptureDependencies`].
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct cudaStreamUpdateCaptureDependenciesFlags(pub ::core::ffi::c_uint);
@@ -903,15 +909,15 @@ impl Default for cudaResourceViewDesc {
     }
 }
 impl cudaSharedMemoryMode {
-    /// The default to use for allowing non-portable shared memory size on launch - uses current function attributes for [cudaFuncAttributeMaxDynamicSharedMemorySize](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/group__CUDART__TYPES.html#group__cudart__types_1ggac6c537b33d22c871a103f0fda8ac8bbea9d5a5aea324596d0e686f7c416f71c26).
+    /// The default to use for allowing non-portable shared memory size on launch - uses current function attributes for [`cudaFuncAttribute::CU_FUNC_ATTRIBUTE_MAX_DYNAMIC_SHARED_SIZE_BYTES`].
     pub const cudaSharedMemoryModeDefault: cudaSharedMemoryMode = cudaSharedMemoryMode(
         0,
     );
-    /// Specifies that the shared memory size requested must be a portable size within [cudaDevAttrMaxSharedMemoryPerBlock](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/group__CUDART__TYPES.html#group__cudart__types_1gga49e2f8c2c0bd6fe264f2fc970912e5cdacf1490f9974e877131048b1b3eb8bdcc).
+    /// Specifies that the shared memory size requested must be a portable size within [`cudaDeviceAttr::CU_DEVICE_ATTRIBUTE_MAX_SHARED_MEMORY_PER_BLOCK`].
     pub const cudaSharedMemoryModeRequirePortable: cudaSharedMemoryMode = cudaSharedMemoryMode(
         1,
     );
-    /// Specifies that the shared memory size requested may be a non-portable size up to [cudaDevAttrMaxSharedMemoryPerBlockOptin](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/group__CUDART__TYPES.html#group__cudart__types_1gga49e2f8c2c0bd6fe264f2fc970912e5cda024f669ca60d8ff7b3126dbfc61fd925).
+    /// Specifies that the shared memory size requested may be a non-portable size up to [`cudaDeviceAttr::CU_DEVICE_ATTRIBUTE_MAX_SHARED_MEMORY_PER_BLOCK_OPTIN`].
     pub const cudaSharedMemoryModeAllowNonPortable: cudaSharedMemoryMode = cudaSharedMemoryMode(
         2,
     );
@@ -924,7 +930,7 @@ impl cudaSharedMemoryMode {
         4,
     );
 }
-/// Shared memory related attributes for use with ::cuLaunchKernelEx.
+/// Shared memory related attributes for use with [`cuLaunchKernelEx`](crate::driver::cuLaunchKernelEx).
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct cudaSharedMemoryMode(pub ::core::ffi::c_uint);
@@ -941,6 +947,8 @@ pub struct cudaPointerAttributes {
     /// The address which may be dereferenced on the current device to access the memory or NULL if no such address exists.
     pub devicePointer: *mut ::core::ffi::c_void,
     /// The address which may be dereferenced on the host to access the memory or NULL if no such address exists.
+    ///
+    /// Note: CUDA doesn’t check if unregistered memory is allocated so this field may contain invalid pointer if an invalid pointer has been passed to CUDA.
     pub hostPointer: *mut ::core::ffi::c_void,
     /// Anonymous native member. See [`cudaPointerAttributes__bindgen_ty_1`] for its fields.
     pub __bindgen_anon_1: cudaPointerAttributes__bindgen_ty_1,
@@ -1009,13 +1017,13 @@ pub struct cudaFuncAttributes {
     ///
     /// This attribute cannot be used to access oversized shared memory. Oversized shared memory can only be accessed by setting the shared memory mode.
     ///
-    /// See [cudaFuncSetAttribute](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/group__CUDART__EXECUTION.html#group__cudart__execution_1ga317e77d2657abf915fd9ed03e75f3eb0).
+    /// See [`cudaFuncSetAttribute`].
     pub maxDynamicSharedSizeBytes: ::core::ffi::c_int,
     /// On devices where the L1 cache and shared memory use the same hardware resources, this sets the shared memory carveout preference, in percent of the maximum shared memory.
     ///
-    /// Refer to [cudaDevAttrMaxSharedMemoryPerMultiprocessor](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/group__CUDART__TYPES.html#group__cudart__types_1gga49e2f8c2c0bd6fe264f2fc970912e5cdac478150b5ec1689a2944aaf7e25a5685). This is only a hint, and the driver can choose a different ratio if required to execute the function.
+    /// Refer to [`cudaDeviceAttr::CU_DEVICE_ATTRIBUTE_MAX_SHARED_MEMORY_PER_MULTIPROCESSOR`]. This is only a hint, and the driver can choose a different ratio if required to execute the function.
     ///
-    /// See [cudaFuncSetAttribute](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/group__CUDART__EXECUTION.html#group__cudart__execution_1ga317e77d2657abf915fd9ed03e75f3eb0).
+    /// See [`cudaFuncSetAttribute`].
     pub preferredShmemCarveout: ::core::ffi::c_int,
     /// If this attribute is set, the kernel must launch with a valid cluster dimension specified.
     pub clusterDimMustBeSet: ::core::ffi::c_int,
@@ -1025,7 +1033,7 @@ pub struct cudaFuncAttributes {
     ///
     /// If the value is set during compile time, it cannot be set at runtime. Setting it at runtime should return cudaErrorNotPermitted.
     ///
-    /// See [cudaFuncSetAttribute](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/group__CUDART__EXECUTION.html#group__cudart__execution_1ga317e77d2657abf915fd9ed03e75f3eb0).
+    /// See [`cudaFuncSetAttribute`].
     pub requiredClusterWidth: ::core::ffi::c_int,
     /// Required thread-block-cluster height in blocks. Width, height, and depth must all be zero or all positive; dimensions fixed at compile time cannot be changed at runtime.
     pub requiredClusterHeight: ::core::ffi::c_int,
@@ -1033,13 +1041,13 @@ pub struct cudaFuncAttributes {
     pub requiredClusterDepth: ::core::ffi::c_int,
     /// The block scheduling policy of a function.
     ///
-    /// See [cudaFuncSetAttribute](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/group__CUDART__EXECUTION.html#group__cudart__execution_1ga317e77d2657abf915fd9ed03e75f3eb0).
+    /// See [`cudaFuncSetAttribute`].
     pub clusterSchedulingPolicyPreference: ::core::ffi::c_int,
     /// Whether the function can be launched with non-portable cluster size.
     ///
     /// 1 is allowed, 0 is disallowed. A non-portable cluster size may only function on the specific SKUs the program is tested on. The launch might fail if the program is run on a different hardware platform.
     ///
-    /// CUDA API provides [cudaOccupancyMaxActiveClusters](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/group__CUDART__OCCUPANCY.html#group__cudart__occupancy_1gad4322b730e5b2c5a9a93f0a22c93ab03) to assist with checking whether the desired size can be launched on the current device.
+    /// CUDA API provides [`cudaOccupancyMaxActiveClusters`] to assist with checking whether the desired size can be launched on the current device.
     ///
     /// Portable Cluster Size
     ///
@@ -1047,7 +1055,7 @@ pub struct cudaFuncAttributes {
     ///
     /// The specific hardware unit may support higher cluster sizes that’s not guaranteed to be portable.
     ///
-    /// See [cudaFuncSetAttribute](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/group__CUDART__EXECUTION.html#group__cudart__execution_1ga317e77d2657abf915fd9ed03e75f3eb0).
+    /// See [`cudaFuncSetAttribute`].
     pub nonPortableClusterSizeAllowed: ::core::ffi::c_int,
     /// Whether the function can be updated on device.
     ///
@@ -1055,7 +1063,7 @@ pub struct cudaFuncAttributes {
     pub deviceNodeUpdateStatus: ::core::ffi::c_int,
     /// This controls a kernel’s use of non-portable or oversized shared memory configurations.
     ///
-    /// See [cudaFuncSetAttribute](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/group__CUDART__EXECUTION.html#group__cudart__execution_1ga317e77d2657abf915fd9ed03e75f3eb0).
+    /// See [`cudaFuncSetAttribute`].
     pub sharedMemoryMode: cudaSharedMemoryMode,
     /// Reserved for future use.
     pub reserved: [::core::ffi::c_int; 14usize],
@@ -1070,13 +1078,13 @@ impl Default for cudaFuncAttributes {
     }
 }
 impl cudaComputeMode {
-    /// Default compute mode (Multiple threads can use [cudaSetDevice()](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/group__CUDART__DEVICE.html#group__cudart__device_1ga159587909ffa0791bbe4b40187a4c6bb) with this device).
+    /// Default compute mode (Multiple threads can use [`cudaSetDevice`] with this device).
     pub const cudaComputeModeDefault: cudaComputeMode = cudaComputeMode(0);
-    /// Compute-exclusive-thread mode (Only one thread in one process will be able to use [cudaSetDevice()](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/group__CUDART__DEVICE.html#group__cudart__device_1ga159587909ffa0791bbe4b40187a4c6bb) with this device).
+    /// Compute-exclusive-thread mode (Only one thread in one process will be able to use [`cudaSetDevice`] with this device).
     pub const cudaComputeModeExclusive: cudaComputeMode = cudaComputeMode(1);
-    /// Compute-prohibited mode (No threads can use [cudaSetDevice()](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/group__CUDART__DEVICE.html#group__cudart__device_1ga159587909ffa0791bbe4b40187a4c6bb) with this device).
+    /// Compute-prohibited mode (No threads can use [`cudaSetDevice`] with this device).
     pub const cudaComputeModeProhibited: cudaComputeMode = cudaComputeMode(2);
-    /// Compute-exclusive-process mode (Many threads in one process will be able to use [cudaSetDevice()](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/group__CUDART__DEVICE.html#group__cudart__device_1ga159587909ffa0791bbe4b40187a4c6bb) with this device).
+    /// Compute-exclusive-process mode (Many threads in one process will be able to use [`cudaSetDevice`] with this device).
     pub const cudaComputeModeExclusiveProcess: cudaComputeMode = cudaComputeMode(3);
 }
 /// CUDA device compute modes.
@@ -1310,7 +1318,7 @@ pub struct cudaDeviceProp {
     pub computePreemptionSupported: ::core::ffi::c_int,
     /// Device can access host registered memory at the same virtual address as the CPU.
     pub canUseHostPointerForRegisteredMem: ::core::ffi::c_int,
-    /// Device supports launching cooperative kernels via [cudaLaunchCooperativeKernel](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/group__CUDART__EXECUTION.html#group__cudart__execution_1ga504b94170f83285c71031be6d5d15f73).
+    /// Device supports launching cooperative kernels via [`cudaLaunchCooperativeKernel`].
     pub cooperativeLaunch: ::core::ffi::c_int,
     /// Per device maximum shared memory per block usable by special opt in.
     pub sharedMemPerBlockOptin: size_t,
@@ -1320,15 +1328,15 @@ pub struct cudaDeviceProp {
     pub directManagedMemAccessFromHost: ::core::ffi::c_int,
     /// Maximum number of resident blocks per multiprocessor.
     pub maxBlocksPerMultiProcessor: ::core::ffi::c_int,
-    /// The maximum value of [cudaAccessPolicyWindow::num_bytes](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/structcudaAccessPolicyWindow.html#structcudaaccesspolicywindow_1abbd68021cb5c3cb1928bee0a2941eb24).
+    /// The maximum value of [`cudaAccessPolicyWindow::num_bytes`](cudaAccessPolicyWindow::num_bytes).
     pub accessPolicyMaxWindowSize: ::core::ffi::c_int,
     /// Shared memory reserved by CUDA driver per block in bytes.
     pub reservedSharedMemPerBlock: size_t,
-    /// Device supports host memory registration via [cudaHostRegister](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/group__CUDART__MEMORY.html#group__cudart__memory_1gae8d5c17670f16ac4fc8fcb4181cb490c).
+    /// Device supports host memory registration via [`cudaHostRegister`].
     pub hostRegisterSupported: ::core::ffi::c_int,
     /// 1 if the device supports sparse CUDA arrays and sparse CUDA mipmapped arrays, 0 otherwise.
     pub sparseCudaArraySupported: ::core::ffi::c_int,
-    /// Device supports using the [cudaHostRegister](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/group__CUDART__MEMORY.html#group__cudart__memory_1gae8d5c17670f16ac4fc8fcb4181cb490c) flag cudaHostRegisterReadOnly to register memory that must be mapped as read-only to the GPU.
+    /// Device supports using the [`cudaHostRegister`] flag cudaHostRegisterReadOnly to register memory that must be mapped as read-only to the GPU.
     pub hostRegisterReadOnlySupported: ::core::ffi::c_int,
     /// External timeline semaphore interop is supported on the device.
     pub timelineSemaphoreInteropSupported: ::core::ffi::c_int,
@@ -1433,26 +1441,26 @@ pub struct cudaExternalMemoryHandleDesc {
 #[repr(C)]
 #[derive(Copy, Clone)]
 pub union cudaExternalMemoryHandleDesc__bindgen_ty_1 {
-    /// File descriptor referencing the memory object. Valid when type is ::cudaExternalMemoryHandleTypeOpaqueFd
+    /// File descriptor referencing the memory object. Valid when type is [`cudaExternalMemoryHandleType::cudaExternalMemoryHandleTypeOpaqueFd`]
     pub fd: ::core::ffi::c_int,
     /// Win32 handle referencing the semaphore object. Valid when type is one of the following:
-    /// - ::cudaExternalMemoryHandleTypeOpaqueWin32
-    /// - ::cudaExternalMemoryHandleTypeOpaqueWin32Kmt
-    /// - ::cudaExternalMemoryHandleTypeD3D12Heap
-    /// - ::cudaExternalMemoryHandleTypeD3D12Resource
-    /// - ::cudaExternalMemoryHandleTypeD3D11Resource
-    /// - ::cudaExternalMemoryHandleTypeD3D11ResourceKmt Exactly one of 'handle' and 'name' must be non-NULL. If type is one of the following: ::cudaExternalMemoryHandleTypeOpaqueWin32Kmt ::cudaExternalMemoryHandleTypeD3D11ResourceKmt then 'name' must be NULL.
+    /// - [`cudaExternalMemoryHandleType::cudaExternalMemoryHandleTypeOpaqueWin32`]
+    /// - [`cudaExternalMemoryHandleType::cudaExternalMemoryHandleTypeOpaqueWin32Kmt`]
+    /// - [`cudaExternalMemoryHandleType::cudaExternalMemoryHandleTypeD3D12Heap`]
+    /// - [`cudaExternalMemoryHandleType::cudaExternalMemoryHandleTypeD3D12Resource`]
+    /// - [`cudaExternalMemoryHandleType::cudaExternalMemoryHandleTypeD3D11Resource`]
+    /// - [`cudaExternalMemoryHandleType::cudaExternalMemoryHandleTypeD3D11ResourceKmt`] Exactly one of 'handle' and 'name' must be non-NULL. If type is one of the following: [`cudaExternalMemoryHandleType::cudaExternalMemoryHandleTypeOpaqueWin32Kmt`] [`cudaExternalMemoryHandleType::cudaExternalMemoryHandleTypeD3D11ResourceKmt`] then 'name' must be NULL.
     pub win32: cudaExternalMemoryHandleDesc__bindgen_ty_1__bindgen_ty_1,
-    /// A handle representing NvSciBuf Object. Valid when type is ::cudaExternalMemoryHandleTypeNvSciBuf
+    /// A handle representing NvSciBuf Object. Valid when type is [`cudaExternalMemoryHandleType::cudaExternalMemoryHandleTypeNvSciBuf`]
     pub nvSciBufObject: *const ::core::ffi::c_void,
 }
 /// Win32 handle referencing the semaphore object. Valid when type is one of the following:
-/// - ::cudaExternalMemoryHandleTypeOpaqueWin32
-/// - ::cudaExternalMemoryHandleTypeOpaqueWin32Kmt
-/// - ::cudaExternalMemoryHandleTypeD3D12Heap
-/// - ::cudaExternalMemoryHandleTypeD3D12Resource
-/// - ::cudaExternalMemoryHandleTypeD3D11Resource
-/// - ::cudaExternalMemoryHandleTypeD3D11ResourceKmt Exactly one of 'handle' and 'name' must be non-NULL. If type is one of the following: ::cudaExternalMemoryHandleTypeOpaqueWin32Kmt ::cudaExternalMemoryHandleTypeD3D11ResourceKmt then 'name' must be NULL.
+/// - [`cudaExternalMemoryHandleType::cudaExternalMemoryHandleTypeOpaqueWin32`]
+/// - [`cudaExternalMemoryHandleType::cudaExternalMemoryHandleTypeOpaqueWin32Kmt`]
+/// - [`cudaExternalMemoryHandleType::cudaExternalMemoryHandleTypeD3D12Heap`]
+/// - [`cudaExternalMemoryHandleType::cudaExternalMemoryHandleTypeD3D12Resource`]
+/// - [`cudaExternalMemoryHandleType::cudaExternalMemoryHandleTypeD3D11Resource`]
+/// - [`cudaExternalMemoryHandleType::cudaExternalMemoryHandleTypeD3D11ResourceKmt`] Exactly one of 'handle' and 'name' must be non-NULL. If type is one of the following: [`cudaExternalMemoryHandleType::cudaExternalMemoryHandleTypeOpaqueWin32Kmt`] [`cudaExternalMemoryHandleType::cudaExternalMemoryHandleTypeD3D11ResourceKmt`] then 'name' must be NULL.
 #[repr(C)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct cudaExternalMemoryHandleDesc__bindgen_ty_1__bindgen_ty_1 {
@@ -1514,7 +1522,7 @@ pub struct cudaExternalMemoryMipmappedArrayDesc {
     pub extent: cudaExtent,
     /// Flags associated with CUDA mipmapped arrays.
     ///
-    /// See [cudaMallocMipmappedArray](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/group__CUDART__MEMORY.html#group__cudart__memory_1ga9abd550dd3f655473d2640dc85be9774).
+    /// See [`cudaMallocMipmappedArray`].
     pub flags: ::core::ffi::c_uint,
     /// Total number of levels in the mipmap chain.
     pub numLevels: ::core::ffi::c_uint,
@@ -1596,27 +1604,27 @@ pub struct cudaExternalSemaphoreHandleDesc {
 #[derive(Copy, Clone)]
 pub union cudaExternalSemaphoreHandleDesc__bindgen_ty_1 {
     /// File descriptor referencing the semaphore object. Valid when type is one of the following:
-    /// - ::cudaExternalSemaphoreHandleTypeOpaqueFd
-    /// - ::cudaExternalSemaphoreHandleTypeTimelineSemaphoreFd
+    /// - [`cudaExternalSemaphoreHandleType::cudaExternalSemaphoreHandleTypeOpaqueFd`]
+    /// - [`cudaExternalSemaphoreHandleType::cudaExternalSemaphoreHandleTypeTimelineSemaphoreFd`]
     pub fd: ::core::ffi::c_int,
     /// Win32 handle referencing the semaphore object. Valid when type is one of the following:
-    /// - ::cudaExternalSemaphoreHandleTypeOpaqueWin32
-    /// - ::cudaExternalSemaphoreHandleTypeOpaqueWin32Kmt
-    /// - ::cudaExternalSemaphoreHandleTypeD3D12Fence
-    /// - ::cudaExternalSemaphoreHandleTypeD3D11Fence
-    /// - ::cudaExternalSemaphoreHandleTypeKeyedMutex
-    /// - ::cudaExternalSemaphoreHandleTypeTimelineSemaphoreWin32 Exactly one of 'handle' and 'name' must be non-NULL. If type is one of the following: ::cudaExternalSemaphoreHandleTypeOpaqueWin32Kmt ::cudaExternalSemaphoreHandleTypeKeyedMutexKmt then 'name' must be NULL.
+    /// - [`cudaExternalSemaphoreHandleType::cudaExternalSemaphoreHandleTypeOpaqueWin32`]
+    /// - [`cudaExternalSemaphoreHandleType::cudaExternalSemaphoreHandleTypeOpaqueWin32Kmt`]
+    /// - [`cudaExternalSemaphoreHandleType::cudaExternalSemaphoreHandleTypeD3D12Fence`]
+    /// - [`cudaExternalSemaphoreHandleType::cudaExternalSemaphoreHandleTypeD3D11Fence`]
+    /// - [`cudaExternalSemaphoreHandleType::cudaExternalSemaphoreHandleTypeKeyedMutex`]
+    /// - [`cudaExternalSemaphoreHandleType::cudaExternalSemaphoreHandleTypeTimelineSemaphoreWin32`] Exactly one of 'handle' and 'name' must be non-NULL. If type is one of the following: [`cudaExternalSemaphoreHandleType::cudaExternalSemaphoreHandleTypeOpaqueWin32Kmt`] [`cudaExternalSemaphoreHandleType::cudaExternalSemaphoreHandleTypeKeyedMutexKmt`] then 'name' must be NULL.
     pub win32: cudaExternalSemaphoreHandleDesc__bindgen_ty_1__bindgen_ty_1,
     /// Valid NvSciSyncObj. Must be non NULL
     pub nvSciSyncObj: *const ::core::ffi::c_void,
 }
 /// Win32 handle referencing the semaphore object. Valid when type is one of the following:
-/// - ::cudaExternalSemaphoreHandleTypeOpaqueWin32
-/// - ::cudaExternalSemaphoreHandleTypeOpaqueWin32Kmt
-/// - ::cudaExternalSemaphoreHandleTypeD3D12Fence
-/// - ::cudaExternalSemaphoreHandleTypeD3D11Fence
-/// - ::cudaExternalSemaphoreHandleTypeKeyedMutex
-/// - ::cudaExternalSemaphoreHandleTypeTimelineSemaphoreWin32 Exactly one of 'handle' and 'name' must be non-NULL. If type is one of the following: ::cudaExternalSemaphoreHandleTypeOpaqueWin32Kmt ::cudaExternalSemaphoreHandleTypeKeyedMutexKmt then 'name' must be NULL.
+/// - [`cudaExternalSemaphoreHandleType::cudaExternalSemaphoreHandleTypeOpaqueWin32`]
+/// - [`cudaExternalSemaphoreHandleType::cudaExternalSemaphoreHandleTypeOpaqueWin32Kmt`]
+/// - [`cudaExternalSemaphoreHandleType::cudaExternalSemaphoreHandleTypeD3D12Fence`]
+/// - [`cudaExternalSemaphoreHandleType::cudaExternalSemaphoreHandleTypeD3D11Fence`]
+/// - [`cudaExternalSemaphoreHandleType::cudaExternalSemaphoreHandleTypeKeyedMutex`]
+/// - [`cudaExternalSemaphoreHandleType::cudaExternalSemaphoreHandleTypeTimelineSemaphoreWin32`] Exactly one of 'handle' and 'name' must be non-NULL. If type is one of the following: [`cudaExternalSemaphoreHandleType::cudaExternalSemaphoreHandleTypeOpaqueWin32Kmt`] [`cudaExternalSemaphoreHandleType::cudaExternalSemaphoreHandleTypeKeyedMutexKmt`] then 'name' must be NULL.
 #[repr(C)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct cudaExternalSemaphoreHandleDesc__bindgen_ty_1__bindgen_ty_1 {
@@ -1658,9 +1666,9 @@ impl Default for cudaExternalSemaphoreHandleDesc {
 pub struct cudaExternalSemaphoreSignalParams {
     /// Payload for the signal operation, interpreted using the external semaphore's handle type.
     pub params: cudaExternalSemaphoreSignalParams__bindgen_ty_1,
-    /// Only when [`cudaExternalSemaphoreSignalParams`] is used to signal a [cudaExternalSemaphore_t](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/group__CUDART__TYPES.html#group__cudart__types_1gaf8bc7ab93d638c5835e5289ac7d683c4) of type [`cudaExternalSemaphoreHandleType::cudaExternalSemaphoreHandleTypeNvSciSync`], the valid flag is [cudaExternalSemaphoreSignalSkipNvSciBufMemSync](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/group__CUDART__TYPES.html#group__cudart__types_1ga39b71a7aa040658a7a280fcf31eb4a77): which indicates that while signaling the [cudaExternalSemaphore_t](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/group__CUDART__TYPES.html#group__cudart__types_1gaf8bc7ab93d638c5835e5289ac7d683c4), no memory synchronization operations should be performed for any external memory object imported as [`cudaExternalMemoryHandleType::cudaExternalMemoryHandleTypeNvSciBuf`].
+    /// Only when [`cudaExternalSemaphoreSignalParams`] is used to signal a [`cudaExternalSemaphore_t`] of type [`cudaExternalSemaphoreHandleType::cudaExternalSemaphoreHandleTypeNvSciSync`], the valid flag is [cudaExternalSemaphoreSignalSkipNvSciBufMemSync](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/group__CUDART__TYPES.html#group__cudart__types_1ga39b71a7aa040658a7a280fcf31eb4a77): which indicates that while signaling the [`cudaExternalSemaphore_t`], no memory synchronization operations should be performed for any external memory object imported as [`cudaExternalMemoryHandleType::cudaExternalMemoryHandleTypeNvSciBuf`].
     ///
-    /// For all other types of [cudaExternalSemaphore_t](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/group__CUDART__TYPES.html#group__cudart__types_1gaf8bc7ab93d638c5835e5289ac7d683c4), flags must be zero.
+    /// For all other types of [`cudaExternalSemaphore_t`], flags must be zero.
     pub flags: ::core::ffi::c_uint,
     /// Reserved storage in the native ABI.
     pub reserved: [::core::ffi::c_uint; 16usize],
@@ -1689,7 +1697,7 @@ pub struct cudaExternalSemaphoreSignalParams__bindgen_ty_1__bindgen_ty_1 {
 #[repr(C)]
 #[derive(Copy, Clone)]
 pub union cudaExternalSemaphoreSignalParams__bindgen_ty_1__bindgen_ty_2 {
-    /// Pointer to NvSciSyncFence. Valid if ::cudaExternalSemaphoreHandleType is of type ::cudaExternalSemaphoreHandleTypeNvSciSync.
+    /// Pointer to NvSciSyncFence. Valid if [`cudaExternalSemaphoreHandleType`] is of type [`cudaExternalSemaphoreHandleType::cudaExternalSemaphoreHandleTypeNvSciSync`].
     pub fence: *mut ::core::ffi::c_void,
     /// Reserved storage in the native ABI.
     pub reserved: ::core::ffi::c_ulonglong,
@@ -1734,9 +1742,9 @@ impl Default for cudaExternalSemaphoreSignalParams {
 pub struct cudaExternalSemaphoreWaitParams {
     /// Payload for the wait operation, interpreted using the external semaphore's handle type.
     pub params: cudaExternalSemaphoreWaitParams__bindgen_ty_1,
-    /// Only when [`cudaExternalSemaphoreSignalParams`] is used to signal a [cudaExternalSemaphore_t](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/group__CUDART__TYPES.html#group__cudart__types_1gaf8bc7ab93d638c5835e5289ac7d683c4) of type [`cudaExternalSemaphoreHandleType::cudaExternalSemaphoreHandleTypeNvSciSync`], the valid flag is [cudaExternalSemaphoreSignalSkipNvSciBufMemSync](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/group__CUDART__TYPES.html#group__cudart__types_1ga39b71a7aa040658a7a280fcf31eb4a77): which indicates that while waiting for the [cudaExternalSemaphore_t](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/group__CUDART__TYPES.html#group__cudart__types_1gaf8bc7ab93d638c5835e5289ac7d683c4), no memory synchronization operations should be performed for any external memory object imported as [`cudaExternalMemoryHandleType::cudaExternalMemoryHandleTypeNvSciBuf`].
+    /// Only when [`cudaExternalSemaphoreSignalParams`] is used to signal a [`cudaExternalSemaphore_t`] of type [`cudaExternalSemaphoreHandleType::cudaExternalSemaphoreHandleTypeNvSciSync`], the valid flag is [cudaExternalSemaphoreSignalSkipNvSciBufMemSync](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/group__CUDART__TYPES.html#group__cudart__types_1ga39b71a7aa040658a7a280fcf31eb4a77): which indicates that while waiting for the [`cudaExternalSemaphore_t`], no memory synchronization operations should be performed for any external memory object imported as [`cudaExternalMemoryHandleType::cudaExternalMemoryHandleTypeNvSciBuf`].
     ///
-    /// For all other types of [cudaExternalSemaphore_t](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/group__CUDART__TYPES.html#group__cudart__types_1gaf8bc7ab93d638c5835e5289ac7d683c4), flags must be zero.
+    /// For all other types of [`cudaExternalSemaphore_t`], flags must be zero.
     pub flags: ::core::ffi::c_uint,
     /// Reserved storage in the native ABI.
     pub reserved: [::core::ffi::c_uint; 16usize],
@@ -1765,7 +1773,7 @@ pub struct cudaExternalSemaphoreWaitParams__bindgen_ty_1__bindgen_ty_1 {
 #[repr(C)]
 #[derive(Copy, Clone)]
 pub union cudaExternalSemaphoreWaitParams__bindgen_ty_1__bindgen_ty_2 {
-    /// Pointer to NvSciSyncFence. Valid if ::cudaExternalSemaphoreHandleType is of type ::cudaExternalSemaphoreHandleTypeNvSciSync.
+    /// Pointer to NvSciSyncFence. Valid if [`cudaExternalSemaphoreHandleType`] is of type [`cudaExternalSemaphoreHandleType::cudaExternalSemaphoreHandleTypeNvSciSync`].
     pub fence: *mut ::core::ffi::c_void,
     /// Reserved storage in the native ABI.
     pub reserved: ::core::ffi::c_ulonglong,
@@ -1899,7 +1907,7 @@ impl Default for cudaDevWorkqueueResource {
         }
     }
 }
-/// Input data for splitting SMs
+/// Input data for splitting SMs.
 #[repr(C)]
 #[derive(Debug, Default, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct cudaDevSmResourceGroupParams_st {
@@ -1911,36 +1919,38 @@ pub struct cudaDevSmResourceGroupParams_st {
     pub preferredCoscheduledSmCount: ::core::ffi::c_uint,
     /// Combination of `cudaDevSmResourceGroup_flags` values to indicate this this group is created.
     pub flags: ::core::ffi::c_uint,
-    /// Locality domain that the SM must be located on. Only valid if cudaDevSmResourceGroupLocalityDomainId is set in flags
+    /// Locality domain that the SM must be located on.
+    ///
+    /// Only valid if cudaDevSmResourceGroupLocalityDomainId is set in flags.
     pub localityDomainId: ::core::ffi::c_uint,
     /// Reserved storage in the native ABI.
     pub reserved: [::core::ffi::c_uint; 11usize],
 }
 /// Input data for splitting SMs.
 pub type cudaDevSmResourceGroupParams = cudaDevSmResourceGroupParams_st;
-/// A tagged union describing different resources identified by the type field. This structure should not be directly modified outside of the API that created it.
+/// A tagged union describing different resources identified by the type field.
 ///
-///
+/// This structure should not be directly modified outside of the API that created it.
 ///
 /// ```text
-///  struct {
-///      enum cudaDevResourceType type;
-///      union {
-///          struct cudaDevSmResource sm;
-///          struct cudaDevWorkqueueConfigResource wqConfig;
-///          struct cudaDevWorkqueueResource wq;
-///      };
-///  };
+/// struct {
+/// enum cudaDevResourceType type;
+/// union {
+/// struct cudaDevSmResource sm;
+/// struct cudaDevWorkqueueConfigResource wqConfig;
+/// struct cudaDevWorkqueueResource wq;
+/// };
+/// };
 /// ```
 ///
-/// - If `type` is [`cudaDevResourceType::cudaDevResourceTypeInvalid`], this resoure is not valid and cannot be further accessed.
-/// - If `type` is [`cudaDevResourceType::cudaDevResourceTypeSm`], the ::cudaDevSmResource structure `sm` is filled in. For example, `sm.smCount` will reflect the amount of streaming multiprocessors available in this resource.
-/// - If `type` is [`cudaDevResourceType::cudaDevResourceTypeWorkqueueConfig`], the ::cudaDevWorkqueueConfigResource structure `wqConfig` is filled in.
-/// - If `type` is [`cudaDevResourceType::cudaDevResourceTypeWorkqueue`], the ::cudaDevWorkqueueResource structure `wq` is filled in.
+/// * If `type` is [`cudaDevResourceType::cudaDevResourceTypeInvalid`], this resource is not valid and cannot be further accessed.
+/// * If `type` is [`cudaDevResourceType::cudaDevResourceTypeSm`], the [`cudaDevSmResource`] structure `sm` is filled in. For example, `sm.smCount` will reflect the amount of streaming multiprocessors available in this resource.
+/// * If `type` is [`cudaDevResourceType::cudaDevResourceTypeWorkqueueConfig`], the [`cudaDevWorkqueueConfigResource`] structure `wqConfig` is filled in.
+/// * If `type` is [`cudaDevResourceType::cudaDevResourceTypeWorkqueue`], the [`cudaDevWorkqueueResource`] structure `wq` is filled in.
 #[repr(C)]
 #[derive(Copy, Clone)]
 pub struct cudaDevResource_st {
-    /// Type of resource, dictates which union field was last set
+    /// Type of resource, dictates which union field was last set.
     pub type_: cudaDevResourceType,
     /// Internal padding in the native ABI layout.
     pub _internal_padding: [::core::ffi::c_uchar; 92usize],
@@ -1983,6 +1993,22 @@ impl Default for cudaDevResource_st {
 /// A tagged union describing different resources identified by the type field.
 ///
 /// This structure should not be directly modified outside of the API that created it.
+///
+/// ```text
+/// struct {
+/// enum cudaDevResourceType type;
+/// union {
+/// struct cudaDevSmResource sm;
+/// struct cudaDevWorkqueueConfigResource wqConfig;
+/// struct cudaDevWorkqueueResource wq;
+/// };
+/// };
+/// ```
+///
+/// * If `type` is [`cudaDevResourceType::cudaDevResourceTypeInvalid`], this resource is not valid and cannot be further accessed.
+/// * If `type` is [`cudaDevResourceType::cudaDevResourceTypeSm`], the [`cudaDevSmResource`] structure `sm` is filled in. For example, `sm.smCount` will reflect the amount of streaming multiprocessors available in this resource.
+/// * If `type` is [`cudaDevResourceType::cudaDevResourceTypeWorkqueueConfig`], the [`cudaDevWorkqueueConfigResource`] structure `wqConfig` is filled in.
+/// * If `type` is [`cudaDevResourceType::cudaDevResourceTypeWorkqueue`], the [`cudaDevWorkqueueResource`] structure `wq` is filled in.
 pub type cudaDevResource = cudaDevResource_st;
 /// CUDA GPU kernel node parameters.
 #[repr(C)]
@@ -2049,37 +2075,37 @@ impl cudaLaunchMemSyncDomain {
 ///
 /// A kernel can be launched in a specified memory synchronization domain that affects all memory operations issued by that kernel. A memory barrier issued in one domain will only order memory operations in that domain, thus eliminating latency increase from memory barriers ordering unrelated traffic.
 ///
-/// By default, kernels are launched in domain 0. Kernel launched with [`cudaLaunchMemSyncDomain::cudaLaunchMemSyncDomainRemote`] will have a different domain ID. User may also alter the domain ID with [cudaLaunchMemSyncDomainMap](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/structcudaLaunchMemSyncDomainMap.html#structcudalaunchmemsyncdomainmap) for a specific stream / graph node / kernel launch. See [`cudaLaunchAttributeID::cudaLaunchAttributeMemSyncDomain`], [cudaStreamSetAttribute](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/group__CUDART__STREAM.html#group__cudart__stream_1gabe4c1a2ce58f747d8fdffe6bc2ed3b32), [cudaLaunchKernelEx](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/group__CUDART__HIGHLEVEL.html#group__cudart__highlevel_1ga7d9168c86a4293639c75ea437465ed53), [cudaGraphKernelNodeSetAttribute](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/group__CUDART__GRAPH.html#group__cudart__graph_1gace65f436d34408075efbec0f468878ca).
+/// By default, kernels are launched in domain 0. Kernel launched with [`cudaLaunchMemSyncDomain::cudaLaunchMemSyncDomainRemote`] will have a different domain ID. User may also alter the domain ID with [`cudaLaunchMemSyncDomainMap`] for a specific stream / graph node / kernel launch. See [`cudaLaunchAttributeID::cudaLaunchAttributeMemSyncDomain`], [`cudaStreamSetAttribute`], [cudaLaunchKernelEx](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/group__CUDART__HIGHLEVEL.html#group__cudart__highlevel_1ga7d9168c86a4293639c75ea437465ed53), [`cudaGraphKernelNodeSetAttribute`].
 ///
 /// Memory operations done in kernels launched in different domains are considered system-scope distanced. In other words, a GPU scoped memory synchronization is not sufficient for memory order to be observed by kernels in another memory synchronization domain even if they are on the same GPU.
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct cudaLaunchMemSyncDomain(pub ::core::ffi::c_uint);
-/// Memory Synchronization Domain map
+/// Memory Synchronization Domain map.
 ///
-/// See ::cudaLaunchMemSyncDomain.
+/// See [`cudaLaunchMemSyncDomain`].
 ///
-/// By default, kernels are launched in domain 0. Kernel launched with ::cudaLaunchMemSyncDomainRemote will have a different domain ID. User may also alter the domain ID with ::cudaLaunchMemSyncDomainMap for a specific stream / graph node / kernel launch. See ::cudaLaunchAttributeMemSyncDomainMap.
+/// By default, kernels are launched in domain 0. Kernel launched with [`cudaLaunchMemSyncDomain::cudaLaunchMemSyncDomainRemote`] will have a different domain ID. User may also alter the domain ID with [`cudaLaunchMemSyncDomainMap`] for a specific stream / graph node / kernel launch. See [`cudaLaunchAttributeID::cudaLaunchAttributeMemSyncDomainMap`].
 ///
-/// Domain ID range is available through ::cudaDevAttrMemSyncDomainCount.
+/// Domain ID range is available through [`cudaDeviceAttr::CU_DEVICE_ATTRIBUTE_MEM_SYNC_DOMAIN_COUNT`].
 #[repr(C)]
 #[derive(Debug, Default, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct cudaLaunchMemSyncDomainMap_st {
-    /// The default domain ID to use for designated kernels
+    /// The default domain ID to use for designated kernels.
     pub default_: ::core::ffi::c_uchar,
-    /// The remote domain ID to use for designated kernels
+    /// The remote domain ID to use for designated kernels.
     pub remote: ::core::ffi::c_uchar,
 }
 /// Memory Synchronization Domain map.
 ///
 /// See [`cudaLaunchMemSyncDomain`].
 ///
-/// By default, kernels are launched in domain 0. Kernel launched with [`cudaLaunchMemSyncDomain::cudaLaunchMemSyncDomainRemote`] will have a different domain ID. User may also alter the domain ID with [cudaLaunchMemSyncDomainMap](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/structcudaLaunchMemSyncDomainMap.html#structcudalaunchmemsyncdomainmap) for a specific stream / graph node / kernel launch. See [`cudaLaunchAttributeID::cudaLaunchAttributeMemSyncDomainMap`].
+/// By default, kernels are launched in domain 0. Kernel launched with [`cudaLaunchMemSyncDomain::cudaLaunchMemSyncDomainRemote`] will have a different domain ID. User may also alter the domain ID with [`cudaLaunchMemSyncDomainMap`] for a specific stream / graph node / kernel launch. See [`cudaLaunchAttributeID::cudaLaunchAttributeMemSyncDomainMap`].
 ///
-/// Domain ID range is available through [cudaDevAttrMemSyncDomainCount](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/group__CUDART__TYPES.html#group__cudart__types_1gga49e2f8c2c0bd6fe264f2fc970912e5cda82ae431cc82ee71d008b4e8e9cac06ab).
+/// Domain ID range is available through [`cudaDeviceAttr::CU_DEVICE_ATTRIBUTE_MEM_SYNC_DOMAIN_COUNT`].
 pub type cudaLaunchMemSyncDomainMap = cudaLaunchMemSyncDomainMap_st;
 impl cudaLaunchAttributePortableClusterMode {
-    /// The default to use for allowing non-portable cluster size on launch - uses current function attribute for [cudaFuncAttributeNonPortableClusterSizeAllowed](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/group__CUDART__TYPES.html#group__cudart__types_1ggac6c537b33d22c871a103f0fda8ac8bbea7c8c14bf3a2b16ea255c98439d5c54c6).
+    /// The default to use for allowing non-portable cluster size on launch - uses current function attribute for [`cudaFuncAttribute::CU_FUNC_ATTRIBUTE_NON_PORTABLE_CLUSTER_SIZE_ALLOWED`].
     pub const cudaLaunchPortableClusterModeDefault: cudaLaunchAttributePortableClusterMode = cudaLaunchAttributePortableClusterMode(
         0,
     );
@@ -2103,89 +2129,97 @@ impl cudaLaunchAttributeID {
     );
     /// Valid for streams, graph nodes, launches.
     ///
-    /// See [cudaLaunchAttributeValue::accessPolicyWindow](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/unioncudaLaunchAttributeValue.html#unioncudalaunchattributevalue_1a2651ad62e74da106b5e84b2e269e3d2f).
+    /// See [`cudaLaunchAttributeValue::accessPolicyWindow`](cudaLaunchAttributeValue::accessPolicyWindow).
     pub const cudaLaunchAttributeAccessPolicyWindow: cudaLaunchAttributeID = cudaLaunchAttributeID(
         1,
     );
     /// Valid for graph nodes, launches.
     ///
-    /// See [cudaLaunchAttributeValue::cooperative](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/unioncudaLaunchAttributeValue.html#unioncudalaunchattributevalue_1a65547cda37105f05546238637fef02d4).
+    /// See [`cudaLaunchAttributeValue::cooperative`](cudaLaunchAttributeValue::cooperative).
     pub const cudaLaunchAttributeCooperative: cudaLaunchAttributeID = cudaLaunchAttributeID(
         2,
     );
     /// Valid for streams.
     ///
-    /// See [cudaLaunchAttributeValue::syncPolicy](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/unioncudaLaunchAttributeValue.html#unioncudalaunchattributevalue_1af1c0a1fba8d619e14a27e1a5ffe8eb4e).
+    /// See [`cudaLaunchAttributeValue::syncPolicy`](cudaLaunchAttributeValue::syncPolicy).
     pub const cudaLaunchAttributeSynchronizationPolicy: cudaLaunchAttributeID = cudaLaunchAttributeID(
         3,
     );
     /// Valid for graph nodes, launches.
     ///
-    /// See [cudaLaunchAttributeValue::clusterDim](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/unioncudaLaunchAttributeValue.html#unioncudalaunchattributevalue_1ace974195e356be8b43c67ce0c562cbd6).
+    /// See [`cudaLaunchAttributeValue::clusterDim`](cudaLaunchAttributeValue::clusterDim).
     pub const cudaLaunchAttributeClusterDimension: cudaLaunchAttributeID = cudaLaunchAttributeID(
         4,
     );
     /// Valid for graph nodes, launches.
     ///
-    /// See [cudaLaunchAttributeValue::clusterSchedulingPolicyPreference](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/unioncudaLaunchAttributeValue.html#unioncudalaunchattributevalue_1a22bc4df8c928315c4d1a519d5bb7c200).
+    /// See [`cudaLaunchAttributeValue::clusterSchedulingPolicyPreference`](cudaLaunchAttributeValue::clusterSchedulingPolicyPreference).
     pub const cudaLaunchAttributeClusterSchedulingPolicyPreference: cudaLaunchAttributeID = cudaLaunchAttributeID(
         5,
     );
     /// Valid for launches.
     ///
-    /// Setting [cudaLaunchAttributeValue::programmaticStreamSerializationAllowed](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/unioncudaLaunchAttributeValue.html#unioncudalaunchattributevalue_1aef5afeecd2e7bc285f24c309694b315f) to non-0 signals that the kernel will use programmatic means to resolve its stream dependency, so that the CUDA runtime should opportunistically allow the grid’s execution to overlap with the previous kernel in the stream, if that kernel requests the overlap. The dependent launches can choose to wait on the dependency using the programmatic sync ([cudaGridDependencySynchronize()](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/group__CUDART__EXECUTION.html#group__cudart__execution_1ga9057f99234a8311c4c5d426cd501d99d) or equivalent PTX instructions).
+    /// Setting [`cudaLaunchAttributeValue::programmaticStreamSerializationAllowed`](cudaLaunchAttributeValue::programmaticStreamSerializationAllowed) to non-0 signals that the kernel will use programmatic means to resolve its stream dependency, so that the CUDA runtime should opportunistically allow the grid’s execution to overlap with the previous kernel in the stream, if that kernel requests the overlap. The dependent launches can choose to wait on the dependency using the programmatic sync ([cudaGridDependencySynchronize()](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/group__CUDART__EXECUTION.html#group__cudart__execution_1ga9057f99234a8311c4c5d426cd501d99d) or equivalent PTX instructions).
     pub const cudaLaunchAttributeProgrammaticStreamSerialization: cudaLaunchAttributeID = cudaLaunchAttributeID(
         6,
     );
     /// Valid for launches.
     ///
-    /// Set [cudaLaunchAttributeValue::programmaticEvent](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/unioncudaLaunchAttributeValue.html#unioncudalaunchattributevalue_1ad53249ac5e1d0f756abdbc2b2b1f42b1) to record the event. Event recorded through this launch attribute is guaranteed to only trigger after all block in the associated kernel trigger the event. A block can trigger the event programmatically in a future CUDA release. A trigger can also be inserted at the beginning of each block’s execution if triggerAtBlockStart is set to non-0. The dependent launches can choose to wait on the dependency using the programmatic sync ([cudaGridDependencySynchronize()](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/group__CUDART__EXECUTION.html#group__cudart__execution_1ga9057f99234a8311c4c5d426cd501d99d) or equivalent PTX instructions). Note that dependents (including the CPU thread calling [cudaEventSynchronize()](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/group__CUDART__EVENT.html#group__cudart__event_1ga949aa42b30ae9e622f6ba0787129ff22)) are not guaranteed to observe the release precisely when it is released. For example, [cudaEventSynchronize()](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/group__CUDART__EVENT.html#group__cudart__event_1ga949aa42b30ae9e622f6ba0787129ff22)
+    /// Set [`cudaLaunchAttributeValue::programmaticEvent`](cudaLaunchAttributeValue::programmaticEvent) to record the event. Event recorded through this launch attribute is guaranteed to only trigger after all block in the associated kernel trigger the event. A block can trigger the event programmatically in a future CUDA release. A trigger can also be inserted at the beginning of each block’s execution if triggerAtBlockStart is set to non-0. The dependent launches can choose to wait on the dependency using the programmatic sync ([cudaGridDependencySynchronize()](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/group__CUDART__EXECUTION.html#group__cudart__execution_1ga9057f99234a8311c4c5d426cd501d99d) or equivalent PTX instructions). Note that dependents (including the CPU thread calling [`cudaEventSynchronize`]) are not guaranteed to observe the release precisely when it is released. For example, [`cudaEventSynchronize`]
     ///
     /// may only observe the event trigger long after the associated kernel has completed. This recording type is primarily meant for establishing programmatic dependency between device tasks. Note also this type of dependency allows, but does not guarantee, concurrent execution of tasks.
     ///
-    /// The event supplied must not be an interprocess or interop event. The event must disable timing (i.e. must be created with the.
+    /// The event supplied must not be an interprocess or interop event. The event must disable timing (i.e. must be created with the
+    ///
+    /// cudaEventDisableTiming flag set).
     pub const cudaLaunchAttributeProgrammaticEvent: cudaLaunchAttributeID = cudaLaunchAttributeID(
         7,
     );
     /// Valid for streams, graph nodes, launches.
     ///
-    /// See [cudaLaunchAttributeValue::priority](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/unioncudaLaunchAttributeValue.html#unioncudalaunchattributevalue_1afbb47c87ab6783ea8bf2740de62e0698).
+    /// See [`cudaLaunchAttributeValue::priority`](cudaLaunchAttributeValue::priority).
     pub const cudaLaunchAttributePriority: cudaLaunchAttributeID = cudaLaunchAttributeID(
         8,
     );
     /// Valid for streams, graph nodes, launches.
     ///
-    /// See [cudaLaunchAttributeValue::memSyncDomainMap](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/unioncudaLaunchAttributeValue.html#unioncudalaunchattributevalue_1a1eac2ba78a074529a8f8f22a50cfe6f8).
+    /// See [`cudaLaunchAttributeValue::memSyncDomainMap`](cudaLaunchAttributeValue::memSyncDomainMap).
     pub const cudaLaunchAttributeMemSyncDomainMap: cudaLaunchAttributeID = cudaLaunchAttributeID(
         9,
     );
     /// Valid for streams, graph nodes, launches.
     ///
-    /// See [cudaLaunchAttributeValue::memSyncDomain](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/unioncudaLaunchAttributeValue.html#unioncudalaunchattributevalue_1a88c32c6eab183c58133c77a6634a2f48).
+    /// See [`cudaLaunchAttributeValue::memSyncDomain`](cudaLaunchAttributeValue::memSyncDomain).
     pub const cudaLaunchAttributeMemSyncDomain: cudaLaunchAttributeID = cudaLaunchAttributeID(
         10,
     );
     /// Valid for graph nodes and launches.
     ///
-    /// Set [cudaLaunchAttributeValue::preferredClusterDim](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/unioncudaLaunchAttributeValue.html#unioncudalaunchattributevalue_1aac671df7c302681278c372743a4f242e) to allow the kernel launch to specify a preferred substitute cluster dimension. Blocks may be grouped according to either the dimensions specified with this attribute (grouped into a “preferred substitute cluster”), or the one specified with [`cudaLaunchAttributeID::cudaLaunchAttributeClusterDimension`]
+    /// Set [`cudaLaunchAttributeValue::preferredClusterDim`](cudaLaunchAttributeValue::preferredClusterDim) to allow the kernel launch to specify a preferred substitute cluster dimension. Blocks may be grouped according to either the dimensions specified with this attribute (grouped into a “preferred substitute cluster”), or the one specified with [`cudaLaunchAttributeID::cudaLaunchAttributeClusterDimension`]
     ///
     /// attribute (grouped into a “regular cluster”). The cluster dimensions of a “preferred substitute cluster” shall be an integer multiple greater than zero of the regular cluster dimensions. The device will attempt - on a best-effort basis - to group thread blocks into preferred clusters over grouping them into regular clusters. When it deems necessary (primarily when the device temporarily runs out of physical resources to launch the larger preferred clusters), the device may switch to launch the regular clusters instead to attempt to utilize as much of the physical device resources as possible.
     ///
     /// Each type of cluster will have its enumeration / coordinate setup as if the grid consists solely of its type of cluster. For example, if the preferred substitute cluster dimensions double the regular cluster dimensions, there might be simultaneously a regular cluster indexed at (1,0,0), and a preferred cluster indexed at (1,0,0). In this example, the preferred substitute cluster (1,0,0) replaces regular clusters (2,0,0) and (3,0,0) and groups their blocks.
+    ///
+    /// This attribute will only take effect when a regular cluster dimension has been specified. The preferred substitute cluster dimension must be an integer multiple greater than zero of the regular cluster dimension and must divide the grid. It must also be no more than `maxBlocksPerCluster` , if it is set in the kernel’s `__launch_bounds__` . Otherwise it must be less than the maximum value the driver can support. Otherwise, setting this attribute to a value physically unable to fit on any particular device is permitted.
     pub const cudaLaunchAttributePreferredClusterDimension: cudaLaunchAttributeID = cudaLaunchAttributeID(
         11,
     );
     /// Valid for launches.
     ///
-    /// Set [cudaLaunchAttributeValue::launchCompletionEvent](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/unioncudaLaunchAttributeValue.html#unioncudalaunchattributevalue_1ac8e50a6ccc9c885b420d21fd7c2fea7e)
+    /// Set [`cudaLaunchAttributeValue::launchCompletionEvent`](cudaLaunchAttributeValue::launchCompletionEvent)
     ///
     /// to record the event.
     ///
     /// Nominally, the event is triggered once all blocks of the kernel have begun execution. Currently this is a best effort. If a kernel B has a launch completion dependency on a kernel A, B may wait until A is complete. Alternatively, blocks of B may begin before all blocks of A have begun, for example if B can claim execution resources unavailable to A (e.g. they run on different GPUs) or if B is a higher priority than A. Exercise caution if such an ordering inversion could lead to deadlock.
     ///
+    /// A launch completion event is nominally similar to a programmatic event with `triggerAtBlockStart` set except that it is not visible to `cudaGridDependencySynchronize()`
+    ///
     /// and can be used with compute capability less than 9.0.
     ///
-    /// The event supplied must not be an interprocess or interop event. The event must disable timing (i.e. must be created with the.
+    /// The event supplied must not be an interprocess or interop event. The event must disable timing (i.e. must be created with the
+    ///
+    /// cudaEventDisableTiming flag set).
     pub const cudaLaunchAttributeLaunchCompletionEvent: cudaLaunchAttributeID = cudaLaunchAttributeID(
         12,
     );
@@ -2193,21 +2227,25 @@ impl cudaLaunchAttributeID {
     ///
     /// This attribute is graphs-only, and passing it to a launch in a non-capturing stream will result in an error.
     ///
-    /// :cudaLaunchAttributeValue::deviceUpdatableKernelNode::deviceUpdatable can only be set to 0 or 1. Setting the field to 1 indicates that the corresponding kernel node should be device-updatable. On success, a handle will be returned via ::cudaLaunchAttributeValue::deviceUpdatableKernelNode::devNode which can be passed to the various device-side update functions to update the node’s kernel parameters from within another kernel. For more information on the types of device updates that can be made, as well as the relevant limitations thereof, see
+    /// :cudaLaunchAttributeValue::deviceUpdatableKernelNode::deviceUpdatable can only be set to 0 or 1. Setting the field to 1 indicates that the corresponding kernel node should be device-updatable. On success, a handle will be returned via `cudaLaunchAttributeValue::deviceUpdatableKernelNode::devNode` which can be passed to the various device-side update functions to update the node’s kernel parameters from within another kernel. For more information on the types of device updates that can be made, as well as the relevant limitations thereof, see
+    ///
+    /// [cudaGraphKernelNodeUpdatesApply](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/group__CUDART__GRAPH.html#group__cudart__graph_1ga2d558cf37c9616365c67447e61ac0d6a)
     ///
     /// .
     ///
     /// Nodes which are device-updatable have additional restrictions compared to regular kernel nodes. Firstly, device-updatable nodes cannot be removed from their graph via
     ///
+    /// [`cudaGraphDestroyNode`] . Additionally, once opted-in to this functionality, a node cannot opt out, and any attempt to set the deviceUpdatable attribute to 0 will result in an error. Device-updatable kernel nodes also cannot have their attributes copied to/from another kernel node via [`cudaGraphKernelNodeCopyAttributes`] . Graphs containing one or more device-updatable nodes also do not allow multiple instantiation, and neither the graph nor its instantiated version can be passed to [`cudaGraphExecUpdate`]
+    ///
     /// .
     ///
-    /// If a graph contains device-updatable nodes and updates those nodes from the device from within the graph, the graph must be uploaded with ::cuGraphUpload before it is launched. For such a graph, if host-side executable graph updates are made to the device-updatable nodes, the graph must be uploaded before it is launched again.
+    /// If a graph contains device-updatable nodes and updates those nodes from the device from within the graph, the graph must be uploaded with [`cuGraphUpload`](crate::driver::cuGraphUpload) before it is launched. For such a graph, if host-side executable graph updates are made to the device-updatable nodes, the graph must be uploaded before it is launched again.
     pub const cudaLaunchAttributeDeviceUpdatableKernelNode: cudaLaunchAttributeID = cudaLaunchAttributeID(
         13,
     );
     /// Valid for launches.
     ///
-    /// On devices where the L1 cache and shared memory use the same hardware resources, setting [cudaLaunchAttributeValue::sharedMemCarveout](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/unioncudaLaunchAttributeValue.html#unioncudalaunchattributevalue_1a5b20c278c86e5f0cfb34cd91c70c1bdd) to a percentage between 0-100 signals sets the shared memory carveout preference in percent of the total shared memory for that kernel launch. This attribute takes precedence over [cudaFuncAttributePreferredSharedMemoryCarveout](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/group__CUDART__TYPES.html#group__cudart__types_1ggac6c537b33d22c871a103f0fda8ac8bbead410365fab79998b26bf68000cac7194). This is only a hint, and the driver can choose a different configuration if required for the launch.
+    /// On devices where the L1 cache and shared memory use the same hardware resources, setting [`cudaLaunchAttributeValue::sharedMemCarveout`](cudaLaunchAttributeValue::sharedMemCarveout) to a percentage between 0-100 signals sets the shared memory carveout preference in percent of the total shared memory for that kernel launch. This attribute takes precedence over [`cudaFuncAttribute::CU_FUNC_ATTRIBUTE_PREFERRED_SHARED_MEMORY_CARVEOUT`]. This is only a hint, and the driver can choose a different configuration if required for the launch.
     pub const cudaLaunchAttributePreferredSharedMemoryCarveout: cudaLaunchAttributeID = cudaLaunchAttributeID(
         14,
     );
@@ -2219,13 +2257,15 @@ impl cudaLaunchAttributeID {
     ///
     /// This attribute is a hint only. CUDA makes no functional or performance guarantee. Its applicability can be affected by many different factors, including driver version (i.e. CUDA doesn’t guarantee the performance characteristics will be maintained between driver versions or a driver update could alter or regress previously observed perf characteristics.) It also doesn’t guarantee a successful result, i.e. applying the attribute may not improve the performance of either the targeted kernel or the encapsulating application.
     ///
-    /// Valid values for.
+    /// Valid values for
+    ///
+    /// [`cudaLaunchAttributeValue::nvlinkUtilCentricScheduling`](cudaLaunchAttributeValue::nvlinkUtilCentricScheduling) are 0 (disabled) and 1 (enabled).
     pub const cudaLaunchAttributeNvlinkUtilCentricScheduling: cudaLaunchAttributeID = cudaLaunchAttributeID(
         16,
     );
     /// Valid for graph nodes, launches.
     ///
-    /// This indicates whether the kernel launch is allowed to use a non-portable cluster size. Valid values for [cudaLaunchAttributeValue::portableClusterSizeMode](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/unioncudaLaunchAttributeValue.html#unioncudalaunchattributevalue_1a36a3fac80c29bafc05cda73b5071e7a6) are values for [`cudaLaunchAttributePortableClusterMode`] Any other value will return [cudaErrorInvalidValue](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/group__CUDART__TYPES.html#group__cudart__types_1gga3f51e3575c2178246db0a94a430e0038a3e8aef5398ee38e28ed41e357b48917c).
+    /// This indicates whether the kernel launch is allowed to use a non-portable cluster size. Valid values for [`cudaLaunchAttributeValue::portableClusterSizeMode`](cudaLaunchAttributeValue::portableClusterSizeMode) are values for [`cudaLaunchAttributePortableClusterMode`] Any other value will return [`cudaError_t::CUDA_ERROR_INVALID_VALUE`].
     pub const cudaLaunchAttributePortableClusterSizeMode: cudaLaunchAttributeID = cudaLaunchAttributeID(
         17,
     );
@@ -2236,74 +2276,97 @@ impl cudaLaunchAttributeID {
         18,
     );
 }
-/// Launch attributes enum; used as id field of [cudaLaunchAttribute](https://docs.nvidia.com/cuda/archive/13.4.2/cuda-runtime-api/cuda_runtime_api/structcudaLaunchAttribute.html#structcudalaunchattribute).
+/// Launch attributes enum; used as id field of [`cudaLaunchAttribute`].
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct cudaLaunchAttributeID(pub ::core::ffi::c_uint);
-/// Launch attributes union; used as value field of ::cudaLaunchAttribute
+/// Launch attributes union; used as value field of [`cudaLaunchAttribute`].
 #[repr(C)]
 pub struct cudaLaunchAttributeValue {
     /// Pad to 64 bytes
     pub pad: __BindgenUnionField<[::core::ffi::c_char; 64usize]>,
-    /// Value of launch attribute ::cudaLaunchAttributeAccessPolicyWindow.
+    /// Value of launch attribute [`cudaLaunchAttributeID::cudaLaunchAttributeAccessPolicyWindow`].
     pub accessPolicyWindow: __BindgenUnionField<cudaAccessPolicyWindow>,
-    /// Value of launch attribute ::cudaLaunchAttributeCooperative. Nonzero indicates a cooperative kernel (see ::cudaLaunchCooperativeKernel).
+    /// Value of launch attribute [`cudaLaunchAttributeID::cudaLaunchAttributeCooperative`].
+    ///
+    /// Nonzero indicates a cooperative kernel (see [`cudaLaunchCooperativeKernel`]).
     pub cooperative: __BindgenUnionField<::core::ffi::c_int>,
-    /// Value of launch attribute ::cudaLaunchAttributeSynchronizationPolicy. ::cudaSynchronizationPolicy for work queued up in this stream.
+    /// Value of launch attribute [`cudaLaunchAttributeID::cudaLaunchAttributeSynchronizationPolicy`].
+    ///
+    /// cudaSynchronizationPolicy for work queued up in this stream.
     pub syncPolicy: __BindgenUnionField<cudaSynchronizationPolicy>,
-    /// Value of launch attribute ::cudaLaunchAttributeClusterDimension that represents the desired cluster dimensions for the kernel. Opaque type with the following fields:
-    /// - `x` - The X dimension of the cluster, in blocks. Must be a divisor of the grid X dimension.
-    /// - `y` - The Y dimension of the cluster, in blocks. Must be a divisor of the grid Y dimension.
-    /// - `z` - The Z dimension of the cluster, in blocks. Must be a divisor of the grid Z dimension.
+    /// Value of launch attribute [`cudaLaunchAttributeID::cudaLaunchAttributeClusterDimension`] that represents the desired cluster dimensions for the kernel.
+    ///
+    /// Opaque type with the following fields:
+    ///
+    /// * `x` - The X dimension of the cluster, in blocks. Must be a divisor of the grid X dimension.
+    /// * `y` - The Y dimension of the cluster, in blocks. Must be a divisor of the grid Y dimension.
+    /// * `z` - The Z dimension of the cluster, in blocks. Must be a divisor of the grid Z dimension.
     pub clusterDim: __BindgenUnionField<cudaLaunchAttributeValue__bindgen_ty_1>,
-    /// Value of launch attribute ::cudaLaunchAttributeClusterSchedulingPolicyPreference. Cluster scheduling policy preference for the kernel.
+    /// Value of launch attribute [`cudaLaunchAttributeID::cudaLaunchAttributeClusterSchedulingPolicyPreference`].
+    ///
+    /// Cluster scheduling policy preference for the kernel.
     pub clusterSchedulingPolicyPreference: __BindgenUnionField<
         cudaClusterSchedulingPolicy,
     >,
-    /// Value of launch attribute ::cudaLaunchAttributeProgrammaticStreamSerialization.
+    /// Value of launch attribute [`cudaLaunchAttributeID::cudaLaunchAttributeProgrammaticStreamSerialization`].
     pub programmaticStreamSerializationAllowed: __BindgenUnionField<::core::ffi::c_int>,
-    /// Value of launch attribute ::cudaLaunchAttributeProgrammaticEvent with the following fields:
-    /// - `cudaEvent_t` event - Event to fire when all blocks trigger it.
-    /// - `int` flags;        - Event record flags, see ::cudaEventRecordWithFlags. Does not accept ::cudaEventRecordExternal.
-    /// - `int` triggerAtBlockStart - If this is set to non-0, each block launch will automatically trigger the event.
+    /// Value of launch attribute [`cudaLaunchAttributeID::cudaLaunchAttributeProgrammaticEvent`] with the following fields:
+    ///
+    /// * [`cudaEvent_t`] event - Event to fire when all blocks trigger it.
+    /// * `int` flags; - Event record flags, see [`cudaEventRecordWithFlags`]. Does not accept [`cudaEventRecordExternal`].
+    /// * `int` triggerAtBlockStart - If this is set to non-0, each block launch will automatically trigger the event.
     pub programmaticEvent: __BindgenUnionField<cudaLaunchAttributeValue__bindgen_ty_2>,
-    /// Value of launch attribute ::cudaLaunchAttributePriority. Execution priority of the kernel.
+    /// Value of launch attribute [`cudaLaunchAttributeID::cudaLaunchAttributePriority`].
+    ///
+    /// Execution priority of the kernel.
     pub priority: __BindgenUnionField<::core::ffi::c_int>,
-    /// Value of launch attribute ::cudaLaunchAttributeMemSyncDomainMap. See ::cudaLaunchMemSyncDomainMap.
+    /// Value of launch attribute [`cudaLaunchAttributeID::cudaLaunchAttributeMemSyncDomainMap`].
+    ///
+    /// See [`cudaLaunchMemSyncDomainMap`].
     pub memSyncDomainMap: __BindgenUnionField<cudaLaunchMemSyncDomainMap>,
-    /// Value of launch attribute ::cudaLaunchAttributeMemSyncDomain. See ::cudaLaunchMemSyncDomain.
+    /// Value of launch attribute [`cudaLaunchAttributeID::cudaLaunchAttributeMemSyncDomain`].
+    ///
+    /// See [`cudaLaunchMemSyncDomain`].
     pub memSyncDomain: __BindgenUnionField<cudaLaunchMemSyncDomain>,
-    /// Value of launch attribute ::cudaLaunchAttributePreferredClusterDimension that represents the desired preferred cluster dimensions for the kernel. Opaque type with the following fields:
-    /// - `x` - The X dimension of the preferred cluster, in blocks. Must be a divisor of the grid X dimension, and must be a multiple of the `x` field of ::cudaLaunchAttributeValue::clusterDim.
-    /// - `y` - The Y dimension of the preferred cluster, in blocks. Must be a divisor of the grid Y dimension, and must be a multiple of the `y` field of ::cudaLaunchAttributeValue::clusterDim.
-    /// - `z` - The Z dimension of the preferred cluster, in blocks. Must be equal to the `z` field of ::cudaLaunchAttributeValue::clusterDim.
+    /// Value of launch attribute [`cudaLaunchAttributeID::cudaLaunchAttributePreferredClusterDimension`] that represents the desired preferred cluster dimensions for the kernel.
+    ///
+    /// Opaque type with the following fields:
+    ///
+    /// * `x` - The X dimension of the preferred cluster, in blocks. Must be a divisor of the grid X dimension, and must be a multiple of the `x` field of [`cudaLaunchAttributeValue::clusterDim`](cudaLaunchAttributeValue::clusterDim).
+    /// * `y` - The Y dimension of the preferred cluster, in blocks. Must be a divisor of the grid Y dimension, and must be a multiple of the `y` field of [`cudaLaunchAttributeValue::clusterDim`](cudaLaunchAttributeValue::clusterDim).
+    /// * `z` - The Z dimension of the preferred cluster, in blocks. Must be equal to the `z` field of [`cudaLaunchAttributeValue::clusterDim`](cudaLaunchAttributeValue::clusterDim).
     pub preferredClusterDim: __BindgenUnionField<cudaLaunchAttributeValue__bindgen_ty_3>,
-    /// Value of launch attribute ::cudaLaunchAttributeLaunchCompletionEvent with the following fields:
-    /// - `cudaEvent_t` event - Event to fire when the last block launches.
-    /// - `int` flags - Event record flags, see ::cudaEventRecordWithFlags. Does not accept ::cudaEventRecordExternal.
+    /// Value of launch attribute [`cudaLaunchAttributeID::cudaLaunchAttributeLaunchCompletionEvent`] with the following fields:
+    ///
+    /// * [`cudaEvent_t`] event - Event to fire when the last block launches.
+    /// * `int` flags - Event record flags, see [`cudaEventRecordWithFlags`]. Does not accept [`cudaEventRecordExternal`].
     pub launchCompletionEvent: __BindgenUnionField<
         cudaLaunchAttributeValue__bindgen_ty_4,
     >,
-    /// Value of launch attribute ::cudaLaunchAttributeDeviceUpdatableKernelNode with the following fields:
-    /// - `int` deviceUpdatable - Whether or not the resulting kernel node should be device-updatable.
-    /// - [`cudaGraphDeviceNode_t`] devNode - Returns a handle to pass to the various device-side update functions.
+    /// Value of launch attribute [`cudaLaunchAttributeID::cudaLaunchAttributeDeviceUpdatableKernelNode`] with the following fields:
+    ///
+    /// * `int` deviceUpdatable - Whether or not the resulting kernel node should be device-updatable.
+    /// * [`cudaGraphDeviceNode_t`] devNode - Returns a handle to pass to the various device-side update functions.
     pub deviceUpdatableKernelNode: __BindgenUnionField<
         cudaLaunchAttributeValue__bindgen_ty_5,
     >,
-    /// Value of launch attribute ::cudaLaunchAttributePreferredSharedMemoryCarveout.
+    /// Value of launch attribute [`cudaLaunchAttributeID::cudaLaunchAttributePreferredSharedMemoryCarveout`].
     pub sharedMemCarveout: __BindgenUnionField<::core::ffi::c_uint>,
-    /// Value of launch attribute ::cudaLaunchAttributeNvlinkUtilCentricScheduling.
+    /// Value of launch attribute [`cudaLaunchAttributeID::cudaLaunchAttributeNvlinkUtilCentricScheduling`].
     pub nvlinkUtilCentricScheduling: __BindgenUnionField<::core::ffi::c_uint>,
-    /// Value of launch attribute ::cudaLaunchAttributePortableClusterSizeMode
+    /// Value of launch attribute [`cudaLaunchAttributeID::cudaLaunchAttributePortableClusterSizeMode`].
     pub portableClusterSizeMode: __BindgenUnionField<
         cudaLaunchAttributePortableClusterMode,
     >,
-    /// Value of launch attribute ::cudaLaunchAttributeSharedMemoryMode. See ::cudaSharedMemoryMode for acceptable values.
+    /// Value of launch attribute [`cudaLaunchAttributeID::cudaLaunchAttributeSharedMemoryMode`].
+    ///
+    /// See [`cudaSharedMemoryMode`] for acceptable values.
     pub sharedMemoryMode: __BindgenUnionField<cudaSharedMemoryMode>,
     /// Backing storage shared by the members of this bindgen-emulated C union.
     pub bindgen_union_field: [u64; 8usize],
 }
-/// Value of launch attribute ::cudaLaunchAttributeClusterDimension that represents the desired cluster dimensions for the kernel. Opaque type with the following fields:
+/// Value of launch attribute [`cudaLaunchAttributeID::cudaLaunchAttributeClusterDimension`] that represents the desired cluster dimensions for the kernel. Opaque type with the following fields:
 /// - `x` - The X dimension of the cluster, in blocks. Must be a divisor of the grid X dimension.
 /// - `y` - The Y dimension of the cluster, in blocks. Must be a divisor of the grid Y dimension.
 /// - `z` - The Z dimension of the cluster, in blocks. Must be a divisor of the grid Z dimension.
@@ -2317,15 +2380,15 @@ pub struct cudaLaunchAttributeValue__bindgen_ty_1 {
     /// The Z dimension of the cluster, in blocks. Must be a divisor of the grid Z dimension.
     pub z: ::core::ffi::c_uint,
 }
-/// Value of launch attribute ::cudaLaunchAttributeProgrammaticEvent with the following fields:
-/// - `cudaEvent_t` event - Event to fire when all blocks trigger it.
-/// - `int` flags;        - Event record flags, see ::cudaEventRecordWithFlags. Does not accept ::cudaEventRecordExternal.
+/// Value of launch attribute [`cudaLaunchAttributeID::cudaLaunchAttributeProgrammaticEvent`] with the following fields:
+/// - [`cudaEvent_t`] event - Event to fire when all blocks trigger it.
+/// - `int` flags;        - Event record flags, see [`cudaEventRecordWithFlags`]. Does not accept [`cudaEventRecordExternal`].
 /// - `int` triggerAtBlockStart - If this is set to non-0, each block launch will automatically trigger the event.
 #[repr(C)]
 pub struct cudaLaunchAttributeValue__bindgen_ty_2 {
     /// Event to fire when all blocks trigger it.
     pub event: cudaEvent_t,
-    /// Event record flags, see ::cudaEventRecordWithFlags. Does not accept ::cudaEventRecordExternal.
+    /// Event record flags, see [`cudaEventRecordWithFlags`]. Does not accept [`cudaEventRecordExternal`].
     pub flags: ::core::ffi::c_int,
     /// If this is set to non-0, each block launch will automatically trigger the event.
     pub triggerAtBlockStart: ::core::ffi::c_int,
@@ -2339,28 +2402,28 @@ impl Default for cudaLaunchAttributeValue__bindgen_ty_2 {
         }
     }
 }
-/// Value of launch attribute ::cudaLaunchAttributePreferredClusterDimension that represents the desired preferred cluster dimensions for the kernel. Opaque type with the following fields:
-/// - `x` - The X dimension of the preferred cluster, in blocks. Must be a divisor of the grid X dimension, and must be a multiple of the `x` field of ::cudaLaunchAttributeValue::clusterDim.
-/// - `y` - The Y dimension of the preferred cluster, in blocks. Must be a divisor of the grid Y dimension, and must be a multiple of the `y` field of ::cudaLaunchAttributeValue::clusterDim.
-/// - `z` - The Z dimension of the preferred cluster, in blocks. Must be equal to the `z` field of ::cudaLaunchAttributeValue::clusterDim.
+/// Value of launch attribute [`cudaLaunchAttributeID::cudaLaunchAttributePreferredClusterDimension`] that represents the desired preferred cluster dimensions for the kernel. Opaque type with the following fields:
+/// - `x` - The X dimension of the preferred cluster, in blocks. Must be a divisor of the grid X dimension, and must be a multiple of the `x` field of `cudaLaunchAttributeValue::clusterDim`(cudaLaunchAttributeValue::clusterDim).
+/// - `y` - The Y dimension of the preferred cluster, in blocks. Must be a divisor of the grid Y dimension, and must be a multiple of the `y` field of `cudaLaunchAttributeValue::clusterDim`(cudaLaunchAttributeValue::clusterDim).
+/// - `z` - The Z dimension of the preferred cluster, in blocks. Must be equal to the `z` field of `cudaLaunchAttributeValue::clusterDim`(cudaLaunchAttributeValue::clusterDim).
 #[repr(C)]
 #[derive(Debug, Default, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct cudaLaunchAttributeValue__bindgen_ty_3 {
-    /// The X dimension of the preferred cluster, in blocks. Must be a divisor of the grid X dimension, and must be a multiple of the `x` field of ::cudaLaunchAttributeValue::clusterDim.
+    /// The X dimension of the preferred cluster, in blocks. Must be a divisor of the grid X dimension, and must be a multiple of the `x` field of `cudaLaunchAttributeValue::clusterDim`(cudaLaunchAttributeValue::clusterDim).
     pub x: ::core::ffi::c_uint,
-    /// The Y dimension of the preferred cluster, in blocks. Must be a divisor of the grid Y dimension, and must be a multiple of the `y` field of ::cudaLaunchAttributeValue::clusterDim.
+    /// The Y dimension of the preferred cluster, in blocks. Must be a divisor of the grid Y dimension, and must be a multiple of the `y` field of `cudaLaunchAttributeValue::clusterDim`(cudaLaunchAttributeValue::clusterDim).
     pub y: ::core::ffi::c_uint,
-    /// The Z dimension of the preferred cluster, in blocks. Must be equal to the `z` field of ::cudaLaunchAttributeValue::clusterDim.
+    /// The Z dimension of the preferred cluster, in blocks. Must be equal to the `z` field of `cudaLaunchAttributeValue::clusterDim`(cudaLaunchAttributeValue::clusterDim).
     pub z: ::core::ffi::c_uint,
 }
-/// Value of launch attribute ::cudaLaunchAttributeLaunchCompletionEvent with the following fields:
-/// - `cudaEvent_t` event - Event to fire when the last block launches.
-/// - `int` flags - Event record flags, see ::cudaEventRecordWithFlags. Does not accept ::cudaEventRecordExternal.
+/// Value of launch attribute [`cudaLaunchAttributeID::cudaLaunchAttributeLaunchCompletionEvent`] with the following fields:
+/// - [`cudaEvent_t`] event - Event to fire when the last block launches.
+/// - `int` flags - Event record flags, see [`cudaEventRecordWithFlags`]. Does not accept [`cudaEventRecordExternal`].
 #[repr(C)]
 pub struct cudaLaunchAttributeValue__bindgen_ty_4 {
     /// Event to fire when the last block launches.
     pub event: cudaEvent_t,
-    /// Event record flags, see ::cudaEventRecordWithFlags. Does not accept ::cudaEventRecordExternal.
+    /// Event record flags, see [`cudaEventRecordWithFlags`]. Does not accept [`cudaEventRecordExternal`].
     pub flags: ::core::ffi::c_int,
 }
 impl Default for cudaLaunchAttributeValue__bindgen_ty_4 {
@@ -2372,7 +2435,7 @@ impl Default for cudaLaunchAttributeValue__bindgen_ty_4 {
         }
     }
 }
-/// Value of launch attribute ::cudaLaunchAttributeDeviceUpdatableKernelNode with the following fields:
+/// Value of launch attribute [`cudaLaunchAttributeID::cudaLaunchAttributeDeviceUpdatableKernelNode`] with the following fields:
 /// - `int` deviceUpdatable - Whether or not the resulting kernel node should be device-updatable.
 /// - [`cudaGraphDeviceNode_t`] devNode - Returns a handle to pass to the various device-side update functions.
 #[repr(C)]
@@ -2401,14 +2464,14 @@ impl Default for cudaLaunchAttributeValue {
         }
     }
 }
-/// Launch attribute
+/// Launch attribute.
 #[repr(C)]
 pub struct cudaLaunchAttribute_st {
-    /// Attribute to set
+    /// Attribute to set.
     pub id: cudaLaunchAttributeID,
     /// Padding that preserves the native alignment of the launch-attribute value.
     pub pad: [::core::ffi::c_char; 4usize],
-    /// Value of the attribute
+    /// Value of the attribute.
     pub val: cudaLaunchAttributeValue,
 }
 impl Default for cudaLaunchAttribute_st {
@@ -2422,20 +2485,20 @@ impl Default for cudaLaunchAttribute_st {
 }
 /// Launch attribute.
 pub type cudaLaunchAttribute = cudaLaunchAttribute_st;
-/// CUDA extensible launch configuration
+/// CUDA extensible launch configuration.
 #[repr(C)]
 pub struct cudaLaunchConfig_st {
-    /// Grid dimensions
+    /// Grid dimensions.
     pub gridDim: dim3,
-    /// Block dimensions
+    /// Block dimensions.
     pub blockDim: dim3,
-    /// Dynamic shared-memory size per thread block in bytes
+    /// Dynamic shared-memory size per thread block in bytes.
     pub dynamicSmemBytes: size_t,
-    /// Stream identifier
+    /// Stream identifier.
     pub stream: cudaStream_t,
-    /// List of attributes; nullable if ::cudaLaunchConfig_t::numAttrs == 0
+    /// List of attributes; nullable if [`cudaLaunchConfig_t::numAttrs`](cudaLaunchConfig_st::numAttrs) == 0.
     pub attrs: *mut cudaLaunchAttribute,
-    /// Number of attributes populated in ::cudaLaunchConfig_t::attrs
+    /// Number of attributes populated in [`cudaLaunchConfig_t::attrs`](cudaLaunchConfig_st::attrs).
     pub numAttrs: ::core::ffi::c_uint,
 }
 impl Default for cudaLaunchConfig_st {

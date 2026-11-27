@@ -40,7 +40,7 @@ pub struct double2 {
 pub type cuFloatComplex = float2;
 /// A double-precision, floating-point complex data type that consists of interleaved real and imaginary components.
 pub type cuDoubleComplex = double2;
-/// Single-precision complex scalar with `x` as its real component and `y` as its imaginary component.
+/// A single-precision, floating-point complex data type that consists of interleaved real and imaginary components.
 pub type cuComplex = cuFloatComplex;
 /// Unsigned C `size_t`, used for byte counts and object sizes in the native ABI.
 pub type size_t = ::core::ffi::c_ulong;
@@ -51,44 +51,44 @@ pub struct CUstream_st {
     _unused: [u8; 0],
 }
 impl cufftResult_t {
-    /// The cuFFT operation was successful
+    /// The cuFFT operation was successful.
     pub const CUFFT_SUCCESS: cufftResult_t = cufftResult_t(0);
-    /// cuFFT was passed an invalid plan handle
+    /// cuFFT was passed an invalid plan handle.
     pub const CUFFT_INVALID_PLAN: cufftResult_t = cufftResult_t(1);
-    /// cuFFT failed to allocate GPU or CPU memory
+    /// cuFFT failed to allocate GPU or CPU memory.
     pub const CUFFT_ALLOC_FAILED: cufftResult_t = cufftResult_t(2);
-    /// The cuFFT type provided is unsupported
+    /// The cuFFT type provided is unsupported.
     pub const CUFFT_INVALID_TYPE: cufftResult_t = cufftResult_t(3);
-    /// User specified an invalid pointer or parameter
+    /// User specified an invalid pointer or parameter.
     pub const CUFFT_INVALID_VALUE: cufftResult_t = cufftResult_t(4);
-    /// Driver or internal cuFFT library error
+    /// Driver or internal cuFFT library error.
     pub const CUFFT_INTERNAL_ERROR: cufftResult_t = cufftResult_t(5);
-    /// Failed to execute an FFT on the GPU
+    /// Failed to execute an FFT on the GPU.
     pub const CUFFT_EXEC_FAILED: cufftResult_t = cufftResult_t(6);
-    /// The cuFFT library failed to initialize
+    /// The cuFFT library failed to initialize.
     pub const CUFFT_SETUP_FAILED: cufftResult_t = cufftResult_t(7);
-    /// User specified an invalid transform size
+    /// User specified an invalid transform size.
     pub const CUFFT_INVALID_SIZE: cufftResult_t = cufftResult_t(8);
-    /// Not currently in use
+    /// Not currently in use.
     pub const CUFFT_UNALIGNED_DATA: cufftResult_t = cufftResult_t(9);
-    /// Execution of a plan was on different GPU than plan creation
+    /// Execution of a plan was on different GPU than plan creation.
     pub const CUFFT_INVALID_DEVICE: cufftResult_t = cufftResult_t(11);
-    /// No workspace has been provided prior to plan execution
+    /// No workspace has been provided prior to plan execution.
     pub const CUFFT_NO_WORKSPACE: cufftResult_t = cufftResult_t(13);
     /// Function does not implement functionality for parameters given.
     pub const CUFFT_NOT_IMPLEMENTED: cufftResult_t = cufftResult_t(14);
     /// Operation is not supported for parameters given.
     pub const CUFFT_NOT_SUPPORTED: cufftResult_t = cufftResult_t(16);
-    /// cuFFT is unable to find a dependency
+    /// cuFFT is unable to find a dependency.
     pub const CUFFT_MISSING_DEPENDENCY: cufftResult_t = cufftResult_t(17);
-    /// An NVRTC failure was encountered during a cuFFT operation
+    /// An NVRTC failure was encountered during a cuFFT operation.
     pub const CUFFT_NVRTC_FAILURE: cufftResult_t = cufftResult_t(18);
-    /// An nvJitLink failure was encountered during a cuFFT operation
+    /// An nvJitLink failure was encountered during a cuFFT operation.
     pub const CUFFT_NVJITLINK_FAILURE: cufftResult_t = cufftResult_t(19);
-    /// An NVSHMEM failure was encountered during a cuFFT operation
+    /// An NVSHMEM failure was encountered during a cuFFT operation.
     pub const CUFFT_NVSHMEM_FAILURE: cufftResult_t = cufftResult_t(20);
 }
-/// CUFFT API function return values
+/// All cuFFT Library return values except for [`cufftResult::CUFFT_SUCCESS`] indicate that the current API call failed and the user should reconfigure to correct the problem. The possible return values are defined as follows.
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct cufftResult_t(pub ::core::ffi::c_uint);
@@ -102,20 +102,20 @@ pub type cufftComplex = cuComplex;
 /// A double-precision, floating-point complex data type that consists of interleaved real and imaginary components.
 pub type cufftDoubleComplex = cuDoubleComplex;
 impl cufftType_t {
-    /// Real to complex (interleaved)
+    /// Real to complex (interleaved).
     pub const CUFFT_R2C: cufftType_t = cufftType_t(42);
-    /// Complex (interleaved) to real
+    /// Complex (interleaved) to real.
     pub const CUFFT_C2R: cufftType_t = cufftType_t(44);
-    /// Complex to complex (interleaved)
+    /// Complex to complex (interleaved).
     pub const CUFFT_C2C: cufftType_t = cufftType_t(41);
-    /// Double to double-complex (interleaved)
+    /// Double to double-complex (interleaved).
     pub const CUFFT_D2Z: cufftType_t = cufftType_t(106);
-    /// Double-complex (interleaved) to double
+    /// Double-complex (interleaved) to double.
     pub const CUFFT_Z2D: cufftType_t = cufftType_t(108);
-    /// Double-complex to double-complex (interleaved)
+    /// Double-complex to double-complex (interleaved).
     pub const CUFFT_Z2Z: cufftType_t = cufftType_t(105);
 }
-/// CUFFT supports the following transform types
+/// The cuFFT library supports complex- and real-data transforms. The [`cufftType`] data type is an enumeration of the types of transform data supported by cuFFT.
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct cufftType_t(pub ::core::ffi::c_uint);
@@ -149,16 +149,16 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cufftResult::CUFFT_ALLOC_FAILED`]: The allocation of GPU resources for the plan failed.
-    /// - [`cufftResult::CUFFT_INTERNAL_ERROR`]: An internal driver error was detected.
-    /// - [`cufftResult::CUFFT_INVALID_PLAN`]: The `plan` parameter is not a valid handle. Handle is not valid when the plan is locked.
-    /// - [`cufftResult::CUFFT_INVALID_SIZE`]: The `nx` or `batch` parameter is not a supported size.
-    /// - [`cufftResult::CUFFT_INVALID_VALUE`]: One or more invalid parameters were passed to the API.
-    /// - [`cufftResult::CUFFT_MISSING_DEPENDENCY`]: The cuFFT library was unable to find a dependency either because it is missing or the version found is incompatible.
-    /// - [`cufftResult::CUFFT_NVJITLINK_FAILURE`]: nvJitLink encountered an error during planning.
-    /// - [`cufftResult::CUFFT_NVRTC_FAILURE`]: NVRTC encountered an error during planning.
-    /// - [`cufftResult::CUFFT_SETUP_FAILED`]: The cuFFT library failed to initialize.
     /// - [`cufftResult::CUFFT_SUCCESS`]: cuFFT successfully created the FFT plan.
+    /// - [`cufftResult::CUFFT_INVALID_PLAN`]: The `plan` parameter is not a valid handle. Handle is not valid when the plan is locked.
+    /// - [`cufftResult::CUFFT_ALLOC_FAILED`]: The allocation of GPU resources for the plan failed.
+    /// - [`cufftResult::CUFFT_INVALID_VALUE`]: One or more invalid parameters were passed to the API.
+    /// - [`cufftResult::CUFFT_INTERNAL_ERROR`]: An internal driver error was detected.
+    /// - [`cufftResult::CUFFT_SETUP_FAILED`]: The cuFFT library failed to initialize.
+    /// - [`cufftResult::CUFFT_INVALID_SIZE`]: The `nx` or `batch` parameter is not a supported size.
+    /// - [`cufftResult::CUFFT_MISSING_DEPENDENCY`]: The cuFFT library was unable to find a dependency either because it is missing or the version found is incompatible.
+    /// - [`cufftResult::CUFFT_NVRTC_FAILURE`]: NVRTC encountered an error during planning.
+    /// - [`cufftResult::CUFFT_NVJITLINK_FAILURE`]: nvJitLink encountered an error during planning.
     pub fn cufftPlan1d(
         plan: *mut cufftHandle,
         nx: ::core::ffi::c_int,
@@ -182,16 +182,16 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cufftResult::CUFFT_ALLOC_FAILED`]: The allocation of GPU resources for the plan failed.
-    /// - [`cufftResult::CUFFT_INTERNAL_ERROR`]: An internal driver error was detected.
-    /// - [`cufftResult::CUFFT_INVALID_PLAN`]: The `plan` parameter is not a valid handle. Handle is not valid when the plan is locked.
-    /// - [`cufftResult::CUFFT_INVALID_SIZE`]: Either or both of the `nx` or `ny` parameters is not a supported size.
-    /// - [`cufftResult::CUFFT_INVALID_VALUE`]: One or more invalid parameters were passed to the API.
-    /// - [`cufftResult::CUFFT_MISSING_DEPENDENCY`]: The cuFFT library was unable to find a dependency either because it is missing or the version found is incompatible.
-    /// - [`cufftResult::CUFFT_NVJITLINK_FAILURE`]: nvJitLink encountered an error during planning.
-    /// - [`cufftResult::CUFFT_NVRTC_FAILURE`]: NVRTC encountered an error during planning.
-    /// - [`cufftResult::CUFFT_SETUP_FAILED`]: The cuFFT library failed to initialize.
     /// - [`cufftResult::CUFFT_SUCCESS`]: cuFFT successfully created the FFT plan.
+    /// - [`cufftResult::CUFFT_INVALID_PLAN`]: The `plan` parameter is not a valid handle. Handle is not valid when the plan is locked.
+    /// - [`cufftResult::CUFFT_ALLOC_FAILED`]: The allocation of GPU resources for the plan failed.
+    /// - [`cufftResult::CUFFT_INVALID_VALUE`]: One or more invalid parameters were passed to the API.
+    /// - [`cufftResult::CUFFT_INTERNAL_ERROR`]: An internal driver error was detected.
+    /// - [`cufftResult::CUFFT_SETUP_FAILED`]: The cuFFT library failed to initialize.
+    /// - [`cufftResult::CUFFT_INVALID_SIZE`]: Either or both of the `nx` or `ny` parameters is not a supported size.
+    /// - [`cufftResult::CUFFT_MISSING_DEPENDENCY`]: The cuFFT library was unable to find a dependency either because it is missing or the version found is incompatible.
+    /// - [`cufftResult::CUFFT_NVRTC_FAILURE`]: NVRTC encountered an error during planning.
+    /// - [`cufftResult::CUFFT_NVJITLINK_FAILURE`]: nvJitLink encountered an error during planning.
     pub fn cufftPlan2d(
         plan: *mut cufftHandle,
         nx: ::core::ffi::c_int,
@@ -216,16 +216,16 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cufftResult::CUFFT_ALLOC_FAILED`]: The allocation of GPU resources for the plan failed.
-    /// - [`cufftResult::CUFFT_INTERNAL_ERROR`]: An internal driver error was detected.
-    /// - [`cufftResult::CUFFT_INVALID_PLAN`]: The `plan` parameter is not a valid handle. Handle is not valid when the plan is locked.
-    /// - [`cufftResult::CUFFT_INVALID_SIZE`]: One or more of the `nx`, `ny`, or `nz` parameters is not a supported size.
-    /// - [`cufftResult::CUFFT_INVALID_VALUE`]: One or more invalid parameters were passed to the API.
-    /// - [`cufftResult::CUFFT_MISSING_DEPENDENCY`]: The cuFFT library was unable to find a dependency either because it is missing or the version found is incompatible.
-    /// - [`cufftResult::CUFFT_NVJITLINK_FAILURE`]: nvJitLink encountered an error during planning.
-    /// - [`cufftResult::CUFFT_NVRTC_FAILURE`]: NVRTC encountered an error during planning.
-    /// - [`cufftResult::CUFFT_SETUP_FAILED`]: The cuFFT library failed to initialize.
     /// - [`cufftResult::CUFFT_SUCCESS`]: cuFFT successfully created the FFT plan.
+    /// - [`cufftResult::CUFFT_INVALID_PLAN`]: The `plan` parameter is not a valid handle. Handle is not valid when the plan is locked.
+    /// - [`cufftResult::CUFFT_ALLOC_FAILED`]: The allocation of GPU resources for the plan failed.
+    /// - [`cufftResult::CUFFT_INVALID_VALUE`]: One or more invalid parameters were passed to the API.
+    /// - [`cufftResult::CUFFT_INTERNAL_ERROR`]: An internal driver error was detected.
+    /// - [`cufftResult::CUFFT_SETUP_FAILED`]: The cuFFT library failed to initialize.
+    /// - [`cufftResult::CUFFT_INVALID_SIZE`]: One or more of the `nx`, `ny`, or `nz` parameters is not a supported size.
+    /// - [`cufftResult::CUFFT_MISSING_DEPENDENCY`]: The cuFFT library was unable to find a dependency either because it is missing or the version found is incompatible.
+    /// - [`cufftResult::CUFFT_NVRTC_FAILURE`]: NVRTC encountered an error during planning.
+    /// - [`cufftResult::CUFFT_NVJITLINK_FAILURE`]: nvJitLink encountered an error during planning.
     pub fn cufftPlan3d(
         plan: *mut cufftHandle,
         nx: ::core::ffi::c_int,
@@ -253,7 +253,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Contains a cuFFT plan handle.
     /// - `rank`: Dimensionality of the transform (1, 2, or 3).
-    /// - `n`: Array of size `rank`, describing the size of each dimension, `n\[0\]` being the size of the outermost and `n\[rank-1\]` innermost (contiguous) dimension of a transform.
+    /// - `n`: Array of size `rank`, describing the size of each dimension, `n[0]` being the size of the outermost and `n[rank-1]` innermost (contiguous) dimension of a transform.
     /// - `inembed`: Pointer of size `rank` that indicates the storage dimensions of the input data in memory. If set to NULL all other advanced data layout parameters are ignored.
     /// - `istride`: Indicates the distance between two successive input elements in the least significant (i.e., innermost) dimension.
     /// - `idist`: Indicates the distance between the first element of two consecutive signals in a batch of the input data.
@@ -265,16 +265,16 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cufftResult::CUFFT_ALLOC_FAILED`]: The allocation of GPU resources for the plan failed.
-    /// - [`cufftResult::CUFFT_INTERNAL_ERROR`]: An internal driver error was detected.
-    /// - [`cufftResult::CUFFT_INVALID_PLAN`]: The `plan` parameter is not a valid handle. Handle is not valid when the plan is locked.
-    /// - [`cufftResult::CUFFT_INVALID_SIZE`]: One or more of the parameters is not a supported size.
-    /// - [`cufftResult::CUFFT_INVALID_VALUE`]: One or more invalid parameters were passed to the API.
-    /// - [`cufftResult::CUFFT_MISSING_DEPENDENCY`]: The cuFFT library was unable to find a dependency either because it is missing or the version found is incompatible.
-    /// - [`cufftResult::CUFFT_NVJITLINK_FAILURE`]: nvJitLink encountered an error during planning.
-    /// - [`cufftResult::CUFFT_NVRTC_FAILURE`]: NVRTC encountered an error during planning.
-    /// - [`cufftResult::CUFFT_SETUP_FAILED`]: The cuFFT library failed to initialize.
     /// - [`cufftResult::CUFFT_SUCCESS`]: cuFFT successfully created the FFT plan.
+    /// - [`cufftResult::CUFFT_INVALID_PLAN`]: The `plan` parameter is not a valid handle. Handle is not valid when the plan is locked.
+    /// - [`cufftResult::CUFFT_ALLOC_FAILED`]: The allocation of GPU resources for the plan failed.
+    /// - [`cufftResult::CUFFT_INVALID_VALUE`]: One or more invalid parameters were passed to the API.
+    /// - [`cufftResult::CUFFT_INTERNAL_ERROR`]: An internal driver error was detected.
+    /// - [`cufftResult::CUFFT_SETUP_FAILED`]: The cuFFT library failed to initialize.
+    /// - [`cufftResult::CUFFT_INVALID_SIZE`]: One or more of the parameters is not a supported size.
+    /// - [`cufftResult::CUFFT_MISSING_DEPENDENCY`]: The cuFFT library was unable to find a dependency either because it is missing or the version found is incompatible.
+    /// - [`cufftResult::CUFFT_NVRTC_FAILURE`]: NVRTC encountered an error during planning.
+    /// - [`cufftResult::CUFFT_NVJITLINK_FAILURE`]: nvJitLink encountered an error during planning.
     pub fn cufftPlanMany(
         plan: *mut cufftHandle,
         rank: ::core::ffi::c_int,
@@ -308,16 +308,16 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cufftResult::CUFFT_ALLOC_FAILED`]: The allocation of GPU resources for the plan failed.
-    /// - [`cufftResult::CUFFT_INTERNAL_ERROR`]: An internal driver error was detected.
-    /// - [`cufftResult::CUFFT_INVALID_PLAN`]: The `plan` parameter is not a valid handle. Handle is not valid when the plan is locked or multi-GPU restrictions are not met.
-    /// - [`cufftResult::CUFFT_INVALID_SIZE`]: The `nx` or `batch` parameter is not a supported size.
-    /// - [`cufftResult::CUFFT_INVALID_VALUE`]: One or more invalid parameters were passed to the API.
-    /// - [`cufftResult::CUFFT_MISSING_DEPENDENCY`]: The cuFFT library was unable to find a dependency either because it is missing or the version found is incompatible.
-    /// - [`cufftResult::CUFFT_NVJITLINK_FAILURE`]: nvJitLink encountered an error during planning.
-    /// - [`cufftResult::CUFFT_NVRTC_FAILURE`]: NVRTC encountered an error during planning.
-    /// - [`cufftResult_t::CUFFT_SETUP_FAILED`]`: The cuFFT library failed to initialize.
     /// - [`cufftResult::CUFFT_SUCCESS`]: cuFFT successfully created the FFT plan.
+    /// - [`cufftResult::CUFFT_INVALID_PLAN`]: The `plan` parameter is not a valid handle. Handle is not valid when the plan is locked or multi-GPU restrictions are not met.
+    /// - [`cufftResult::CUFFT_ALLOC_FAILED`]: The allocation of GPU resources for the plan failed.
+    /// - [`cufftResult::CUFFT_INVALID_VALUE`]: One or more invalid parameters were passed to the API.
+    /// - [`cufftResult::CUFFT_INTERNAL_ERROR`]: An internal driver error was detected.
+    /// - [`cufftResult_t::CUFFT_SETUP_FAILED`]`: The cuFFT library failed to initialize.
+    /// - [`cufftResult::CUFFT_INVALID_SIZE`]: The `nx` or `batch` parameter is not a supported size.
+    /// - [`cufftResult::CUFFT_MISSING_DEPENDENCY`]: The cuFFT library was unable to find a dependency either because it is missing or the version found is incompatible.
+    /// - [`cufftResult::CUFFT_NVRTC_FAILURE`]: NVRTC encountered an error during planning.
+    /// - [`cufftResult::CUFFT_NVJITLINK_FAILURE`]: nvJitLink encountered an error during planning.
     pub fn cufftMakePlan1d(
         plan: cufftHandle,
         nx: ::core::ffi::c_int,
@@ -345,16 +345,16 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cufftResult::CUFFT_ALLOC_FAILED`]: The allocation of GPU resources for the plan failed.
-    /// - [`cufftResult::CUFFT_INTERNAL_ERROR`]: An internal driver error was detected.
-    /// - [`cufftResult::CUFFT_INVALID_PLAN`]: The `plan` parameter is not a valid handle.
-    /// - [`cufftResult::CUFFT_INVALID_SIZE`]: Either or both of the `nx` or `ny` parameters is not a supported size.
-    /// - [`cufftResult::CUFFT_INVALID_VALUE`]: One or more invalid parameters were passed to the API.
-    /// - [`cufftResult::CUFFT_MISSING_DEPENDENCY`]: The cuFFT library was unable to find a dependency either because it is missing or the version found is incompatible.
-    /// - [`cufftResult::CUFFT_NVJITLINK_FAILURE`]: nvJitLink encountered an error during planning.
-    /// - [`cufftResult::CUFFT_NVRTC_FAILURE`]: NVRTC encountered an error during planning.
-    /// - [`cufftResult::CUFFT_SETUP_FAILED`]: The cuFFT library failed to initialize.
     /// - [`cufftResult::CUFFT_SUCCESS`]: cuFFT successfully created the FFT plan.
+    /// - [`cufftResult::CUFFT_INVALID_PLAN`]: The `plan` parameter is not a valid handle.
+    /// - [`cufftResult::CUFFT_ALLOC_FAILED`]: The allocation of GPU resources for the plan failed.
+    /// - [`cufftResult::CUFFT_INVALID_VALUE`]: One or more invalid parameters were passed to the API.
+    /// - [`cufftResult::CUFFT_INTERNAL_ERROR`]: An internal driver error was detected.
+    /// - [`cufftResult::CUFFT_SETUP_FAILED`]: The cuFFT library failed to initialize.
+    /// - [`cufftResult::CUFFT_INVALID_SIZE`]: Either or both of the `nx` or `ny` parameters is not a supported size.
+    /// - [`cufftResult::CUFFT_MISSING_DEPENDENCY`]: The cuFFT library was unable to find a dependency either because it is missing or the version found is incompatible.
+    /// - [`cufftResult::CUFFT_NVRTC_FAILURE`]: NVRTC encountered an error during planning.
+    /// - [`cufftResult::CUFFT_NVJITLINK_FAILURE`]: nvJitLink encountered an error during planning.
     pub fn cufftMakePlan2d(
         plan: cufftHandle,
         nx: ::core::ffi::c_int,
@@ -383,16 +383,16 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cufftResult::CUFFT_ALLOC_FAILED`]: The allocation of GPU resources for the plan failed.
-    /// - [`cufftResult::CUFFT_INTERNAL_ERROR`]: An internal driver error was detected.
-    /// - [`cufftResult::CUFFT_INVALID_PLAN`]: The `plan` parameter is not a valid handle.
-    /// - [`cufftResult::CUFFT_INVALID_SIZE`]: One or more of the `nx`, `ny`, or `nz` parameters is not a supported size.
-    /// - [`cufftResult::CUFFT_INVALID_VALUE`]: One or more invalid parameters were passed to the API.
-    /// - [`cufftResult::CUFFT_MISSING_DEPENDENCY`]: The cuFFT library was unable to find a dependency either because it is missing or the version found is incompatible.
-    /// - [`cufftResult::CUFFT_NVJITLINK_FAILURE`]: nvJitLink encountered an error during planning.
-    /// - [`cufftResult::CUFFT_NVRTC_FAILURE`]: NVRTC encountered an error during planning.
-    /// - [`cufftResult::CUFFT_SETUP_FAILED`]: The cuFFT library failed to initialize.
     /// - [`cufftResult::CUFFT_SUCCESS`]: cuFFT successfully created the FFT plan.
+    /// - [`cufftResult::CUFFT_INVALID_PLAN`]: The `plan` parameter is not a valid handle.
+    /// - [`cufftResult::CUFFT_ALLOC_FAILED`]: The allocation of GPU resources for the plan failed.
+    /// - [`cufftResult::CUFFT_INVALID_VALUE`]: One or more invalid parameters were passed to the API.
+    /// - [`cufftResult::CUFFT_INTERNAL_ERROR`]: An internal driver error was detected.
+    /// - [`cufftResult::CUFFT_SETUP_FAILED`]: The cuFFT library failed to initialize.
+    /// - [`cufftResult::CUFFT_INVALID_SIZE`]: One or more of the `nx`, `ny`, or `nz` parameters is not a supported size.
+    /// - [`cufftResult::CUFFT_MISSING_DEPENDENCY`]: The cuFFT library was unable to find a dependency either because it is missing or the version found is incompatible.
+    /// - [`cufftResult::CUFFT_NVRTC_FAILURE`]: NVRTC encountered an error during planning.
+    /// - [`cufftResult::CUFFT_NVJITLINK_FAILURE`]: nvJitLink encountered an error during planning.
     pub fn cufftMakePlan3d(
         plan: cufftHandle,
         nx: ::core::ffi::c_int,
@@ -419,11 +419,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `plan`: [`cufftHandle`] returned by [`cufftCreate`].
     /// - `rank`: Dimensionality of the transform (1, 2, or 3).
-    /// - `n`: Array of size `rank`, describing the size of each dimension, `n\[0\]` being the size of the outermost and `n\[rank-1\]` innermost (contiguous) dimension of a transform. For multiple GPUs and rank equal to 1, the sizes must be a power of 2. For multiple GPUs and rank equal to 2 or 3, the sizes must be factorable into primes less than or equal to 127.
-    /// - `inembed`: Pointer of size `rank` that indicates the storage dimensions of the input data in memory, `inembed\[0\]` being the storage dimension of the outermost dimension. If set to NULL all other advanced data layout parameters are ignored.
+    /// - `n`: Array of size `rank`, describing the size of each dimension, `n[0]` being the size of the outermost and `n[rank-1]` innermost (contiguous) dimension of a transform. For multiple GPUs and rank equal to 1, the sizes must be a power of 2. For multiple GPUs and rank equal to 2 or 3, the sizes must be factorable into primes less than or equal to 127.
+    /// - `inembed`: Pointer of size `rank` that indicates the storage dimensions of the input data in memory, `inembed[0]` being the storage dimension of the outermost dimension. If set to NULL all other advanced data layout parameters are ignored.
     /// - `istride`: Indicates the distance between two successive input elements in the least significant (i.e., innermost) dimension.
     /// - `idist`: Indicates the distance between the first element of two consecutive signals in a batch of the input data.
-    /// - `onembed`: Pointer of size `rank` that indicates the storage dimensions of the output data in memory, `onembed\[0\]` being the storage dimension of the outermost dimension. If set to NULL all other advanced data layout parameters are ignored.
+    /// - `onembed`: Pointer of size `rank` that indicates the storage dimensions of the output data in memory, `onembed[0]` being the storage dimension of the outermost dimension. If set to NULL all other advanced data layout parameters are ignored.
     /// - `ostride`: Indicates the distance between two successive output elements in the output array in the least significant (i.e., innermost) dimension.
     /// - `odist`: Indicates the distance between the first element of two consecutive signals in a batch of the output data.
     /// - `type_`: The transform data type (e.g., [`cufftType::CUFFT_R2C`] for single precision real to complex). For 2 GPUs this must be a complex to complex transform.
@@ -434,16 +434,16 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cufftResult::CUFFT_ALLOC_FAILED`]: The allocation of GPU resources for the plan failed.
-    /// - [`cufftResult::CUFFT_INTERNAL_ERROR`]: An internal driver error was detected.
-    /// - [`cufftResult::CUFFT_INVALID_PLAN`]: The `plan` parameter is not a valid handle. Handle is not valid when the plan is locked or multi-GPU restrictions are not met.
-    /// - [`cufftResult::CUFFT_INVALID_SIZE`]: One or more of the parameters is not a supported size.
-    /// - [`cufftResult::CUFFT_INVALID_VALUE`]: One or more invalid parameters were passed to the API.
-    /// - [`cufftResult::CUFFT_MISSING_DEPENDENCY`]: The cuFFT library was unable to find a dependency either because it is missing or the version found is incompatible.
-    /// - [`cufftResult::CUFFT_NVJITLINK_FAILURE`]: nvJitLink encountered an error during planning.
-    /// - [`cufftResult::CUFFT_NVRTC_FAILURE`]: NVRTC encountered an error during planning.
-    /// - [`cufftResult::CUFFT_SETUP_FAILED`]: The cuFFT library failed to initialize.
     /// - [`cufftResult::CUFFT_SUCCESS`]: cuFFT successfully created the FFT plan.
+    /// - [`cufftResult::CUFFT_INVALID_PLAN`]: The `plan` parameter is not a valid handle. Handle is not valid when the plan is locked or multi-GPU restrictions are not met.
+    /// - [`cufftResult::CUFFT_ALLOC_FAILED`]: The allocation of GPU resources for the plan failed.
+    /// - [`cufftResult::CUFFT_INVALID_VALUE`]: One or more invalid parameters were passed to the API.
+    /// - [`cufftResult::CUFFT_INTERNAL_ERROR`]: An internal driver error was detected.
+    /// - [`cufftResult::CUFFT_SETUP_FAILED`]: The cuFFT library failed to initialize.
+    /// - [`cufftResult::CUFFT_INVALID_SIZE`]: One or more of the parameters is not a supported size.
+    /// - [`cufftResult::CUFFT_MISSING_DEPENDENCY`]: The cuFFT library was unable to find a dependency either because it is missing or the version found is incompatible.
+    /// - [`cufftResult::CUFFT_NVRTC_FAILURE`]: NVRTC encountered an error during planning.
+    /// - [`cufftResult::CUFFT_NVJITLINK_FAILURE`]: nvJitLink encountered an error during planning.
     pub fn cufftMakePlanMany(
         plan: cufftHandle,
         rank: ::core::ffi::c_int,
@@ -495,16 +495,16 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cufftResult::CUFFT_ALLOC_FAILED`]: The allocation of GPU resources for the plan failed.
-    /// - [`cufftResult::CUFFT_INTERNAL_ERROR`]: An internal driver error was detected.
-    /// - [`cufftResult::CUFFT_INVALID_PLAN`]: The `plan` parameter is not a valid handle. Handle is not valid when the plan is locked or multi-GPU restrictions are not met.
-    /// - [`cufftResult::CUFFT_INVALID_SIZE`]: One or more of the parameters is not a supported size.
-    /// - [`cufftResult::CUFFT_INVALID_VALUE`]: One or more invalid parameters were passed to the API.
-    /// - [`cufftResult::CUFFT_MISSING_DEPENDENCY`]: The cuFFT library was unable to find a dependency either because it is missing or the version found is incompatible.
-    /// - [`cufftResult::CUFFT_NVJITLINK_FAILURE`]: nvJitLink encountered an error during planning.
-    /// - [`cufftResult::CUFFT_NVRTC_FAILURE`]: NVRTC encountered an error during planning.
-    /// - [`cufftResult::CUFFT_SETUP_FAILED`]: The cuFFT library failed to initialize.
     /// - [`cufftResult::CUFFT_SUCCESS`]: cuFFT successfully created the FFT plan.
+    /// - [`cufftResult::CUFFT_INVALID_PLAN`]: The `plan` parameter is not a valid handle. Handle is not valid when the plan is locked or multi-GPU restrictions are not met.
+    /// - [`cufftResult::CUFFT_ALLOC_FAILED`]: The allocation of GPU resources for the plan failed.
+    /// - [`cufftResult::CUFFT_INVALID_VALUE`]: One or more invalid parameters were passed to the API.
+    /// - [`cufftResult::CUFFT_INTERNAL_ERROR`]: An internal driver error was detected.
+    /// - [`cufftResult::CUFFT_SETUP_FAILED`]: The cuFFT library failed to initialize.
+    /// - [`cufftResult::CUFFT_INVALID_SIZE`]: One or more of the parameters is not a supported size.
+    /// - [`cufftResult::CUFFT_MISSING_DEPENDENCY`]: The cuFFT library was unable to find a dependency either because it is missing or the version found is incompatible.
+    /// - [`cufftResult::CUFFT_NVRTC_FAILURE`]: NVRTC encountered an error during planning.
+    /// - [`cufftResult::CUFFT_NVJITLINK_FAILURE`]: nvJitLink encountered an error during planning.
     pub fn cufftMakePlanMany64(
         plan: cufftHandle,
         rank: ::core::ffi::c_int,
@@ -546,13 +546,13 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cufftResult::CUFFT_ALLOC_FAILED`]: The allocation of GPU resources for the plan failed.
-    /// - [`cufftResult::CUFFT_INTERNAL_ERROR`]: An internal driver error was detected.
-    /// - [`cufftResult::CUFFT_INVALID_PLAN`]: The `plan` parameter is not a valid handle.
-    /// - [`cufftResult::CUFFT_INVALID_SIZE`]: One or more of the parameters is not a supported size.
-    /// - [`cufftResult::CUFFT_INVALID_VALUE`]: One or more invalid parameters were passed to the API.
-    /// - [`cufftResult::CUFFT_SETUP_FAILED`]: The cuFFT library failed to initialize.
     /// - [`cufftResult::CUFFT_SUCCESS`]: cuFFT successfully returned the size of the work space.
+    /// - [`cufftResult::CUFFT_INVALID_PLAN`]: The `plan` parameter is not a valid handle.
+    /// - [`cufftResult::CUFFT_ALLOC_FAILED`]: The allocation of GPU resources for the plan failed.
+    /// - [`cufftResult::CUFFT_INVALID_VALUE`]: One or more invalid parameters were passed to the API.
+    /// - [`cufftResult::CUFFT_INTERNAL_ERROR`]: An internal driver error was detected.
+    /// - [`cufftResult::CUFFT_SETUP_FAILED`]: The cuFFT library failed to initialize.
+    /// - [`cufftResult::CUFFT_INVALID_SIZE`]: One or more of the parameters is not a supported size.
     pub fn cufftGetSizeMany64(
         plan: cufftHandle,
         rank: ::core::ffi::c_int,
@@ -582,15 +582,15 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cufftResult::CUFFT_ALLOC_FAILED`]: The allocation of GPU resources for the plan failed.
-    /// - [`cufftResult::CUFFT_INTERNAL_ERROR`]: An internal driver error was detected.
-    /// - [`cufftResult::CUFFT_INVALID_SIZE`]: The `nx` parameter is not a supported size.
-    /// - [`cufftResult::CUFFT_INVALID_VALUE`]: One or more invalid parameters were passed to the API.
-    /// - [`cufftResult::CUFFT_MISSING_DEPENDENCY`]: The cuFFT library was unable to find a dependency either because it is missing or the version found is incompatible.
-    /// - [`cufftResult::CUFFT_NVJITLINK_FAILURE`]: nvJitLink encountered an error during planning.
-    /// - [`cufftResult::CUFFT_NVRTC_FAILURE`]: NVRTC encountered an error during planning.
-    /// - [`cufftResult::CUFFT_SETUP_FAILED`]: The cuFFT library failed to initialize.
     /// - [`cufftResult::CUFFT_SUCCESS`]: cuFFT successfully returned the size of the work space.
+    /// - [`cufftResult::CUFFT_ALLOC_FAILED`]: The allocation of GPU resources for the plan failed.
+    /// - [`cufftResult::CUFFT_INVALID_VALUE`]: One or more invalid parameters were passed to the API.
+    /// - [`cufftResult::CUFFT_INTERNAL_ERROR`]: An internal driver error was detected.
+    /// - [`cufftResult::CUFFT_SETUP_FAILED`]: The cuFFT library failed to initialize.
+    /// - [`cufftResult::CUFFT_INVALID_SIZE`]: The `nx` parameter is not a supported size.
+    /// - [`cufftResult::CUFFT_MISSING_DEPENDENCY`]: The cuFFT library was unable to find a dependency either because it is missing or the version found is incompatible.
+    /// - [`cufftResult::CUFFT_NVRTC_FAILURE`]: NVRTC encountered an error during planning.
+    /// - [`cufftResult::CUFFT_NVJITLINK_FAILURE`]: nvJitLink encountered an error during planning.
     pub fn cufftEstimate1d(
         nx: ::core::ffi::c_int,
         type_: cufftType,
@@ -612,15 +612,15 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cufftResult::CUFFT_ALLOC_FAILED`]: The allocation of GPU resources for the plan failed.
-    /// - [`cufftResult::CUFFT_INTERNAL_ERROR`]: An internal driver error was detected.
-    /// - [`cufftResult::CUFFT_INVALID_SIZE`]: Either or both of the `nx` or `ny` parameters is not a supported size.
-    /// - [`cufftResult::CUFFT_INVALID_VALUE`]: One or more invalid parameters were passed to the API.
-    /// - [`cufftResult::CUFFT_MISSING_DEPENDENCY`]: The cuFFT library was unable to find a dependency either because it is missing or the version found is incompatible.
-    /// - [`cufftResult::CUFFT_NVJITLINK_FAILURE`]: nvJitLink encountered an error during planning.
-    /// - [`cufftResult::CUFFT_NVRTC_FAILURE`]: NVRTC encountered an error during planning.
-    /// - [`cufftResult::CUFFT_SETUP_FAILED`]: The cuFFT library failed to initialize.
     /// - [`cufftResult::CUFFT_SUCCESS`]: cuFFT successfully returned the size of the work space.
+    /// - [`cufftResult::CUFFT_ALLOC_FAILED`]: The allocation of GPU resources for the plan failed.
+    /// - [`cufftResult::CUFFT_INVALID_VALUE`]: One or more invalid parameters were passed to the API.
+    /// - [`cufftResult::CUFFT_INTERNAL_ERROR`]: An internal driver error was detected.
+    /// - [`cufftResult::CUFFT_SETUP_FAILED`]: The cuFFT library failed to initialize.
+    /// - [`cufftResult::CUFFT_INVALID_SIZE`]: Either or both of the `nx` or `ny` parameters is not a supported size.
+    /// - [`cufftResult::CUFFT_MISSING_DEPENDENCY`]: The cuFFT library was unable to find a dependency either because it is missing or the version found is incompatible.
+    /// - [`cufftResult::CUFFT_NVRTC_FAILURE`]: NVRTC encountered an error during planning.
+    /// - [`cufftResult::CUFFT_NVJITLINK_FAILURE`]: nvJitLink encountered an error during planning.
     pub fn cufftEstimate2d(
         nx: ::core::ffi::c_int,
         ny: ::core::ffi::c_int,
@@ -643,15 +643,15 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cufftResult::CUFFT_ALLOC_FAILED`]: The allocation of GPU resources for the plan failed.
-    /// - [`cufftResult::CUFFT_INTERNAL_ERROR`]: An internal driver error was detected.
-    /// - [`cufftResult::CUFFT_INVALID_SIZE`]: One or more of the `nx`, `ny`, or `nz` parameters is not a supported size.
-    /// - [`cufftResult::CUFFT_INVALID_VALUE`]: One or more invalid parameters were passed to the API.
-    /// - [`cufftResult::CUFFT_MISSING_DEPENDENCY`]: The cuFFT library was unable to find a dependency either because it is missing or the version found is incompatible.
-    /// - [`cufftResult::CUFFT_NVJITLINK_FAILURE`]: nvJitLink encountered an error during planning.
-    /// - [`cufftResult::CUFFT_NVRTC_FAILURE`]: NVRTC encountered an error during planning.
-    /// - [`cufftResult::CUFFT_SETUP_FAILED`]: The cuFFT library failed to initialize.
     /// - [`cufftResult::CUFFT_SUCCESS`]: cuFFT successfully returned the size of the work space.
+    /// - [`cufftResult::CUFFT_ALLOC_FAILED`]: The allocation of GPU resources for the plan failed.
+    /// - [`cufftResult::CUFFT_INVALID_VALUE`]: One or more invalid parameters were passed to the API.
+    /// - [`cufftResult::CUFFT_INTERNAL_ERROR`]: An internal driver error was detected.
+    /// - [`cufftResult::CUFFT_SETUP_FAILED`]: The cuFFT library failed to initialize.
+    /// - [`cufftResult::CUFFT_INVALID_SIZE`]: One or more of the `nx`, `ny`, or `nz` parameters is not a supported size.
+    /// - [`cufftResult::CUFFT_MISSING_DEPENDENCY`]: The cuFFT library was unable to find a dependency either because it is missing or the version found is incompatible.
+    /// - [`cufftResult::CUFFT_NVRTC_FAILURE`]: NVRTC encountered an error during planning.
+    /// - [`cufftResult::CUFFT_NVJITLINK_FAILURE`]: nvJitLink encountered an error during planning.
     pub fn cufftEstimate3d(
         nx: ::core::ffi::c_int,
         ny: ::core::ffi::c_int,
@@ -685,15 +685,15 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cufftResult::CUFFT_ALLOC_FAILED`]: The allocation of GPU resources for the plan failed.
-    /// - [`cufftResult::CUFFT_INTERNAL_ERROR`]: An internal driver error was detected.
-    /// - [`cufftResult::CUFFT_INVALID_SIZE`]: One or more of the parameters is not a supported size.
-    /// - [`cufftResult::CUFFT_INVALID_VALUE`]: One or more invalid parameters were passed to the API.
-    /// - [`cufftResult::CUFFT_MISSING_DEPENDENCY`]: The cuFFT library was unable to find a dependency either because it is missing or the version found is incompatible.
-    /// - [`cufftResult::CUFFT_NVJITLINK_FAILURE`]: nvJitLink encountered an error during planning.
-    /// - [`cufftResult::CUFFT_NVRTC_FAILURE`]: NVRTC encountered an error during planning.
-    /// - [`cufftResult::CUFFT_SETUP_FAILED`]: The cuFFT library failed to initialize.
     /// - [`cufftResult::CUFFT_SUCCESS`]: cuFFT successfully returned the size of the work space.
+    /// - [`cufftResult::CUFFT_ALLOC_FAILED`]: The allocation of GPU resources for the plan failed.
+    /// - [`cufftResult::CUFFT_INVALID_VALUE`]: One or more invalid parameters were passed to the API.
+    /// - [`cufftResult::CUFFT_INTERNAL_ERROR`]: An internal driver error was detected.
+    /// - [`cufftResult::CUFFT_SETUP_FAILED`]: The cuFFT library failed to initialize.
+    /// - [`cufftResult::CUFFT_INVALID_SIZE`]: One or more of the parameters is not a supported size.
+    /// - [`cufftResult::CUFFT_MISSING_DEPENDENCY`]: The cuFFT library was unable to find a dependency either because it is missing or the version found is incompatible.
+    /// - [`cufftResult::CUFFT_NVRTC_FAILURE`]: NVRTC encountered an error during planning.
+    /// - [`cufftResult::CUFFT_NVJITLINK_FAILURE`]: nvJitLink encountered an error during planning.
     pub fn cufftEstimateMany(
         rank: ::core::ffi::c_int,
         n: *mut ::core::ffi::c_int,
@@ -713,11 +713,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cufftResult::CUFFT_ALLOC_FAILED`]: The allocation of resources for the plan failed.
-    /// - [`cufftResult::CUFFT_INTERNAL_ERROR`]: An internal driver error was detected.
-    /// - [`cufftResult::CUFFT_INVALID_VALUE`]: One or more invalid parameters were passed to the API.
-    /// - [`cufftResult::CUFFT_SETUP_FAILED`]: The cuFFT library failed to initialize.
     /// - [`cufftResult::CUFFT_SUCCESS`]: cuFFT successfully created the FFT plan.
+    /// - [`cufftResult::CUFFT_ALLOC_FAILED`]: The allocation of resources for the plan failed.
+    /// - [`cufftResult::CUFFT_INVALID_VALUE`]: One or more invalid parameters were passed to the API.
+    /// - [`cufftResult::CUFFT_INTERNAL_ERROR`]: An internal driver error was detected.
+    /// - [`cufftResult::CUFFT_SETUP_FAILED`]: The cuFFT library failed to initialize.
     pub fn cufftCreate(handle: *mut cufftHandle) -> cufftResult;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -734,13 +734,13 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cufftResult::CUFFT_ALLOC_FAILED`]: The allocation of GPU resources for the plan failed.
-    /// - [`cufftResult::CUFFT_INTERNAL_ERROR`]: An internal driver error was detected.
-    /// - [`cufftResult::CUFFT_INVALID_PLAN`]: The `plan` parameter is not a valid handle.
-    /// - [`cufftResult::CUFFT_INVALID_SIZE`]: The `nx` parameter is not a supported size.
-    /// - [`cufftResult::CUFFT_INVALID_VALUE`]: One or more invalid parameters were passed to the API.
-    /// - [`cufftResult::CUFFT_SETUP_FAILED`]: The cuFFT library failed to initialize.
     /// - [`cufftResult::CUFFT_SUCCESS`]: cuFFT successfully returned the size of the work space.
+    /// - [`cufftResult::CUFFT_INVALID_PLAN`]: The `plan` parameter is not a valid handle.
+    /// - [`cufftResult::CUFFT_ALLOC_FAILED`]: The allocation of GPU resources for the plan failed.
+    /// - [`cufftResult::CUFFT_INVALID_VALUE`]: One or more invalid parameters were passed to the API.
+    /// - [`cufftResult::CUFFT_INTERNAL_ERROR`]: An internal driver error was detected.
+    /// - [`cufftResult::CUFFT_SETUP_FAILED`]: The cuFFT library failed to initialize.
+    /// - [`cufftResult::CUFFT_INVALID_SIZE`]: The `nx` parameter is not a supported size.
     pub fn cufftGetSize1d(
         handle: cufftHandle,
         nx: ::core::ffi::c_int,
@@ -763,13 +763,13 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cufftResult::CUFFT_ALLOC_FAILED`]: The allocation of GPU resources for the plan failed.
-    /// - [`cufftResult::CUFFT_INTERNAL_ERROR`]: An internal driver error was detected.
-    /// - [`cufftResult::CUFFT_INVALID_PLAN`]: The `plan` parameter is not a valid handle.
-    /// - [`cufftResult::CUFFT_INVALID_SIZE`]: Either or both of the `nx` or `ny` parameters is not a supported size.
-    /// - [`cufftResult::CUFFT_INVALID_VALUE`]: One or more invalid parameters were passed to the API.
-    /// - [`cufftResult::CUFFT_SETUP_FAILED`]: The cuFFT library failed to initialize.
     /// - [`cufftResult::CUFFT_SUCCESS`]: cuFFT successfully returned the size of the work space.
+    /// - [`cufftResult::CUFFT_INVALID_PLAN`]: The `plan` parameter is not a valid handle.
+    /// - [`cufftResult::CUFFT_ALLOC_FAILED`]: The allocation of GPU resources for the plan failed.
+    /// - [`cufftResult::CUFFT_INVALID_VALUE`]: One or more invalid parameters were passed to the API.
+    /// - [`cufftResult::CUFFT_INTERNAL_ERROR`]: An internal driver error was detected.
+    /// - [`cufftResult::CUFFT_SETUP_FAILED`]: The cuFFT library failed to initialize.
+    /// - [`cufftResult::CUFFT_INVALID_SIZE`]: Either or both of the `nx` or `ny` parameters is not a supported size.
     pub fn cufftGetSize2d(
         handle: cufftHandle,
         nx: ::core::ffi::c_int,
@@ -793,13 +793,13 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cufftResult::CUFFT_ALLOC_FAILED`]: The allocation of GPU resources for the plan failed.
-    /// - [`cufftResult::CUFFT_INTERNAL_ERROR`]: An internal driver error was detected.
-    /// - [`cufftResult::CUFFT_INVALID_PLAN`]: The `plan` parameter is not a valid handle.
-    /// - [`cufftResult::CUFFT_INVALID_SIZE`]: One or more of the `nx`, `ny`, or `nz` parameters is not a supported size.
-    /// - [`cufftResult::CUFFT_INVALID_VALUE`]: One or more invalid parameters were passed to the API.
-    /// - [`cufftResult::CUFFT_SETUP_FAILED`]: The cuFFT library failed to initialize.
     /// - [`cufftResult::CUFFT_SUCCESS`]: cuFFT successfully returned the size of the work space.
+    /// - [`cufftResult::CUFFT_INVALID_PLAN`]: The `plan` parameter is not a valid handle.
+    /// - [`cufftResult::CUFFT_ALLOC_FAILED`]: The allocation of GPU resources for the plan failed.
+    /// - [`cufftResult::CUFFT_INVALID_VALUE`]: One or more invalid parameters were passed to the API.
+    /// - [`cufftResult::CUFFT_INTERNAL_ERROR`]: An internal driver error was detected.
+    /// - [`cufftResult::CUFFT_SETUP_FAILED`]: The cuFFT library failed to initialize.
+    /// - [`cufftResult::CUFFT_INVALID_SIZE`]: One or more of the `nx`, `ny`, or `nz` parameters is not a supported size.
     pub fn cufftGetSize3d(
         handle: cufftHandle,
         nx: ::core::ffi::c_int,
@@ -827,13 +827,13 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cufftResult::CUFFT_ALLOC_FAILED`]: The allocation of GPU resources for the plan failed.
-    /// - [`cufftResult::CUFFT_INTERNAL_ERROR`]: An internal driver error was detected.
-    /// - [`cufftResult::CUFFT_INVALID_PLAN`]: The `plan` parameter is not a valid handle.
-    /// - [`cufftResult::CUFFT_INVALID_SIZE`]: One or more of the parameters is not a supported size.
-    /// - [`cufftResult::CUFFT_INVALID_VALUE`]: One or more invalid parameters were passed to the API.
-    /// - [`cufftResult::CUFFT_SETUP_FAILED`]: The cuFFT library failed to initialize.
     /// - [`cufftResult::CUFFT_SUCCESS`]: cuFFT successfully returned the size of the work space.
+    /// - [`cufftResult::CUFFT_INVALID_PLAN`]: The `plan` parameter is not a valid handle.
+    /// - [`cufftResult::CUFFT_ALLOC_FAILED`]: The allocation of GPU resources for the plan failed.
+    /// - [`cufftResult::CUFFT_INVALID_VALUE`]: One or more invalid parameters were passed to the API.
+    /// - [`cufftResult::CUFFT_INTERNAL_ERROR`]: An internal driver error was detected.
+    /// - [`cufftResult::CUFFT_SETUP_FAILED`]: The cuFFT library failed to initialize.
+    /// - [`cufftResult::CUFFT_INVALID_SIZE`]: One or more of the parameters is not a supported size.
     pub fn cufftGetSizeMany(
         handle: cufftHandle,
         rank: ::core::ffi::c_int,
@@ -860,13 +860,13 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cufftResult::CUFFT_INTERNAL_ERROR`]: An internal driver error was detected.
-    /// - [`cufftResult::CUFFT_INVALID_PLAN`]: The `plan` parameter is not a valid handle.
     /// - [`cufftResult::CUFFT_SUCCESS`]: cuFFT successfully returned the size of the work space.
+    /// - [`cufftResult::CUFFT_INVALID_PLAN`]: The `plan` parameter is not a valid handle.
+    /// - [`cufftResult::CUFFT_INTERNAL_ERROR`]: An internal driver error was detected.
     pub fn cufftGetSize(handle: cufftHandle, workSize: *mut size_t) -> cufftResult;
 }
 singe_loader::functions! { crate::LIBRARY;
-    /// [`cufftSetWorkArea`] overrides the work area pointer associated with a plan. If the work area was auto-allocated, cuFFT frees the auto-allocated space. The `cufftExec*()` calls assume that the work area pointer is valid, aligned to the complex type of the plan (`cufftComplex` for single precision and `cufftDoubleComplex` for double precision transforms), and that it points to a contiguous region in device memory that does not overlap with any other work area. If the work area is misaligned, `cufftExec*()` fails with [`cufftResult::CUFFT_INVALID_VALUE`]. Other assumption violations yield indeterminate results.
+    /// [`cufftSetWorkArea`] overrides the work area pointer associated with a plan. If the work area was auto-allocated, cuFFT frees the auto-allocated space. The `cufftExec*()` calls assume that the work area pointer is valid, aligned to the complex type of the plan ([`cufftComplex`] for single precision and [`cufftDoubleComplex`] for double precision transforms), and that it points to a contiguous region in device memory that does not overlap with any other work area. If the work area is misaligned, `cufftExec*()` fails with [`cufftResult::CUFFT_INVALID_VALUE`]. Other assumption violations yield indeterminate results.
     ///
     /// # Parameters
     ///
@@ -875,10 +875,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cufftResult::CUFFT_INTERNAL_ERROR`]: An internal driver error was detected.
-    /// - [`cufftResult::CUFFT_INVALID_PLAN`]: The `plan` parameter is not a valid handle.
-    /// - [`cufftResult::CUFFT_SETUP_FAILED`]: The cuFFT library failed to initialize.
     /// - [`cufftResult::CUFFT_SUCCESS`]: cuFFT successfully returned the size of the work space.
+    /// - [`cufftResult::CUFFT_INVALID_PLAN`]: The `plan` parameter is not a valid handle.
+    /// - [`cufftResult::CUFFT_INTERNAL_ERROR`]: An internal driver error was detected.
+    /// - [`cufftResult::CUFFT_SETUP_FAILED`]: The cuFFT library failed to initialize.
     pub fn cufftSetWorkArea(
         plan: cufftHandle,
         workArea: *mut ::core::ffi::c_void,
@@ -894,9 +894,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cufftResult::CUFFT_INTERNAL_ERROR`]: An internal driver error was detected.
-    /// - [`cufftResult::CUFFT_INVALID_PLAN`]: The `plan` parameter is not a valid handle.
     /// - [`cufftResult::CUFFT_SUCCESS`]: cuFFT successfully returned the size of the work space.
+    /// - [`cufftResult::CUFFT_INVALID_PLAN`]: The `plan` parameter is not a valid handle.
+    /// - [`cufftResult::CUFFT_INTERNAL_ERROR`]: An internal driver error was detected.
     pub fn cufftSetAutoAllocation(
         plan: cufftHandle,
         autoAllocate: ::core::ffi::c_int,
@@ -916,12 +916,12 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cufftResult::CUFFT_EXEC_FAILED`]: cuFFT failed to execute the transform on the GPU.
-    /// - [`cufftResult::CUFFT_INTERNAL_ERROR`]: An internal driver error was detected.
+    /// - [`cufftResult::CUFFT_SUCCESS`]: cuFFT successfully returned the size of the work space.
     /// - [`cufftResult::CUFFT_INVALID_PLAN`]: The `plan` parameter is not a valid handle.
     /// - [`cufftResult::CUFFT_INVALID_VALUE`]: At least one of the parameters `idata`, `odata`, and `direction` is not valid, or the work area provided in [`cufftSetWorkArea`] is not valid.
+    /// - [`cufftResult::CUFFT_INTERNAL_ERROR`]: An internal driver error was detected.
+    /// - [`cufftResult::CUFFT_EXEC_FAILED`]: cuFFT failed to execute the transform on the GPU.
     /// - [`cufftResult::CUFFT_SETUP_FAILED`]: The cuFFT library failed to initialize.
-    /// - [`cufftResult::CUFFT_SUCCESS`]: cuFFT successfully returned the size of the work space.
     pub fn cufftExecC2C(
         plan: cufftHandle,
         idata: *mut cufftComplex,
@@ -930,7 +930,7 @@ singe_loader::functions! { crate::LIBRARY;
     ) -> cufftResult;
 }
 singe_loader::functions! { crate::LIBRARY;
-    /// [`cufftExecR2C`] ([`cufftExecD2Z`]) executes a single-precision (double-precision) real-to-complex, implicitly forward, cuFFT transform plan. cuFFT uses as input data the GPU memory pointed to by the `idata` parameter. This function stores the nonredundant Fourier coefficients in the `odata` array. Pointers to `idata` and `odata` are both required to be aligned to `cufftComplex` data type in single-precision transforms and `cufftDoubleComplex` data type in double-precision transforms. If `idata` and `odata` are the same, this method does an in-place transform. Note the data layout differences between in-place and out-of-place transforms as described in [Parameter cufftType](https://docs.nvidia.com/cuda/archive/13.4.2/cufft/index.html#cufft-transform-types).
+    /// [`cufftExecR2C`] ([`cufftExecD2Z`]) executes a single-precision (double-precision) real-to-complex, implicitly forward, cuFFT transform plan. cuFFT uses as input data the GPU memory pointed to by the `idata` parameter. This function stores the nonredundant Fourier coefficients in the `odata` array. Pointers to `idata` and `odata` are both required to be aligned to [`cufftComplex`] data type in single-precision transforms and [`cufftDoubleComplex`] data type in double-precision transforms. If `idata` and `odata` are the same, this method does an in-place transform. Note the data layout differences between in-place and out-of-place transforms as described in [Parameter cufftType](https://docs.nvidia.com/cuda/archive/13.4.2/cufft/index.html#cufft-transform-types).
     ///
     /// # Parameters
     ///
@@ -942,12 +942,12 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cufftResult::CUFFT_EXEC_FAILED`]: cuFFT failed to execute the transform on the GPU.
-    /// - [`cufftResult::CUFFT_INTERNAL_ERROR`]: An internal driver error was detected.
+    /// - [`cufftResult::CUFFT_SUCCESS`]: cuFFT successfully returned the size of the work space.
     /// - [`cufftResult::CUFFT_INVALID_PLAN`]: The `plan` parameter is not a valid handle.
     /// - [`cufftResult::CUFFT_INVALID_VALUE`]: At least one of the parameters `idata` and `odata` is not valid, or the work area provided in [`cufftSetWorkArea`] is not valid.
+    /// - [`cufftResult::CUFFT_INTERNAL_ERROR`]: An internal driver error was detected.
+    /// - [`cufftResult::CUFFT_EXEC_FAILED`]: cuFFT failed to execute the transform on the GPU.
     /// - [`cufftResult::CUFFT_SETUP_FAILED`]: The cuFFT library failed to initialize.
-    /// - [`cufftResult::CUFFT_SUCCESS`]: cuFFT successfully returned the size of the work space.
     pub fn cufftExecR2C(
         plan: cufftHandle,
         idata: *mut cufftReal,
@@ -955,7 +955,7 @@ singe_loader::functions! { crate::LIBRARY;
     ) -> cufftResult;
 }
 singe_loader::functions! { crate::LIBRARY;
-    /// [`cufftExecC2R`] ([`cufftExecZ2D`]) executes a single-precision (double-precision) complex-to-real, implicitly inverse, cuFFT transform plan. cuFFT uses as input data the GPU memory pointed to by the `idata` parameter. The input array holds only the nonredundant complex Fourier coefficients. This function stores the real output values in the `odata` array. and pointers are both required to be aligned to `cufftComplex` data type in single-precision transforms and `cufftDoubleComplex` type in double-precision transforms. If `idata` and `odata` are the same, this method does an in-place transform.
+    /// [`cufftExecC2R`] ([`cufftExecZ2D`]) executes a single-precision (double-precision) complex-to-real, implicitly inverse, cuFFT transform plan. cuFFT uses as input data the GPU memory pointed to by the `idata` parameter. The input array holds only the nonredundant complex Fourier coefficients. This function stores the real output values in the `odata` array. and pointers are both required to be aligned to [`cufftComplex`] data type in single-precision transforms and [`cufftDoubleComplex`] type in double-precision transforms. If `idata` and `odata` are the same, this method does an in-place transform.
     ///
     /// # Parameters
     ///
@@ -967,12 +967,12 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cufftResult::CUFFT_EXEC_FAILED`]: cuFFT failed to execute the transform on the GPU.
-    /// - [`cufftResult::CUFFT_INTERNAL_ERROR`]: An internal driver error was detected.
+    /// - [`cufftResult::CUFFT_SUCCESS`]: cuFFT successfully executed the FFT plan.
     /// - [`cufftResult::CUFFT_INVALID_PLAN`]: The `plan` parameter is not a valid handle.
     /// - [`cufftResult::CUFFT_INVALID_VALUE`]: At least one of the parameters `idata` and `odata` is not valid, or the work area provided in [`cufftSetWorkArea`] is not valid.
+    /// - [`cufftResult::CUFFT_INTERNAL_ERROR`]: An internal driver error was detected.
+    /// - [`cufftResult::CUFFT_EXEC_FAILED`]: cuFFT failed to execute the transform on the GPU.
     /// - [`cufftResult::CUFFT_SETUP_FAILED`]: The cuFFT library failed to initialize.
-    /// - [`cufftResult::CUFFT_SUCCESS`]: cuFFT successfully executed the FFT plan.
     pub fn cufftExecC2R(
         plan: cufftHandle,
         idata: *mut cufftComplex,
@@ -993,12 +993,12 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cufftResult::CUFFT_EXEC_FAILED`]: cuFFT failed to execute the transform on the GPU.
-    /// - [`cufftResult::CUFFT_INTERNAL_ERROR`]: An internal driver error was detected.
+    /// - [`cufftResult::CUFFT_SUCCESS`]: cuFFT successfully returned the size of the work space.
     /// - [`cufftResult::CUFFT_INVALID_PLAN`]: The `plan` parameter is not a valid handle.
     /// - [`cufftResult::CUFFT_INVALID_VALUE`]: At least one of the parameters `idata`, `odata`, and `direction` is not valid, or the work area provided in [`cufftSetWorkArea`] is not valid.
+    /// - [`cufftResult::CUFFT_INTERNAL_ERROR`]: An internal driver error was detected.
+    /// - [`cufftResult::CUFFT_EXEC_FAILED`]: cuFFT failed to execute the transform on the GPU.
     /// - [`cufftResult::CUFFT_SETUP_FAILED`]: The cuFFT library failed to initialize.
-    /// - [`cufftResult::CUFFT_SUCCESS`]: cuFFT successfully returned the size of the work space.
     pub fn cufftExecZ2Z(
         plan: cufftHandle,
         idata: *mut cufftDoubleComplex,
@@ -1007,7 +1007,7 @@ singe_loader::functions! { crate::LIBRARY;
     ) -> cufftResult;
 }
 singe_loader::functions! { crate::LIBRARY;
-    /// [`cufftExecR2C`] ([`cufftExecD2Z`]) executes a single-precision (double-precision) real-to-complex, implicitly forward, cuFFT transform plan. cuFFT uses as input data the GPU memory pointed to by the `idata` parameter. This function stores the nonredundant Fourier coefficients in the `odata` array. Pointers to `idata` and `odata` are both required to be aligned to `cufftComplex` data type in single-precision transforms and `cufftDoubleComplex` data type in double-precision transforms. If `idata` and `odata` are the same, this method does an in-place transform. Note the data layout differences between in-place and out-of-place transforms as described in [Parameter cufftType](https://docs.nvidia.com/cuda/archive/13.4.2/cufft/index.html#cufft-transform-types).
+    /// [`cufftExecR2C`] ([`cufftExecD2Z`]) executes a single-precision (double-precision) real-to-complex, implicitly forward, cuFFT transform plan. cuFFT uses as input data the GPU memory pointed to by the `idata` parameter. This function stores the nonredundant Fourier coefficients in the `odata` array. Pointers to `idata` and `odata` are both required to be aligned to [`cufftComplex`] data type in single-precision transforms and [`cufftDoubleComplex`] data type in double-precision transforms. If `idata` and `odata` are the same, this method does an in-place transform. Note the data layout differences between in-place and out-of-place transforms as described in [Parameter cufftType](https://docs.nvidia.com/cuda/archive/13.4.2/cufft/index.html#cufft-transform-types).
     ///
     /// # Parameters
     ///
@@ -1019,12 +1019,12 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cufftResult::CUFFT_EXEC_FAILED`]: cuFFT failed to execute the transform on the GPU.
-    /// - [`cufftResult::CUFFT_INTERNAL_ERROR`]: An internal driver error was detected.
+    /// - [`cufftResult::CUFFT_SUCCESS`]: cuFFT successfully returned the size of the work space.
     /// - [`cufftResult::CUFFT_INVALID_PLAN`]: The `plan` parameter is not a valid handle.
     /// - [`cufftResult::CUFFT_INVALID_VALUE`]: At least one of the parameters `idata` and `odata` is not valid, or the work area provided in [`cufftSetWorkArea`] is not valid.
+    /// - [`cufftResult::CUFFT_INTERNAL_ERROR`]: An internal driver error was detected.
+    /// - [`cufftResult::CUFFT_EXEC_FAILED`]: cuFFT failed to execute the transform on the GPU.
     /// - [`cufftResult::CUFFT_SETUP_FAILED`]: The cuFFT library failed to initialize.
-    /// - [`cufftResult::CUFFT_SUCCESS`]: cuFFT successfully returned the size of the work space.
     pub fn cufftExecD2Z(
         plan: cufftHandle,
         idata: *mut cufftDoubleReal,
@@ -1032,7 +1032,7 @@ singe_loader::functions! { crate::LIBRARY;
     ) -> cufftResult;
 }
 singe_loader::functions! { crate::LIBRARY;
-    /// [`cufftExecC2R`] ([`cufftExecZ2D`]) executes a single-precision (double-precision) complex-to-real, implicitly inverse, cuFFT transform plan. cuFFT uses as input data the GPU memory pointed to by the `idata` parameter. The input array holds only the nonredundant complex Fourier coefficients. This function stores the real output values in the `odata` array. and pointers are both required to be aligned to `cufftComplex` data type in single-precision transforms and `cufftDoubleComplex` type in double-precision transforms. If `idata` and `odata` are the same, this method does an in-place transform.
+    /// [`cufftExecC2R`] ([`cufftExecZ2D`]) executes a single-precision (double-precision) complex-to-real, implicitly inverse, cuFFT transform plan. cuFFT uses as input data the GPU memory pointed to by the `idata` parameter. The input array holds only the nonredundant complex Fourier coefficients. This function stores the real output values in the `odata` array. and pointers are both required to be aligned to [`cufftComplex`] data type in single-precision transforms and [`cufftDoubleComplex`] type in double-precision transforms. If `idata` and `odata` are the same, this method does an in-place transform.
     ///
     /// # Parameters
     ///
@@ -1044,12 +1044,12 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cufftResult::CUFFT_EXEC_FAILED`]: cuFFT failed to execute the transform on the GPU.
-    /// - [`cufftResult::CUFFT_INTERNAL_ERROR`]: An internal driver error was detected.
+    /// - [`cufftResult::CUFFT_SUCCESS`]: cuFFT successfully executed the FFT plan.
     /// - [`cufftResult::CUFFT_INVALID_PLAN`]: The `plan` parameter is not a valid handle.
     /// - [`cufftResult::CUFFT_INVALID_VALUE`]: At least one of the parameters `idata` and `odata` is not valid, or the work area provided in [`cufftSetWorkArea`] is not valid.
+    /// - [`cufftResult::CUFFT_INTERNAL_ERROR`]: An internal driver error was detected.
+    /// - [`cufftResult::CUFFT_EXEC_FAILED`]: cuFFT failed to execute the transform on the GPU.
     /// - [`cufftResult::CUFFT_SETUP_FAILED`]: The cuFFT library failed to initialize.
-    /// - [`cufftResult::CUFFT_SUCCESS`]: cuFFT successfully executed the FFT plan.
     pub fn cufftExecZ2D(
         plan: cufftHandle,
         idata: *mut cufftDoubleComplex,
@@ -1070,8 +1070,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cufftResult::CUFFT_INVALID_PLAN`]: The `plan` parameter is not a valid handle, or plan is multi-gpu in cuFFT version prior to 10.4.0.
     /// - [`cufftResult::CUFFT_SUCCESS`]: The stream was associated with the plan.
+    /// - [`cufftResult::CUFFT_INVALID_PLAN`]: The `plan` parameter is not a valid handle, or plan is multi-gpu in cuFFT version prior to 10.4.0.
     pub fn cufftSetStream(plan: cufftHandle, stream: cudaStream_t) -> cufftResult;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -1084,8 +1084,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cufftResult::CUFFT_INVALID_PLAN`]: The `plan` parameter is not a valid handle.
     /// - [`cufftResult::CUFFT_SUCCESS`]: cuFFT successfully destroyed the FFT plan.
+    /// - [`cufftResult::CUFFT_INVALID_PLAN`]: The `plan` parameter is not a valid handle.
     pub fn cufftDestroy(plan: cufftHandle) -> cufftResult;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -1108,9 +1108,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cufftResult::CUFFT_SUCCESS`]: The property value was successfully returned.
     /// - [`cufftResult::CUFFT_INVALID_TYPE`]: The property type is not recognized.
     /// - [`cufftResult::CUFFT_INVALID_VALUE`]: `value` is `NULL`.
-    /// - [`cufftResult::CUFFT_SUCCESS`]: The property value was successfully returned.
     pub fn cufftGetProperty(
         type_: libraryPropertyType,
         value: *mut ::core::ffi::c_int,
@@ -1145,14 +1145,14 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Parameters
     ///
     /// - `plan`: [`cufftHandle`] returned by [`cufftCreate`].
-    /// - `property`: The property identifier, of type `cufftProperty`.
+    /// - `property`: The property identifier, of type [`cufftProperty`].
     ///
     /// # Return value
     ///
-    /// - [`cufftResult::CUFFT_INVALID_PLAN`]: The `plan` parameter is not a valid handle.
-    /// - [`cufftResult::CUFFT_INVALID_VALUE`]: Invalid property or value with which to set the property.
-    /// - [`cufftResult::CUFFT_NOT_SUPPORTED`]: The property is not supported, or it cannot be set at the time (e.g. some properties cannot be set after calling a planning routine for the plan, see [cuFFT Plan Properties](https://docs.nvidia.com/cuda/archive/13.4.2/cufft/index.html#cufft-plan-properties)).
     /// - [`cufftResult::CUFFT_SUCCESS`]: cuFFT successfully set the property.
+    /// - [`cufftResult::CUFFT_INVALID_PLAN`]: The `plan` parameter is not a valid handle.
+    /// - [`cufftResult::CUFFT_NOT_SUPPORTED`]: The property is not supported, or it cannot be set at the time (e.g. some properties cannot be set after calling a planning routine for the plan, see [cuFFT Plan Properties](https://docs.nvidia.com/cuda/archive/13.4.2/cufft/index.html#cufft-plan-properties)).
+    /// - [`cufftResult::CUFFT_INVALID_VALUE`]: Invalid property or value with which to set the property.
     pub fn cufftSetPlanPropertyInt64(
         plan: cufftHandle,
         property: cufftProperty,
@@ -1165,14 +1165,14 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Parameters
     ///
     /// - `plan`: [`cufftHandle`] returned by [`cufftCreate`].
-    /// - `property`: The property identifier, of type `cufftProperty`.
+    /// - `property`: The property identifier, of type [`cufftProperty`].
     ///
     /// # Return value
     ///
-    /// - [`cufftResult::CUFFT_INVALID_PLAN`]: The `plan` parameter is not a valid handle.
-    /// - [`cufftResult::CUFFT_INVALID_VALUE`]: Invalid property, or pointer `propertyValueInt64` is null.
-    /// - [`cufftResult::CUFFT_NOT_SUPPORTED`]: The property is not supported.
     /// - [`cufftResult::CUFFT_SUCCESS`]: cuFFT successfully retrieved the property value.
+    /// - [`cufftResult::CUFFT_INVALID_PLAN`]: The `plan` parameter is not a valid handle.
+    /// - [`cufftResult::CUFFT_NOT_SUPPORTED`]: The property is not supported.
+    /// - [`cufftResult::CUFFT_INVALID_VALUE`]: Invalid property, or pointer `propertyValueInt64` is null.
     pub fn cufftGetPlanPropertyInt64(
         plan: cufftHandle,
         property: cufftProperty,
@@ -1185,14 +1185,14 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Parameters
     ///
     /// - `plan`: [`cufftHandle`] returned by [`cufftCreate`].
-    /// - `property`: The property identifier, of type `cufftProperty`.
+    /// - `property`: The property identifier, of type [`cufftProperty`].
     ///
     /// # Return value
     ///
-    /// - [`cufftResult::CUFFT_INVALID_PLAN`]: The `plan` parameter is not a valid handle.
-    /// - [`cufftResult::CUFFT_INVALID_VALUE`]: Invalid property.
-    /// - [`cufftResult::CUFFT_NOT_SUPPORTED`]: The property is not supported for `plan`, or cannot be reset at present time (see Behavior column on [cuFFT Plan Properties](https://docs.nvidia.com/cuda/archive/13.4.2/cufft/index.html#cufft-plan-properties)).
     /// - [`cufftResult::CUFFT_SUCCESS`]: cuFFT successfully reset the property value.
+    /// - [`cufftResult::CUFFT_INVALID_PLAN`]: The `plan` parameter is not a valid handle.
+    /// - [`cufftResult::CUFFT_NOT_SUPPORTED`]: The property is not supported for `plan`, or cannot be reset at present time (see Behavior column on [cuFFT Plan Properties](https://docs.nvidia.com/cuda/archive/13.4.2/cufft/index.html#cufft-plan-properties)).
+    /// - [`cufftResult::CUFFT_INVALID_VALUE`]: Invalid property.
     pub fn cufftResetPlanProperty(
         plan: cufftHandle,
         property: cufftProperty,

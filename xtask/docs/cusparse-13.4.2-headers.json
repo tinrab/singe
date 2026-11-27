@@ -84,6 +84,30 @@
     "kind": "constant",
     "source": "cusparse.h"
   },
+  "cusparseAction_t": {
+    "doc": "",
+    "members": {
+      "CUSPARSE_ACTION_NUMERIC": {
+        "value": 1
+      },
+      "CUSPARSE_ACTION_SYMBOLIC": {
+        "value": 0
+      }
+    },
+    "source": "cusparse.h"
+  },
+  "cusparseColorAlg_t": {
+    "doc": "",
+    "members": {
+      "CUSPARSE_COLOR_ALG0": {
+        "value": 0
+      },
+      "CUSPARSE_COLOR_ALG1": {
+        "value": 1
+      }
+    },
+    "source": "cusparse.h"
+  },
   "cusparseContext": {
     "doc": "############################################################################## # OPAQUE DATA STRUCTURES ##############################################################################",
     "members": {},
@@ -157,12 +181,23 @@
   },
   "cusparseCsr2CscAlg_t": {
     "doc": "############################################################################## # CSR2CSC ##############################################################################",
-    "members": {},
+    "members": {
+      "CUSPARSE_CSR2CSC_ALG1": {
+        "value": 1
+      },
+      "CUSPARSE_CSR2CSC_ALG_DEFAULT": {
+        "value": 1
+      }
+    },
     "source": "cusparse.h"
   },
   "cusparseDenseToSparseAlg_t": {
     "doc": "############################################################################# # DENSE TO SPARSE #############################################################################",
-    "members": {},
+    "members": {
+      "CUSPARSE_DENSETOSPARSE_ALG_DEFAULT": {
+        "value": 0
+      }
+    },
     "source": "cusparse.h"
   },
   "cusparseDestroySpMat": {
@@ -171,9 +206,91 @@
     "members": {},
     "source": "cusparse.h"
   },
+  "cusparseDiagType_t": {
+    "doc": "",
+    "members": {
+      "CUSPARSE_DIAG_TYPE_NON_UNIT": {
+        "value": 0
+      },
+      "CUSPARSE_DIAG_TYPE_UNIT": {
+        "value": 1
+      }
+    },
+    "source": "cusparse.h"
+  },
+  "cusparseDirection_t": {
+    "doc": "",
+    "members": {
+      "CUSPARSE_DIRECTION_COLUMN": {
+        "value": 1
+      },
+      "CUSPARSE_DIRECTION_ROW": {
+        "value": 0
+      }
+    },
+    "source": "cusparse.h"
+  },
+  "cusparseFillMode_t": {
+    "doc": "",
+    "members": {
+      "CUSPARSE_FILL_MODE_LOWER": {
+        "value": 0
+      },
+      "CUSPARSE_FILL_MODE_UPPER": {
+        "value": 1
+      }
+    },
+    "source": "cusparse.h"
+  },
   "cusparseFormat_t": {
     "doc": "############################################################################# # GENERIC APIs - Enumerators and Opaque Data Structures #############################################################################",
-    "members": {},
+    "members": {
+      "CUSPARSE_FORMAT_BLOCKED_ELL": {
+        "value": 5
+      },
+      "CUSPARSE_FORMAT_BSR": {
+        "value": 6
+      },
+      "CUSPARSE_FORMAT_COO": {
+        "value": 3
+      },
+      "CUSPARSE_FORMAT_CSC": {
+        "value": 2
+      },
+      "CUSPARSE_FORMAT_CSR": {
+        "value": 1
+      },
+      "CUSPARSE_FORMAT_SLICED_ELLPACK": {
+        "value": 7
+      }
+    },
+    "source": "cusparse.h"
+  },
+  "cusparseIndexBase_t": {
+    "doc": "",
+    "members": {
+      "CUSPARSE_INDEX_BASE_ONE": {
+        "value": 1
+      },
+      "CUSPARSE_INDEX_BASE_ZERO": {
+        "value": 0
+      }
+    },
+    "source": "cusparse.h"
+  },
+  "cusparseIndexType_t": {
+    "doc": "",
+    "members": {
+      "CUSPARSE_INDEX_16U": {
+        "value": 1
+      },
+      "CUSPARSE_INDEX_32I": {
+        "value": 2
+      },
+      "CUSPARSE_INDEX_64I": {
+        "value": 3
+      }
+    },
     "source": "cusparse.h"
   },
   "cusparseLoggerCallback_t": {
@@ -181,9 +298,70 @@
     "members": {},
     "source": "cusparse.h"
   },
+  "cusparseMatrixType_t": {
+    "doc": "",
+    "members": {
+      "CUSPARSE_MATRIX_TYPE_GENERAL": {
+        "value": 0
+      },
+      "CUSPARSE_MATRIX_TYPE_HERMITIAN": {
+        "value": 2
+      },
+      "CUSPARSE_MATRIX_TYPE_SYMMETRIC": {
+        "value": 1
+      },
+      "CUSPARSE_MATRIX_TYPE_TRIANGULAR": {
+        "value": 3
+      }
+    },
+    "source": "cusparse.h"
+  },
+  "cusparseOperation_t": {
+    "doc": "",
+    "members": {
+      "CUSPARSE_OPERATION_CONJUGATE_TRANSPOSE": {
+        "value": 2
+      },
+      "CUSPARSE_OPERATION_NON_TRANSPOSE": {
+        "value": 0
+      },
+      "CUSPARSE_OPERATION_TRANSPOSE": {
+        "value": 1
+      }
+    },
+    "source": "cusparse.h"
+  },
+  "cusparseOrder_t": {
+    "doc": "",
+    "members": {
+      "CUSPARSE_ORDER_COL": {
+        "value": 1
+      },
+      "CUSPARSE_ORDER_ROW": {
+        "value": 2
+      }
+    },
+    "source": "cusparse.h"
+  },
+  "cusparsePointerMode_t": {
+    "doc": "",
+    "members": {
+      "CUSPARSE_POINTER_MODE_DEVICE": {
+        "value": 1
+      },
+      "CUSPARSE_POINTER_MODE_HOST": {
+        "value": 0
+      }
+    },
+    "source": "cusparse.h"
+  },
   "cusparseSDDMMAlg_t": {
     "doc": "############################################################################# # SAMPLED DENSE-DENSE MATRIX MULTIPLICATION #############################################################################",
-    "members": {},
+    "members": {
+      "CUSPARSE_SDDMM_ALG_DEFAULT": {
+        "value": 0
+      }
+    },
     "source": "cusparse.h"
   },
   "cusparseScsrcolor": {
@@ -216,14 +394,52 @@
     "members": {},
     "source": "cusparse.h"
   },
+  "cusparseSolvePolicy_t": {
+    "doc": "",
+    "members": {
+      "CUSPARSE_SOLVE_POLICY_NO_LEVEL": {
+        "value": 0
+      },
+      "CUSPARSE_SOLVE_POLICY_USE_LEVEL": {
+        "value": 1
+      }
+    },
+    "source": "cusparse.h"
+  },
   "cusparseSpGEAMAlg_t": {
     "doc": "############################################################################# # SPARSE MATRIX - SPARSE MATRIX ADDITION (SpGEAM) #############################################################################",
-    "members": {},
+    "members": {
+      "CUSPARSE_SPGEAM_ALG1": {
+        "value": 1
+      },
+      "CUSPARSE_SPGEAM_ALG_DEFAULT": {
+        "value": 0
+      }
+    },
     "source": "cusparse.h"
   },
   "cusparseSpGEMMAlg_t": {
     "doc": "############################################################################# # SPARSE MATRIX - SPARSE MATRIX MULTIPLICATION (SpGEMM) #############################################################################",
-    "members": {},
+    "members": {
+      "CUSPARSE_SPGEMM_ALG1": {
+        "value": 3
+      },
+      "CUSPARSE_SPGEMM_ALG2": {
+        "value": 4
+      },
+      "CUSPARSE_SPGEMM_ALG3": {
+        "value": 5
+      },
+      "CUSPARSE_SPGEMM_CSR_ALG_DETERMINITIC": {
+        "value": 1
+      },
+      "CUSPARSE_SPGEMM_CSR_ALG_NONDETERMINITIC": {
+        "value": 2
+      },
+      "CUSPARSE_SPGEMM_DEFAULT": {
+        "value": 0
+      }
+    },
     "source": "cusparse.h"
   },
   "cusparseSpGEMMreuse_workEstimation": {
@@ -234,7 +450,47 @@
   },
   "cusparseSpMMAlg_t": {
     "doc": "############################################################################# # SPARSE MATRIX-MATRIX MULTIPLICATION #############################################################################",
-    "members": {},
+    "members": {
+      "CUSPARSE_SPMM_ALG_DEFAULT": {
+        "value": 0
+      },
+      "CUSPARSE_SPMM_BLOCKED_ELL_ALG1": {
+        "value": 13
+      },
+      "CUSPARSE_SPMM_BSR_ALG1": {
+        "value": 14
+      },
+      "CUSPARSE_SPMM_COO_ALG1": {
+        "value": 1
+      },
+      "CUSPARSE_SPMM_COO_ALG2": {
+        "value": 2
+      },
+      "CUSPARSE_SPMM_COO_ALG3": {
+        "value": 3
+      },
+      "CUSPARSE_SPMM_COO_ALG4": {
+        "value": 5
+      },
+      "CUSPARSE_SPMM_CSR_ALG1": {
+        "value": 4
+      },
+      "CUSPARSE_SPMM_CSR_ALG2": {
+        "value": 6
+      },
+      "CUSPARSE_SPMM_CSR_ALG3": {
+        "value": 12
+      }
+    },
+    "source": "cusparse.h"
+  },
+  "cusparseSpMMOpAlg_t": {
+    "doc": "",
+    "members": {
+      "CUSPARSE_SPMM_OP_ALG_DEFAULT": {
+        "value": 0
+      }
+    },
     "source": "cusparse.h"
   },
   "cusparseSpMMOpPlan": {
@@ -244,17 +500,83 @@
   },
   "cusparseSpMVAlg_t": {
     "doc": "############################################################################# # SPARSE MATRIX-VECTOR MULTIPLICATION #############################################################################",
-    "members": {},
+    "members": {
+      "CUSPARSE_SPMV_ALG_DEFAULT": {
+        "value": 0
+      },
+      "CUSPARSE_SPMV_BSR_ALG1": {
+        "value": 6
+      },
+      "CUSPARSE_SPMV_COO_ALG1": {
+        "value": 1
+      },
+      "CUSPARSE_SPMV_COO_ALG2": {
+        "value": 4
+      },
+      "CUSPARSE_SPMV_CSR_ALG1": {
+        "value": 2
+      },
+      "CUSPARSE_SPMV_CSR_ALG2": {
+        "value": 3
+      },
+      "CUSPARSE_SPMV_SELL_ALG1": {
+        "value": 5
+      }
+    },
+    "source": "cusparse.h"
+  },
+  "cusparseSpMatAttribute_t": {
+    "doc": "",
+    "members": {
+      "CUSPARSE_SPMAT_DIAG_TYPE": {
+        "value": 1
+      },
+      "CUSPARSE_SPMAT_FILL_MODE": {
+        "value": 0
+      }
+    },
     "source": "cusparse.h"
   },
   "cusparseSpSMAlg_t": {
     "doc": "############################################################################# # SPARSE TRIANGULAR MATRIX SOLVE #############################################################################",
-    "members": {},
+    "members": {
+      "CUSPARSE_SPSM_ALG_DEFAULT": {
+        "value": 0
+      }
+    },
+    "source": "cusparse.h"
+  },
+  "cusparseSpSMUpdate_t": {
+    "doc": "",
+    "members": {
+      "CUSPARSE_SPSM_UPDATE_DIAGONAL": {
+        "value": 1
+      },
+      "CUSPARSE_SPSM_UPDATE_GENERAL": {
+        "value": 0
+      }
+    },
     "source": "cusparse.h"
   },
   "cusparseSpSVAlg_t": {
     "doc": "############################################################################# # SPARSE TRIANGULAR VECTOR SOLVE #############################################################################",
-    "members": {},
+    "members": {
+      "CUSPARSE_SPSV_ALG_DEFAULT": {
+        "value": 0
+      }
+    },
+    "source": "cusparse.h"
+  },
+  "cusparseSpSVUpdate_t": {
+    "doc": "",
+    "members": {
+      "CUSPARSE_SPSV_UPDATE_DIAGONAL": {
+        "value": 1
+      },
+      "CUSPARSE_SPSV_UPDATE_GENERAL": {
+        "value": 0
+      }
+    },
     "source": "cusparse.h"
   },
   "cusparseSpVecDescr": {
@@ -264,12 +586,53 @@
   },
   "cusparseSparseToDenseAlg_t": {
     "doc": "############################################################################# # SPARSE TO DENSE #############################################################################",
-    "members": {},
+    "members": {
+      "CUSPARSE_SPARSETODENSE_ALG_DEFAULT": {
+        "value": 0
+      }
+    },
     "source": "cusparse.h"
   },
   "cusparseStatus_t": {
     "doc": "############################################################################## # ENUMERATORS ##############################################################################",
-    "members": {},
+    "members": {
+      "CUSPARSE_STATUS_ALLOC_FAILED": {
+        "value": 2
+      },
+      "CUSPARSE_STATUS_ARCH_MISMATCH": {
+        "value": 4
+      },
+      "CUSPARSE_STATUS_EXECUTION_FAILED": {
+        "value": 6
+      },
+      "CUSPARSE_STATUS_INSUFFICIENT_RESOURCES": {
+        "value": 11
+      },
+      "CUSPARSE_STATUS_INTERNAL_ERROR": {
+        "value": 7
+      },
+      "CUSPARSE_STATUS_INVALID_VALUE": {
+        "value": 3
+      },
+      "CUSPARSE_STATUS_MAPPING_ERROR": {
+        "value": 5
+      },
+      "CUSPARSE_STATUS_MATRIX_TYPE_NOT_SUPPORTED": {
+        "value": 8
+      },
+      "CUSPARSE_STATUS_NOT_INITIALIZED": {
+        "value": 1
+      },
+      "CUSPARSE_STATUS_NOT_SUPPORTED": {
+        "value": 10
+      },
+      "CUSPARSE_STATUS_SUCCESS": {
+        "value": 0
+      },
+      "CUSPARSE_STATUS_ZERO_PIVOT": {
+        "value": 9
+      }
+    },
     "source": "cusparse.h"
   }
 }

@@ -66,6 +66,10 @@ singe_loader::functions! { crate::NVRTC;
     /// # Parameters
     ///
     /// - `result`: CUDA Runtime Compilation API result code.
+    ///
+    /// # Return value
+    ///
+    /// Message string for the given #nvrtcResult code.
     pub fn nvrtcGetErrorString(result: nvrtcResult) -> *const ::core::ffi::c_char;
 }
 singe_loader::functions! { crate::NVRTC;
@@ -75,6 +79,11 @@ singe_loader::functions! { crate::NVRTC;
     ///
     /// - `major`: CUDA Runtime Compilation major version number.
     /// - `minor`: CUDA Runtime Compilation minor version number.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvrtcResult::NVRTC_SUCCESS`]
+    /// - [`nvrtcResult::NVRTC_ERROR_INVALID_INPUT`]
     pub fn nvrtcVersion(
         major: *mut ::core::ffi::c_int,
         minor: *mut ::core::ffi::c_int,
@@ -90,6 +99,11 @@ singe_loader::functions! { crate::NVRTC;
     /// # Parameters
     ///
     /// - `numArchs`: number of supported architectures.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvrtcResult::NVRTC_SUCCESS`]
+    /// - [`nvrtcResult::NVRTC_ERROR_INVALID_INPUT`]
     pub fn nvrtcGetNumSupportedArchs(numArchs: *mut ::core::ffi::c_int) -> nvrtcResult;
 }
 singe_loader::functions! { crate::NVRTC;
@@ -102,6 +116,11 @@ singe_loader::functions! { crate::NVRTC;
     /// # Parameters
     ///
     /// - `supportedArchs`: sorted array of supported architectures.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvrtcResult::NVRTC_SUCCESS`]
+    /// - [`nvrtcResult::NVRTC_ERROR_INVALID_INPUT`]
     pub fn nvrtcGetSupportedArchs(
         supportedArchs: *mut ::core::ffi::c_int,
     ) -> nvrtcResult;
@@ -127,6 +146,14 @@ singe_loader::functions! { crate::NVRTC;
     /// - `numHeaders`: Number of headers used. numHeaders must be greater than or equal to 0.
     /// - `headers`: Sources of the headers. headers can be NULL when numHeaders is 0.
     /// - `includeNames`: Name of each header by which they can be included in the CUDA program source. includeNames can be NULL when numHeaders is 0. These headers must be included with the exact names specified here.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvrtcResult::NVRTC_SUCCESS`]
+    /// - [`nvrtcResult::NVRTC_ERROR_OUT_OF_MEMORY`]
+    /// - [`nvrtcResult::NVRTC_ERROR_PROGRAM_CREATION_FAILURE`]
+    /// - [`nvrtcResult::NVRTC_ERROR_INVALID_INPUT`]
+    /// - [`nvrtcResult::NVRTC_ERROR_INVALID_PROGRAM`]
     pub fn nvrtcCreateProgram(
         prog: *mut nvrtcProgram,
         src: *const ::core::ffi::c_char,
@@ -142,6 +169,11 @@ singe_loader::functions! { crate::NVRTC;
     /// # Parameters
     ///
     /// - `prog`: CUDA Runtime Compilation program.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvrtcResult::NVRTC_SUCCESS`]
+    /// - [`nvrtcResult::NVRTC_ERROR_INVALID_PROGRAM`]
     pub fn nvrtcDestroyProgram(prog: *mut nvrtcProgram) -> nvrtcResult;
 }
 singe_loader::functions! { crate::NVRTC;
@@ -154,6 +186,18 @@ singe_loader::functions! { crate::NVRTC;
     /// - `prog`: CUDA Runtime Compilation program.
     /// - `numOptions`: Number of compiler options passed.
     /// - `options`: Compiler options in the form of C string array. options can be NULL when numOptions is 0.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvrtcResult::NVRTC_SUCCESS`]
+    /// - [`nvrtcResult::NVRTC_ERROR_OUT_OF_MEMORY`]
+    /// - [`nvrtcResult::NVRTC_ERROR_INVALID_INPUT`]
+    /// - [`nvrtcResult::NVRTC_ERROR_INVALID_PROGRAM`]
+    /// - [`nvrtcResult::NVRTC_ERROR_INVALID_OPTION`]
+    /// - [`nvrtcResult::NVRTC_ERROR_COMPILATION`]
+    /// - [`nvrtcResult::NVRTC_ERROR_BUILTIN_OPERATION_FAILURE`]
+    /// - [`nvrtcResult::NVRTC_ERROR_TIME_FILE_WRITE_FAILED`]
+    /// - [`nvrtcResult::NVRTC_ERROR_CANCELLED`]
     pub fn nvrtcCompileProgram(
         prog: nvrtcProgram,
         numOptions: ::core::ffi::c_int,
@@ -167,6 +211,12 @@ singe_loader::functions! { crate::NVRTC;
     ///
     /// - `prog`: CUDA Runtime Compilation program.
     /// - `ptxSizeRet`: Size of the generated PTX (including the trailing NULL ).
+    ///
+    /// # Return value
+    ///
+    /// - [`nvrtcResult::NVRTC_SUCCESS`]
+    /// - [`nvrtcResult::NVRTC_ERROR_INVALID_INPUT`]
+    /// - [`nvrtcResult::NVRTC_ERROR_INVALID_PROGRAM`]
     pub fn nvrtcGetPTXSize(prog: nvrtcProgram, ptxSizeRet: *mut size_t) -> nvrtcResult;
 }
 singe_loader::functions! { crate::NVRTC;
@@ -176,6 +226,12 @@ singe_loader::functions! { crate::NVRTC;
     ///
     /// - `prog`: CUDA Runtime Compilation program.
     /// - `ptx`: Compiled result.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvrtcResult::NVRTC_SUCCESS`]
+    /// - [`nvrtcResult::NVRTC_ERROR_INVALID_INPUT`]
+    /// - [`nvrtcResult::NVRTC_ERROR_INVALID_PROGRAM`]
     pub fn nvrtcGetPTX(prog: nvrtcProgram, ptx: *mut ::core::ffi::c_char) -> nvrtcResult;
 }
 singe_loader::functions! { crate::NVRTC;
@@ -187,6 +243,12 @@ singe_loader::functions! { crate::NVRTC;
     ///
     /// - `prog`: CUDA Runtime Compilation program.
     /// - `cubinSizeRet`: Size of the generated cubin.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvrtcResult::NVRTC_SUCCESS`]
+    /// - [`nvrtcResult::NVRTC_ERROR_INVALID_INPUT`]
+    /// - [`nvrtcResult::NVRTC_ERROR_INVALID_PROGRAM`]
     pub fn nvrtcGetCUBINSize(
         prog: nvrtcProgram,
         cubinSizeRet: *mut size_t,
@@ -201,6 +263,12 @@ singe_loader::functions! { crate::NVRTC;
     ///
     /// - `prog`: CUDA Runtime Compilation program.
     /// - `cubin`: Compiled and assembled result.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvrtcResult::NVRTC_SUCCESS`]
+    /// - [`nvrtcResult::NVRTC_ERROR_INVALID_INPUT`]
+    /// - [`nvrtcResult::NVRTC_ERROR_INVALID_PROGRAM`]
     pub fn nvrtcGetCUBIN(
         prog: nvrtcProgram,
         cubin: *mut ::core::ffi::c_char,
@@ -215,6 +283,12 @@ singe_loader::functions! { crate::NVRTC;
     ///
     /// - `prog`: CUDA Runtime Compilation program.
     /// - `LTOIRSizeRet`: Size of the generated LTO IR.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvrtcResult::NVRTC_SUCCESS`]
+    /// - [`nvrtcResult::NVRTC_ERROR_INVALID_INPUT`]
+    /// - [`nvrtcResult::NVRTC_ERROR_INVALID_PROGRAM`]
     pub fn nvrtcGetLTOIRSize(
         prog: nvrtcProgram,
         LTOIRSizeRet: *mut size_t,
@@ -229,6 +303,12 @@ singe_loader::functions! { crate::NVRTC;
     ///
     /// - `prog`: CUDA Runtime Compilation program.
     /// - `LTOIR`: Compiled result.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvrtcResult::NVRTC_SUCCESS`]
+    /// - [`nvrtcResult::NVRTC_ERROR_INVALID_INPUT`]
+    /// - [`nvrtcResult::NVRTC_ERROR_INVALID_PROGRAM`]
     pub fn nvrtcGetLTOIR(
         prog: nvrtcProgram,
         LTOIR: *mut ::core::ffi::c_char,
@@ -243,6 +323,12 @@ singe_loader::functions! { crate::NVRTC;
     ///
     /// - `prog`: CUDA Runtime Compilation program.
     /// - `optixirSizeRet`: Size of the generated LTO IR.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvrtcResult::NVRTC_SUCCESS`]
+    /// - [`nvrtcResult::NVRTC_ERROR_INVALID_INPUT`]
+    /// - [`nvrtcResult::NVRTC_ERROR_INVALID_PROGRAM`]
     pub fn nvrtcGetOptiXIRSize(
         prog: nvrtcProgram,
         optixirSizeRet: *mut size_t,
@@ -257,6 +343,12 @@ singe_loader::functions! { crate::NVRTC;
     ///
     /// - `prog`: CUDA Runtime Compilation program.
     /// - `optixir`: Optix IR Compiled result.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvrtcResult::NVRTC_SUCCESS`]
+    /// - [`nvrtcResult::NVRTC_ERROR_INVALID_INPUT`]
+    /// - [`nvrtcResult::NVRTC_ERROR_INVALID_PROGRAM`]
     pub fn nvrtcGetOptiXIR(
         prog: nvrtcProgram,
         optixir: *mut ::core::ffi::c_char,
@@ -271,6 +363,12 @@ singe_loader::functions! { crate::NVRTC;
     ///
     /// - `prog`: CUDA Runtime Compilation program.
     /// - `logSizeRet`: Size of the compilation log (including the trailing NULL ).
+    ///
+    /// # Return value
+    ///
+    /// - [`nvrtcResult::NVRTC_SUCCESS`]
+    /// - [`nvrtcResult::NVRTC_ERROR_INVALID_INPUT`]
+    /// - [`nvrtcResult::NVRTC_ERROR_INVALID_PROGRAM`]
     pub fn nvrtcGetProgramLogSize(
         prog: nvrtcProgram,
         logSizeRet: *mut size_t,
@@ -283,6 +381,12 @@ singe_loader::functions! { crate::NVRTC;
     ///
     /// - `prog`: CUDA Runtime Compilation program.
     /// - `log`: Compilation log.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvrtcResult::NVRTC_SUCCESS`]
+    /// - [`nvrtcResult::NVRTC_ERROR_INVALID_INPUT`]
+    /// - [`nvrtcResult::NVRTC_ERROR_INVALID_PROGRAM`]
     pub fn nvrtcGetProgramLog(
         prog: nvrtcProgram,
         log: *mut ::core::ffi::c_char,
@@ -297,6 +401,13 @@ singe_loader::functions! { crate::NVRTC;
     ///
     /// - `prog`: CUDA Runtime Compilation program.
     /// - `name_expression`: constant expression denoting the address of a global function or device /__constant__ variable.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvrtcResult::NVRTC_SUCCESS`]
+    /// - [`nvrtcResult::NVRTC_ERROR_INVALID_PROGRAM`]
+    /// - [`nvrtcResult::NVRTC_ERROR_INVALID_INPUT`]
+    /// - [`nvrtcResult::NVRTC_ERROR_NO_NAME_EXPRESSIONS_AFTER_COMPILATION`]
     pub fn nvrtcAddNameExpression(
         prog: nvrtcProgram,
         name_expression: *const ::core::ffi::c_char,
@@ -312,6 +423,14 @@ singe_loader::functions! { crate::NVRTC;
     /// - `prog`: CUDA Runtime Compilation program.
     /// - `name_expression`: constant expression denoting the address of a global function or device /__constant__ variable.
     /// - `lowered_name`: initialized by the function to point to a C string containing the lowered (mangled) name corresponding to the provided name expression.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvrtcResult::NVRTC_SUCCESS`]
+    /// - [`nvrtcResult::NVRTC_ERROR_NO_LOWERED_NAMES_BEFORE_COMPILATION`]
+    /// - [`nvrtcResult::NVRTC_ERROR_INVALID_PROGRAM`]
+    /// - [`nvrtcResult::NVRTC_ERROR_INVALID_INPUT`]
+    /// - [`nvrtcResult::NVRTC_ERROR_NAME_EXPRESSION_NOT_VALID`]
     pub fn nvrtcGetLoweredName(
         prog: nvrtcProgram,
         name_expression: *const ::core::ffi::c_char,
@@ -324,6 +443,11 @@ singe_loader::functions! { crate::NVRTC;
     /// # Parameters
     ///
     /// - `ret`: pointer to location where the size of the PCH Heap will be stored.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvrtcResult::NVRTC_SUCCESS`]
+    /// - [`nvrtcResult::NVRTC_ERROR_INVALID_INPUT`]
     pub fn nvrtcGetPCHHeapSize(ret: *mut size_t) -> nvrtcResult;
 }
 singe_loader::functions! { crate::NVRTC;
@@ -334,6 +458,10 @@ singe_loader::functions! { crate::NVRTC;
     /// # Parameters
     ///
     /// - `size`: requested size of the PCH Heap, in bytes.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvrtcResult::NVRTC_SUCCESS`]
     pub fn nvrtcSetPCHHeapSize(size: size_t) -> nvrtcResult;
 }
 singe_loader::functions! { crate::NVRTC;
@@ -344,6 +472,14 @@ singe_loader::functions! { crate::NVRTC;
     /// # Parameters
     ///
     /// - `prog`: CUDA Runtime Compilation program.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvrtcResult::NVRTC_SUCCESS`]
+    /// - [`nvrtcResult::NVRTC_ERROR_NO_PCH_CREATE_ATTEMPTED`]
+    /// - [`nvrtcResult::NVRTC_ERROR_PCH_CREATE`]
+    /// - [`nvrtcResult::NVRTC_ERROR_PCH_CREATE_HEAP_EXHAUSTED`]
+    /// - [`nvrtcResult::NVRTC_ERROR_INVALID_PROGRAM`]
     pub fn nvrtcGetPCHCreateStatus(prog: nvrtcProgram) -> nvrtcResult;
 }
 singe_loader::functions! { crate::NVRTC;
@@ -382,6 +518,12 @@ singe_loader::functions! { crate::NVRTC;
     /// - `prog`: CUDA Runtime Compilation program.
     /// - `callback`: the callback that issues cancellation signal.
     /// - `payload`: to be passed as a parameter when invoking the callback.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvrtcResult::NVRTC_SUCCESS`]
+    /// - [`nvrtcResult::NVRTC_ERROR_INVALID_PROGRAM`]
+    /// - [`nvrtcResult::NVRTC_ERROR_INVALID_INPUT`]
     pub fn nvrtcSetFlowCallback(
         prog: nvrtcProgram,
         callback: ::core::option::Option<
@@ -400,6 +542,12 @@ singe_loader::functions! { crate::NVRTC;
     ///
     /// - `prog`: CUDA Runtime Compilation program.
     /// - `TileIRSizeRet`: Size of the generated cuda_tile IR.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvrtcResult::NVRTC_SUCCESS`]
+    /// - [`nvrtcResult::NVRTC_ERROR_INVALID_INPUT`]
+    /// - [`nvrtcResult::NVRTC_ERROR_INVALID_PROGRAM`]
     pub fn nvrtcGetTileIRSize(
         prog: nvrtcProgram,
         TileIRSizeRet: *mut size_t,
@@ -412,6 +560,12 @@ singe_loader::functions! { crate::NVRTC;
     ///
     /// - `prog`: CUDA Runtime Compilation program.
     /// - `TileIR`: Generated cuda_tile IR.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvrtcResult::NVRTC_SUCCESS`]
+    /// - [`nvrtcResult::NVRTC_ERROR_INVALID_INPUT`]
+    /// - [`nvrtcResult::NVRTC_ERROR_INVALID_PROGRAM`]
     pub fn nvrtcGetTileIR(
         prog: nvrtcProgram,
         TileIR: *mut ::core::ffi::c_char,
@@ -436,9 +590,9 @@ singe_loader::functions! { crate::NVRTC;
     ///
     /// # Return value
     ///
+    /// - [`nvrtcResult::NVRTC_ERROR_INVALID_INPUT`]: (invalid path or conflicting flags like SKIP_IF_EXISTS | FORCE_OVERWRITE).
     /// - [`nvrtcResult::NVRTC_ERROR_BUILTIN_OPERATION_FAILURE`]: (extraction failed or version mismatch).
     /// - [`nvrtcResult::NVRTC_ERROR_BUSY`]: (lock held by another process and NVRTC_INSTALL_HEADERS_NO_WAIT was specified).
-    /// - [`nvrtcResult::NVRTC_ERROR_INVALID_INPUT`]: (invalid path or conflicting flags like SKIP_IF_EXISTS | FORCE_OVERWRITE).
     pub fn nvrtcInstallBundledHeaders(
         installPath: *const ::core::ffi::c_char,
         flags: ::core::ffi::c_uint,
@@ -474,8 +628,8 @@ singe_loader::functions! { crate::NVRTC;
     ///
     /// # Return value
     ///
-    /// - [`nvrtcResult::NVRTC_ERROR_BUILTIN_OPERATION_FAILURE`]: (failed to query bundled headers).
     /// - [`nvrtcResult::NVRTC_ERROR_INVALID_INPUT`]: (info is NULL).
+    /// - [`nvrtcResult::NVRTC_ERROR_BUILTIN_OPERATION_FAILURE`]: (failed to query bundled headers).
     pub fn nvrtcGetBundledHeadersInfo(
         info: *mut nvrtcBundledHeadersInfo,
         errorLog: *mut *const ::core::ffi::c_char,
@@ -493,8 +647,8 @@ singe_loader::functions! { crate::NVRTC;
     ///
     /// # Return value
     ///
-    /// - [`nvrtcResult::NVRTC_ERROR_BUILTIN_OPERATION_FAILURE`]: (removal failed).
     /// - [`nvrtcResult::NVRTC_ERROR_INVALID_INPUT`]: (invalid path).
+    /// - [`nvrtcResult::NVRTC_ERROR_BUILTIN_OPERATION_FAILURE`]: (removal failed).
     pub fn nvrtcRemoveBundledHeaders(
         installPath: *const ::core::ffi::c_char,
         errorLog: *mut *const ::core::ffi::c_char,

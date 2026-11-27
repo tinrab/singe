@@ -170,8 +170,6 @@ impl CUfileOpError {
 }
 /// cufileop status enum
 ///
-///
-///
 /// Note: on success the error code is set to  [`CUfileOpError::CU_FILE_SUCCESS`].
 ///
 /// Note: The error code can be inspected using `IS_CUFILE_ERR` and `CUFILE_ERRSTR`.
@@ -291,7 +289,7 @@ impl CUfileDriverControlFlags {
         4,
     );
 }
-/// Bit positions describing enabled driver modes in `CUfileDrvProps::nvfs` control flags.
+/// Bit positions describing enabled driver modes in `CUfileDrvProps::nvfs`(CUfileDrvProps::nvfs) control flags.
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct CUfileDriverControlFlags(pub ::core::ffi::c_uint);
@@ -308,7 +306,7 @@ impl CUfileFeatureFlags {
     /// Support for PCI P2PDMA
     pub const CU_FILE_P2P_SUPPORTED: CUfileFeatureFlags = CUfileFeatureFlags(4);
 }
-/// Bit positions identifying supported library features in `CUfileDrvProps::fflags`.
+/// Bit positions identifying supported library features in `CUfileDrvProps::fflags`(CUfileDrvProps::fflags).
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct CUfileFeatureFlags(pub ::core::ffi::c_uint);
@@ -542,15 +540,15 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`CUfileOpError::CU_FILE_SUCCESS`]: [`CUfileOpError::CU_FILE_SUCCESS`] on successful completion.
     /// - [`CUfileOpError::CU_FILE_DRIVER_NOT_INITIALIZED`]: [`CUfileOpError::CU_FILE_DRIVER_NOT_INITIALIZED`] on failure to load the driver.
-    /// - [`CUfileOpError::CU_FILE_HANDLE_ALREADY_REGISTERED`]: [`CUfileOpError::CU_FILE_HANDLE_ALREADY_REGISTERED`] if the file is already registered using the same file-descriptor.
+    /// - [`CUfileOpError::CU_FILE_IO_NOT_SUPPORTED`]: [`CUfileOpError::CU_FILE_IO_NOT_SUPPORTED`], if the filesystem is not supported.
+    /// - [`CUfileOpError::CU_FILE_INVALID_VALUE`]: [`CUfileOpError::CU_FILE_INVALID_VALUE`] if there are null or bad API arguments.
     /// - [`CUfileOpError::CU_FILE_INVALID_FILE_OPEN_FLAG`]: [`CUfileOpError::CU_FILE_INVALID_FILE_OPEN_FLAG`], if the file is opened with unsupported modes such as no `O_APPEND`,
     ///   :   `O_NOCTTY`, `O_NONBLOCK`, `O_DIRECTORY`, `O_NOFOLLOW`, `O_NOATIME`, and `O_TMPFILE`.
     /// - [`CUfileOpError::CU_FILE_INVALID_FILE_TYPE`]: [`CUfileOpError::CU_FILE_INVALID_FILE_TYPE`], if the file path is not valid, not a regular file, not a symbolic link,
     ///   or not a device file.
-    /// - [`CUfileOpError::CU_FILE_INVALID_VALUE`]: [`CUfileOpError::CU_FILE_INVALID_VALUE`] if there are null or bad API arguments.
-    /// - [`CUfileOpError::CU_FILE_IO_NOT_SUPPORTED`]: [`CUfileOpError::CU_FILE_IO_NOT_SUPPORTED`], if the filesystem is not supported.
-    /// - [`CUfileOpError::CU_FILE_SUCCESS`]: [`CUfileOpError::CU_FILE_SUCCESS`] on successful completion.
+    /// - [`CUfileOpError::CU_FILE_HANDLE_ALREADY_REGISTERED`]: [`CUfileOpError::CU_FILE_HANDLE_ALREADY_REGISTERED`] if the file is already registered using the same file-descriptor.
     pub fn cuFileHandleRegister(
         fh: *mut CUfileHandle_t,
         descr: *mut CUfileDescr_t,
@@ -578,6 +576,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Parameters
     ///
     /// - `fh`: The file handle obtained from [`cuFileHandleRegister`].
+    ///
+    /// # Return value
+    ///
+    /// void
     pub fn cuFileHandleDeregister(fh: CUfileHandle_t);
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -600,16 +602,16 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`CUfileOpError::CU_FILE_SUCCESS`]: [`CUfileOpError::CU_FILE_SUCCESS`] on a successful registration.
+    /// - [`CUfileOpError::CU_FILE_NVFS_DRIVER_ERROR`]: [`CUfileOpError::CU_FILE_NVFS_DRIVER_ERROR`] if the nvidia-fs driver cannot handle the request.
+    /// - [`CUfileOpError::CU_FILE_INVALID_VALUE`]: [`CUfileOpError::CU_FILE_INVALID_VALUE`] on a failure.
     /// - [`CUfileOpError::CU_FILE_CUDA_DRIVER_ERROR`]: [`CUfileOpError::CU_FILE_CUDA_DRIVER_ERROR`] on CUDA-specific errors. CUresult code can be obtained using `CU_FILE_CUDA_ERR` (err).
+    /// - [`CUfileOpError::CU_FILE_MEMORY_ALREADY_REGISTERED`]: [`CUfileOpError::CU_FILE_MEMORY_ALREADY_REGISTERED`], if memory is already registered.
+    /// - [`CUfileOpError::CU_FILE_INTERNAL_ERROR`]: [`CUfileOpError::CU_FILE_INTERNAL_ERROR`], an internal library-specific error.
     /// - [`CUfileOpError::CU_FILE_CUDA_MEMORY_TYPE_INVALID`]: [`CUfileOpError::CU_FILE_CUDA_MEMORY_TYPE_INVALID`], for device memory that is not allocated via `cudaMalloc` or `cuMemAlloc`.
     /// - [`CUfileOpError::CU_FILE_CUDA_POINTER_RANGE_ERROR`]: [`CUfileOpError::CU_FILE_CUDA_POINTER_RANGE_ERROR`], if the size exceeds the bounds of the allocated memory.
-    /// - [`CUfileOpError::CU_FILE_GPU_MEMORY_PINNING_FAILED`]: [`CUfileOpError::CU_FILE_GPU_MEMORY_PINNING_FAILED`], if not enough pinned memory is available.
-    /// - [`CUfileOpError::CU_FILE_INTERNAL_ERROR`]: [`CUfileOpError::CU_FILE_INTERNAL_ERROR`], an internal library-specific error.
     /// - [`CUfileOpError::CU_FILE_INVALID_MAPPING_SIZE`]: [`CUfileOpError::CU_FILE_INVALID_MAPPING_SIZE`], if the size exceeds the GPU resource limits.
-    /// - [`CUfileOpError::CU_FILE_INVALID_VALUE`]: [`CUfileOpError::CU_FILE_INVALID_VALUE`] on a failure.
-    /// - [`CUfileOpError::CU_FILE_MEMORY_ALREADY_REGISTERED`]: [`CUfileOpError::CU_FILE_MEMORY_ALREADY_REGISTERED`], if memory is already registered.
-    /// - [`CUfileOpError::CU_FILE_NVFS_DRIVER_ERROR`]: [`CUfileOpError::CU_FILE_NVFS_DRIVER_ERROR`] if the nvidia-fs driver cannot handle the request.
-    /// - [`CUfileOpError::CU_FILE_SUCCESS`]: [`CUfileOpError::CU_FILE_SUCCESS`] on a successful registration.
+    /// - [`CUfileOpError::CU_FILE_GPU_MEMORY_PINNING_FAILED`]: [`CUfileOpError::CU_FILE_GPU_MEMORY_PINNING_FAILED`], if not enough pinned memory is available.
     pub fn cuFileBufRegister(
         bufPtr_base: *const ::core::ffi::c_void,
         length: size_t,
@@ -628,10 +630,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`CUfileOpError::CU_FILE_SUCCESS`]: [`CUfileOpError::CU_FILE_SUCCESS`] on a successful deregistration.
+    /// - [`CUfileOpError::CU_FILE_MEMORY_NOT_REGISTERED`]: [`CUfileOpError::CU_FILE_MEMORY_NOT_REGISTERED`], if `bufPtr_base` was not registered.
     /// - `CU_FILE_ERROR_INVALID_VALUE`: `CU_FILE_ERROR_INVALID_VALUE` on failure to find the registration for the specified memory.
     /// - [`CUfileOpError::CU_FILE_INTERNAL_ERROR`]: [`CUfileOpError::CU_FILE_INTERNAL_ERROR`], an internal library-specific error.
-    /// - [`CUfileOpError::CU_FILE_MEMORY_NOT_REGISTERED`]: [`CUfileOpError::CU_FILE_MEMORY_NOT_REGISTERED`], if `bufPtr_base` was not registered.
-    /// - [`CUfileOpError::CU_FILE_SUCCESS`]: [`CUfileOpError::CU_FILE_SUCCESS`] on a successful deregistration.
     pub fn cuFileBufDeregister(bufPtr_base: *const ::core::ffi::c_void) -> CUfileError_t;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -663,6 +665,12 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `size`: Size in bytes to read.
     /// - `file_offset`: Offset in the file to read from.
     /// - `bufPtr_offset`: Offset relative to the `bufPtr_base` pointer to read into. This parameter should be used only with registered buffers.
+    ///
+    /// # Return value
+    ///
+    /// size of bytes successfully read
+    /// -1 on error, in which case errno is set to indicate filesystem errors.
+    /// all other errors will return a negative integer value of [`CUfileOpError`] enum value.
     pub fn cuFileRead(
         fh: CUfileHandle_t,
         bufPtr_base: *mut ::core::ffi::c_void,
@@ -703,6 +711,12 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `size`: Size in bytes to which to write.
     /// - `file_offset`: Offset in the file to which to write.
     /// - `bufPtr_offset`: Offset relative to the `bufPtr_base` pointer from which to write. This parameter should be used only with registered buffers.
+    ///
+    /// # Return value
+    ///
+    /// size of bytes successfully written
+    /// -1 on error, in which case errno is set to indicate filesystem errors.
+    /// all other errors will return a negative integer value of [`CUfileOpError`] enum value.
     pub fn cuFileWrite(
         fh: CUfileHandle_t,
         bufPtr_base: *const ::core::ffi::c_void,
@@ -727,16 +741,16 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`CUfileOpError::CU_FILE_CUDA_DRIVER_ERROR`]: [`CUfileOpError::CU_FILE_CUDA_DRIVER_ERROR`] if the CUDA driver failed to initialize. [`CUfileOpError::CU_FILE_PLATFORM_NOT_SUPPORTED`] if the
-    ///   current platform is not supported by GDS.
+    /// - [`CUfileOpError::CU_FILE_SUCCESS`]: [`CUfileOpError::CU_FILE_SUCCESS`] on a successful open, or if the driver is already open.
     /// - [`CUfileOpError::CU_FILE_DRIVER_NOT_INITIALIZED`]: [`CUfileOpError::CU_FILE_DRIVER_NOT_INITIALIZED`] on a failure to open the driver.
-    /// - [`CUfileOpError::CU_FILE_DRIVER_VERSION_MISMATCH`]: [`CUfileOpError::CU_FILE_DRIVER_VERSION_MISMATCH`], when there is a mismatch between the cuFile library and its kernel driver.
-    /// - [`CUfileOpError::CU_FILE_NVFS_SETUP_ERROR`]: [`CUfileOpError::CU_FILE_NVFS_SETUP_ERROR`] for a cuFile-specific internal error.
     /// - [`CUfileOpError::CU_FILE_PERMISSION_DENIED`]: [`CUfileOpError::CU_FILE_PERMISSION_DENIED`] on a failure to open.
     ///
-    ///   This can happen when the character device (`/dev/nvidia_fs\[0-15\]`) is restricted to certain users by an administrator,
+    ///   This can happen when the character device (`/dev/nvidia_fs[0-15]`) is restricted to certain users by an administrator,
     ///   for example, admin, where `/dev` is not exposed with read permissions in the container.
-    /// - [`CUfileOpError::CU_FILE_SUCCESS`]: [`CUfileOpError::CU_FILE_SUCCESS`] on a successful open, or if the driver is already open.
+    /// - [`CUfileOpError::CU_FILE_DRIVER_VERSION_MISMATCH`]: [`CUfileOpError::CU_FILE_DRIVER_VERSION_MISMATCH`], when there is a mismatch between the cuFile library and its kernel driver.
+    /// - [`CUfileOpError::CU_FILE_CUDA_DRIVER_ERROR`]: [`CUfileOpError::CU_FILE_CUDA_DRIVER_ERROR`] if the CUDA driver failed to initialize. [`CUfileOpError::CU_FILE_PLATFORM_NOT_SUPPORTED`] if the
+    ///   current platform is not supported by GDS.
+    /// - [`CUfileOpError::CU_FILE_NVFS_SETUP_ERROR`]: [`CUfileOpError::CU_FILE_NVFS_SETUP_ERROR`] for a cuFile-specific internal error.
     pub fn cuFileDriverOpen() -> CUfileError_t;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -750,26 +764,23 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`CUfileOpError::CU_FILE_DRIVER_NOT_INITIALIZED`]: [`CUfileOpError::CU_FILE_DRIVER_NOT_INITIALIZED`] on failure.
     /// - [`CUfileOpError::CU_FILE_SUCCESS`]: [`CUfileOpError::CU_FILE_SUCCESS`] on a successful close.
+    /// - [`CUfileOpError::CU_FILE_DRIVER_NOT_INITIALIZED`]: [`CUfileOpError::CU_FILE_DRIVER_NOT_INITIALIZED`] on failure.
     pub fn cuFileDriverClose() -> CUfileError_t;
 }
 singe_loader::functions! { crate::LIBRARY;
-    /// reset the cuFile library and release the nvidia-fs driver
+    /// Closes the driver session and frees any associated resources for GDS.
+    /// * This happens implicitly upon process exit.
+    /// * The driver can be reopened once it is closed.
     ///
-    ///
+    /// * Close the GDS session and any associated memory resources. If there are buffers registered by using
+    ///   [`cuFileBufRegister`], which are not unregistered, a [`cuFileDriverClose`] implicitly unregisters those
+    ///   buffers. Any in-flight IO when [`cuFileDriverClose`] is in-progress will receive an error.
     ///
     /// # Return value
     ///
-    /// CU_FILE_SUCCESS on success
-    ///
-    /// # Return value
-    ///
-    /// CU_FILE_DRIVER_CLOSING if there are any active IO operations using [`cuFileRead`] or [`cuFileWrite`]
-    ///
-    ///
-    ///
-    /// See also: cuFileDriverOpen
+    /// - [`CUfileOpError::CU_FILE_SUCCESS`]: [`CUfileOpError::CU_FILE_SUCCESS`] on a successful close.
+    /// - [`CUfileOpError::CU_FILE_DRIVER_NOT_INITIALIZED`]: [`CUfileOpError::CU_FILE_DRIVER_NOT_INITIALIZED`] on failure.
     pub fn cuFileDriverClose_v2() -> CUfileError_t;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -819,10 +830,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`CUfileOpError::CU_FILE_SUCCESS`]: [`CUfileOpError::CU_FILE_SUCCESS`] on a successful completion.
     /// - [`CUfileOpError::CU_FILE_DRIVER_NOT_INITIALIZED`]: [`CUfileOpError::CU_FILE_DRIVER_NOT_INITIALIZED`] on failure.
     /// - [`CUfileOpError::CU_FILE_DRIVER_VERSION_MISMATCH`]: [`CUfileOpError::CU_FILE_DRIVER_VERSION_MISMATCH`] on a driver version mismatch.
     /// - [`CUfileOpError::CU_FILE_INVALID_VALUE`]: [`CUfileOpError::CU_FILE_INVALID_VALUE`] if input is invalid.
-    /// - [`CUfileOpError::CU_FILE_SUCCESS`]: [`CUfileOpError::CU_FILE_SUCCESS`] on a successful completion.
     pub fn cuFileDriverGetProperties(props: *mut CUfileDrvProps_t) -> CUfileError_t;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -849,9 +860,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`CUfileOpError::CU_FILE_SUCCESS`]: [`CUfileOpError::CU_FILE_SUCCESS`] on a successful completion.
     /// - [`CUfileOpError::CU_FILE_DRIVER_NOT_INITIALIZED`]: [`CUfileOpError::CU_FILE_DRIVER_NOT_INITIALIZED`] on failure to load the driver.
     /// - [`CUfileOpError::CU_FILE_DRIVER_UNSUPPORTED_LIMIT`]: [`CUfileOpError::CU_FILE_DRIVER_UNSUPPORTED_LIMIT`] on failure to set with valid threshold size.
-    /// - [`CUfileOpError::CU_FILE_SUCCESS`]: [`CUfileOpError::CU_FILE_SUCCESS`] on a successful completion.
     pub fn cuFileDriverSetPollMode(
         poll: bool,
         poll_threshold_size: size_t,
@@ -883,45 +894,28 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`CUfileOpError::CU_FILE_SUCCESS`]: [`CUfileOpError::CU_FILE_SUCCESS`] on successful completion.
     /// - [`CUfileOpError::CU_FILE_DRIVER_NOT_INITIALIZED`]: [`CUfileOpError::CU_FILE_DRIVER_NOT_INITIALIZED`] on failure to load the driver.
     /// - [`CUfileOpError::CU_FILE_DRIVER_UNSUPPORTED_LIMIT`]: [`CUfileOpError::CU_FILE_DRIVER_UNSUPPORTED_LIMIT`] on failure to set with valid size.
-    /// - [`CUfileOpError::CU_FILE_SUCCESS`]: [`CUfileOpError::CU_FILE_SUCCESS`] on successful completion.
     pub fn cuFileDriverSetMaxDirectIOSize(max_direct_io_size: size_t) -> CUfileError_t;
 }
 singe_loader::functions! { crate::LIBRARY;
     /// Control parameter to set maximum GPU memory reserved per device by the library for internal buffering This takes place before the driver is opened. No-op if driver is already open.
     ///
-    ///
-    ///
-    ///
-    ///
-    /// # Return value
-    ///
-    /// CU_FILE_SUCCESS on success
-    ///
-    /// # Return value
-    ///
-    /// CU_FILE_INVALID_VALUE if invalid value is passed
-    ///
-    /// # Return value
-    ///
-    /// CU_FILE_CUDA_DRIVER_ERROR if CUDA driver APIs fail
-    ///
-    /// # Return value
-    ///
-    /// CU_FILE_DRIVER_UNSUPPORTED_LIMIT if unsupported limit is passed
-    ///
-    ///
-    ///
     /// Warning: This is an advanced command and should be tuned based on supported GPU memory
-    ///
-    ///
-    ///
-    /// See also: cuFileDriverGetProperties
     ///
     /// # Parameters
     ///
     /// - `max_cache_size`: The maximum GPU buffer space per device used for internal use in KB
+    ///
+    /// # Return value
+    ///
+    /// CU_FILE_SUCCESS on success
+    /// CU_FILE_INVALID_VALUE if invalid value is passed
+    /// CU_FILE_CUDA_DRIVER_ERROR if CUDA driver APIs fail
+    /// CU_FILE_DRIVER_UNSUPPORTED_LIMIT if unsupported limit is passed
+    ///
+    /// See also: [`cuFileDriverGetProperties`].
     pub fn cuFileDriverSetMaxCacheSize(max_cache_size: size_t) -> CUfileError_t;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -941,9 +935,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`CUfileOpError::CU_FILE_SUCCESS`]: [`CUfileOpError::CU_FILE_SUCCESS`] on successful completion.
     /// - [`CUfileOpError::CU_FILE_DRIVER_NOT_INITIALIZED`]: [`CUfileOpError::CU_FILE_DRIVER_NOT_INITIALIZED`] on failure to load driver.
     /// - [`CUfileOpError::CU_FILE_DRIVER_UNSUPPORTED_LIMIT`]: [`CUfileOpError::CU_FILE_DRIVER_UNSUPPORTED_LIMIT`] on failure to set with valid size.
-    /// - [`CUfileOpError::CU_FILE_SUCCESS`]: [`CUfileOpError::CU_FILE_SUCCESS`] on successful completion.
     pub fn cuFileDriverSetMaxPinnedMemSize(max_pinned_size: size_t) -> CUfileError_t;
 }
 impl CUFILEStatus_enum {
@@ -966,7 +960,7 @@ impl CUFILEStatus_enum {
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct CUFILEStatus_enum(pub ::core::ffi::c_uint);
-///Experimental Batch API's
+/// Experimental Batch API's
 pub use self::CUFILEStatus_enum as CUfileStatus_t;
 impl cufileBatchMode {
     /// Selects the batch parameters stored in the request union.
@@ -1086,8 +1080,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`CUfileOpError::CU_FILE_INTERNAL_ERROR`]: [`CUfileOpError::CU_FILE_INTERNAL_ERROR`] on on any failures.
     /// - [`CUfileOpError::CU_FILE_SUCCESS`]: [`CUfileOpError::CU_FILE_SUCCESS`] on success.
+    /// - [`CUfileOpError::CU_FILE_INTERNAL_ERROR`]: [`CUfileOpError::CU_FILE_INTERNAL_ERROR`] on on any failures.
     pub fn cuFileBatchIOSetUp(
         batch_idp: *mut CUfileBatchHandle_t,
         nr: ::core::ffi::c_uint,
@@ -1103,12 +1097,12 @@ singe_loader::functions! { crate::LIBRARY;
     ///   + This is an asynchronous call and will enqueue the operation on a `batch_id` provided by the `cuFileIOSetup`
     /// API. The operation can be monitored when using this `batch_id` through [`cuFileBatchIOGetStatus`].
     ///   + The operation can be canceled by calling [`cuFileBatchIOCancel`] or destroyed by [`cuFileBatchIODestroy`].
-    /// * The entries in the `CUfileIOParams_t` array describe individual IOs.
+    /// * The entries in the [`CUfileIOParams_t`] array describe individual IOs.
     ///
     ///   The bytes transacted field is valid only when the status indicates a completion.
     /// * Operations that are enqueued with cuFile Batch APIs are FIFO ordered with respect to other work on the stream and
     ///   must be completed before continuing to the next action in the stream. Operations in each batch might be reordered with respect to each other.
-    /// * The status field of individual IO operations via `CUfileIOParams_t` entries will have undefined values before
+    /// * The status field of individual IO operations via [`CUfileIOParams_t`] entries will have undefined values before
     ///   the entire batch is complete. This definition is subject to change.
     ///
     /// Refer to the following for more information:
@@ -1126,13 +1120,13 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `batch_idp`: The address of the output parameter for the newly created batch ID, which was obtained from a `cuFileBatchSetup` call.
     /// - `nr`: The number of requests for the batch request.
     /// * The value must be greater than 0 and less than or equal to `max_nr` specified in `cuFileBatchIOSetup`.
-    /// - `iocbp`: The pointer contains the `CUfileIOParams_t` array structures of the length `nr` array.
+    /// - `iocbp`: The pointer contains the [`CUfileIOParams_t`] array structures of the length `nr` array.
     /// - `flags`: Reserved for future use. Should be set to 0.
     ///
     /// # Return value
     ///
-    /// - [`CUfileOpError::CU_FILE_INTERNAL_ERROR`]: [`CUfileOpError::CU_FILE_INTERNAL_ERROR`] on any failures.
     /// - [`CUfileOpError::CU_FILE_SUCCESS`]: [`CUfileOpError::CU_FILE_SUCCESS`] on success.
+    /// - [`CUfileOpError::CU_FILE_INTERNAL_ERROR`]: [`CUfileOpError::CU_FILE_INTERNAL_ERROR`] on any failures.
     pub fn cuFileBatchIOSubmit(
         batch_idp: CUfileBatchHandle_t,
         nr: ::core::ffi::c_uint,
@@ -1145,7 +1139,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///   [`cuFileBatchIOSubmit`]. The operation will be canceled automatically if [`cuFileBatchIOCancel`] is called and the
     ///   status will reflect `CU_FILE_CANCELED` for all canceled IO operations.
     /// * The status of each member of the batch is queried, which would not be possible with one `CUEvent`. The status
-    ///   field of individual IO operations via `CUfileIOParams_t` entries will have undefined values before the entire
+    ///   field of individual IO operations via [`CUfileIOParams_t`] entries will have undefined values before the entire
     ///   batch is completed. This definition is subject to change.
     ///
     /// Refer to the following for more information:
@@ -1168,11 +1162,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - `CU_FILE_ERROR_INVALID_VALUE`: `CU_FILE_ERROR_INVALID_VALUE` for an invalid batch ID.
     /// - [`CUfileOpError::CU_FILE_SUCCESS`]: [`CUfileOpError::CU_FILE_SUCCESS`] on success.
     ///
     ///   The success here refers to the completion of the API. Individual IO status and error can be obtained
     ///   by examining the returned status and error in the array iocbp.
+    /// - `CU_FILE_ERROR_INVALID_VALUE`: `CU_FILE_ERROR_INVALID_VALUE` for an invalid batch ID.
     pub fn cuFileBatchIOGetStatus(
         batch_idp: CUfileBatchHandle_t,
         min_nr: ::core::ffi::c_uint,
@@ -1198,8 +1192,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - `CU_FILE_ERROR_INVALID_VALUE`: `CU_FILE_ERROR_INVALID_VALUE` on any failures.
     /// - [`CUfileOpError::CU_FILE_SUCCESS`]: [`CUfileOpError::CU_FILE_SUCCESS`] on success.
+    /// - `CU_FILE_ERROR_INVALID_VALUE`: `CU_FILE_ERROR_INVALID_VALUE` on any failures.
     pub fn cuFileBatchIOCancel(batch_idp: CUfileBatchHandle_t) -> CUfileError_t;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -1266,12 +1260,12 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`CUfileOpError::CU_FILE_SUCCESS`]: [`CUfileOpError::CU_FILE_SUCCESS`] on a successful submission.
+    /// - `CU_FILE_DRIVER_ERROR`: `CU_FILE_DRIVER_ERROR`, if the nvidia-fs driver cannot handle the request.
+    /// - `CU_FILE_ERROR_INVALID_VALUE`: `CU_FILE_ERROR_INVALID_VALUE` on an input failure.
     /// - `CU_FILE_CUDA_ERROR`: `CU_FILE_CUDA_ERROR` on CUDA-specific errors.
     ///
     ///   CUresult code can be obtained by using `CU_FILE_CUDA_ERR(err)`.
-    /// - `CU_FILE_DRIVER_ERROR`: `CU_FILE_DRIVER_ERROR`, if the nvidia-fs driver cannot handle the request.
-    /// - `CU_FILE_ERROR_INVALID_VALUE`: `CU_FILE_ERROR_INVALID_VALUE` on an input failure.
-    /// - [`CUfileOpError::CU_FILE_SUCCESS`]: [`CUfileOpError::CU_FILE_SUCCESS`] on a successful submission.
     pub fn cuFileReadAsync(
         fh: CUfileHandle_t,
         bufPtr_base: *mut ::core::ffi::c_void,
@@ -1323,12 +1317,12 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`CUfileOpError::CU_FILE_SUCCESS`]: [`CUfileOpError::CU_FILE_SUCCESS`] on a successful submission.
+    /// - `CU_FILE_DRIVER_ERROR`: `CU_FILE_DRIVER_ERROR`, if the nvidia-fs driver cannot handle the request.
+    /// - `CU_FILE_ERROR_INVALID_VALUE`: `CU_FILE_ERROR_INVALID_VALUE` on an input failure.
     /// - `CU_FILE_CUDA_ERROR`: `CU_FILE_CUDA_ERROR` on CUDA-specific errors.
     ///
     ///   The CUresult code can be obtained by using `CU_FILE_CUDA_ERR(err)`.
-    /// - `CU_FILE_DRIVER_ERROR`: `CU_FILE_DRIVER_ERROR`, if the nvidia-fs driver cannot handle the request.
-    /// - `CU_FILE_ERROR_INVALID_VALUE`: `CU_FILE_ERROR_INVALID_VALUE` on an input failure.
-    /// - [`CUfileOpError::CU_FILE_SUCCESS`]: [`CUfileOpError::CU_FILE_SUCCESS`] on a successful submission.
     pub fn cuFileWriteAsync(
         fh: CUfileHandle_t,
         bufPtr_base: *mut ::core::ffi::c_void,
@@ -1357,10 +1351,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - `CU_FILE_DRIVER_ERROR`: `CU_FILE_DRIVER_ERROR` if the NVIDIA-fs driver cannot handle the request.
-    /// - `CU_FILE_ERROR_INVALID_VALUE`: `CU_FILE_ERROR_INVALID_VALUE` on a invalid stream specification.
-    /// - [`CUfileOpError::CU_FILE_PLATFORM_NOT_SUPPORTED`]: [`CUfileOpError::CU_FILE_PLATFORM_NOT_SUPPORTED`] on unsupported platforms.
     /// - [`CUfileOpError::CU_FILE_SUCCESS`]: [`CUfileOpError::CU_FILE_SUCCESS`] on a successful submission.
+    /// - `CU_FILE_ERROR_INVALID_VALUE`: `CU_FILE_ERROR_INVALID_VALUE` on a invalid stream specification.
+    /// - `CU_FILE_DRIVER_ERROR`: `CU_FILE_DRIVER_ERROR` if the NVIDIA-fs driver cannot handle the request.
+    /// - [`CUfileOpError::CU_FILE_PLATFORM_NOT_SUPPORTED`]: [`CUfileOpError::CU_FILE_PLATFORM_NOT_SUPPORTED`] on unsupported platforms.
     pub fn cuFileStreamRegister(
         stream: CUstream,
         flags: ::core::ffi::c_uint,
@@ -1383,9 +1377,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`CUfileOpError::CU_FILE_SUCCESS`]: [`CUfileOpError::CU_FILE_SUCCESS`] on a successful submission.
     /// - `CU_FILE_ERROR_INVALID_VALUE`: `CU_FILE_ERROR_INVALID_VALUE` on a invalid stream specification.
     /// - [`CUfileOpError::CU_FILE_PLATFORM_NOT_SUPPORTED`]: [`CUfileOpError::CU_FILE_PLATFORM_NOT_SUPPORTED`] on unsupported platforms.
-    /// - [`CUfileOpError::CU_FILE_SUCCESS`]: [`CUfileOpError::CU_FILE_SUCCESS`] on a successful submission.
     pub fn cuFileStreamDeregister(stream: CUstream) -> CUfileError_t;
 }
 /// Structure for scatter/gather I/O
@@ -1411,37 +1405,9 @@ pub type CUfileIOVec_t = CUfileIOVec;
 singe_loader::functions! { crate::LIBRARY;
     /// Reads data from an offset in a registered file handle to one or more buffers in a specified device or host memory
     ///
-    ///
-    ///
-    ///
-    ///
-    /// # Return value
-    ///
-    /// number of bytes successfully read
-    ///
-    /// # Return value
-    ///
-    /// -1 on error, in which case errno is set to indicate filesystem errors.
-    ///
-    /// # Return value
-    ///
-    /// all other errors will return a negative integer value of [`CUfileOpError`] enum value.
-    ///
-    ///
-    ///
     /// Note: If the buffers in the iov array are not registered with [`cuFileBufRegister`], the data will be buffered through preallocated pinned buffers if needed.
     ///
     /// Note: This is useful for applications that need to perform IO to unaligned file offsets and/or size. This is also recommended for cases where the BAR1 memory size is smaller than the size of the allocated memory.
-    ///
-    ///
-    ///
-    /// See also: cuFileBufRegister
-    ///
-    /// See also: cuFileHandleRegister
-    ///
-    /// See also: cuFileRead
-    ///
-    /// See also: cuFileWritev
     ///
     /// # Parameters
     ///
@@ -1450,6 +1416,14 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `iovcnt`: number of IO vectors in iov array
     /// - `file_offset`: file-offset from begining of the file
     /// - `flags`: reserved for future use (should be set to 0)
+    ///
+    /// # Return value
+    ///
+    /// number of bytes successfully read
+    /// -1 on error, in which case errno is set to indicate filesystem errors.
+    /// all other errors will return a negative integer value of [`CUfileOpError`] enum value.
+    ///
+    /// See also: [`cuFileBufRegister`], [`cuFileHandleRegister`], [`cuFileRead`], [`cuFileWritev`].
     pub fn cuFileReadv(
         fh: CUfileHandle_t,
         iov: *const CUfileIOVec_t,
@@ -1461,37 +1435,9 @@ singe_loader::functions! { crate::LIBRARY;
 singe_loader::functions! { crate::LIBRARY;
     /// Writes data to an offset in a registered file handle from one or more buffers in a specified device or host memory
     ///
-    ///
-    ///
-    ///
-    ///
-    /// # Return value
-    ///
-    /// number of bytes successfully written
-    ///
-    /// # Return value
-    ///
-    /// -1 on error, in which case errno is set to indicate filesystem errors.
-    ///
-    /// # Return value
-    ///
-    /// all other errors will return a negative integer value of [`CUfileOpError`] enum value.
-    ///
-    ///
-    ///
     /// Note: If the buffers in the iov array are not registered with  [`cuFileBufRegister`], the data will be buffered through preallocated  pinned buffers if needed.
     ///
     /// Note: This is useful for applications that need to perform IO to unaligned file offsets and/or size. This is also recommended for cases where the BAR1 memory size is smaller than the size of the allocated memory.
-    ///
-    ///
-    ///
-    /// See also: cuFileBufRegister
-    ///
-    /// See also: cuFileHandleRegister
-    ///
-    /// See also: cuFileWrite
-    ///
-    /// See also: cuFileReadv
     ///
     /// # Parameters
     ///
@@ -1500,6 +1446,14 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `iovcnt`: number of IO vectors in iov array
     /// - `file_offset`: file-offset from begining of the file
     /// - `flags`: reserved for future use (should be set to 0)
+    ///
+    /// # Return value
+    ///
+    /// number of bytes successfully written
+    /// -1 on error, in which case errno is set to indicate filesystem errors.
+    /// all other errors will return a negative integer value of [`CUfileOpError`] enum value.
+    ///
+    /// See also: [`cuFileBufRegister`], [`cuFileHandleRegister`], [`cuFileWrite`], [`cuFileReadv`].
     pub fn cuFileWritev(
         fh: CUfileHandle_t,
         iov: *const CUfileIOVec_t,
@@ -1522,41 +1476,26 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`CUfileOpError::CU_FILE_DRIVER_VERSION_READ_ERROR`]: [`CUfileOpError::CU_FILE_DRIVER_VERSION_READ_ERROR`] if the version is not available.
-    /// - [`CUfileOpError::CU_FILE_INVALID_VALUE`]: [`CUfileOpError::CU_FILE_INVALID_VALUE`] if the version parameter is null.
     /// - [`CUfileOpError::CU_FILE_SUCCESS`]: [`CUfileOpError::CU_FILE_SUCCESS`] on successful completion.
+    /// - [`CUfileOpError::CU_FILE_INVALID_VALUE`]: [`CUfileOpError::CU_FILE_INVALID_VALUE`] if the version parameter is null.
+    /// - [`CUfileOpError::CU_FILE_DRIVER_VERSION_READ_ERROR`]: [`CUfileOpError::CU_FILE_DRIVER_VERSION_READ_ERROR`] if the version is not available.
     pub fn cuFileGetVersion(version: *mut ::core::ffi::c_int) -> CUfileError_t;
 }
 singe_loader::functions! { crate::LIBRARY;
     /// Exports a copy of the detected PCIe topology to a specified file in JSON format.
     ///
-    ///
-    ///
-    ///
-    ///
     /// Note: This is useful for applications that need to validate the detected PCIe topology.
-    ///
-    ///
-    ///
-    /// # Return value
-    ///
-    /// CU_FILE_SUCCESS on success
-    ///
-    /// # Return value
-    ///
-    /// CU_FILE_INVALID_VALUE if the filename is invalid.
-    ///
-    /// # Return value
-    ///
-    /// CU_FILE_INTERNAL_ERROR if the PCIe topology is not available.
-    ///
-    /// # Return value
-    ///
-    /// CU_FILE_DRIVER_* if there are errors opening/closing the driver.
     ///
     /// # Parameters
     ///
     /// - `filename`: the path and file name where the exported PCIe topology should be written.
+    ///
+    /// # Return value
+    ///
+    /// CU_FILE_SUCCESS on success
+    /// CU_FILE_INVALID_VALUE if the filename is invalid.
+    /// CU_FILE_INTERNAL_ERROR if the PCIe topology is not available.
+    /// CU_FILE_DRIVER_* if there are errors opening/closing the driver.
     pub fn cuFileExportPCIeTopology(
         filename: *const ::core::ffi::c_char,
     ) -> CUfileError_t;
@@ -1718,8 +1657,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`CUfileOpError::CU_FILE_INVALID_VALUE`]: [`CUfileOpError::CU_FILE_INVALID_VALUE`] if the input parameter is invalid.
     /// - [`CUfileOpError::CU_FILE_SUCCESS`]: [`CUfileOpError::CU_FILE_SUCCESS`] on success.
+    /// - [`CUfileOpError::CU_FILE_INVALID_VALUE`]: [`CUfileOpError::CU_FILE_INVALID_VALUE`] if the input parameter is invalid.
     pub fn cuFileGetParameterSizeT(
         param: CUFileSizeTConfigParameter_t,
         value: *mut size_t,
@@ -1743,8 +1682,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`CUfileOpError::CU_FILE_INVALID_VALUE`]: [`CUfileOpError::CU_FILE_INVALID_VALUE`] if the input parameter is invalid.
     /// - [`CUfileOpError::CU_FILE_SUCCESS`]: [`CUfileOpError::CU_FILE_SUCCESS`] on success.
+    /// - [`CUfileOpError::CU_FILE_INVALID_VALUE`]: [`CUfileOpError::CU_FILE_INVALID_VALUE`] if the input parameter is invalid.
     pub fn cuFileGetParameterBool(
         param: CUFileBoolConfigParameter_t,
         value: *mut bool,
@@ -1768,8 +1707,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`CUfileOpError::CU_FILE_INVALID_VALUE`]: [`CUfileOpError::CU_FILE_INVALID_VALUE`] if the input parameter is invalid.
     /// - [`CUfileOpError::CU_FILE_SUCCESS`]: [`CUfileOpError::CU_FILE_SUCCESS`] on success.
+    /// - [`CUfileOpError::CU_FILE_INVALID_VALUE`]: [`CUfileOpError::CU_FILE_INVALID_VALUE`] if the input parameter is invalid.
     pub fn cuFileGetParameterString(
         param: CUFileStringConfigParameter_t,
         desc_str: *mut ::core::ffi::c_char,
@@ -1791,8 +1730,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`CUfileOpError::CU_FILE_INVALID_VALUE`]: [`CUfileOpError::CU_FILE_INVALID_VALUE`] if `min_value` or `max_value` is `NULL`.
     /// - [`CUfileOpError::CU_FILE_SUCCESS`]: [`CUfileOpError::CU_FILE_SUCCESS`] on success.
+    /// - [`CUfileOpError::CU_FILE_INVALID_VALUE`]: [`CUfileOpError::CU_FILE_INVALID_VALUE`] if `min_value` or `max_value` is `NULL`.
     pub fn cuFileGetParameterMinMaxValue(
         param: CUFileSizeTConfigParameter_t,
         min_value: *mut size_t,
@@ -1818,9 +1757,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`CUfileOpError::CU_FILE_DRIVER_ALREADY_OPEN`]: [`CUfileOpError::CU_FILE_DRIVER_ALREADY_OPEN`] if the driver is already open.
-    /// - [`CUfileOpError::CU_FILE_INVALID_VALUE`]: [`CUfileOpError::CU_FILE_INVALID_VALUE`] if the input parameter is invalid.
     /// - [`CUfileOpError::CU_FILE_SUCCESS`]: [`CUfileOpError::CU_FILE_SUCCESS`] on success.
+    /// - [`CUfileOpError::CU_FILE_INVALID_VALUE`]: [`CUfileOpError::CU_FILE_INVALID_VALUE`] if the input parameter is invalid.
+    /// - [`CUfileOpError::CU_FILE_DRIVER_ALREADY_OPEN`]: [`CUfileOpError::CU_FILE_DRIVER_ALREADY_OPEN`] if the driver is already open.
     pub fn cuFileSetParameterSizeT(
         param: CUFileSizeTConfigParameter_t,
         value: size_t,
@@ -1844,9 +1783,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`CUfileOpError::CU_FILE_DRIVER_ALREADY_OPEN`]: [`CUfileOpError::CU_FILE_DRIVER_ALREADY_OPEN`] if the driver is already open.
-    /// - [`CUfileOpError::CU_FILE_INVALID_VALUE`]: [`CUfileOpError::CU_FILE_INVALID_VALUE`] if the input parameter is invalid.
     /// - [`CUfileOpError::CU_FILE_SUCCESS`]: [`CUfileOpError::CU_FILE_SUCCESS`] on success.
+    /// - [`CUfileOpError::CU_FILE_INVALID_VALUE`]: [`CUfileOpError::CU_FILE_INVALID_VALUE`] if the input parameter is invalid.
+    /// - [`CUfileOpError::CU_FILE_DRIVER_ALREADY_OPEN`]: [`CUfileOpError::CU_FILE_DRIVER_ALREADY_OPEN`] if the driver is already open.
     pub fn cuFileSetParameterBool(
         param: CUFileBoolConfigParameter_t,
         value: bool,
@@ -1870,9 +1809,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`CUfileOpError::CU_FILE_DRIVER_ALREADY_OPEN`]: [`CUfileOpError::CU_FILE_DRIVER_ALREADY_OPEN`] if the driver is already open.
-    /// - [`CUfileOpError::CU_FILE_INVALID_VALUE`]: [`CUfileOpError::CU_FILE_INVALID_VALUE`] if the input parameter is invalid.
     /// - [`CUfileOpError::CU_FILE_SUCCESS`]: [`CUfileOpError::CU_FILE_SUCCESS`] on success.
+    /// - [`CUfileOpError::CU_FILE_INVALID_VALUE`]: [`CUfileOpError::CU_FILE_INVALID_VALUE`] if the input parameter is invalid.
+    /// - [`CUfileOpError::CU_FILE_DRIVER_ALREADY_OPEN`]: [`CUfileOpError::CU_FILE_DRIVER_ALREADY_OPEN`] if the driver is already open.
     pub fn cuFileSetParameterString(
         param: CUFileStringConfigParameter_t,
         desc_str: *const ::core::ffi::c_char,
@@ -1888,6 +1827,11 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Parameters
     ///
     /// - `level`: Statistics level (0 = disabled, 1 = basic, 2 = detailed, 3 = verbose).
+    ///
+    /// # Return value
+    ///
+    /// CU_FILE_SUCCESS on success
+    /// CU_FILE_INVALID_VALUE if level is invalid
     pub fn cuFileSetStatsLevel(level: ::core::ffi::c_int) -> CUfileError_t;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -1897,6 +1841,11 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Parameters
     ///
     /// - `level`: Pointer to store the current statistics level.
+    ///
+    /// # Return value
+    ///
+    /// CU_FILE_SUCCESS on success
+    /// CU_FILE_INVALID_VALUE if level is NULL
     pub fn cuFileGetStatsLevel(level: *mut ::core::ffi::c_int) -> CUfileError_t;
 }
 /// Counter structure for tracking operation successes and failures
@@ -2125,6 +2074,11 @@ singe_loader::functions! { crate::LIBRARY;
     /// level greater than 0 before calling this function. Statistics counters begin
     /// accumulating from this point and can be stopped and restarted without resetting
     /// counters unless [`cuFileStatsReset`] is called.
+    ///
+    /// # Return value
+    ///
+    /// CU_FILE_SUCCESS on success
+    /// CU_FILE_DRIVER_NOT_INITIALIZED if the driver is not initialized
     pub fn cuFileStatsStart() -> CUfileError_t;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -2132,6 +2086,11 @@ singe_loader::functions! { crate::LIBRARY;
     /// querying until reset or driver close. Statistics counters are preserved and can
     /// still be queried. Collection can be restarted with [`cuFileStatsStart`] to
     /// continue accumulating. Use [`cuFileStatsReset`] to clear all counters.
+    ///
+    /// # Return value
+    ///
+    /// CU_FILE_SUCCESS on success
+    /// CU_FILE_DRIVER_NOT_INITIALIZED if the driver is not initialized
     pub fn cuFileStatsStop() -> CUfileError_t;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -2139,6 +2098,11 @@ singe_loader::functions! { crate::LIBRARY;
     /// statistics data across all levels. Can be called while statistics collection is
     /// active or stopped. Useful for measuring statistics over specific time periods
     /// or operation sets.
+    ///
+    /// # Return value
+    ///
+    /// CU_FILE_SUCCESS on success
+    /// CU_FILE_DRIVER_NOT_INITIALIZED if the driver is not initialized
     pub fn cuFileStatsReset() -> CUfileError_t;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -2148,7 +2112,13 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Parameters
     ///
-    /// - `stats`: Pointer to `CUfileStatsLevel1_t` structure to be filled.
+    /// - `stats`: Pointer to [`CUfileStatsLevel1_t`] structure to be filled.
+    ///
+    /// # Return value
+    ///
+    /// CU_FILE_SUCCESS on success
+    /// CU_FILE_INVALID_VALUE if stats is NULL or level 1 stats not enabled
+    /// CU_FILE_DRIVER_NOT_INITIALIZED if the driver is not initialized
     pub fn cuFileGetStatsL1(stats: *mut CUfileStatsLevel1_t) -> CUfileError_t;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -2159,7 +2129,13 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Parameters
     ///
-    /// - `stats`: Pointer to `CUfileStatsLevel2_t` structure to be filled.
+    /// - `stats`: Pointer to [`CUfileStatsLevel2_t`] structure to be filled.
+    ///
+    /// # Return value
+    ///
+    /// CU_FILE_SUCCESS on success
+    /// CU_FILE_INVALID_VALUE if stats is NULL or level 2 stats not enabled
+    /// CU_FILE_DRIVER_NOT_INITIALIZED if the driver is not initialized
     pub fn cuFileGetStatsL2(stats: *mut CUfileStatsLevel2_t) -> CUfileError_t;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -2174,7 +2150,13 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Parameters
     ///
-    /// - `stats`: Pointer to `CUfileStatsLevel3_t` structure to be filled.
+    /// - `stats`: Pointer to [`CUfileStatsLevel3_t`] structure to be filled.
+    ///
+    /// # Return value
+    ///
+    /// CU_FILE_SUCCESS on success
+    /// CU_FILE_INVALID_VALUE if stats is NULL or level 3 stats not enabled
+    /// CU_FILE_DRIVER_NOT_INITIALIZED if the driver is not initialized
     pub fn cuFileGetStatsL3(stats: *mut CUfileStatsLevel3_t) -> CUfileError_t;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -2189,9 +2171,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`CUfileOpError::CU_FILE_SUCCESS`]: [`CUfileOpError::CU_FILE_SUCCESS`] on success.
     /// - [`CUfileOpError::CU_FILE_DRIVER_NOT_INITIALIZED`]: [`CUfileOpError::CU_FILE_DRIVER_NOT_INITIALIZED`] if the driver is not initialized.
     /// - [`CUfileOpError::CU_FILE_INVALID_VALUE`]: [`CUfileOpError::CU_FILE_INVALID_VALUE`] on invalid input.
-    /// - [`CUfileOpError::CU_FILE_SUCCESS`]: [`CUfileOpError::CU_FILE_SUCCESS`] on success.
     pub fn cuFileGetBARSizeInKB(
         gpuIndex: ::core::ffi::c_int,
         barSize: *mut size_t,
@@ -2213,9 +2195,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`CUfileOpError::CU_FILE_DRIVER_ALREADY_OPEN`]: [`CUfileOpError::CU_FILE_DRIVER_ALREADY_OPEN`] if the driver is already open.
-    /// - [`CUfileOpError::CU_FILE_INVALID_VALUE`]: [`CUfileOpError::CU_FILE_INVALID_VALUE`] if inputs are invalid.
     /// - [`CUfileOpError::CU_FILE_SUCCESS`]: [`CUfileOpError::CU_FILE_SUCCESS`] on success.
+    /// - [`CUfileOpError::CU_FILE_INVALID_VALUE`]: [`CUfileOpError::CU_FILE_INVALID_VALUE`] if inputs are invalid.
+    /// - [`CUfileOpError::CU_FILE_DRIVER_ALREADY_OPEN`]: [`CUfileOpError::CU_FILE_DRIVER_ALREADY_OPEN`] if the driver is already open.
     pub fn cuFileSetParameterPosixPoolSlabArray(
         size_values: *const size_t,
         count_values: *const size_t,
@@ -2236,8 +2218,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`CUfileOpError::CU_FILE_INVALID_VALUE`]: [`CUfileOpError::CU_FILE_INVALID_VALUE`] if inputs are invalid.
     /// - [`CUfileOpError::CU_FILE_SUCCESS`]: [`CUfileOpError::CU_FILE_SUCCESS`] on success.
+    /// - [`CUfileOpError::CU_FILE_INVALID_VALUE`]: [`CUfileOpError::CU_FILE_INVALID_VALUE`] if inputs are invalid.
     pub fn cuFileGetParameterPosixPoolSlabArray(
         size_values: *mut size_t,
         count_values: *mut size_t,
@@ -2249,27 +2231,17 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This allows programmatic configuration of GPU bounce buffer slab pools before the driver is opened. Must be called before cuFileDriverOpen().
     ///
-    ///
-    ///
-    ///
-    ///
-    /// # Return value
-    ///
-    /// CU_FILE_SUCCESS on success
-    ///
-    /// # Return value
-    ///
-    /// CU_FILE_INVALID_VALUE if inputs are invalid
-    ///
-    /// # Return value
-    ///
-    /// CU_FILE_DRIVER_ALREADY_OPEN if driver is already open
-    ///
     /// # Parameters
     ///
     /// - `size_values`: Array of slab sizes in KB (must be 4KB aligned, ascending order)
     /// - `count_values`: Array of slab counts (number of buffers per slab size)
     /// - `len`: Number of elements in both arrays (must match)
+    ///
+    /// # Return value
+    ///
+    /// CU_FILE_SUCCESS on success
+    /// CU_FILE_INVALID_VALUE if inputs are invalid
+    /// CU_FILE_DRIVER_ALREADY_OPEN if driver is already open
     pub fn cuFileSetParameterGpuBounceBufferSlabArray(
         size_values: *const size_t,
         count_values: *const size_t,
@@ -2281,23 +2253,16 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Retrieves the configured or staged GPU bounce buffer slab configuration. Can be called before or after cuFileDriverOpen().
     ///
-    ///
-    ///
-    ///
-    ///
-    /// # Return value
-    ///
-    /// CU_FILE_SUCCESS on success
-    ///
-    /// # Return value
-    ///
-    /// CU_FILE_INVALID_VALUE if inputs are invalid or buffer size doesn't match
-    ///
     /// # Parameters
     ///
     /// - `size_values`: Buffer to receive slab sizes in KB
     /// - `count_values`: Buffer to receive slab counts
     /// - `len`: Buffer size (must match the actual parameter length)
+    ///
+    /// # Return value
+    ///
+    /// CU_FILE_SUCCESS on success
+    /// CU_FILE_INVALID_VALUE if inputs are invalid or buffer size doesn't match
     pub fn cuFileGetParameterGpuBounceBufferSlabArray(
         size_values: *mut size_t,
         count_values: *mut size_t,
@@ -2318,9 +2283,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`CUfileOpError::CU_FILE_SUCCESS`]: [`CUfileOpError::CU_FILE_SUCCESS`] on success.
     /// - [`CUfileOpError::CU_FILE_DRIVER_NOT_INITIALIZED`]: [`CUfileOpError::CU_FILE_DRIVER_NOT_INITIALIZED`] if the cuFile driver is not initialized.
     /// - [`CUfileOpError::CU_FILE_INVALID_VALUE`]: [`CUfileOpError::CU_FILE_INVALID_VALUE`] if `p2p_flags` is `NULL`.
-    /// - [`CUfileOpError::CU_FILE_SUCCESS`]: [`CUfileOpError::CU_FILE_SUCCESS`] on success.
     pub fn cuFileDriverGetP2PFlags(
         status_flag: CUfileDriverStatusFlags_t,
         p2p_flags: *mut CUfileP2PFlags_t,
@@ -2349,11 +2314,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`CUfileOpError::CU_FILE_SUCCESS`]: [`CUfileOpError::CU_FILE_SUCCESS`] on success.
     /// - [`CUfileOpError::CU_FILE_DRIVER_NOT_INITIALIZED`]: [`CUfileOpError::CU_FILE_DRIVER_NOT_INITIALIZED`] if the cuFile driver is not initialized.
     /// - [`CUfileOpError::CU_FILE_INVALID_VALUE`]: [`CUfileOpError::CU_FILE_INVALID_VALUE`] if `status_flag` is invalid.
     /// - `CU_FILE_P2P_FLAG_NOT_SUPPORTED`: `CU_FILE_P2P_FLAG_NOT_SUPPORTED` if `p2p_flags` contains flags not
     ///   supported on the current platform.
-    /// - [`CUfileOpError::CU_FILE_SUCCESS`]: [`CUfileOpError::CU_FILE_SUCCESS`] on success.
     pub fn cuFileDriverSetP2PFlags(
         status_flag: CUfileDriverStatusFlags_t,
         p2p_flags: CUfileP2PFlags_t,

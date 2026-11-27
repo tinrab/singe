@@ -490,8 +490,13 @@
     "source": "nvimgcodec.h"
   },
   "NVIMGCODEC_PROCESSING_STATUS_SATURATED": {
-    "doc": "Decoder/encoder could potentially process image but is saturated.\n\nSee also: nvimgcodecBackendParams_t load_hint.",
+    "doc": "Decoder/encoder could potentially process image but is saturated.",
     "members": {},
+    "see_also": [
+      {
+        "name": "nvimgcodecBackendParams_t load_hint"
+      }
+    ],
     "source": "nvimgcodec.h"
   },
   "NVIMGCODEC_PROCESSING_STATUS_SUCCESS": {
@@ -666,7 +671,20 @@
   },
   "nvimgcodecBackendKind_t": {
     "doc": "Defines decoding/encoding backend kind.",
-    "members": {},
+    "members": {
+      "NVIMGCODEC_BACKEND_KIND_CPU_ONLY": {
+        "value": 1
+      },
+      "NVIMGCODEC_BACKEND_KIND_GPU_ONLY": {
+        "value": 2
+      },
+      "NVIMGCODEC_BACKEND_KIND_HW_GPU_ONLY": {
+        "value": 4
+      },
+      "NVIMGCODEC_BACKEND_KIND_HYBRID_CPU_GPU": {
+        "value": 3
+      }
+    },
     "source": "nvimgcodec.h"
   },
   "nvimgcodecBackendParams_t": {
@@ -713,7 +731,41 @@
   },
   "nvimgcodecChromaSubsampling_t": {
     "doc": "Chroma subsampling.",
-    "members": {},
+    "members": {
+      "NVIMGCODEC_SAMPLING_410": {
+        "value": 6
+      },
+      "NVIMGCODEC_SAMPLING_410V": {
+        "value": 8
+      },
+      "NVIMGCODEC_SAMPLING_411": {
+        "value": 5
+      },
+      "NVIMGCODEC_SAMPLING_420": {
+        "value": 3
+      },
+      "NVIMGCODEC_SAMPLING_422": {
+        "value": 2
+      },
+      "NVIMGCODEC_SAMPLING_440": {
+        "value": 4
+      },
+      "NVIMGCODEC_SAMPLING_444": {
+        "value": 0
+      },
+      "NVIMGCODEC_SAMPLING_ENUM_FORCE_INT": {
+        "value": 2147483647
+      },
+      "NVIMGCODEC_SAMPLING_GRAY": {
+        "value": 7
+      },
+      "NVIMGCODEC_SAMPLING_NONE": {
+        "value": 0
+      },
+      "NVIMGCODEC_SAMPLING_UNSUPPORTED": {
+        "value": -1
+      }
+    },
     "source": "nvimgcodec.h"
   },
   "nvimgcodecCodeStream": {
@@ -722,7 +774,7 @@
     "source": "nvimgcodec.h"
   },
   "nvimgcodecCodeStreamCreateFromFile": {
-    "doc": "Creates code stream which wraps file source of compressed data\n\n\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n     \n\n```",
+    "doc": "Creates code stream which wraps file source of compressed data\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n     \n\n```",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -739,10 +791,13 @@
         "doc": "[in] The library instance handle the code stream will be used with."
       }
     },
+    "return_value": {
+      "doc": "nvimgcodecStatus_t - An error code as specified in {"
+    },
     "source": "nvimgcodec.h"
   },
   "nvimgcodecCodeStreamCreateFromHostMem": {
-    "doc": "Creates code stream which wraps host memory source of compressed data.\n\n\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n     \n\n```",
+    "doc": "Creates code stream which wraps host memory source of compressed data.\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n     \n\n```",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -762,10 +817,13 @@
         "doc": "[in] Length of compressed data in provided buffer."
       }
     },
+    "return_value": {
+      "doc": "nvimgcodecStatus_t - An error code as specified in {"
+    },
     "source": "nvimgcodec.h"
   },
   "nvimgcodecCodeStreamCreateToFile": {
-    "doc": "Creates code stream which wraps file sink for compressed data with given format.\n\n\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n     \n\n```",
+    "doc": "Creates code stream which wraps file sink for compressed data with given format.\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n     \n\n```",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -782,10 +840,13 @@
         "doc": "[in] The library instance handle the code stream will be used with."
       }
     },
+    "return_value": {
+      "doc": "nvimgcodecStatus_t - An error code as specified in {"
+    },
     "source": "nvimgcodec.h"
   },
   "nvimgcodecCodeStreamCreateToHostMem": {
-    "doc": "Creates code stream which wraps host memory sink for compressed data with given format.\n\n\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n     \n\n```",
+    "doc": "Creates code stream which wraps host memory sink for compressed data with given format.\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n     \n\n```",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -805,16 +866,19 @@
         "doc": "[in] Points a nvimgcodecResizeBufferFunc_t function handle which will be used to resize and providing host output buffer."
       }
     },
+    "return_value": {
+      "doc": "nvimgcodecStatus_t - An error code as specified in {"
+    },
     "source": "nvimgcodec.h"
   },
   "nvimgcodecCodeStreamDesc_t": {
     "doc": "Code stream description.",
     "members": {
       "getCodeStreamInfo": {
-        "doc": "Retrieves code stream information.\n\n\n\n[in] Pointer to nvimgcodecCodeStreamDesc_t instance.\n\n[in/out] Points where to return code stream information.\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n         \n\n```"
+        "doc": "Retrieves code stream information.\n\n[in] Pointer to nvimgcodecCodeStreamDesc_t instance.\n\n[in/out] Points where to return code stream information.\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n         \n\n```"
       },
       "getImageInfo": {
-        "doc": "Retrieves image information.\n\n\n\n[in] Pointer to nvimgcodecCodeStreamDesc_t instance.\n\n[in/out] Points where to return image information.\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n         \n\n```"
+        "doc": "Retrieves image information.\n\n[in] Pointer to nvimgcodecCodeStreamDesc_t instance.\n\n[in/out] Points where to return image information.\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n         \n\n```"
       },
       "instance": {
         "doc": "Code stream description instance pointer which will be passed back in functions"
@@ -835,7 +899,7 @@
     "source": "nvimgcodec.h"
   },
   "nvimgcodecCodeStreamDestroy": {
-    "doc": "Destroys code stream.\n\n\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n     \n\n```",
+    "doc": "Destroys code stream.\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n     \n\n```",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -843,10 +907,13 @@
         "doc": "[in] The code stream handle to destroy"
       }
     },
+    "return_value": {
+      "doc": "nvimgcodecStatus_t - An error code as specified in {"
+    },
     "source": "nvimgcodec.h"
   },
   "nvimgcodecCodeStreamGetCodeStreamInfo": {
-    "doc": "Retrieves information about the specified code stream.\n\n\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n     \n\n```",
+    "doc": "Retrieves information about the specified code stream.\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n     \n\n```",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -857,10 +924,13 @@
         "doc": "[in/out] Points to a nvimgcodecCodeStreamInfo_t handle where the code stream information will be stored."
       }
     },
+    "return_value": {
+      "doc": "nvimgcodecStatus_t - An error code as specified in {"
+    },
     "source": "nvimgcodec.h"
   },
   "nvimgcodecCodeStreamGetImageInfo": {
-    "doc": "Retrieves compressed image information from code stream.\n\n\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n     \n\n```",
+    "doc": "Retrieves compressed image information from code stream.\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n     \n\n```",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -871,10 +941,13 @@
         "doc": "[in/out] Points to a nvimgcodecImageInfo_t handle where the image information will be stored."
       }
     },
+    "return_value": {
+      "doc": "nvimgcodecStatus_t - An error code as specified in {"
+    },
     "source": "nvimgcodec.h"
   },
   "nvimgcodecCodeStreamGetSubCodeStream": {
-    "doc": "Creates a sub-code stream from the specified code stream view.\n\n\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n     \n\n```",
+    "doc": "Creates a sub-code stream from the specified code stream view.\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n     \n\n```",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -887,6 +960,9 @@
       "sub_code_stream": {
         "doc": "[in/out] Points to a nvimgcodecCodeStream_t handle in which the resulting sub-code stream is returned. If *sub_code_stream is NULL, a new code stream instance will be created. If *sub_code_stream is not NULL, the existing code stream instance will be reused instead of creating a new one."
       }
+    },
+    "return_value": {
+      "doc": "nvimgcodecStatus_t - An error code as specified in {"
     },
     "source": "nvimgcodec.h"
   },
@@ -975,17 +1051,104 @@
   },
   "nvimgcodecColorSpec_t": {
     "doc": "Defines color specification.\n\nThis enumeration specifies how the color information in image samples should be interpreted.",
-    "members": {},
+    "members": {
+      "NVIMGCODEC_COLORSPEC_CMYK": {
+        "value": 4
+      },
+      "NVIMGCODEC_COLORSPEC_ENUM_FORCE_INT": {
+        "value": 2147483647
+      },
+      "NVIMGCODEC_COLORSPEC_GRAY": {
+        "value": 2
+      },
+      "NVIMGCODEC_COLORSPEC_ICC_PROFILE": {
+        "value": 7
+      },
+      "NVIMGCODEC_COLORSPEC_PALETTE": {
+        "value": 6
+      },
+      "NVIMGCODEC_COLORSPEC_SRGB": {
+        "value": 1
+      },
+      "NVIMGCODEC_COLORSPEC_SYCC": {
+        "value": 3
+      },
+      "NVIMGCODEC_COLORSPEC_UNCHANGED": {
+        "value": 0
+      },
+      "NVIMGCODEC_COLORSPEC_UNKNOWN": {
+        "value": 0
+      },
+      "NVIMGCODEC_COLORSPEC_UNSUPPORTED": {
+        "value": -1
+      },
+      "NVIMGCODEC_COLORSPEC_YCCK": {
+        "value": 5
+      }
+    },
     "source": "nvimgcodec.h"
   },
   "nvimgcodecDebugCallback_t": {
-    "doc": "Debug callback function type.\n\n\n\n[in] Message severity\n\n[in] Message category\n\n[in] Debug message data\n\n[in] Pointer that was specified during the setup of the callback\n\n# Return value\n\n1 if message should not be passed further to other callbacks and 0 otherwise",
-    "members": {},
+    "doc": "Debug callback function type.\n\n[in] Message severity\n\n[in] Message category\n\n[in] Debug message data\n\n[in] Pointer that was specified during the setup of the callback",
+    "members": {
+      "NVIMGCODEC_DEBUG_MESSAGE_SEVERITY_ALL": {
+        "value": 268435455
+      },
+      "NVIMGCODEC_DEBUG_MESSAGE_SEVERITY_DEBUG": {
+        "value": 16
+      },
+      "NVIMGCODEC_DEBUG_MESSAGE_SEVERITY_DEFAULT": {
+        "value": 1118208
+      },
+      "NVIMGCODEC_DEBUG_MESSAGE_SEVERITY_ENUM_FORCE_INT": {
+        "value": 2147483647
+      },
+      "NVIMGCODEC_DEBUG_MESSAGE_SEVERITY_ERROR": {
+        "value": 65536
+      },
+      "NVIMGCODEC_DEBUG_MESSAGE_SEVERITY_FATAL": {
+        "value": 1048576
+      },
+      "NVIMGCODEC_DEBUG_MESSAGE_SEVERITY_INFO": {
+        "value": 256
+      },
+      "NVIMGCODEC_DEBUG_MESSAGE_SEVERITY_NONE": {
+        "value": 0
+      },
+      "NVIMGCODEC_DEBUG_MESSAGE_SEVERITY_TRACE": {
+        "value": 1
+      },
+      "NVIMGCODEC_DEBUG_MESSAGE_SEVERITY_WARNING": {
+        "value": 4096
+      }
+    },
+    "return_value": {
+      "doc": "1 if message should not be passed further to other callbacks and 0 otherwise"
+    },
     "source": "nvimgcodec.h"
   },
   "nvimgcodecDebugMessageCategory_t": {
     "doc": "Bitmask specifying which category of events cause a debug messenger callback",
-    "members": {},
+    "members": {
+      "NVIMGCODEC_DEBUG_MESSAGE_CATEGORY_ALL": {
+        "value": 268435455
+      },
+      "NVIMGCODEC_DEBUG_MESSAGE_CATEGORY_ENUM_FORCE_INT": {
+        "value": 2147483647
+      },
+      "NVIMGCODEC_DEBUG_MESSAGE_CATEGORY_GENERAL": {
+        "value": 1
+      },
+      "NVIMGCODEC_DEBUG_MESSAGE_CATEGORY_NONE": {
+        "value": 0
+      },
+      "NVIMGCODEC_DEBUG_MESSAGE_CATEGORY_PERFORMANCE": {
+        "value": 256
+      },
+      "NVIMGCODEC_DEBUG_MESSAGE_CATEGORY_VALIDATION": {
+        "value": 16
+      }
+    },
     "source": "nvimgcodec.h"
   },
   "nvimgcodecDebugMessageData_t": {
@@ -1020,7 +1183,38 @@
   },
   "nvimgcodecDebugMessageSeverity_t": {
     "doc": "Bitmask specifying which severities of events cause a debug messenger callback",
-    "members": {},
+    "members": {
+      "NVIMGCODEC_DEBUG_MESSAGE_SEVERITY_ALL": {
+        "value": 268435455
+      },
+      "NVIMGCODEC_DEBUG_MESSAGE_SEVERITY_DEBUG": {
+        "value": 16
+      },
+      "NVIMGCODEC_DEBUG_MESSAGE_SEVERITY_DEFAULT": {
+        "value": 1118208
+      },
+      "NVIMGCODEC_DEBUG_MESSAGE_SEVERITY_ENUM_FORCE_INT": {
+        "value": 2147483647
+      },
+      "NVIMGCODEC_DEBUG_MESSAGE_SEVERITY_ERROR": {
+        "value": 65536
+      },
+      "NVIMGCODEC_DEBUG_MESSAGE_SEVERITY_FATAL": {
+        "value": 1048576
+      },
+      "NVIMGCODEC_DEBUG_MESSAGE_SEVERITY_INFO": {
+        "value": 256
+      },
+      "NVIMGCODEC_DEBUG_MESSAGE_SEVERITY_NONE": {
+        "value": 0
+      },
+      "NVIMGCODEC_DEBUG_MESSAGE_SEVERITY_TRACE": {
+        "value": 1
+      },
+      "NVIMGCODEC_DEBUG_MESSAGE_SEVERITY_WARNING": {
+        "value": 4096
+      }
+    },
     "source": "nvimgcodec.h"
   },
   "nvimgcodecDebugMessenger": {
@@ -1029,7 +1223,7 @@
     "source": "nvimgcodec.h"
   },
   "nvimgcodecDebugMessengerCreate": {
-    "doc": "Creates a debug messenger.\n\n\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n     \n\n```",
+    "doc": "Creates a debug messenger.\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n     \n\n```",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1042,6 +1236,9 @@
       "messenger_desc": {
         "doc": "[in]  Pointer to nvimgcodecDebugMessengerDesc_t structure which defines debug messenger to create."
       }
+    },
+    "return_value": {
+      "doc": "nvimgcodecStatus_t - An error code as specified in {"
     },
     "source": "nvimgcodec.h"
   },
@@ -1073,13 +1270,16 @@
     "source": "nvimgcodec.h"
   },
   "nvimgcodecDebugMessengerDestroy": {
-    "doc": "Destroys debug messenger.\n\n\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n     \n\n```",
+    "doc": "Destroys debug messenger.\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n     \n\n```",
     "kind": "function",
     "members": {},
     "parameters": {
       "dbg_messenger": {
         "doc": "[in] The debug messenger handle to destroy"
       }
+    },
+    "return_value": {
+      "doc": "nvimgcodecStatus_t - An error code as specified in {"
     },
     "source": "nvimgcodec.h"
   },
@@ -1112,7 +1312,7 @@
     "source": "nvimgcodec.h"
   },
   "nvimgcodecDecoderCanDecode": {
-    "doc": "Checks if decoder can decode provided code stream to given output images with specified parameters.\n\n\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes} \n     \n\n```",
+    "doc": "Checks if decoder can decode provided code stream to given output images with specified parameters.\n\n```text\n nvimgcodecStatus_t API Return Status Codes} \n     \n\n```",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1138,10 +1338,13 @@
         "doc": "[in] Pointer to input nvimgcodecCodeStream_t array to check decoding with."
       }
     },
+    "return_value": {
+      "doc": "nvimgcodecStatus_t - An error code as specified in {"
+    },
     "source": "nvimgcodec.h"
   },
   "nvimgcodecDecoderCreate": {
-    "doc": "Creates generic image decoder.\n\n\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n     \n\n```",
+    "doc": "Creates generic image decoder.\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n     \n\n```",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1158,10 +1361,13 @@
         "doc": "[in] Optional space-separated list of parameters. Use \"<decoder_id>:<name>=<value>\" for decoder-specific options, or a leading colon for global options (e.g. \":num_cuda_streams=4\") or options that any matching decoder may honor (e.g. \":fancy_upsampling=1\"). Pass NULL or empty string for no options. See the documentation for the full list of options per decoder."
       }
     },
+    "return_value": {
+      "doc": "nvimgcodecStatus_t - An error code as specified in {"
+    },
     "source": "nvimgcodec.h"
   },
   "nvimgcodecDecoderDecode": {
-    "doc": "Decode batch of provided code streams to given output images with specified parameters.\n\n\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes} \n \n @see nvimgcodecFutureGetProcessingStatus\n @see nvimgcodecFutureWaitForAll\n     \n\n```",
+    "doc": "Decode batch of provided code streams to given output images with specified parameters.\n\n```text\n nvimgcodecStatus_t API Return Status Codes} \n \n @see nvimgcodecFutureGetProcessingStatus\n @see nvimgcodecFutureWaitForAll\n     \n\n```",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1184,6 +1390,9 @@
         "doc": "[in] Pointer to input nvimgcodecCodeStream_t array to decode."
       }
     },
+    "return_value": {
+      "doc": "nvimgcodecStatus_t - An error code as specified in {"
+    },
     "source": "nvimgcodec.h"
   },
   "nvimgcodecDecoderDesc_t": {
@@ -1193,28 +1402,28 @@
         "doc": "Backend kind"
       },
       "canDecode": {
-        "doc": "Checks whether decoder can decode given code stream to image with provided parameters.\n\n\n\n[in] Decoder handle to use for check.\n\n[in] Image information, including requested format.\n\n[in] Encoded stream.\n\n[in] Decode parameters which will be used with check.\n\n[in] Index of the caller thread (can be from 0 to the executor's number of threads, or -1 for non-threaded execution)\n\n# Return value\n\nnvimgcodecStatus_t"
+        "doc": "Checks whether decoder can decode given code stream to image with provided parameters.\n\n[in] Decoder handle to use for check.\n\n[in] Image information, including requested format.\n\n[in] Encoded stream.\n\n[in] Decode parameters which will be used with check.\n\n[in] Index of the caller thread (can be from 0 to the executor's number of threads, or -1 for non-threaded execution)\n\n# Return value\n\nnvimgcodecStatus_t"
       },
       "codec": {
         "doc": "Codec name e.g. jpeg2000"
       },
       "create": {
-        "doc": "Creates decoder.\n\n\n\n[in] Pointer to nvimgcodecDecoderDesc_t instance.\n\n[in/out] Points where to return handle to created decoder.\n\n[in] Points an execution parameters.\n\n[in] String with optional, space separated, list of parameters for decoders, in format \"<encoder_id>:<parameter_name>=<parameter_value>\".\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n         \n\n```"
+        "doc": "Creates decoder.\n\n[in] Pointer to nvimgcodecDecoderDesc_t instance.\n\n[in/out] Points where to return handle to created decoder.\n\n[in] Points an execution parameters.\n\n[in] String with optional, space separated, list of parameters for decoders, in format \"<encoder_id>:<parameter_name>=<parameter_value>\".\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n         \n\n```"
       },
       "decode": {
-        "doc": "Decode given code stream to image with provided parameters.\n\n\n\n[in] Decoder handle to use for decoding.\n\n[in/out] Image descriptor.\n\n[in] Encoded stream.\n\n[in] Decode parameters.\n\n[in] Index of the caller thread (can be from 0 to the executor's number of threads, or -1 for non-threaded execution)\n\n# Return value\n\nnvimgcodecStatus_t"
+        "doc": "Decode given code stream to image with provided parameters.\n\n[in] Decoder handle to use for decoding.\n\n[in/out] Image descriptor.\n\n[in] Encoded stream.\n\n[in] Decode parameters.\n\n[in] Index of the caller thread (can be from 0 to the executor's number of threads, or -1 for non-threaded execution)\n\n# Return value\n\nnvimgcodecStatus_t"
       },
       "decodeBatch": {
-        "doc": "Decode given batch of code streams to images with provided parameters.\n\n[in] Decoder handle to use for decoding.\n\n[in/out] Pointer to array of pointers of batch size with image descriptors.\n\n[in] Pointer to array of batch size of pointers to encoded stream instances.\n\n[in] Number of items in batch to decode.\n\n[in] Decode parameters.\n\n[in] Index of the caller thread (can be from 0 to the executor's number of threads, or -1 for non-threaded execution)\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n         \n\n```"
+        "doc": "Decode given batch of code streams to images with provided parameters.\n\n[in] Decoder handle to use for decoding.\n\n[in/out] Pointer to array of pointers of batch size with image descriptors.\n\n[in] Pointer to array of batch size of pointers to encoded stream instances.\n\n[in] Number of items in batch to decode.\n\n[in] Decode parameters.\n\n[in] Index of the caller thread (can be from 0 to the executor's number of threads, or -1 for non-threaded execution)\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n         \n\n```"
       },
       "destroy": {
-        "doc": "Destroys decoder.\n\n\n\n[in] Decoder handle to destroy.\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n        \n\n```"
+        "doc": "Destroys decoder.\n\n[in] Decoder handle to destroy.\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n        \n\n```"
       },
       "getMetadata": {
-        "doc": "Retrieves metadata from code stream.\n\n\n\n[in] Decoder handle to use for metadata retrieval.\n\n[in] Code stream to get metadata from.\n\n[in/out] Points where to return metadata.\n\n[in/out] Points where to return metadata count.\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n         \n\n```"
+        "doc": "Retrieves metadata from code stream.\n\n[in] Decoder handle to use for metadata retrieval.\n\n[in] Code stream to get metadata from.\n\n[in/out] Points where to return metadata.\n\n[in/out] Points where to return metadata count.\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n         \n\n```"
       },
       "getMiniBatchSize": {
-        "doc": "Retrieve preferred minibatch size. The library will try to use batch sizes that are multiples of this value.\n\n[in] Decoder handle to use.\n\n[out] Preferred minibatch size.\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n         \n\n```"
+        "doc": "Retrieve preferred minibatch size. The library will try to use batch sizes that are multiples of this value.\n\n[in] Decoder handle to use.\n\n[out] Preferred minibatch size.\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n         \n\n```"
       },
       "id": {
         "doc": "Codec named identifier e.g. nvJpeg2000"
@@ -1235,7 +1444,7 @@
     "source": "nvimgcodec.h"
   },
   "nvimgcodecDecoderDestroy": {
-    "doc": "Destroys decoder.\n\n\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes} \n     \n\n```",
+    "doc": "Destroys decoder.\n\n```text\n nvimgcodecStatus_t API Return Status Codes} \n     \n\n```",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1243,10 +1452,13 @@
         "doc": "[in] The decoder handle to destroy"
       }
     },
+    "return_value": {
+      "doc": "nvimgcodecStatus_t - An error code as specified in {"
+    },
     "source": "nvimgcodec.h"
   },
   "nvimgcodecDecoderGetMetadata": {
-    "doc": "Retrieves metadata from code stream.\n\n\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n     \n\n```",
+    "doc": "Retrieves metadata from code stream.\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n     \n\n```",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1262,6 +1474,9 @@
       "metadata_count": {
         "doc": "[in/out] Points to an int handle where the metadata count will be stored."
       }
+    },
+    "return_value": {
+      "doc": "nvimgcodecStatus_t - An error code as specified in {"
     },
     "source": "nvimgcodec.h"
   },
@@ -1298,13 +1513,19 @@
     "source": "nvimgcodec.h"
   },
   "nvimgcodecDeviceFree_t": {
-    "doc": "Function type for device memory deallocation.\n\n\n\nPointer to user context.\n\nPointer to memory buffer to be deallocated. If NULL, the operation must do nothing, successfully.\n\nHow many bytes was allocated (size passed during allocation).\n\nCUDA stream\n\n# Return value\n\nThey will return 0 in case of success, and non-zero otherwise",
+    "doc": "Function type for device memory deallocation.\n\nPointer to user context.\n\nPointer to memory buffer to be deallocated. If NULL, the operation must do nothing, successfully.\n\nHow many bytes was allocated (size passed during allocation).\n\nCUDA stream",
     "members": {},
+    "return_value": {
+      "doc": "They will return 0 in case of success, and non-zero otherwise"
+    },
     "source": "nvimgcodec.h"
   },
   "nvimgcodecDeviceMalloc_t": {
-    "doc": "Function type for device memory resource allocation.\n\n\n\nPointer to user context.\n\nPointer where to write pointer to allocated memory.\n\nHow many bytes to allocate.\n\nCUDA stream\n\n# Return value\n\nThey will return 0 in case of success, and non-zero otherwise",
+    "doc": "Function type for device memory resource allocation.\n\nPointer to user context.\n\nPointer where to write pointer to allocated memory.\n\nHow many bytes to allocate.\n\nCUDA stream",
     "members": {},
+    "return_value": {
+      "doc": "They will return 0 in case of success, and non-zero otherwise"
+    },
     "source": "nvimgcodec.h"
   },
   "nvimgcodecEncodeParams_t": {
@@ -1314,7 +1535,7 @@
         "doc": "Quality type (algorithm) that will be used to encode image."
       },
       "quality_value": {
-        "doc": "Specifies how good encoded image should look like. Refer to the {\n\n\n\n```text\n nvimgcodecQualityType_t nvimgcodecQualityType_t} for the allowed values for each quality type. \n\n```"
+        "doc": "Specifies how good encoded image should look like. Refer to the {\n\n```text\n nvimgcodecQualityType_t nvimgcodecQualityType_t} for the allowed values for each quality type. \n\n```"
       },
       "struct_next": {
         "doc": "Is NULL or a pointer to an extension structure type."
@@ -1334,7 +1555,7 @@
     "source": "nvimgcodec.h"
   },
   "nvimgcodecEncoderCanEncode": {
-    "doc": "Checks if encoder can encode provided images to given output code streams with specified parameters.\n\n\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes} \n     \n\n```",
+    "doc": "Checks if encoder can encode provided images to given output code streams with specified parameters.\n\n```text\n nvimgcodecStatus_t API Return Status Codes} \n     \n\n```",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1360,10 +1581,13 @@
         "doc": "[in] Pointer to output nvimgcodecCodeStream_t array to check encoding with."
       }
     },
+    "return_value": {
+      "doc": "nvimgcodecStatus_t - An error code as specified in {"
+    },
     "source": "nvimgcodec.h"
   },
   "nvimgcodecEncoderCreate": {
-    "doc": "Creates generic image encoder.\n\n\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes} \n     \n\n```",
+    "doc": "Creates generic image encoder.\n\n```text\n nvimgcodecStatus_t API Return Status Codes} \n     \n\n```",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1380,6 +1604,9 @@
         "doc": "[in] Optional space-separated list of parameters. Use \"<encoder_id>:<name>=<value>\" for encoder-specific options, or a leading colon for global options (e.g. \":num_cuda_streams=4\"). Pass NULL or empty string for no options. See the documentation for encoder options."
       }
     },
+    "return_value": {
+      "doc": "nvimgcodecStatus_t - An error code as specified in {"
+    },
     "source": "nvimgcodec.h"
   },
   "nvimgcodecEncoderDesc_t": {
@@ -1389,19 +1616,19 @@
         "doc": "What kind of backend this encoder is using"
       },
       "canEncode": {
-        "doc": "Checks whether encoder can encode given image to code stream with provided parameters.\n\n\n\n[in] Encoder handle.\n\n[in] Encoded stream.\n\n[in] Image descriptor.\n\n[in] Encode parameters which will be used with check.\n\n[in] Index of the caller thread (can be from 0 to the executor's number of threads, or -1 for non-threaded execution)\n\n# Return value\n\nnvimgcodecProcessingStatus_t - Processing status"
+        "doc": "Checks whether encoder can encode given image to code stream with provided parameters.\n\n[in] Encoder handle.\n\n[in] Encoded stream.\n\n[in] Image descriptor.\n\n[in] Encode parameters which will be used with check.\n\n[in] Index of the caller thread (can be from 0 to the executor's number of threads, or -1 for non-threaded execution)\n\n# Return value\n\nnvimgcodecProcessingStatus_t - Processing status"
       },
       "codec": {
         "doc": "Codec name e.g. jpeg2000"
       },
       "create": {
-        "doc": "Creates encoder.\n\n\n\n[in] Pointer to nvimgcodecEncoderDesc_t instance.\n\n[in/out] Points where to return handle to created encoder.\n\n[in] Points an execution parameters.\n\n[in] String with optional, space separated, list of parameters for encoders, in format \"<encoder_id>:<parameter_name>=<parameter_value>\".\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n         \n\n```"
+        "doc": "Creates encoder.\n\n[in] Pointer to nvimgcodecEncoderDesc_t instance.\n\n[in/out] Points where to return handle to created encoder.\n\n[in] Points an execution parameters.\n\n[in] String with optional, space separated, list of parameters for encoders, in format \"<encoder_id>:<parameter_name>=<parameter_value>\".\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n         \n\n```"
       },
       "destroy": {
-        "doc": "Destroys encoder.\n\n\n\n[in] Encoder handle to destroy.\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n        \n\n```"
+        "doc": "Destroys encoder.\n\n[in] Encoder handle to destroy.\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n        \n\n```"
       },
       "encode": {
-        "doc": "Encode given image to code stream with provided parameters.\n\n\n\n[in] Encoder handle.\n\n[in] Image descriptor.\n\n[in] Encoded stream.\n\n[in] Encode parameters.\n\n[in] Index of the caller thread (can be from 0 to the executor's number of threads, or -1 for non-threaded execution)\n\n# Return value\n\nnvimgcodecProcessingStatus_t - Processing status"
+        "doc": "Encode given image to code stream with provided parameters.\n\n[in] Encoder handle.\n\n[in] Image descriptor.\n\n[in] Encoded stream.\n\n[in] Encode parameters.\n\n[in] Index of the caller thread (can be from 0 to the executor's number of threads, or -1 for non-threaded execution)\n\n# Return value\n\nnvimgcodecProcessingStatus_t - Processing status"
       },
       "id": {
         "doc": "Codec named identifier e.g. nvJpeg2000"
@@ -1422,7 +1649,7 @@
     "source": "nvimgcodec.h"
   },
   "nvimgcodecEncoderDestroy": {
-    "doc": "Destroys encoder.\n\n\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes} \n     \n\n```",
+    "doc": "Destroys encoder.\n\n```text\n nvimgcodecStatus_t API Return Status Codes} \n     \n\n```",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1430,10 +1657,13 @@
         "doc": "[in] The encoder handle to destroy"
       }
     },
+    "return_value": {
+      "doc": "nvimgcodecStatus_t - An error code as specified in {"
+    },
     "source": "nvimgcodec.h"
   },
   "nvimgcodecEncoderEncode": {
-    "doc": "Encode batch of provided images to given output code streams with specified parameters.\n\n\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes} \n \n @see nvimgcodecFutureGetProcessingStatus\n @see nvimgcodecFutureWaitForAll\n     \n\n```",
+    "doc": "Encode batch of provided images to given output code streams with specified parameters.\n\n```text\n nvimgcodecStatus_t API Return Status Codes} \n \n @see nvimgcodecFutureGetProcessingStatus\n @see nvimgcodecFutureWaitForAll\n     \n\n```",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1455,6 +1685,9 @@
       "streams": {
         "doc": "[in] Pointer to output nvimgcodecCodeStream_t array to encode to."
       }
+    },
+    "return_value": {
+      "doc": "nvimgcodecStatus_t - An error code as specified in {"
     },
     "source": "nvimgcodec.h"
   },
@@ -1509,7 +1742,7 @@
     "doc": "Executor description.\n\nCodec plugins can use executor available via execution parameters to schedule execution of asynchronous task.",
     "members": {
       "getNumThreads": {
-        "doc": "Gets number of threads.\n\n\n\n[in] Pointer to nvimgcodecExecutorDesc_t instance.\n\n# Return value\n\nNumber of threads in executor."
+        "doc": "Gets number of threads.\n\n[in] Pointer to nvimgcodecExecutorDesc_t instance.\n\n# Return value\n\nNumber of threads in executor."
       },
       "instance": {
         "doc": "Executor instance pointer which will be passed back in functions"
@@ -1518,7 +1751,7 @@
         "doc": "Starts the execution of all the queued work"
       },
       "schedule": {
-        "doc": "Schedule execution of asynchronous task.\n\n\n\n[in] Pointer to nvimgcodecExecutorDesc_t instance.\n\n[in] Device id on which task will be executed.\n\n[in] Index of batch sample to process task on; It will be passed back as an argument in task function.\n\n[in] Pointer to task context which will be passed back as an argument in task function.\n\n[in] Pointer to task function to schedule.\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n        \n\n```"
+        "doc": "Schedule execution of asynchronous task.\n\n[in] Pointer to nvimgcodecExecutorDesc_t instance.\n\n[in] Device id on which task will be executed.\n\n[in] Index of batch sample to process task on; It will be passed back as an argument in task function.\n\n[in] Pointer to task context which will be passed back as an argument in task function.\n\n[in] Pointer to task function to schedule.\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n        \n\n```"
       },
       "struct_next": {
         "doc": "Is NULL or a pointer to an extension structure type."
@@ -1541,7 +1774,7 @@
     "source": "nvimgcodec.h"
   },
   "nvimgcodecExtensionCreate": {
-    "doc": "Creates library extension.\n\n\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n     \n\n```",
+    "doc": "Creates library extension.\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n     \n\n```",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1555,16 +1788,19 @@
         "doc": "[in] The library instance handle the extension will be used with."
       }
     },
+    "return_value": {
+      "doc": "nvimgcodecStatus_t - An error code as specified in {"
+    },
     "source": "nvimgcodec.h"
   },
   "nvimgcodecExtensionDesc_t": {
     "doc": "Extension description",
     "members": {
       "create": {
-        "doc": "Creates extension.\n\n\n\n[in] Pointer to nvimgcodecExtensionDesc_t instance.\n\n[in/out] Points where to return handle to created extension.\n\n[in] Pointer to framework description which can be use to register plugins.\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n        \n\n```"
+        "doc": "Creates extension.\n\n[in] Pointer to nvimgcodecExtensionDesc_t instance.\n\n[in/out] Points where to return handle to created extension.\n\n[in] Pointer to framework description which can be use to register plugins.\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n        \n\n```"
       },
       "destroy": {
-        "doc": "Destroys extension.\n\n\n\n[in] Extension handle to destroy.\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n        \n\n```"
+        "doc": "Destroys extension.\n\n[in] Extension handle to destroy.\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n        \n\n```"
       },
       "ext_api_version": {
         "doc": "The version of nvImageCodec extension API with which the extension was built."
@@ -1591,7 +1827,7 @@
     "source": "nvimgcodec.h"
   },
   "nvimgcodecExtensionDestroy": {
-    "doc": "Destroys library extension.\n\n\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n     \n\n```",
+    "doc": "Destroys library extension.\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n     \n\n```",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1599,10 +1835,13 @@
         "doc": "[in] The extension handle to destroy"
       }
     },
+    "return_value": {
+      "doc": "nvimgcodecStatus_t - An error code as specified in {"
+    },
     "source": "nvimgcodec.h"
   },
   "nvimgcodecExtensionModuleEntry": {
-    "doc": "Extension shared module exported entry function.\n\n\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n     \n\n```",
+    "doc": "Extension shared module exported entry function.\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n     \n\n```",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1610,11 +1849,87 @@
         "doc": "[in/out] Points a nvimgcodecExtensionDesc_t handle in which the extension description is returned."
       }
     },
+    "return_value": {
+      "doc": "nvimgcodecStatus_t - An error code as specified in {"
+    },
     "source": "nvimgcodec.h"
   },
   "nvimgcodecExtensionModuleEntryFunc_t": {
-    "doc": "Extension module entry function type\n\n\n\n[in/out] Points a nvimgcodecExtensionDesc_t handle in which the extension description is returned.\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n     \n\n```",
-    "members": {},
+    "doc": "Extension module entry function type\n\n[in/out] Points a nvimgcodecExtensionDesc_t handle in which the extension description is returned.\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n     \n\n```",
+    "members": {
+      "NVIMGCODEC_STATUS_ALLOCATOR_FAILURE": {
+        "value": 5
+      },
+      "NVIMGCODEC_STATUS_ARCH_MISMATCH": {
+        "value": 7
+      },
+      "NVIMGCODEC_STATUS_BAD_CODESTREAM": {
+        "value": 3
+      },
+      "NVIMGCODEC_STATUS_CODESTREAM_UNSUPPORTED": {
+        "value": 4
+      },
+      "NVIMGCODEC_STATUS_ENUM_FORCE_INT": {
+        "value": 2147483647
+      },
+      "NVIMGCODEC_STATUS_EXECUTION_FAILED": {
+        "value": 6
+      },
+      "NVIMGCODEC_STATUS_EXTENSION_ALLOCATOR_FAILURE": {
+        "value": 15
+      },
+      "NVIMGCODEC_STATUS_EXTENSION_ARCH_MISMATCH": {
+        "value": 16
+      },
+      "NVIMGCODEC_STATUS_EXTENSION_BAD_CODE_STREAM": {
+        "value": 13
+      },
+      "NVIMGCODEC_STATUS_EXTENSION_CODESTREAM_UNSUPPORTED": {
+        "value": 14
+      },
+      "NVIMGCODEC_STATUS_EXTENSION_CUDA_CALL_ERROR": {
+        "value": 21
+      },
+      "NVIMGCODEC_STATUS_EXTENSION_EXECUTION_FAILED": {
+        "value": 20
+      },
+      "NVIMGCODEC_STATUS_EXTENSION_IMPLEMENTATION_NOT_SUPPORTED": {
+        "value": 18
+      },
+      "NVIMGCODEC_STATUS_EXTENSION_INCOMPLETE_BITSTREAM": {
+        "value": 19
+      },
+      "NVIMGCODEC_STATUS_EXTENSION_INTERNAL_ERROR": {
+        "value": 17
+      },
+      "NVIMGCODEC_STATUS_EXTENSION_INVALID_PARAMETER": {
+        "value": 12
+      },
+      "NVIMGCODEC_STATUS_EXTENSION_NOT_INITIALIZED": {
+        "value": 11
+      },
+      "NVIMGCODEC_STATUS_IMPLEMENTATION_UNSUPPORTED": {
+        "value": 9
+      },
+      "NVIMGCODEC_STATUS_INTERNAL_ERROR": {
+        "value": 8
+      },
+      "NVIMGCODEC_STATUS_INVALID_PARAMETER": {
+        "value": 2
+      },
+      "NVIMGCODEC_STATUS_MISSED_DEPENDENCIES": {
+        "value": 10
+      },
+      "NVIMGCODEC_STATUS_NOT_INITIALIZED": {
+        "value": 1
+      },
+      "NVIMGCODEC_STATUS_SUCCESS": {
+        "value": 0
+      }
+    },
+    "return_value": {
+      "doc": "nvimgcodecStatus_t - An error code as specified in {"
+    },
     "source": "nvimgcodec.h"
   },
   "nvimgcodecExtension_t": {
@@ -1638,13 +1953,13 @@
         "doc": "Pointer to logging function.\n\nSee also: nvimgcodecLogFunc_t"
       },
       "registerDecoder": {
-        "doc": "Registers decoder plugin.\n\n\n\n[in] Pointer to nvimgcodecFrameworkDesc_t instance.\n\n[in] Pointer to decoder description.\n\n[in] Priority of decoder.\n\nSee also: nvimgcodecPriority_t\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n        \n\n```"
+        "doc": "Registers decoder plugin.\n\n[in] Pointer to nvimgcodecFrameworkDesc_t instance.\n\n[in] Pointer to decoder description.\n\n[in] Priority of decoder.\n\nSee also: nvimgcodecPriority_t\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n        \n\n```"
       },
       "registerEncoder": {
-        "doc": "Registers encoder plugin.\n\n\n\n[in] Pointer to nvimgcodecFrameworkDesc_t instance.\n\n[in] Pointer to encoder description.\n\n[in] Priority of encoder.\n\nSee also: nvimgcodecPriority_t\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n        \n\n```"
+        "doc": "Registers encoder plugin.\n\n[in] Pointer to nvimgcodecFrameworkDesc_t instance.\n\n[in] Pointer to encoder description.\n\n[in] Priority of encoder.\n\nSee also: nvimgcodecPriority_t\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n        \n\n```"
       },
       "registerParser": {
-        "doc": "Registers parser plugin.\n\n\n\n[in] Pointer to nvimgcodecFrameworkDesc_t instance.\n\n[in] Pointer to parser description.\n\n[in] Priority of decoder.\n\nSee also: nvimgcodecPriority_t\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n        \n\n```"
+        "doc": "Registers parser plugin.\n\n[in] Pointer to nvimgcodecFrameworkDesc_t instance.\n\n[in] Pointer to parser description.\n\n[in] Priority of decoder.\n\nSee also: nvimgcodecPriority_t\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n        \n\n```"
       },
       "struct_next": {
         "doc": "Is NULL or a pointer to an extension structure type."
@@ -1656,13 +1971,13 @@
         "doc": "The type of the structure."
       },
       "unregisterDecoder": {
-        "doc": "Unregisters decoder plugin.\n\n\n\n[in] Pointer to nvimgcodecFrameworkDesc_t instance.\n\n[in] Pointer to decoder description to unregister.\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n         \n\n```"
+        "doc": "Unregisters decoder plugin.\n\n[in] Pointer to nvimgcodecFrameworkDesc_t instance.\n\n[in] Pointer to decoder description to unregister.\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n         \n\n```"
       },
       "unregisterEncoder": {
-        "doc": "Unregisters encoder plugin.\n\n\n\n[in] Pointer to nvimgcodecFrameworkDesc_t instance.\n\n[in] Pointer to encoder description to unregister.\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n         \n\n```"
+        "doc": "Unregisters encoder plugin.\n\n[in] Pointer to nvimgcodecFrameworkDesc_t instance.\n\n[in] Pointer to encoder description to unregister.\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n         \n\n```"
       },
       "unregisterParser": {
-        "doc": "Unregisters parser plugin.\n\n\n\n[in] Pointer to nvimgcodecFrameworkDesc_t instance.\n\n[in] Pointer to parser description to unregister.\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n         \n\n```"
+        "doc": "Unregisters parser plugin.\n\n[in] Pointer to nvimgcodecFrameworkDesc_t instance.\n\n[in] Pointer to parser description to unregister.\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n         \n\n```"
       },
       "version": {
         "doc": "Plugin framework version."
@@ -1676,7 +1991,7 @@
     "source": "nvimgcodec.h"
   },
   "nvimgcodecFutureDestroy": {
-    "doc": "Destroys future.\n\n\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n     \n\n```",
+    "doc": "Destroys future.\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n     \n\n```",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1684,10 +1999,13 @@
         "doc": "[in] The future handle to destroy"
       }
     },
+    "return_value": {
+      "doc": "nvimgcodecStatus_t - An error code as specified in {"
+    },
     "source": "nvimgcodec.h"
   },
   "nvimgcodecFutureGetProcessingStatus": {
-    "doc": "Receives processing statuses of batch items scheduled for decoding or encoding\n\n\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n     \n\n```",
+    "doc": "Receives processing statuses of batch items scheduled for decoding or encoding\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n     \n\n```",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1701,16 +2019,22 @@
         "doc": "[in/out]  Points a size_t in which the size of processing statuses returned."
       }
     },
+    "return_value": {
+      "doc": "nvimgcodecStatus_t - An error code as specified in {"
+    },
     "source": "nvimgcodec.h"
   },
   "nvimgcodecFutureWaitForAll": {
-    "doc": "Waits for processing items to be finished.\n\n\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes} \n @warning Please note that when future is ready, it only means that all host work was done and it can be that\n          some work was scheduled to be executed on device (depending on codec). To further synchronize work on \n          device, there is cuda_stream field available in nvimgcodecImageInfo_t which can be used to specify \n          cuda_stream to synchronize with.\n @see  nvimgcodecImageInfo_t cuda_stream field.\n     \n\n```",
+    "doc": "Waits for processing items to be finished.\n\n```text\n nvimgcodecStatus_t API Return Status Codes} \n @warning Please note that when future is ready, it only means that all host work was done and it can be that\n          some work was scheduled to be executed on device (depending on codec). To further synchronize work on \n          device, there is cuda_stream field available in nvimgcodecImageInfo_t which can be used to specify \n          cuda_stream to synchronize with.\n @see  nvimgcodecImageInfo_t cuda_stream field.\n     \n\n```",
     "kind": "function",
     "members": {},
     "parameters": {
       "future": {
         "doc": "[in] Handle to future object created by decode or encode functions."
       }
+    },
+    "return_value": {
+      "doc": "nvimgcodecStatus_t - An error code as specified in {"
     },
     "source": "nvimgcodec.h"
   },
@@ -1720,13 +2044,16 @@
     "source": "nvimgcodec.h"
   },
   "nvimgcodecGetProperties": {
-    "doc": "Provides nvImageCodec library properties.\n\n\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n     \n\n```",
+    "doc": "Provides nvImageCodec library properties.\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n     \n\n```",
     "kind": "function",
     "members": {},
     "parameters": {
       "properties": {
         "doc": "[in/out] Points a nvimgcodecProperties_t handle in which the properties are returned."
       }
+    },
+    "return_value": {
+      "doc": "nvimgcodecStatus_t - An error code as specified in {"
     },
     "source": "nvimgcodec.h"
   },
@@ -1737,11 +2064,27 @@
   },
   "nvimgcodecImageBufferKind_t": {
     "doc": "Defines buffer kind in which image data is stored.",
-    "members": {},
+    "members": {
+      "NVIMGCODEC_IMAGE_BUFFER_KIND_ENUM_FORCE_INT": {
+        "value": 2147483647
+      },
+      "NVIMGCODEC_IMAGE_BUFFER_KIND_STRIDED_DEVICE": {
+        "value": 1
+      },
+      "NVIMGCODEC_IMAGE_BUFFER_KIND_STRIDED_HOST": {
+        "value": 2
+      },
+      "NVIMGCODEC_IMAGE_BUFFER_KIND_UNKNOWN": {
+        "value": 0
+      },
+      "NVIMGCODEC_IMAGE_BUFFER_KIND_UNSUPPORTED": {
+        "value": -1
+      }
+    },
     "source": "nvimgcodec.h"
   },
   "nvimgcodecImageCreate": {
-    "doc": "Creates Image which wraps sample buffer together with format information.\n\n\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n     \n\n```",
+    "doc": "Creates Image which wraps sample buffer together with format information.\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n     \n\n```",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1755,16 +2098,19 @@
         "doc": "[in] The library instance handle the image will be used with."
       }
     },
+    "return_value": {
+      "doc": "nvimgcodecStatus_t - An error code as specified in {"
+    },
     "source": "nvimgcodec.h"
   },
   "nvimgcodecImageDesc_t": {
     "doc": "Image description.",
     "members": {
       "getImageInfo": {
-        "doc": "Retrieves image info information.\n\n\n\n[in] Pointer to nvimgcodecImageDesc_t instance.\n\n[in/out] Points where to return image information.\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n         \n\n```"
+        "doc": "Retrieves image info information.\n\n[in] Pointer to nvimgcodecImageDesc_t instance.\n\n[in/out] Points where to return image information.\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n         \n\n```"
       },
       "imageReady": {
-        "doc": "Informs that host side of processing of image is ready.\n\n\n\n[in] Pointer to nvimgcodecImageDesc_t instance.\n\n[in] Processing status.\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes} \n         \n\n```"
+        "doc": "Informs that host side of processing of image is ready.\n\n[in] Pointer to nvimgcodecImageDesc_t instance.\n\n[in] Processing status.\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n```text\n nvimgcodecStatus_t API Return Status Codes} \n         \n\n```"
       },
       "instance": {
         "doc": "Image instance pointer which will be passed back in functions"
@@ -1782,7 +2128,7 @@
     "source": "nvimgcodec.h"
   },
   "nvimgcodecImageDestroy": {
-    "doc": "Destroys image.\n\n\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n     \n\n```",
+    "doc": "Destroys image.\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n     \n\n```",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1790,10 +2136,13 @@
         "doc": "[in] The image handle to destroy"
       }
     },
+    "return_value": {
+      "doc": "nvimgcodecStatus_t - An error code as specified in {"
+    },
     "source": "nvimgcodec.h"
   },
   "nvimgcodecImageGetImageInfo": {
-    "doc": "Retrieves image information from provided opaque image object.\n\n\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n     \n\n```",
+    "doc": "Retrieves image information from provided opaque image object.\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n     \n\n```",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1803,6 +2152,9 @@
       "image_info": {
         "doc": "[in/out] Points a nvimgcodecImageInfo_t handle in which the image information is returned."
       }
+    },
+    "return_value": {
+      "doc": "nvimgcodecStatus_t - An error code as specified in {"
     },
     "source": "nvimgcodec.h"
   },
@@ -1895,7 +2247,7 @@
     "source": "nvimgcodec.h"
   },
   "nvimgcodecInstanceCreate": {
-    "doc": "Creates an instance of the library using the input arguments.\n\n\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n     \n\n```",
+    "doc": "Creates an instance of the library using the input arguments.\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n     \n\n```",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1905,6 +2257,9 @@
       "instance": {
         "doc": "[in/out] Points a nvimgcodecInstance_t handle in which the resulting instance is returned."
       }
+    },
+    "return_value": {
+      "doc": "nvimgcodecStatus_t - An error code as specified in {"
     },
     "source": "nvimgcodec.h"
   },
@@ -1945,13 +2300,16 @@
     "source": "nvimgcodec.h"
   },
   "nvimgcodecInstanceDestroy": {
-    "doc": "Destroys the nvImageCodec library instance.\n\n\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n     \n\n```",
+    "doc": "Destroys the nvImageCodec library instance.\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n     \n\n```",
     "kind": "function",
     "members": {},
     "parameters": {
       "instance": {
         "doc": "[in] The library instance handle to destroy"
       }
+    },
+    "return_value": {
+      "doc": "nvimgcodecStatus_t - An error code as specified in {"
     },
     "source": "nvimgcodec.h"
   },
@@ -1964,7 +2322,7 @@
     "doc": "Input/Output stream description.\n\nThis abstracts source or sink for code stream bytes.",
     "members": {
       "flush": {
-        "doc": "Requests all data to be written to the output.\n\n\n\n[in] Pointer to nvimgcodecIoStreamDesc_t instance.\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n         \n\n```"
+        "doc": "Requests all data to be written to the output.\n\n[in] Pointer to nvimgcodecIoStreamDesc_t instance.\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n         \n\n```"
       },
       "id": {
         "doc": "Generated id that uniquely identifies the instance"
@@ -1973,25 +2331,25 @@
         "doc": "I/O stream description instance pointer which will be passed back in functions"
       },
       "map": {
-        "doc": "Maps data into host memory\n\n\n\n[in] Pointer to nvimgcodecIoStreamDesc_t instance.\n\n[in/out] Points where to return pointer to mapped data. If data cannot be mapped, NULL will be returned.\n\n[in] Offset in the stream to begin mapping.\n\n[in] Length of the mapping\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n         \n\n```"
+        "doc": "Maps data into host memory\n\n[in] Pointer to nvimgcodecIoStreamDesc_t instance.\n\n[in/out] Points where to return pointer to mapped data. If data cannot be mapped, NULL will be returned.\n\n[in] Offset in the stream to begin mapping.\n\n[in] Length of the mapping\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n         \n\n```"
       },
       "putc": {
-        "doc": "Writes one character to the stream.\n\n\n\n[in] Pointer to nvimgcodecIoStreamDesc_t instance.\n\n[in/out] Pointer to where to return number of written bytes.\n\n[in] Character to write.\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n        \n\n```"
+        "doc": "Writes one character to the stream.\n\n[in] Pointer to nvimgcodecIoStreamDesc_t instance.\n\n[in/out] Pointer to where to return number of written bytes.\n\n[in] Character to write.\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n        \n\n```"
       },
       "read": {
-        "doc": "Reads all requested data from the stream.\n\n\n\n[in] Pointer to nvimgcodecIoStreamDesc_t instance.\n\n[in/out] Pointer to where to return number of read bytes.\n\n[in]   Pointer to output buffer\n\n[in] Number of bytes to read\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n         \n\n```"
+        "doc": "Reads all requested data from the stream.\n\n[in] Pointer to nvimgcodecIoStreamDesc_t instance.\n\n[in/out] Pointer to where to return number of read bytes.\n\n[in]   Pointer to output buffer\n\n[in] Number of bytes to read\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n         \n\n```"
       },
       "reserve": {
-        "doc": "Provides expected bytes which are going to be written.\n\nThis function gives possibility to pre/re-allocate map function.\n\n\n\n[in] Pointer to nvimgcodecIoStreamDesc_t instance.\n\n[in] Number of expected bytes which are going to be written.\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n         \n\n```"
+        "doc": "Provides expected bytes which are going to be written.\n\nThis function gives possibility to pre/re-allocate map function.\n\n[in] Pointer to nvimgcodecIoStreamDesc_t instance.\n\n[in] Number of expected bytes which are going to be written.\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n         \n\n```"
       },
       "seek": {
-        "doc": "Moves the read pointer in the stream.\n\n\n\n[in] Pointer to nvimgcodecIoStreamDesc_t instance.\n\n[in] Offset to move.\n\n[in] Beginning - SEEK_SET, SEEK_CUR or SEEK_END.\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n         \n\n```"
+        "doc": "Moves the read pointer in the stream.\n\n[in] Pointer to nvimgcodecIoStreamDesc_t instance.\n\n[in] Offset to move.\n\n[in] Beginning - SEEK_SET, SEEK_CUR or SEEK_END.\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n         \n\n```"
       },
       "size": {
-        "doc": "Retrieves the length, in bytes, of the stream.\n\n\n\n[in] Pointer to nvimgcodecIoStreamDesc_t instance.\n\n[in/out] Pointer where to return length of the stream.\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n         \n\n```"
+        "doc": "Retrieves the length, in bytes, of the stream.\n\n[in] Pointer to nvimgcodecIoStreamDesc_t instance.\n\n[in/out] Pointer where to return length of the stream.\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n         \n\n```"
       },
       "skip": {
-        "doc": "Skips `count` objects in the stream\n\n\n\n[in] Pointer to nvimgcodecIoStreamDesc_t instance.\n\n[in] Number bytes to skip\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n         \n\n```"
+        "doc": "Skips `count` objects in the stream\n\n[in] Pointer to nvimgcodecIoStreamDesc_t instance.\n\n[in] Number bytes to skip\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n         \n\n```"
       },
       "struct_next": {
         "doc": "Is NULL or a pointer to an extension structure type."
@@ -2003,20 +2361,30 @@
         "doc": "The type of the structure."
       },
       "tell": {
-        "doc": "Retrieves current position, in bytes from the beginning, in the stream.\n\n\n\n[in] Pointer to nvimgcodecIoStreamDesc_t instance.\n\n[in/out] Pointer where to return current position.\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n         \n\n```"
+        "doc": "Retrieves current position, in bytes from the beginning, in the stream.\n\n[in] Pointer to nvimgcodecIoStreamDesc_t instance.\n\n[in/out] Pointer where to return current position.\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n         \n\n```"
       },
       "unmap": {
-        "doc": "Unmaps previously mapped data\n\n\n\n[in] Pointer to nvimgcodecIoStreamDesc_t instance.         *\n\n[in] Pointer to mapped data\n\n[in] Length of data to unmap\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n         \n\n```"
+        "doc": "Unmaps previously mapped data\n\n[in] Pointer to nvimgcodecIoStreamDesc_t instance.         *\n\n[in] Pointer to mapped data\n\n[in] Length of data to unmap\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n         \n\n```"
       },
       "write": {
-        "doc": "Writes all requested data to the stream.\n\n\n\n[in] Pointer to nvimgcodecIoStreamDesc_t instance.\n\n[in/out] Pointer to where to return number of written bytes.\n\n[in]   Pointer to input buffer\n\n[in] Number of bytes to write\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n         \n\n```"
+        "doc": "Writes all requested data to the stream.\n\n[in] Pointer to nvimgcodecIoStreamDesc_t instance.\n\n[in/out] Pointer to where to return number of written bytes.\n\n[in]   Pointer to input buffer\n\n[in] Number of bytes to write\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n         \n\n```"
       }
     },
     "source": "nvimgcodec.h"
   },
   "nvimgcodecJpeg2kBitstreamType_t": {
     "doc": "JPEG2000 code stream type",
-    "members": {},
+    "members": {
+      "NVIMGCODEC_JPEG2K_STREAM_ENUM_FORCE_INT": {
+        "value": 2147483647
+      },
+      "NVIMGCODEC_JPEG2K_STREAM_J2K": {
+        "value": 0
+      },
+      "NVIMGCODEC_JPEG2K_STREAM_JP2": {
+        "value": 1
+      }
+    },
     "source": "nvimgcodec.h"
   },
   "nvimgcodecJpeg2kEncodeParams_t": {
@@ -2057,14 +2425,33 @@
   },
   "nvimgcodecJpeg2kProgOrder_t": {
     "doc": "Progression orders defined in the JPEG2000 standard.",
-    "members": {},
+    "members": {
+      "NVIMGCODEC_JPEG2K_PROG_ORDER_CPRL": {
+        "value": 4
+      },
+      "NVIMGCODEC_JPEG2K_PROG_ORDER_ENUM_FORCE_INT": {
+        "value": 2147483647
+      },
+      "NVIMGCODEC_JPEG2K_PROG_ORDER_LRCP": {
+        "value": 0
+      },
+      "NVIMGCODEC_JPEG2K_PROG_ORDER_PCRL": {
+        "value": 3
+      },
+      "NVIMGCODEC_JPEG2K_PROG_ORDER_RLCP": {
+        "value": 1
+      },
+      "NVIMGCODEC_JPEG2K_PROG_ORDER_RPCL": {
+        "value": 2
+      }
+    },
     "source": "nvimgcodec.h"
   },
   "nvimgcodecJpegEncodeParams_t": {
     "doc": "JPEG Encode parameters",
     "members": {
       "optimized_huffman": {
-        "doc": "Sets whether or not to use optimized Huffman. Valid values 0 or 1.\n\n\n\nNote: Using optimized Huffman produces smaller JPEG bitstream sizes with the same quality, but with slower performance."
+        "doc": "Sets whether or not to use optimized Huffman. Valid values 0 or 1.\n\nNote: Using optimized Huffman produces smaller JPEG bitstream sizes with the same quality, but with slower performance."
       },
       "struct_next": {
         "doc": "Is NULL or a pointer to an extension structure type."
@@ -2080,7 +2467,56 @@
   },
   "nvimgcodecJpegEncoding_t": {
     "doc": "JPEG Encoding\n\nCurrently parseable JPEG encodings (SOF markers) https://www.w3.org/Graphics/JPEG/itu-t81.pdf Table B.1 Start of Frame markers",
-    "members": {},
+    "members": {
+      "NVIMGCODEC_JPEG_ENCODING_BASELINE_DCT": {
+        "value": 192
+      },
+      "NVIMGCODEC_JPEG_ENCODING_DIFFERENTIAL_LOSSLESS_ARITHMETIC": {
+        "value": 207
+      },
+      "NVIMGCODEC_JPEG_ENCODING_DIFFERENTIAL_LOSSLESS_HUFFMAN": {
+        "value": 199
+      },
+      "NVIMGCODEC_JPEG_ENCODING_DIFFERENTIAL_PROGRESSIVE_DCT_ARITHMETIC": {
+        "value": 206
+      },
+      "NVIMGCODEC_JPEG_ENCODING_DIFFERENTIAL_PROGRESSIVE_DCT_HUFFMAN": {
+        "value": 198
+      },
+      "NVIMGCODEC_JPEG_ENCODING_DIFFERENTIAL_SEQUENTIAL_DCT_ARITHMETIC": {
+        "value": 205
+      },
+      "NVIMGCODEC_JPEG_ENCODING_DIFFERENTIAL_SEQUENTIAL_DCT_HUFFMAN": {
+        "value": 197
+      },
+      "NVIMGCODEC_JPEG_ENCODING_ENUM_FORCE_INT": {
+        "value": 2147483647
+      },
+      "NVIMGCODEC_JPEG_ENCODING_EXTENDED_SEQUENTIAL_DCT_ARITHMETIC": {
+        "value": 201
+      },
+      "NVIMGCODEC_JPEG_ENCODING_EXTENDED_SEQUENTIAL_DCT_HUFFMAN": {
+        "value": 193
+      },
+      "NVIMGCODEC_JPEG_ENCODING_LOSSLESS_ARITHMETIC": {
+        "value": 203
+      },
+      "NVIMGCODEC_JPEG_ENCODING_LOSSLESS_HUFFMAN": {
+        "value": 195
+      },
+      "NVIMGCODEC_JPEG_ENCODING_PROGRESSIVE_DCT_ARITHMETIC": {
+        "value": 202
+      },
+      "NVIMGCODEC_JPEG_ENCODING_PROGRESSIVE_DCT_HUFFMAN": {
+        "value": 194
+      },
+      "NVIMGCODEC_JPEG_ENCODING_RESERVED_FOR_JPEG_EXTENSIONS": {
+        "value": 200
+      },
+      "NVIMGCODEC_JPEG_ENCODING_UNKNOWN": {
+        "value": 0
+      }
+    },
     "source": "nvimgcodec.h"
   },
   "nvimgcodecJpegImageInfo_t": {
@@ -2103,27 +2539,218 @@
   },
   "nvimgcodecLoadHintPolicy_t": {
     "doc": "Defines how to interpret the load hint parameter.",
-    "members": {},
+    "members": {
+      "NVIMGCODEC_LOAD_HINT_POLICY_ADAPTIVE_MINIMIZE_IDLE_TIME": {
+        "value": 3
+      },
+      "NVIMGCODEC_LOAD_HINT_POLICY_FIXED": {
+        "value": 2
+      },
+      "NVIMGCODEC_LOAD_HINT_POLICY_IGNORE": {
+        "value": 1
+      }
+    },
     "source": "nvimgcodec.h"
   },
   "nvimgcodecLogFunc_t": {
-    "doc": "Pointer to logging function.\n\n\n\n[in] Plugin framework instance pointer\n\n[in] Message severity e.g. error or warning.\n\n[in]  Message category e.g. general or performance related.\n\n[in] Debug message data i.e. message string, status, codec etc.",
-    "members": {},
+    "doc": "Pointer to logging function.\n\n[in] Plugin framework instance pointer\n\n[in] Message severity e.g. error or warning.\n\n[in]  Message category e.g. general or performance related.\n\n[in] Debug message data i.e. message string, status, codec etc.",
+    "members": {
+      "NVIMGCODEC_STATUS_ALLOCATOR_FAILURE": {
+        "value": 5
+      },
+      "NVIMGCODEC_STATUS_ARCH_MISMATCH": {
+        "value": 7
+      },
+      "NVIMGCODEC_STATUS_BAD_CODESTREAM": {
+        "value": 3
+      },
+      "NVIMGCODEC_STATUS_CODESTREAM_UNSUPPORTED": {
+        "value": 4
+      },
+      "NVIMGCODEC_STATUS_ENUM_FORCE_INT": {
+        "value": 2147483647
+      },
+      "NVIMGCODEC_STATUS_EXECUTION_FAILED": {
+        "value": 6
+      },
+      "NVIMGCODEC_STATUS_EXTENSION_ALLOCATOR_FAILURE": {
+        "value": 15
+      },
+      "NVIMGCODEC_STATUS_EXTENSION_ARCH_MISMATCH": {
+        "value": 16
+      },
+      "NVIMGCODEC_STATUS_EXTENSION_BAD_CODE_STREAM": {
+        "value": 13
+      },
+      "NVIMGCODEC_STATUS_EXTENSION_CODESTREAM_UNSUPPORTED": {
+        "value": 14
+      },
+      "NVIMGCODEC_STATUS_EXTENSION_CUDA_CALL_ERROR": {
+        "value": 21
+      },
+      "NVIMGCODEC_STATUS_EXTENSION_EXECUTION_FAILED": {
+        "value": 20
+      },
+      "NVIMGCODEC_STATUS_EXTENSION_IMPLEMENTATION_NOT_SUPPORTED": {
+        "value": 18
+      },
+      "NVIMGCODEC_STATUS_EXTENSION_INCOMPLETE_BITSTREAM": {
+        "value": 19
+      },
+      "NVIMGCODEC_STATUS_EXTENSION_INTERNAL_ERROR": {
+        "value": 17
+      },
+      "NVIMGCODEC_STATUS_EXTENSION_INVALID_PARAMETER": {
+        "value": 12
+      },
+      "NVIMGCODEC_STATUS_EXTENSION_NOT_INITIALIZED": {
+        "value": 11
+      },
+      "NVIMGCODEC_STATUS_IMPLEMENTATION_UNSUPPORTED": {
+        "value": 9
+      },
+      "NVIMGCODEC_STATUS_INTERNAL_ERROR": {
+        "value": 8
+      },
+      "NVIMGCODEC_STATUS_INVALID_PARAMETER": {
+        "value": 2
+      },
+      "NVIMGCODEC_STATUS_MISSED_DEPENDENCIES": {
+        "value": 10
+      },
+      "NVIMGCODEC_STATUS_NOT_INITIALIZED": {
+        "value": 1
+      },
+      "NVIMGCODEC_STATUS_SUCCESS": {
+        "value": 0
+      }
+    },
     "source": "nvimgcodec.h"
   },
   "nvimgcodecMetadataFormat_t": {
     "doc": "Specifies the format of metadata contained in an image",
-    "members": {},
+    "members": {
+      "NVIMGCODEC_METADATA_FORMAT_ENUM_FORCE_INT": {
+        "value": 2147483647
+      },
+      "NVIMGCODEC_METADATA_FORMAT_JSON": {
+        "value": 2
+      },
+      "NVIMGCODEC_METADATA_FORMAT_RAW": {
+        "value": 1
+      },
+      "NVIMGCODEC_METADATA_FORMAT_UNKNOWN": {
+        "value": 0
+      },
+      "NVIMGCODEC_METADATA_FORMAT_XML": {
+        "value": 3
+      },
+      "NVIMGCODEC_METADATA_FORMAT_XMP": {
+        "value": 4
+      }
+    },
     "source": "nvimgcodec.h"
   },
   "nvimgcodecMetadataKind_t": {
     "doc": "Specifies the kind of metadata contained in an image",
-    "members": {},
+    "members": {
+      "NVIMGCODEC_METADATA_KIND_ENUM_FORCE_INT": {
+        "value": 2147483647
+      },
+      "NVIMGCODEC_METADATA_KIND_EXIF": {
+        "value": 3
+      },
+      "NVIMGCODEC_METADATA_KIND_GEO": {
+        "value": 4
+      },
+      "NVIMGCODEC_METADATA_KIND_ICC_PROFILE": {
+        "value": 2
+      },
+      "NVIMGCODEC_METADATA_KIND_MED_APERIO": {
+        "value": 5
+      },
+      "NVIMGCODEC_METADATA_KIND_MED_LEICA": {
+        "value": 8
+      },
+      "NVIMGCODEC_METADATA_KIND_MED_PHILIPS": {
+        "value": 6
+      },
+      "NVIMGCODEC_METADATA_KIND_MED_TRESTLE": {
+        "value": 9
+      },
+      "NVIMGCODEC_METADATA_KIND_MED_VENTANA": {
+        "value": 7
+      },
+      "NVIMGCODEC_METADATA_KIND_TIFF_TAG": {
+        "value": 1
+      },
+      "NVIMGCODEC_METADATA_KIND_TIFF_TAG_LIST": {
+        "value": 10
+      },
+      "NVIMGCODEC_METADATA_KIND_UNKNOWN": {
+        "value": 0
+      }
+    },
     "source": "nvimgcodec.h"
   },
   "nvimgcodecMetadataValueType_t": {
     "doc": "Metadata types as defined for TIFF tag types in TIFF specification",
-    "members": {},
+    "members": {
+      "NVIMGCODEC_METADATA_VALUE_TYPE_ASCII": {
+        "value": 2
+      },
+      "NVIMGCODEC_METADATA_VALUE_TYPE_BYTE": {
+        "value": 1
+      },
+      "NVIMGCODEC_METADATA_VALUE_TYPE_DOUBLE": {
+        "value": 12
+      },
+      "NVIMGCODEC_METADATA_VALUE_TYPE_ENUM_FORCE_INT": {
+        "value": 2147483647
+      },
+      "NVIMGCODEC_METADATA_VALUE_TYPE_FLOAT": {
+        "value": 11
+      },
+      "NVIMGCODEC_METADATA_VALUE_TYPE_IFD": {
+        "value": 13
+      },
+      "NVIMGCODEC_METADATA_VALUE_TYPE_IFD8": {
+        "value": 18
+      },
+      "NVIMGCODEC_METADATA_VALUE_TYPE_LONG": {
+        "value": 4
+      },
+      "NVIMGCODEC_METADATA_VALUE_TYPE_LONG8": {
+        "value": 16
+      },
+      "NVIMGCODEC_METADATA_VALUE_TYPE_RATIONAL": {
+        "value": 5
+      },
+      "NVIMGCODEC_METADATA_VALUE_TYPE_SBYTE": {
+        "value": 6
+      },
+      "NVIMGCODEC_METADATA_VALUE_TYPE_SHORT": {
+        "value": 3
+      },
+      "NVIMGCODEC_METADATA_VALUE_TYPE_SLONG": {
+        "value": 9
+      },
+      "NVIMGCODEC_METADATA_VALUE_TYPE_SLONG8": {
+        "value": 17
+      },
+      "NVIMGCODEC_METADATA_VALUE_TYPE_SRATIONAL": {
+        "value": 10
+      },
+      "NVIMGCODEC_METADATA_VALUE_TYPE_SSHORT": {
+        "value": 8
+      },
+      "NVIMGCODEC_METADATA_VALUE_TYPE_UNDEFINED": {
+        "value": 7
+      },
+      "NVIMGCODEC_METADATA_VALUE_TYPE_UNKNOWN": {
+        "value": 0
+      }
+    },
     "source": "nvimgcodec.h"
   },
   "nvimgcodecMetadata_t": {
@@ -2188,7 +2815,14 @@
   },
   "nvimgcodecOutOfBoundsPolicy_t": {
     "doc": "Defines buffer kind in which image data is stored.",
-    "members": {},
+    "members": {
+      "NVIMGCODEC_OUT_OF_BOUNDS_POLICY_CONSTANT": {
+        "value": 0
+      },
+      "NVIMGCODEC_OUT_OF_BOUNDS_POLICY_ENUM_FORCE_INT": {
+        "value": 2147483647
+      }
+    },
     "source": "nvimgcodec.h"
   },
   "nvimgcodecOutOfBoundsSample_t": {
@@ -2227,22 +2861,22 @@
     "doc": "Parser description.",
     "members": {
       "canParse": {
-        "doc": "Checks whether parser can parse given code stream.\n\n\n\n[in] Pointer to nvimgcodecParserDesc_t instance.\n\n[in/out] Points where to return result of parsing check. Valid values 0 or 1.\n\n[in] Code stream to parse check.\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n        \n\n```"
+        "doc": "Checks whether parser can parse given code stream.\n\n[in] Pointer to nvimgcodecParserDesc_t instance.\n\n[in/out] Points where to return result of parsing check. Valid values 0 or 1.\n\n[in] Code stream to parse check.\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n        \n\n```"
       },
       "codec": {
         "doc": "Codec name e.g. jpeg2000"
       },
       "create": {
-        "doc": "Creates parser.\n\n\n\nto nvimgcodecParserDesc_t instance.\n\nwhere to return handle to created parser.\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n        \n\n```"
+        "doc": "Creates parser.\n\nto nvimgcodecParserDesc_t instance.\n\nwhere to return handle to created parser.\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n        \n\n```"
       },
       "destroy": {
-        "doc": "Destroys parser.\n\n\n\n[in] Parser handle to destroy.\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n        \n\n```"
+        "doc": "Destroys parser.\n\n[in] Parser handle to destroy.\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n        \n\n```"
       },
       "getCodeStreamInfo": {
-        "doc": "Parses given code stream and returns code stream information.\n\n\n\n[in] Parser handle.\n\n[in/out] Points where to return code stream information.\n\n[in] Code stream to parse.\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n         \n\n```"
+        "doc": "Parses given code stream and returns code stream information.\n\n[in] Parser handle.\n\n[in/out] Points where to return code stream information.\n\n[in] Code stream to parse.\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n         \n\n```"
       },
       "getImageInfo": {
-        "doc": "Parses given code stream and returns image information.\n\n\n\n[in] Parser handle.\n\n[in/out] Points where to return image information.\n\n[in] Code stream to parse.\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n         \n\n```"
+        "doc": "Parses given code stream and returns image information.\n\n[in] Parser handle.\n\n[in/out] Points where to return image information.\n\n[in] Code stream to parse.\n\n# Return value\n\nnvimgcodecStatus_t - An error code as specified in {\n\n```text\n nvimgcodecStatus_t API Return Status Codes}\n         \n\n```"
       },
       "id": {
         "doc": "Codec named identifier e.g. nvJpeg2000"
@@ -2295,23 +2929,124 @@
     "source": "nvimgcodec.h"
   },
   "nvimgcodecPinnedFree_t": {
-    "doc": "Function type for host pinned memory deallocation.\n\n\n\nPointer to user context.\n\nPointer to memory buffer to be deallocated. If NULL, the operation must do nothing, successfully.\n\nHow many bytes was allocated (size passed during allocation).\n\nCUDA stream\n\n# Return value\n\nThey will return 0 in case of success, and non-zero otherwise",
+    "doc": "Function type for host pinned memory deallocation.\n\nPointer to user context.\n\nPointer to memory buffer to be deallocated. If NULL, the operation must do nothing, successfully.\n\nHow many bytes was allocated (size passed during allocation).\n\nCUDA stream",
     "members": {},
+    "return_value": {
+      "doc": "They will return 0 in case of success, and non-zero otherwise"
+    },
     "source": "nvimgcodec.h"
   },
   "nvimgcodecPinnedMalloc_t": {
-    "doc": "Function type for host pinned memory resource allocation.\n\n\n\nPointer to user context.\n\nPointer where to write pointer to allocated memory.\n\nHow many bytes to allocate.\n\nCUDA stream\n\n# Return value\n\nThey will return 0 in case of success, and non-zero otherwise",
+    "doc": "Function type for host pinned memory resource allocation.\n\nPointer to user context.\n\nPointer where to write pointer to allocated memory.\n\nHow many bytes to allocate.\n\nCUDA stream",
     "members": {},
+    "return_value": {
+      "doc": "They will return 0 in case of success, and non-zero otherwise"
+    },
     "source": "nvimgcodec.h"
   },
   "nvimgcodecPriority_t": {
     "doc": "Defines decoder or encoder priority in codec.\n\nFor each codec there can be more decoders and encoders registered. Every decoder and encoder is registered with defined priority. Decoding process starts with selecting highest priority decoder and checks whether it can decode particular code stream. In case decoding could not be handled by selected decoder, there is fallback mechanism which selects next in priority decoder. There can be more decoders registered with the same priority. In such case decoders with the same priority are selected in order of registration.",
-    "members": {},
+    "members": {
+      "NVIMGCODEC_PRIORITY_ENUM_FORCE_INT": {
+        "value": 2147483647
+      },
+      "NVIMGCODEC_PRIORITY_HIGH": {
+        "value": 200
+      },
+      "NVIMGCODEC_PRIORITY_HIGHEST": {
+        "value": 0
+      },
+      "NVIMGCODEC_PRIORITY_LOW": {
+        "value": 400
+      },
+      "NVIMGCODEC_PRIORITY_LOWEST": {
+        "value": 1000
+      },
+      "NVIMGCODEC_PRIORITY_NORMAL": {
+        "value": 300
+      },
+      "NVIMGCODEC_PRIORITY_VERY_HIGH": {
+        "value": 100
+      },
+      "NVIMGCODEC_PRIORITY_VERY_LOW": {
+        "value": 500
+      }
+    },
     "source": "nvimgcodec.h"
   },
   "nvimgcodecProcessingStatus": {
     "doc": "Processing status bitmask for decoding or encoding .",
-    "members": {},
+    "members": {
+      "NVIMGCODEC_PROCESSING_STATUS_BACKEND_UNSUPPORTED": {
+        "value": 19
+      },
+      "NVIMGCODEC_PROCESSING_STATUS_CODEC_UNSUPPORTED": {
+        "value": 11
+      },
+      "NVIMGCODEC_PROCESSING_STATUS_CODESTREAM_UNSUPPORTED": {
+        "value": 131
+      },
+      "NVIMGCODEC_PROCESSING_STATUS_COLOR_SPEC_UNSUPPORTED": {
+        "value": 5
+      },
+      "NVIMGCODEC_PROCESSING_STATUS_ENCODING_UNSUPPORTED": {
+        "value": 35
+      },
+      "NVIMGCODEC_PROCESSING_STATUS_ENUM_FORCE_INT": {
+        "value": 2147483647
+      },
+      "NVIMGCODEC_PROCESSING_STATUS_FAIL": {
+        "value": 3
+      },
+      "NVIMGCODEC_PROCESSING_STATUS_IMAGE_CORRUPTED": {
+        "value": 7
+      },
+      "NVIMGCODEC_PROCESSING_STATUS_NUM_CHANNELS_UNSUPPORTED": {
+        "value": 1025
+      },
+      "NVIMGCODEC_PROCESSING_STATUS_NUM_IMAGES_UNSUPPORTED": {
+        "value": 257
+      },
+      "NVIMGCODEC_PROCESSING_STATUS_NUM_PLANES_UNSUPPORTED": {
+        "value": 513
+      },
+      "NVIMGCODEC_PROCESSING_STATUS_ORIENTATION_UNSUPPORTED": {
+        "value": 9
+      },
+      "NVIMGCODEC_PROCESSING_STATUS_QUALITY_TYPE_UNSUPPORTED": {
+        "value": 2049
+      },
+      "NVIMGCODEC_PROCESSING_STATUS_QUALITY_VALUE_UNSUPPORTED": {
+        "value": 4097
+      },
+      "NVIMGCODEC_PROCESSING_STATUS_RESOLUTION_UNSUPPORTED": {
+        "value": 67
+      },
+      "NVIMGCODEC_PROCESSING_STATUS_ROI_UNSUPPORTED": {
+        "value": 17
+      },
+      "NVIMGCODEC_PROCESSING_STATUS_SAMPLE_FORMAT_UNSUPPORTED": {
+        "value": 129
+      },
+      "NVIMGCODEC_PROCESSING_STATUS_SAMPLE_TYPE_UNSUPPORTED": {
+        "value": 65
+      },
+      "NVIMGCODEC_PROCESSING_STATUS_SAMPLING_UNSUPPORTED": {
+        "value": 33
+      },
+      "NVIMGCODEC_PROCESSING_STATUS_SATURATED": {
+        "value": 2
+      },
+      "NVIMGCODEC_PROCESSING_STATUS_SUCCESS": {
+        "value": 1
+      },
+      "NVIMGCODEC_PROCESSING_STATUS_TILING_UNSUPPORTED": {
+        "value": 8193
+      },
+      "NVIMGCODEC_PROCESSING_STATUS_UNKNOWN": {
+        "value": 0
+      }
+    },
     "source": "nvimgcodec.h"
   },
   "nvimgcodecProcessingStatus_t": {
@@ -2320,7 +3055,7 @@
     "source": "nvimgcodec.h"
   },
   "nvimgcodecProperties_t": {
-    "doc": "The nvImageCodec properties.\n\n\n\nSee also: nvimgcodecGetProperties",
+    "doc": "The nvImageCodec properties.",
     "members": {
       "cudart_version": {
         "doc": "The version of CUDA Runtime with which nvImageCodec library was built."
@@ -2338,11 +3073,38 @@
         "doc": "The nvImageCodec library version."
       }
     },
+    "see_also": [
+      {
+        "name": "nvimgcodecGetProperties"
+      }
+    ],
     "source": "nvimgcodec.h"
   },
   "nvimgcodecQualityType_t": {
     "doc": "Supported quality types (algorithms), which determines how ``quality_value`` is interpreted.",
-    "members": {},
+    "members": {
+      "NVIMGCODEC_QUALITY_TYPE_DEFAULT": {
+        "value": 0
+      },
+      "NVIMGCODEC_QUALITY_TYPE_ENUM_FORCE_INT": {
+        "value": 2147483647
+      },
+      "NVIMGCODEC_QUALITY_TYPE_LOSSLESS": {
+        "value": 1
+      },
+      "NVIMGCODEC_QUALITY_TYPE_PSNR": {
+        "value": 4
+      },
+      "NVIMGCODEC_QUALITY_TYPE_QUALITY": {
+        "value": 2
+      },
+      "NVIMGCODEC_QUALITY_TYPE_QUANTIZATION_STEP": {
+        "value": 3
+      },
+      "NVIMGCODEC_QUALITY_TYPE_SIZE_RATIO": {
+        "value": 5
+      }
+    },
     "source": "nvimgcodec.h"
   },
   "nvimgcodecRegion_t": {
@@ -2376,28 +3138,335 @@
     "source": "nvimgcodec.h"
   },
   "nvimgcodecResizeBufferFunc_t": {
-    "doc": "Function type to resize and provide host buffer.\n\n\n\n[in] Pointer to context provided together with function.\n\n[in] Requested size of buffer.\n\n# Return value\n\nPointer to requested buffer.\n\n\n\nNote: This function can be called multiple times and requested size can be lower at the end so buffer can be shrinked.",
+    "doc": "Function type to resize and provide host buffer.\n\n[in] Pointer to context provided together with function.\n\n[in] Requested size of buffer.",
     "members": {},
+    "notes": [
+      {
+        "doc": "This function can be called multiple times and requested size can be lower at the end so buffer can be shrinked.",
+        "type": "note"
+      }
+    ],
+    "return_value": {
+      "doc": "Pointer to requested buffer."
+    },
     "source": "nvimgcodec.h"
   },
   "nvimgcodecSampleDataType_t": {
     "doc": "Describes type sample of data.\n\nMeaning of bits: 0 bit      -> 0 - unsigned, 1- signed 1..7 bits  -> define type 8..15 bits -> type bitdepth",
-    "members": {},
+    "members": {
+      "NVIMGCODEC_SAMPLE_DATA_TYPE_FLOAT16": {
+        "value": 4105
+      },
+      "NVIMGCODEC_SAMPLE_DATA_TYPE_FLOAT32": {
+        "value": 8203
+      },
+      "NVIMGCODEC_SAMPLE_DATA_TYPE_FLOAT64": {
+        "value": 16397
+      },
+      "NVIMGCODEC_SAMPLE_DATA_TYPE_INT16": {
+        "value": 4099
+      },
+      "NVIMGCODEC_SAMPLE_DATA_TYPE_INT32": {
+        "value": 8197
+      },
+      "NVIMGCODEC_SAMPLE_DATA_TYPE_INT64": {
+        "value": 16391
+      },
+      "NVIMGCODEC_SAMPLE_DATA_TYPE_INT8": {
+        "value": 2049
+      },
+      "NVIMGCODEC_SAMPLE_DATA_TYPE_UINT16": {
+        "value": 4100
+      },
+      "NVIMGCODEC_SAMPLE_DATA_TYPE_UINT32": {
+        "value": 8198
+      },
+      "NVIMGCODEC_SAMPLE_DATA_TYPE_UINT64": {
+        "value": 16392
+      },
+      "NVIMGCODEC_SAMPLE_DATA_TYPE_UINT8": {
+        "value": 2050
+      },
+      "NVIMGCODEC_SAMPLE_DATA_TYPE_UNKNOWN": {
+        "value": 0
+      },
+      "NVIMGCODEC_SAMPLE_DATA_TYPE_UNSUPPORTED": {
+        "value": -1
+      },
+      "NVIMGCODEC_SAMPLE_ENUM_FORCE_INT": {
+        "value": 2147483647
+      }
+    },
     "source": "nvimgcodec.h"
   },
   "nvimgcodecSampleFormat_t": {
     "doc": "Provides information how color components are matched to channels in given order and channels are matched to planes.",
-    "members": {},
+    "members": {
+      "NVIMGCODEC_SAMPLEFORMAT_ENUM_FORCE_INT": {
+        "value": 2147483647
+      },
+      "NVIMGCODEC_SAMPLEFORMAT_I_AUTO_COMPONENTS": {
+        "value": 2
+      },
+      "NVIMGCODEC_SAMPLEFORMAT_I_BGR": {
+        "value": 10
+      },
+      "NVIMGCODEC_SAMPLEFORMAT_I_CMYK": {
+        "value": 18
+      },
+      "NVIMGCODEC_SAMPLEFORMAT_I_RGB": {
+        "value": 8
+      },
+      "NVIMGCODEC_SAMPLEFORMAT_I_RGBA": {
+        "value": 14
+      },
+      "NVIMGCODEC_SAMPLEFORMAT_I_UNCHANGED": {
+        "value": 2
+      },
+      "NVIMGCODEC_SAMPLEFORMAT_I_Y": {
+        "value": 4
+      },
+      "NVIMGCODEC_SAMPLEFORMAT_I_YA": {
+        "value": 6
+      },
+      "NVIMGCODEC_SAMPLEFORMAT_I_YCC": {
+        "value": 12
+      },
+      "NVIMGCODEC_SAMPLEFORMAT_I_YCCK": {
+        "value": 16
+      },
+      "NVIMGCODEC_SAMPLEFORMAT_I_YUV": {
+        "value": 12
+      },
+      "NVIMGCODEC_SAMPLEFORMAT_P_AUTO_COMPONENTS": {
+        "value": 1
+      },
+      "NVIMGCODEC_SAMPLEFORMAT_P_BGR": {
+        "value": 9
+      },
+      "NVIMGCODEC_SAMPLEFORMAT_P_CMYK": {
+        "value": 17
+      },
+      "NVIMGCODEC_SAMPLEFORMAT_P_RGB": {
+        "value": 7
+      },
+      "NVIMGCODEC_SAMPLEFORMAT_P_RGBA": {
+        "value": 13
+      },
+      "NVIMGCODEC_SAMPLEFORMAT_P_UNCHANGED": {
+        "value": 1
+      },
+      "NVIMGCODEC_SAMPLEFORMAT_P_Y": {
+        "value": 3
+      },
+      "NVIMGCODEC_SAMPLEFORMAT_P_YA": {
+        "value": 5
+      },
+      "NVIMGCODEC_SAMPLEFORMAT_P_YCC": {
+        "value": 11
+      },
+      "NVIMGCODEC_SAMPLEFORMAT_P_YCCK": {
+        "value": 15
+      },
+      "NVIMGCODEC_SAMPLEFORMAT_P_YUV": {
+        "value": 11
+      },
+      "NVIMGCODEC_SAMPLEFORMAT_UNKNOWN": {
+        "value": 0
+      },
+      "NVIMGCODEC_SAMPLEFORMAT_UNSUPPORTED": {
+        "value": -1
+      }
+    },
     "source": "nvimgcodec.h"
   },
   "nvimgcodecStatus_t": {
     "doc": "The return status codes of the nvImageCodec API",
-    "members": {},
+    "members": {
+      "NVIMGCODEC_STATUS_ALLOCATOR_FAILURE": {
+        "value": 5
+      },
+      "NVIMGCODEC_STATUS_ARCH_MISMATCH": {
+        "value": 7
+      },
+      "NVIMGCODEC_STATUS_BAD_CODESTREAM": {
+        "value": 3
+      },
+      "NVIMGCODEC_STATUS_CODESTREAM_UNSUPPORTED": {
+        "value": 4
+      },
+      "NVIMGCODEC_STATUS_ENUM_FORCE_INT": {
+        "value": 2147483647
+      },
+      "NVIMGCODEC_STATUS_EXECUTION_FAILED": {
+        "value": 6
+      },
+      "NVIMGCODEC_STATUS_EXTENSION_ALLOCATOR_FAILURE": {
+        "value": 15
+      },
+      "NVIMGCODEC_STATUS_EXTENSION_ARCH_MISMATCH": {
+        "value": 16
+      },
+      "NVIMGCODEC_STATUS_EXTENSION_BAD_CODE_STREAM": {
+        "value": 13
+      },
+      "NVIMGCODEC_STATUS_EXTENSION_CODESTREAM_UNSUPPORTED": {
+        "value": 14
+      },
+      "NVIMGCODEC_STATUS_EXTENSION_CUDA_CALL_ERROR": {
+        "value": 21
+      },
+      "NVIMGCODEC_STATUS_EXTENSION_EXECUTION_FAILED": {
+        "value": 20
+      },
+      "NVIMGCODEC_STATUS_EXTENSION_IMPLEMENTATION_NOT_SUPPORTED": {
+        "value": 18
+      },
+      "NVIMGCODEC_STATUS_EXTENSION_INCOMPLETE_BITSTREAM": {
+        "value": 19
+      },
+      "NVIMGCODEC_STATUS_EXTENSION_INTERNAL_ERROR": {
+        "value": 17
+      },
+      "NVIMGCODEC_STATUS_EXTENSION_INVALID_PARAMETER": {
+        "value": 12
+      },
+      "NVIMGCODEC_STATUS_EXTENSION_NOT_INITIALIZED": {
+        "value": 11
+      },
+      "NVIMGCODEC_STATUS_IMPLEMENTATION_UNSUPPORTED": {
+        "value": 9
+      },
+      "NVIMGCODEC_STATUS_INTERNAL_ERROR": {
+        "value": 8
+      },
+      "NVIMGCODEC_STATUS_INVALID_PARAMETER": {
+        "value": 2
+      },
+      "NVIMGCODEC_STATUS_MISSED_DEPENDENCIES": {
+        "value": 10
+      },
+      "NVIMGCODEC_STATUS_NOT_INITIALIZED": {
+        "value": 1
+      },
+      "NVIMGCODEC_STATUS_SUCCESS": {
+        "value": 0
+      }
+    },
     "source": "nvimgcodec.h"
   },
   "nvimgcodecStructureType_t": {
     "doc": "Structure types supported by the nvImageCodec API.\n\nEach value corresponds to a particular structure with a type member and matching  structure name.",
-    "members": {},
+    "members": {
+      "NVIMGCODEC_STRUCTURE_TYPE_BACKEND": {
+        "value": 17
+      },
+      "NVIMGCODEC_STRUCTURE_TYPE_BACKEND_PARAMS": {
+        "value": 29
+      },
+      "NVIMGCODEC_STRUCTURE_TYPE_CODE_STREAM_DESC": {
+        "value": 24
+      },
+      "NVIMGCODEC_STRUCTURE_TYPE_CODE_STREAM_INFO": {
+        "value": 10
+      },
+      "NVIMGCODEC_STRUCTURE_TYPE_CODE_STREAM_VIEW": {
+        "value": 9
+      },
+      "NVIMGCODEC_STRUCTURE_TYPE_DEBUG_MESSAGE_DATA": {
+        "value": 26
+      },
+      "NVIMGCODEC_STRUCTURE_TYPE_DEBUG_MESSENGER_DESC": {
+        "value": 25
+      },
+      "NVIMGCODEC_STRUCTURE_TYPE_DECODER_DESC": {
+        "value": 20
+      },
+      "NVIMGCODEC_STRUCTURE_TYPE_DECODE_PARAMS": {
+        "value": 5
+      },
+      "NVIMGCODEC_STRUCTURE_TYPE_DEVICE_ALLOCATOR": {
+        "value": 3
+      },
+      "NVIMGCODEC_STRUCTURE_TYPE_ENCODER_DESC": {
+        "value": 21
+      },
+      "NVIMGCODEC_STRUCTURE_TYPE_ENCODE_PARAMS": {
+        "value": 6
+      },
+      "NVIMGCODEC_STRUCTURE_TYPE_ENUM_FORCE_INT": {
+        "value": 2147483647
+      },
+      "NVIMGCODEC_STRUCTURE_TYPE_EXECUTION_PARAMS": {
+        "value": 30
+      },
+      "NVIMGCODEC_STRUCTURE_TYPE_EXECUTOR_DESC": {
+        "value": 28
+      },
+      "NVIMGCODEC_STRUCTURE_TYPE_EXTENSION_DESC": {
+        "value": 27
+      },
+      "NVIMGCODEC_STRUCTURE_TYPE_FRAMEWORK_DESC": {
+        "value": 19
+      },
+      "NVIMGCODEC_STRUCTURE_TYPE_IMAGE_DESC": {
+        "value": 23
+      },
+      "NVIMGCODEC_STRUCTURE_TYPE_IMAGE_INFO": {
+        "value": 11
+      },
+      "NVIMGCODEC_STRUCTURE_TYPE_IMAGE_PLANE_INFO": {
+        "value": 12
+      },
+      "NVIMGCODEC_STRUCTURE_TYPE_INSTANCE_CREATE_INFO": {
+        "value": 2
+      },
+      "NVIMGCODEC_STRUCTURE_TYPE_IO_STREAM_DESC": {
+        "value": 18
+      },
+      "NVIMGCODEC_STRUCTURE_TYPE_JPEG2K_ENCODE_PARAMS": {
+        "value": 16
+      },
+      "NVIMGCODEC_STRUCTURE_TYPE_JPEG_ENCODE_PARAMS": {
+        "value": 14
+      },
+      "NVIMGCODEC_STRUCTURE_TYPE_JPEG_IMAGE_INFO": {
+        "value": 13
+      },
+      "NVIMGCODEC_STRUCTURE_TYPE_METADATA": {
+        "value": 31
+      },
+      "NVIMGCODEC_STRUCTURE_TYPE_METADATA_FORMAT": {
+        "value": 33
+      },
+      "NVIMGCODEC_STRUCTURE_TYPE_METADATA_KIND": {
+        "value": 32
+      },
+      "NVIMGCODEC_STRUCTURE_TYPE_ORIENTATION": {
+        "value": 7
+      },
+      "NVIMGCODEC_STRUCTURE_TYPE_PARSER_DESC": {
+        "value": 22
+      },
+      "NVIMGCODEC_STRUCTURE_TYPE_PINNED_ALLOCATOR": {
+        "value": 4
+      },
+      "NVIMGCODEC_STRUCTURE_TYPE_PROPERTIES": {
+        "value": 1
+      },
+      "NVIMGCODEC_STRUCTURE_TYPE_REGION": {
+        "value": 8
+      },
+      "NVIMGCODEC_STRUCTURE_TYPE_TIFF_CODE_STREAM_INFO": {
+        "value": 34
+      },
+      "NVIMGCODEC_STRUCTURE_TYPE_TILE_GEOMETRY_INFO": {
+        "value": 15
+      },
+      "NVIMGCODEC_STRUCTURE_TYPE_UNKNOWN": {
+        "value": 0
+      }
+    },
     "source": "nvimgcodec.h"
   },
   "nvimgcodecTileGeometryInfo_t": {

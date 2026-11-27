@@ -1,6 +1,6 @@
 {
   "nvvmAddModuleToProgram": {
-    "doc": "Add a module level NVVM IR to a program.\n\nThe `buffer` should contain an NVVM IR module. The module should have NVVM IR either in the LLVM 7.0.1 bitcode representation or in the LLVM 7.0.1 text representation. Support for reading the text representation of NVVM IR is deprecated and may be removed in a later version.\n\n\n\n# Return value\n\n- `NVVM_SUCCESS`\n- `NVVM_ERROR_OUT_OF_MEMORY`\n- `NVVM_ERROR_INVALID_INPUT`\n- `NVVM_ERROR_INVALID_PROGRAM`",
+    "doc": "Add a module level NVVM IR to a program.\n\nThe `buffer` should contain an NVVM IR module. The module should have NVVM IR either in the LLVM 7.0.1 bitcode representation or in the LLVM 7.0.1 text representation. Support for reading the text representation of NVVM IR is deprecated and may be removed in a later version.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -17,10 +17,18 @@
         "doc": "Size of the NVVM IR module."
       }
     },
+    "return_value": {
+      "variants": {
+        "NVVM_SUCCESS": {},
+        "NVVM_ERROR_OUT_OF_MEMORY": {},
+        "NVVM_ERROR_INVALID_INPUT": {},
+        "NVVM_ERROR_INVALID_PROGRAM": {}
+      }
+    },
     "source": "nvvm.h"
   },
   "nvvmCompileProgram": {
-    "doc": "Compile the NVVM program.\n\nThe NVVM IR modules in the program will be linked at the IR level. The linked IR program is compiled to PTX.\n\nThe target datalayout in the linked IR program is used to determine the address size (32bit vs 64bit).\n\nThe valid compiler options are:\n\n- -g (enable generation of full debugging information). Full debug support is only valid with '-opt=0'. Debug support requires the input module to utilize NVVM IR Debug Metadata. Line number (line info) only generation is also enabled via NVVM IR Debug Metadata, there is no specific libNVVM API flag for that case.\n- -opt=\n- 0 (disable optimizations)\n- 3 (default, enable optimizations)\n- -arch=\n- compute_75 (default)\n- compute_80\n- compute_87\n- compute_89\n- compute_90\n- compute_90a\n- compute_100\n- compute_100a\n- compute_100f\n- compute_103\n- compute_103a\n- compute_103f\n- compute_110\n- compute_110a\n- compute_110f\n- compute_120\n- compute_120a\n- compute_120f\n- compute_121\n- compute_121a\n- compute_121f\n- -ftz=\n- 0 (default, preserve denormal values, when performing single-precision floating-point operations)\n- 1 (flush denormal values to zero, when performing single-precision floating-point operations)\n- -prec-sqrt=\n- 0 (use a faster approximation for single-precision floating-point square root)\n- 1 (default, use IEEE round-to-nearest mode for single-precision floating-point square root)\n- -prec-div=\n- 0 (use a faster approximation for single-precision floating-point division and reciprocals)\n- 1 (default, use IEEE round-to-nearest mode for single-precision floating-point division and reciprocals)\n- -fma=\n- 0 (disable FMA contraction)\n- 1 (default, enable FMA contraction)\n- -jump-table-density=[0-101] Specify the case density percentage in switch statements, and use it as a minimal threshold to determine whether jump table(brx.idx instruction) will be used to implement a switch statement. Default value is 101. The percentage ranges from 0 to 101 inclusively.\n- -gen-lto (Generate LTO IR instead of PTX).\n- -ptx-version-target=[86-94] Specify the target PTX version as (MAJOR VERSION * 10 + MINOR VERSION). This is supported only for Blackwell and later architectures (compute capability compute_100 or greater). Using this option implies that the operations in incoming `prog` are compliant with targeted PTX version. If not set, highest available PTX version is used.\n\n\n\n# Return value\n\n- `NVVM_SUCCESS`\n- `NVVM_ERROR_OUT_OF_MEMORY`\n- `NVVM_ERROR_IR_VERSION_MISMATCH`\n- `NVVM_ERROR_INVALID_PROGRAM`\n- `NVVM_ERROR_INVALID_OPTION`\n- `NVVM_ERROR_NO_MODULE_IN_PROGRAM`\n- `NVVM_ERROR_COMPILATION`",
+    "doc": "Compile the NVVM program.\n\nThe NVVM IR modules in the program will be linked at the IR level. The linked IR program is compiled to PTX.\n\nThe target datalayout in the linked IR program is used to determine the address size (32bit vs 64bit).\n\nThe valid compiler options are:\n\n- -g (enable generation of full debugging information). Full debug support is only valid with '-opt=0'. Debug support requires the input module to utilize NVVM IR Debug Metadata. Line number (line info) only generation is also enabled via NVVM IR Debug Metadata, there is no specific libNVVM API flag for that case.\n- -opt=\n- 0 (disable optimizations)\n- 3 (default, enable optimizations)\n- -arch=\n- compute_75 (default)\n- compute_80\n- compute_87\n- compute_89\n- compute_90\n- compute_90a\n- compute_100\n- compute_100a\n- compute_100f\n- compute_103\n- compute_103a\n- compute_103f\n- compute_110\n- compute_110a\n- compute_110f\n- compute_120\n- compute_120a\n- compute_120f\n- compute_121\n- compute_121a\n- compute_121f\n- -ftz=\n- 0 (default, preserve denormal values, when performing single-precision floating-point operations)\n- 1 (flush denormal values to zero, when performing single-precision floating-point operations)\n- -prec-sqrt=\n- 0 (use a faster approximation for single-precision floating-point square root)\n- 1 (default, use IEEE round-to-nearest mode for single-precision floating-point square root)\n- -prec-div=\n- 0 (use a faster approximation for single-precision floating-point division and reciprocals)\n- 1 (default, use IEEE round-to-nearest mode for single-precision floating-point division and reciprocals)\n- -fma=\n- 0 (disable FMA contraction)\n- 1 (default, enable FMA contraction)\n- -jump-table-density=[0-101] Specify the case density percentage in switch statements, and use it as a minimal threshold to determine whether jump table(brx.idx instruction) will be used to implement a switch statement. Default value is 101. The percentage ranges from 0 to 101 inclusively.\n- -gen-lto (Generate LTO IR instead of PTX).\n- -ptx-version-target=[86-94] Specify the target PTX version as (MAJOR VERSION * 10 + MINOR VERSION). This is supported only for Blackwell and later architectures (compute capability compute_100 or greater). Using this option implies that the operations in incoming `prog` are compliant with targeted PTX version. If not set, highest available PTX version is used.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -34,10 +42,21 @@
         "doc": "NVVM program."
       }
     },
+    "return_value": {
+      "variants": {
+        "NVVM_SUCCESS": {},
+        "NVVM_ERROR_OUT_OF_MEMORY": {},
+        "NVVM_ERROR_IR_VERSION_MISMATCH": {},
+        "NVVM_ERROR_INVALID_PROGRAM": {},
+        "NVVM_ERROR_INVALID_OPTION": {},
+        "NVVM_ERROR_NO_MODULE_IN_PROGRAM": {},
+        "NVVM_ERROR_COMPILATION": {}
+      }
+    },
     "source": "nvvm.h"
   },
   "nvvmCreateProgram": {
-    "doc": "Create a program, and set the value of its handle to `*prog`.\n\n\n\n# Return value\n\n- `NVVM_SUCCESS`\n- `NVVM_ERROR_OUT_OF_MEMORY`\n- `NVVM_ERROR_INVALID_PROGRAM`\n\n\n\nSee also: nvvmDestroyProgram()",
+    "doc": "Create a program, and set the value of its handle to `*prog`.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -45,10 +64,22 @@
         "doc": "NVVM program."
       }
     },
+    "return_value": {
+      "variants": {
+        "NVVM_SUCCESS": {},
+        "NVVM_ERROR_OUT_OF_MEMORY": {},
+        "NVVM_ERROR_INVALID_PROGRAM": {}
+      }
+    },
+    "see_also": [
+      {
+        "name": "nvvmDestroyProgram()"
+      }
+    ],
     "source": "nvvm.h"
   },
   "nvvmDestroyProgram": {
-    "doc": "Destroy a program.\n\n\n\n# Return value\n\n- `NVVM_SUCCESS`\n- `NVVM_ERROR_INVALID_PROGRAM`\n\n\n\nSee also: nvvmCreateProgram()",
+    "doc": "Destroy a program.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -56,10 +87,21 @@
         "doc": "NVVM program."
       }
     },
+    "return_value": {
+      "variants": {
+        "NVVM_SUCCESS": {},
+        "NVVM_ERROR_INVALID_PROGRAM": {}
+      }
+    },
+    "see_also": [
+      {
+        "name": "nvvmCreateProgram()"
+      }
+    ],
     "source": "nvvm.h"
   },
   "nvvmGetCompiledResult": {
-    "doc": "Get the compiled result.\n\nThe result is stored in the memory pointed to by `buffer`.\n\n\n\n# Return value\n\n- `NVVM_SUCCESS`\n- `NVVM_ERROR_INVALID_PROGRAM`",
+    "doc": "Get the compiled result.\n\nThe result is stored in the memory pointed to by `buffer`.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -70,10 +112,16 @@
         "doc": "NVVM program."
       }
     },
+    "return_value": {
+      "variants": {
+        "NVVM_SUCCESS": {},
+        "NVVM_ERROR_INVALID_PROGRAM": {}
+      }
+    },
     "source": "nvvm.h"
   },
   "nvvmGetCompiledResultSize": {
-    "doc": "Get the size of the compiled result.\n\n\n\n# Return value\n\n- `NVVM_SUCCESS`\n- `NVVM_ERROR_INVALID_PROGRAM`",
+    "doc": "Get the size of the compiled result.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -84,10 +132,16 @@
         "doc": "NVVM program."
       }
     },
+    "return_value": {
+      "variants": {
+        "NVVM_SUCCESS": {},
+        "NVVM_ERROR_INVALID_PROGRAM": {}
+      }
+    },
     "source": "nvvm.h"
   },
   "nvvmGetErrorString": {
-    "doc": "Get the message string for the given #nvvmResult code.\n\n\n\n# Return value\n\nMessage string for the given #nvvmResult code.",
+    "doc": "Get the message string for the given #nvvmResult code.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -95,10 +149,13 @@
         "doc": "NVVM API result code."
       }
     },
+    "return_value": {
+      "doc": "Message string for the given #nvvmResult code."
+    },
     "source": "nvvm.h"
   },
   "nvvmGetProgramLog": {
-    "doc": "Get the Compiler/Verifier Message.\n\nThe NULL terminated message string is stored in the memory pointed to by `buffer` when the return value is NVVM_SUCCESS.\n\n\n\n# Return value\n\n- `NVVM_SUCCESS`\n- `NVVM_ERROR_INVALID_PROGRAM`",
+    "doc": "Get the Compiler/Verifier Message.\n\nThe NULL terminated message string is stored in the memory pointed to by `buffer` when the return value is NVVM_SUCCESS.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -109,10 +166,16 @@
         "doc": "NVVM program."
       }
     },
+    "return_value": {
+      "variants": {
+        "NVVM_SUCCESS": {},
+        "NVVM_ERROR_INVALID_PROGRAM": {}
+      }
+    },
     "source": "nvvm.h"
   },
   "nvvmGetProgramLogSize": {
-    "doc": "Get the Size of Compiler/Verifier Message.\n\nThe size of the message string (including the trailing NULL) is stored into `bufferSizeRet` when the return value is NVVM_SUCCESS.\n\n\n\n# Return value\n\n- `NVVM_SUCCESS`\n- `NVVM_ERROR_INVALID_PROGRAM`",
+    "doc": "Get the Size of Compiler/Verifier Message.\n\nThe size of the message string (including the trailing NULL) is stored into `bufferSizeRet` when the return value is NVVM_SUCCESS.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -123,10 +186,16 @@
         "doc": "NVVM program."
       }
     },
+    "return_value": {
+      "variants": {
+        "NVVM_SUCCESS": {},
+        "NVVM_ERROR_INVALID_PROGRAM": {}
+      }
+    },
     "source": "nvvm.h"
   },
   "nvvmIRVersion": {
-    "doc": "Get the NVVM IR version.\n\n\n\n# Return value\n\n- `NVVM_SUCCESS`",
+    "doc": "Get the NVVM IR version.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -143,10 +212,15 @@
         "doc": "NVVM IR minor version number."
       }
     },
+    "return_value": {
+      "variants": {
+        "NVVM_SUCCESS": {}
+      }
+    },
     "source": "nvvm.h"
   },
   "nvvmLLVMVersion": {
-    "doc": "Get the LLVM IR version guaranteed to be supported by NVVM.\n\nThe valid arch strings are the ones supported by nvvmCompileProgram().\n\n\n\n# Return value\n\n- `NVVM_SUCCESS`\n- `NVVM_ERROR_INVALID_INPUT`",
+    "doc": "Get the LLVM IR version guaranteed to be supported by NVVM.\n\nThe valid arch strings are the ones supported by nvvmCompileProgram().",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -157,10 +231,16 @@
         "doc": "Architecture string."
       }
     },
+    "return_value": {
+      "variants": {
+        "NVVM_SUCCESS": {},
+        "NVVM_ERROR_INVALID_INPUT": {}
+      }
+    },
     "source": "nvvm.h"
   },
   "nvvmLazyAddModuleToProgram": {
-    "doc": "Add a module level NVVM IR to a program.\n\nThe `buffer` should contain an NVVM IR module. The module should have NVVM IR in the LLVM 7.0.1 bitcode representation.\n\nA module added using this API is lazily loaded - the only symbols loaded are those that are required by module(s) loaded using nvvmAddModuleToProgram. It is an error for a program to have all modules loaded using this API. Compiler may also optimize entities in this module by making them internal to the linked NVVM IR module, making them eligible for other optimizations. Due to these optimizations, this API to load a module is more efficient and should be used where possible.\n\n\n\n# Return value\n\n- `NVVM_SUCCESS`\n- `NVVM_ERROR_OUT_OF_MEMORY`\n- `NVVM_ERROR_INVALID_INPUT`\n- `NVVM_ERROR_INVALID_PROGRAM`",
+    "doc": "Add a module level NVVM IR to a program.\n\nThe `buffer` should contain an NVVM IR module. The module should have NVVM IR in the LLVM 7.0.1 bitcode representation.\n\nA module added using this API is lazily loaded - the only symbols loaded are those that are required by module(s) loaded using nvvmAddModuleToProgram. It is an error for a program to have all modules loaded using this API. Compiler may also optimize entities in this module by making them internal to the linked NVVM IR module, making them eligible for other optimizations. Due to these optimizations, this API to load a module is more efficient and should be used where possible.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -177,6 +257,14 @@
         "doc": "Size of the NVVM IR module."
       }
     },
+    "return_value": {
+      "variants": {
+        "NVVM_SUCCESS": {},
+        "NVVM_ERROR_OUT_OF_MEMORY": {},
+        "NVVM_ERROR_INVALID_INPUT": {},
+        "NVVM_ERROR_INVALID_PROGRAM": {}
+      }
+    },
     "source": "nvvm.h"
   },
   "nvvmProgram": {
@@ -186,11 +274,45 @@
   },
   "nvvmResult": {
     "doc": "NVVM API call result code.",
-    "members": {},
+    "members": {
+      "NVVM_ERROR_CANCELLED": {
+        "value": 10
+      },
+      "NVVM_ERROR_COMPILATION": {
+        "value": 9
+      },
+      "NVVM_ERROR_INVALID_INPUT": {
+        "value": 4
+      },
+      "NVVM_ERROR_INVALID_IR": {
+        "value": 6
+      },
+      "NVVM_ERROR_INVALID_OPTION": {
+        "value": 7
+      },
+      "NVVM_ERROR_INVALID_PROGRAM": {
+        "value": 5
+      },
+      "NVVM_ERROR_IR_VERSION_MISMATCH": {
+        "value": 3
+      },
+      "NVVM_ERROR_NO_MODULE_IN_PROGRAM": {
+        "value": 8
+      },
+      "NVVM_ERROR_OUT_OF_MEMORY": {
+        "value": 1
+      },
+      "NVVM_ERROR_PROGRAM_CREATION_FAILURE": {
+        "value": 2
+      },
+      "NVVM_SUCCESS": {
+        "value": 0
+      }
+    },
     "source": "nvvm.h"
   },
   "nvvmVerifyProgram": {
-    "doc": "Verify the NVVM program.\n\nThe valid compiler options are:\n\nSame as for nvvmCompileProgram().\n\n\n\n# Return value\n\n- `NVVM_SUCCESS`\n- `NVVM_ERROR_OUT_OF_MEMORY`\n- `NVVM_ERROR_IR_VERSION_MISMATCH`\n- `NVVM_ERROR_INVALID_PROGRAM`\n- `NVVM_ERROR_INVALID_IR`\n- `NVVM_ERROR_INVALID_OPTION`\n- `NVVM_ERROR_NO_MODULE_IN_PROGRAM`\n\n\n\nSee also: nvvmCompileProgram()",
+    "doc": "Verify the NVVM program.\n\nThe valid compiler options are:\n\nSame as for nvvmCompileProgram().",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -204,10 +326,26 @@
         "doc": "NVVM program."
       }
     },
+    "return_value": {
+      "variants": {
+        "NVVM_SUCCESS": {},
+        "NVVM_ERROR_OUT_OF_MEMORY": {},
+        "NVVM_ERROR_IR_VERSION_MISMATCH": {},
+        "NVVM_ERROR_INVALID_PROGRAM": {},
+        "NVVM_ERROR_INVALID_IR": {},
+        "NVVM_ERROR_INVALID_OPTION": {},
+        "NVVM_ERROR_NO_MODULE_IN_PROGRAM": {}
+      }
+    },
+    "see_also": [
+      {
+        "name": "nvvmCompileProgram()"
+      }
+    ],
     "source": "nvvm.h"
   },
   "nvvmVersion": {
-    "doc": "Get the NVVM version.\n\n\n\n# Return value\n\n- `NVVM_SUCCESS`",
+    "doc": "Get the NVVM version.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -216,6 +354,11 @@
       },
       "minor": {
         "doc": "NVVM minor version number."
+      }
+    },
+    "return_value": {
+      "variants": {
+        "NVVM_SUCCESS": {}
       }
     },
     "source": "nvvm.h"

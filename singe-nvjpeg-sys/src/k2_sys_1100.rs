@@ -166,7 +166,7 @@ impl nvjpeg2kStatus_t {
     pub const NVJPEG2K_STATUS_INVALID_PARAMETER: nvjpeg2kStatus_t = nvjpeg2kStatus_t(2);
     /// Cannot parse the JPEG2000 stream. Likely due to a corruption that cannot be handled.
     pub const NVJPEG2K_STATUS_BAD_JPEG: nvjpeg2kStatus_t = nvjpeg2kStatus_t(3);
-    /// Attempting to decode a JPEG2000 stream that is not supported by the nvJPEG2000 library.
+    /// Attempting to decode a JPEG2000 stream, or to encode with a configuration, that is not supported by the nvJPEG2000 library.
     pub const NVJPEG2K_STATUS_JPEG_NOT_SUPPORTED: nvjpeg2kStatus_t = nvjpeg2kStatus_t(4);
     /// The user-provided allocator functions, for either memory allocation or for releasing the memory, returned a non-zero code.
     pub const NVJPEG2K_STATUS_ALLOCATOR_FAILURE: nvjpeg2kStatus_t = nvjpeg2kStatus_t(5);
@@ -240,20 +240,20 @@ impl nvjpeg2kNLTType {
 }
 /// Nonlinear transformation (NLT marker) type.
 ///
-/// Identifies which NLT type, per ISO/IEC 15444-2 Annex A.4.10, applies to a component. Tnlt = 1 (BT.709) and Tnlt = 2 (LUT) are reserved for future support; encountering them in a bitstream produces an `::NVJPEG2K_STATUS_NOT_SUPPORTED` parse error today.
+/// Identifies which NLT type, per ISO/IEC 15444-2 Annex A.4.10, applies to a component. Tnlt = 1 (BT.709) and Tnlt = 2 (LUT) are reserved for future support; encountering them in a bitstream produces an [`nvjpeg2kStatus_t::NVJPEG2K_STATUS_JPEG_NOT_SUPPORTED`] parse error today.
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvjpeg2kNLTType(pub ::core::ffi::c_uint);
 pub use self::nvjpeg2kNLTType as nvjpeg2kNLTType_t;
 /// Per-component NLT marker information.
 ///
-/// Reports the nonlinear-transformation parameters that apply to a single component, as parsed from the bitstream's NLT marker (or markers).
+/// Reports the nonlinear-transformation parameters that apply to a single component, as parsed from the bitstream’s NLT marker (or markers).
 #[repr(C)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvjpeg2kNLTInfo {
     /// Nonlinearity type for this component.
     pub type_: nvjpeg2kNLTType_t,
-    /// Post-NLT bit-depth (BDnlt, 1..128). When `type` is `::NVJPEG2K_NLT_NONE` this falls back to the SIZ marker precision, so this field always reflects the effective output integer range.
+    /// Post-NLT bit-depth (BDnlt, 1..128). When `type` is [`nvjpeg2kNLTType_t::NVJPEG2K_NLT_NONE`] this falls back to the SIZ marker precision, so this field always reflects the effective output integer range.
     pub bit_depth: u8,
 }
 impl Default for nvjpeg2kNLTInfo {
@@ -267,7 +267,7 @@ impl Default for nvjpeg2kNLTInfo {
 }
 /// Per-component NLT marker information.
 ///
-/// Reports the nonlinear-transformation parameters that apply to a single component, as parsed from the bitstream's NLT marker (or markers).
+/// Reports the nonlinear-transformation parameters that apply to a single component, as parsed from the bitstream’s NLT marker (or markers).
 pub type nvjpeg2kNLTInfo_t = nvjpeg2kNLTInfo;
 /// Image-level information.
 ///
@@ -279,9 +279,9 @@ pub struct nvjpeg2kImageInfo_t {
     pub image_width: u32,
     /// Height of the image in pixels.
     pub image_height: u32,
-    /// Width of a tile in pixels.
+    /// Nominal tile width in pixels (`XTsiz` in the SIZ marker segment). An individual tile is narrower than this where the image boundary clips it, and the leftmost column of tiles is narrower by `XOsiz - XTOsiz` whenever the image origin does not fall on the tile grid origin. Use [`nvjpeg2kStreamGetTileComponentDim`] for the actual size of a given tile.
     pub tile_width: u32,
-    /// Height of a tile in pixels.
+    /// Nominal tile height in pixels (`YTsiz` in the SIZ marker segment). See `tile_width` for how an individual tile differs from the nominal size.
     pub tile_height: u32,
     /// Number of tiles in the horizontal direction.
     pub num_tiles_x: u32,
@@ -303,13 +303,22 @@ impl nvjpeg2kImageType_t {
     pub const NVJPEG2K_FP32: nvjpeg2kImageType_t = nvjpeg2kImageType_t(4);
 }
 /// Pixel data types supported by nvJPEG2000.
+///
+/// Decode destinations accept these types subject to per-stream constraints. [`nvjpeg2kImageType_t::NVJPEG2K_UINT8`], [`nvjpeg2kImageType_t::NVJPEG2K_UINT16`], and [`nvjpeg2kImageType_t::NVJPEG2K_INT16`] are valid for non-NLT-type-3 streams so long as the destination width is at least the SIZ-marker per-component precision.
+///
+/// Streams that carry an NLT type 3 marker (signed-magnitude binary complement, ISO/IEC 15444-2 Annex A.4.10) on every component used by the decode pipeline (which by upstream rules implies HTJ2K + reversible 5/3 wavelet) must use a floating-point destination:
+///
+/// * [`nvjpeg2kImageType_t::NVJPEG2K_FP16`] requires every component `BDnlt` = 16.
+/// * [`nvjpeg2kImageType_t::NVJPEG2K_FP32`] requires every component `BDnlt` ∈ {16, 32}. `BDnlt` = 16 components are numerically widened with `__half2float`; `BDnlt` = 32 components are bit-reinterpreted as `float`.
+///
+/// For NLT type 3 streams the sample value is computed by the inverse signed-magnitude transform (`v` if `v≥0`, otherwise `-v` - (2^(B-1)+1) where B is the per-component bit depth from the NLT marker, falling back to the SIZ precision when the marker omits it). For floating-point destinations the resulting bit pattern is the IEEE-754 encoding of the decoded sample.
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvjpeg2kImageType_t(pub ::core::ffi::c_uint);
 impl nvjpeg2kImageFormat_t {
     /// All components are stored in separate planes.
     pub const NVJPEG2K_FORMAT_PLANAR: nvjpeg2kImageFormat_t = nvjpeg2kImageFormat_t(0);
-    /// All components are stored in interleaved order. Not supported when component dimensions differ.
+    /// Components are stored in interleaved order. On encode, not supported when a component is subsampled. On decode, not supported when a decoded component is subsampled, unless only components 0 to 2 are subsampled and RGB output ([`nvjpeg2kDecodeParamsSetRGBOutput`]) is enabled.
     pub const NVJPEG2K_FORMAT_INTERLEAVED: nvjpeg2kImageFormat_t = nvjpeg2kImageFormat_t(
         1,
     );
@@ -323,6 +332,18 @@ pub struct nvjpeg2kImageFormat_t(pub ::core::ffi::c_uint);
 /// Image container for decode/encode operations.
 ///
 /// Contains an array of pointers, one per component, and a corresponding array of pitch values. `pixel_type` determines the data type of `pixel_data`.
+///
+/// For planar layout (the default; see [`nvjpeg2kDecodeParamsSetOutputFormat`] and [`nvjpeg2kEncodeParamsSetInputFormat`]), entries `0` through `num_components - 1` of both arrays are used, and each `pitch_in_bytes`\[c\] must be at least one component row, that is `component_width * bytes_per_sample`. For interleaved layout only entry `0` is used, and `pitch_in_bytes`\[0\] must be at least `component_width * num_components * bytes_per_sample`. In both layouts `pitch_in_bytes`\[c\] must also be a multiple of `bytes_per_sample`, so that every row starts aligned for `pixel_type`.
+///
+/// `component_width` above is the width decoded into (or encoded from) component `c`.
+///
+/// On decode with RGB output forced ([`nvjpeg2kDecodeParamsSetRGBOutput`]) the first three components are all written at component `0's` size, so take `component_width` for all of them from component `0`.
+///
+/// When a component list is set (`nvjpeg2kDecodeParamsSetDecodeComponents()`), `num_components` is the list’s length and entry `k` holds component `component_ids[k]`; the rules above apply to those entries.
+///
+/// [`nvjpeg2kImage_t`] carries no allocation size, so the library cannot verify that a buffer holds every row. Sizing each allocation to at least `pitch_in_bytes[c] * component_height` remains the caller’s responsibility.
+///
+/// Unused entries should be `NULL` with a zero pitch.
 #[repr(C)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvjpeg2kImage_t {
@@ -369,7 +390,7 @@ impl nvjpeg2kBitstreamType {
 }
 /// JPEG2000 bitstream type.
 ///
-/// `::NVJPEG2K_STREAM_J2K` corresponds to the JPEG2000 codestream. `::NVJPEG2K_STREAM_JP2` corresponds to the .jp2 container.
+/// [`nvjpeg2kBitstreamType_t::NVJPEG2K_STREAM_J2K`] corresponds to the JPEG2000 codestream. [`nvjpeg2kBitstreamType_t::NVJPEG2K_STREAM_JP2`] corresponds to the .jp2 container.
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvjpeg2kBitstreamType(pub ::core::ffi::c_uint);
@@ -396,7 +417,7 @@ pub struct nvjpeg2kEncodeConfig_t {
     pub tile_width: u32,
     /// Tile height. Valid only when `enable_tiling` is 1. Should be less than `image_height`.
     pub tile_height: u32,
-    /// Number of image components (1-4).
+    /// Number of image components (1-16384).
     pub num_components: u32,
     /// Pointer to per-component information. Must be a valid pointer.
     pub image_comp_info: *mut nvjpeg2kImageComponentInfo_t,
@@ -412,9 +433,9 @@ pub struct nvjpeg2kEncodeConfig_t {
     pub mct_mode: u32,
     /// Number of resolutions. Cannot be greater than image/tile dimensions.
     pub num_resolutions: u32,
-    /// Code block width. Valid values: 32, 64.
+    /// Code block width. Valid values: 32, 64, 128. 128 requires HTJ2K (encode_modes = [`NVJPEG2K_MODE_HT`]) and is subject to the spec area limit `code_block_w` \* `code_block_h` &lt;= 4096.
     pub code_block_w: u32,
-    /// Code block height. Valid values: 32, 64.
+    /// Code block height. Valid values: 32, 64. Same area limit as `code_block_w` applies.
     pub code_block_h: u32,
     /// Should be set to 0 for J2K or [`NVJPEG2K_MODE_HT`] for HTJ2K.
     pub encode_modes: u32,
@@ -465,7 +486,7 @@ pub struct nvjpeg2kHandle {
 }
 /// Handle to the nvJPEG2000 library instance.
 ///
-/// This handle should be instantiated prior to using any of the decode APIs. It is thread safe and can be used by multiple threads simultaneously.
+/// This handle should be instantiated prior to using any of the decode APIs. It is thread safe and can be used by multiple threads simultaneously, except that changing its configuration, such as with [`nvjpeg2kSetDeviceMemoryPadding`] or [`nvjpeg2kSetPinnedMemoryPadding`], must not overlap with any other use of it.
 pub type nvjpeg2kHandle_t = *mut nvjpeg2kHandle;
 /// Opaque nvJPEG2000 decode state.
 #[repr(C)]
@@ -505,7 +526,7 @@ pub struct nvjpeg2kEncoder {
 }
 /// Handle to the nvJPEG2000 encoder instance.
 ///
-/// This handle should be instantiated prior to using any of the encode APIs. It is thread safe and can be used across host threads.
+/// This handle should be instantiated prior to using any of the encode APIs. It is thread safe and can be used across host threads. An encoder created with `nvjpeg2kEncoderCreate()` uses its library handle’s configuration, so that configuration must not change while the encoder is in use; see [`nvjpeg2kSetDeviceMemoryPadding`].
 pub type nvjpeg2kEncoder_t = *mut nvjpeg2kEncoder;
 /// Opaque nvJPEG2000 encode state.
 #[repr(C)]
@@ -536,6 +557,10 @@ singe_loader::functions! { crate::K2;
     ///
     /// - `type_`: Version type: `MAJOR_VERSION`, `MINOR_VERSION`, or `PATCH_LEVEL`.
     /// - `value`: The numeric value corresponding to the requested property.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#nvjpeg2k_8h_1nvjpeg2kStatus_t).
     pub fn nvjpeg2kGetCudartProperty(
         type_: libraryPropertyType,
         value: *mut ::core::ffi::c_int,
@@ -550,6 +575,10 @@ singe_loader::functions! { crate::K2;
     ///
     /// - `type_`: Version type: `MAJOR_VERSION`, `MINOR_VERSION`, or `PATCH_LEVEL`.
     /// - `value`: The numeric value corresponding to the requested property.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#nvjpeg2k_8h_1nvjpeg2kStatus_t).
     pub fn nvjpeg2kGetProperty(
         type_: libraryPropertyType,
         value: *mut ::core::ffi::c_int,
@@ -562,7 +591,11 @@ singe_loader::functions! { crate::K2;
     ///
     /// # Parameters
     ///
-    /// - `handle`: Pointer to the library handle to initialize.
+    /// - `handle`: Pointer to the library handle to initialize. Set to `NULL` if this call fails.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#nvjpeg2k_8h_1nvjpeg2kStatus_t).
     pub fn nvjpeg2kCreateSimple(handle: *mut nvjpeg2kHandle_t) -> nvjpeg2kStatus_t;
 }
 singe_loader::functions! { crate::K2;
@@ -575,7 +608,11 @@ singe_loader::functions! { crate::K2;
     /// - `backend`: Backend to use. Currently [`nvjpeg2kBackend_t::NVJPEG2K_BACKEND_DEFAULT`] is supported.
     /// - `device_allocator`: See [`nvjpeg2kDeviceAllocator_t`]. If `NULL`, default `cudaMalloc()` / `cudaFree()` are used.
     /// - `pinned_allocator`: See [`nvjpeg2kPinnedAllocator_t`]. If `NULL`, default `cudaHostAlloc()` / `cudaFreeHost()` are used.
-    /// - `handle`: Pointer to the library handle to initialize.
+    /// - `handle`: Pointer to the library handle to initialize. Set to `NULL` if this call fails.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#nvjpeg2k_8h_1nvjpeg2kStatus_t).
     pub fn nvjpeg2kCreate(
         backend: nvjpeg2kBackend_t,
         device_allocator: *mut nvjpeg2kDeviceAllocator_t,
@@ -591,9 +628,13 @@ singe_loader::functions! { crate::K2;
     /// # Parameters
     ///
     /// - `backend`: Backend to use. Currently [`nvjpeg2kBackend_t::NVJPEG2K_BACKEND_DEFAULT`] is supported.
-    /// - `dev_allocator`: See `nvjpeg2kDeviceAllocatorV2_t`. Cannot be `NULL`.
-    /// - `pinned_allocator`: See `nvjpeg2kPinnedAllocatorV2_t`. Cannot be `NULL`.
-    /// - `handle`: Pointer to the library handle to initialize.
+    /// - `dev_allocator`: See [`nvjpeg2kDeviceAllocatorV2_t`]. Cannot be `NULL`.
+    /// - `pinned_allocator`: See [`nvjpeg2kPinnedAllocatorV2_t`]. Cannot be `NULL`.
+    /// - `handle`: Pointer to the library handle to initialize. Set to `NULL` if this call fails.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#nvjpeg2k_8h_1nvjpeg2kStatus_t).
     pub fn nvjpeg2kCreateV2(
         backend: nvjpeg2kBackend_t,
         dev_allocator: *mut nvjpeg2kDeviceAllocatorV2_t,
@@ -607,6 +648,10 @@ singe_loader::functions! { crate::K2;
     /// # Parameters
     ///
     /// - `handle`: Library handle to release.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#nvjpeg2k_8h_1nvjpeg2kStatus_t).
     pub fn nvjpeg2kDestroy(handle: nvjpeg2kHandle_t) -> nvjpeg2kStatus_t;
 }
 singe_loader::functions! { crate::K2;
@@ -614,10 +659,18 @@ singe_loader::functions! { crate::K2;
     ///
     /// After success on this call, any device memory allocation would be padded to the multiple of specified number of bytes. This helps minimize the number of device memory reallocations.
     ///
+    /// This padding also applies to an encoder created from `handle` with `nvjpeg2kEncoderCreate()`. It is read at allocation time, so a change applies to allocations made after it; buffers already large enough are not reallocated, so it does not resize existing allocations.
+    ///
+    /// The padding is read, without synchronization, by every call that sizes a buffer allocated through `handle`, whether or not the buffer then grows. When multiple threads share `handle`, this call must not run concurrently with any other call that uses `handle`, including calls on an encoder created from it with `nvjpeg2kEncoderCreate()` and on the decode and encode states created from them. Serialize it with those calls under a lock, or set the padding before sharing `handle`.
+    ///
     /// # Parameters
     ///
     /// - `padding`: Padding size in bytes.
     /// - `handle`: Library handle.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#nvjpeg2k_8h_1nvjpeg2kStatus_t).
     pub fn nvjpeg2kSetDeviceMemoryPadding(
         padding: size_t,
         handle: nvjpeg2kHandle_t,
@@ -630,6 +683,10 @@ singe_loader::functions! { crate::K2;
     ///
     /// - `padding`: Current device memory padding size in bytes.
     /// - `handle`: Library handle.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#nvjpeg2k_8h_1nvjpeg2kStatus_t).
     pub fn nvjpeg2kGetDeviceMemoryPadding(
         padding: *mut size_t,
         handle: nvjpeg2kHandle_t,
@@ -640,10 +697,18 @@ singe_loader::functions! { crate::K2;
     ///
     /// After success on this call, any pinned host memory allocation would be padded to the multiple of specified number of bytes. This helps minimize the number of pinned memory reallocations.
     ///
+    /// This padding also applies to an encoder created from `handle` with `nvjpeg2kEncoderCreate()`. It is read at allocation time, so a change applies to allocations made after it; buffers already large enough are not reallocated, so it does not resize existing allocations.
+    ///
+    /// The padding is read, without synchronization, by every call that sizes a buffer allocated through `handle`, whether or not the buffer then grows. When multiple threads share `handle`, this call must not run concurrently with any other call that uses `handle`, including calls on an encoder created from it with `nvjpeg2kEncoderCreate()` and on the decode and encode states created from them. Serialize it with those calls under a lock, or set the padding before sharing `handle`.
+    ///
     /// # Parameters
     ///
     /// - `padding`: Padding size in bytes.
     /// - `handle`: Library handle.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#nvjpeg2k_8h_1nvjpeg2kStatus_t).
     pub fn nvjpeg2kSetPinnedMemoryPadding(
         padding: size_t,
         handle: nvjpeg2kHandle_t,
@@ -656,6 +721,10 @@ singe_loader::functions! { crate::K2;
     ///
     /// - `padding`: Current pinned memory padding size in bytes.
     /// - `handle`: Library handle.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#nvjpeg2k_8h_1nvjpeg2kStatus_t).
     pub fn nvjpeg2kGetPinnedMemoryPadding(
         padding: *mut size_t,
         handle: nvjpeg2kHandle_t,
@@ -664,10 +733,20 @@ singe_loader::functions! { crate::K2;
 singe_loader::functions! { crate::K2;
     /// Create an instance of the decode state.
     ///
+    /// The decode state owns internal buffers that every decode call issued on it reuses. Before calling [`nvjpeg2kDecode`], [`nvjpeg2kDecodeImage`] or [`nvjpeg2kDecodeTile`] again with the same `decode_state`, synchronize the stream the previous decode was issued on (or an event recorded on it). Otherwise a decode can run with another image’s or tile’s parameters and produce wrong output.
+    ///
+    /// The buffers only grow: each decode enlarges them as the current image requires, so a state retains its peak device and pinned host memory use until [`nvjpeg2kDecodeStateDestroy`] releases it.
+    ///
+    /// The buffers are allocated through the allocators `handle` was created with, and honor the padding set on it via [`nvjpeg2kSetDeviceMemoryPadding`] and [`nvjpeg2kSetPinnedMemoryPadding`]. Padding is read at allocation time, so a change applies to allocations made after it, including those of decode states that already exist. A change must not run concurrently with any call that uses `handle`, including this one and decode calls on its decode states; see [`nvjpeg2kSetDeviceMemoryPadding`].
+    ///
     /// # Parameters
     ///
     /// - `handle`: Library handle.
-    /// - `decode_state`: Pointer to the decode state handle to initialize.
+    /// - `decode_state`: Pointer to the decode state handle to initialize. Set to `NULL` if this call fails.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#nvjpeg2k_8h_1nvjpeg2kStatus_t).
     pub fn nvjpeg2kDecodeStateCreate(
         handle: nvjpeg2kHandle_t,
         decode_state: *mut nvjpeg2kDecodeState_t,
@@ -676,9 +755,17 @@ singe_loader::functions! { crate::K2;
 singe_loader::functions! { crate::K2;
     /// Release the decode state handle.
     ///
+    /// Before calling this, synchronize the stream (or an event recorded on it) of every [`nvjpeg2kDecode`], [`nvjpeg2kDecodeImage`] and [`nvjpeg2kDecodeTile`] call issued with `decode_state`.
+    ///
+    /// If an allocator’s free callback fails, the state is still destroyed and its remaining buffers are released, but [`nvjpeg2kStatus_t::NVJPEG2K_STATUS_ALLOCATOR_FAILURE`] is returned.
+    ///
     /// # Parameters
     ///
     /// - `decode_state`: Decode state handle to release.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#nvjpeg2k_8h_1nvjpeg2kStatus_t).
     pub fn nvjpeg2kDecodeStateDestroy(
         decode_state: nvjpeg2kDecodeState_t,
     ) -> nvjpeg2kStatus_t;
@@ -688,7 +775,11 @@ singe_loader::functions! { crate::K2;
     ///
     /// # Parameters
     ///
-    /// - `stream_handle`: Pointer to the bitstream handle to initialize.
+    /// - `stream_handle`: Pointer to the bitstream handle to initialize. Set to `NULL` if this call fails.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#nvjpeg2k_8h_1nvjpeg2kStatus_t).
     pub fn nvjpeg2kStreamCreate(
         stream_handle: *mut nvjpeg2kStream_t,
     ) -> nvjpeg2kStatus_t;
@@ -696,15 +787,23 @@ singe_loader::functions! { crate::K2;
 singe_loader::functions! { crate::K2;
     /// Release the bitstream handle.
     ///
+    /// The handle is released even when this call reports an error (closing the file opened by [`nvjpeg2kStreamParseFile`] can fail), so it must not be passed to this function a second time.
+    ///
     /// # Parameters
     ///
     /// - `stream_handle`: Bitstream handle to release.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#nvjpeg2k_8h_1nvjpeg2kStatus_t).
     pub fn nvjpeg2kStreamDestroy(stream_handle: nvjpeg2kStream_t) -> nvjpeg2kStatus_t;
 }
 singe_loader::functions! { crate::K2;
     /// Parse a JPEG2000 bitstream from a host memory buffer.
     ///
     /// This function is the first step in decoding a JPEG2000 bitstream. It accepts the bitstream buffer on host memory as input and parses the JPEG2000 header information. The parsed information is stored in the stream handle and can be retrieved by the stream query APIs.
+    ///
+    /// On failure the stream handle is left with no parsed information: any data from a previous successful parse is discarded, and the stream query APIs return [`nvjpeg2kStatus_t::NVJPEG2K_STATUS_INVALID_PARAMETER`] until the handle is parsed successfully again.
     ///
     /// # Parameters
     ///
@@ -714,6 +813,10 @@ singe_loader::functions! { crate::K2;
     /// - `save_metadata`: Reserved for future use. Set to 0.
     /// - `save_stream`: Reserved for future use. Set to 0.
     /// - `stream_handle`: Bitstream handle to store parsed information.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#nvjpeg2k_8h_1nvjpeg2kStatus_t).
     pub fn nvjpeg2kStreamParse(
         handle: nvjpeg2kHandle_t,
         data: *const ::core::ffi::c_uchar,
@@ -728,11 +831,17 @@ singe_loader::functions! { crate::K2;
     ///
     /// Accepts a JPEG2000 file on disk as input and parses the JPEG2000 header information. The parsed information is stored in the stream handle and can be retrieved by the stream query APIs.
     ///
+    /// On failure the stream handle is left with no parsed information: any data from a previous successful parse is discarded, and the stream query APIs return [`nvjpeg2kStatus_t::NVJPEG2K_STATUS_INVALID_PARAMETER`] until the handle is parsed successfully again.
+    ///
     /// # Parameters
     ///
     /// - `handle`: Library handle.
     /// - `filename`: Path to the JPEG2000 file on disk.
     /// - `stream_handle`: Bitstream handle to store parsed information.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#nvjpeg2k_8h_1nvjpeg2kStatus_t).
     pub fn nvjpeg2kStreamParseFile(
         handle: nvjpeg2kHandle_t,
         filename: *const ::core::ffi::c_char,
@@ -748,6 +857,10 @@ singe_loader::functions! { crate::K2;
     ///
     /// - `stream_handle`: Bitstream handle.
     /// - `image_info`: Pointer to [`nvjpeg2kImageInfo_t`] to store the image information.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#nvjpeg2k_8h_1nvjpeg2kStatus_t).
     pub fn nvjpeg2kStreamGetImageInfo(
         stream_handle: nvjpeg2kStream_t,
         image_info: *mut nvjpeg2kImageInfo_t,
@@ -763,6 +876,10 @@ singe_loader::functions! { crate::K2;
     /// - `stream_handle`: Bitstream handle.
     /// - `component_info`: Pointer to [`nvjpeg2kImageComponentInfo_t`] to store the component information.
     /// - `component_id`: Component index.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#nvjpeg2k_8h_1nvjpeg2kStatus_t).
     pub fn nvjpeg2kStreamGetImageComponentInfo(
         stream_handle: nvjpeg2kStream_t,
         component_info: *mut nvjpeg2kImageComponentInfo_t,
@@ -772,23 +889,22 @@ singe_loader::functions! { crate::K2;
 singe_loader::functions! { crate::K2;
     /// Retrieve nonlinear-transformation (NLT marker) information for a single component.
     ///
-    /// If the parsed bitstream contains an NLT marker that applies to `component_id` (either `Cnlt` = `component_id` or `Cnlt` = 65535 for "all components"), `nlt_info->type` reports the marker's `Tnlt` and `nlt_info->bit_depth` reports `BDnlt`. Otherwise `nlt_info->type` is `::NVJPEG2K_NLT_NONE` and `nlt_info->bit_depth` falls back to the SIZ marker precision.
+    /// If the parsed bitstream contains an NLT marker that applies to `component_id` (either `Cnlt` = `component_id` or `Cnlt` = 65535 for “all components”), `nlt_info->type` reports the marker’s `Tnlt` and `nlt_info->bit_depth` reports `BDnlt`. Otherwise `nlt_info->type` is [`nvjpeg2kNLTType_t::NVJPEG2K_NLT_NONE`] and `nlt_info->bit_depth` falls back to the SIZ marker precision.
     ///
     /// Use this to choose the destination type for an NLT-type-3 stream:
-    /// - `::NVJPEG2K_FP16` — when every component `BDnlt` = 16.
-    /// - `::NVJPEG2K_FP32` — when every component `BDnlt` ∈ {16, 32} and at least one is ≥ 16. `BDnlt` = 16 components are widened via `__half2float` at decode time. See `::nvjpeg2kImageType_t` for the full destination-type restrictions.
     ///
-    ///
-    ///
-    /// # Return value
-    ///
-    /// An error code as specified in [`nvjpeg2kStatus_t`] "API Return Status Codes".
+    /// * [`nvjpeg2kImageType_t::NVJPEG2K_FP16`] — when every component `BDnlt` = 16.
+    /// * [`nvjpeg2kImageType_t::NVJPEG2K_FP32`] — when every component `BDnlt` ∈ {16, 32} and at least one is ≥ 16. `BDnlt` = 16 components are widened via `__half2float` at decode time. See [`nvjpeg2kImageType_t`] for the full destination-type restrictions.
     ///
     /// # Parameters
     ///
-    /// - `stream_handle`: \[in\] Bitstream handle.
-    /// - `component_id`: \[in\] Component index (0..`num_components-1)`.
-    /// - `nlt_info`: \[out\] Pointer to `nvjpeg2kNLTInfo_t` to populate.
+    /// - `stream_handle`: Bitstream handle.
+    /// - `component_id`: Component index (0..`num_components-1`).
+    /// - `nlt_info`: Pointer to [`nvjpeg2kNLTInfo_t`] to populate.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#nvjpeg2k_8h_1nvjpeg2kStatus_t).
     pub fn nvjpeg2kStreamGetComponentNLTInfo(
         stream_handle: nvjpeg2kStream_t,
         component_id: u32,
@@ -805,6 +921,10 @@ singe_loader::functions! { crate::K2;
     /// - `stream_handle`: Bitstream handle.
     /// - `tile_id`: Raster scan based tile index.
     /// - `num_res`: Number of resolutions present in the tile.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#nvjpeg2k_8h_1nvjpeg2kStatus_t).
     pub fn nvjpeg2kStreamGetResolutionsInTile(
         stream_handle: nvjpeg2kStream_t,
         tile_id: u32,
@@ -823,6 +943,10 @@ singe_loader::functions! { crate::K2;
     /// - `tile_id`: Raster scan based tile index.
     /// - `tile_width`: Tile width for the specified tile component.
     /// - `tile_height`: Tile height for the specified tile component.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#nvjpeg2k_8h_1nvjpeg2kStatus_t).
     pub fn nvjpeg2kStreamGetTileComponentDim(
         stream_handle: nvjpeg2kStream_t,
         component_id: u32,
@@ -834,11 +958,9 @@ singe_loader::functions! { crate::K2;
 singe_loader::functions! { crate::K2;
     /// Retrieve dimensions at a resolution level for a tile component.
     ///
-    /// The resolution dimensions are computed as follows:
+    /// `res_level` runs from 0, the lowest resolution, to `num_resolutions - 1` as reported by [`nvjpeg2kStreamGetResolutionsInTile`]; at that top level the size is the one [`nvjpeg2kStreamGetTileComponentDim`] returns.
     ///
-    /// * `res_scale = 1 &lt;&lt; (num_resolutions - res_level - 1)`
-    /// * `res_width = (tile_width + res_scale - 1) >> res_scale`
-    /// * `res_height = (tile_height + res_scale - 1) >> res_scale`.
+    /// Query each level rather than halving the full size: the two ends of the extent round up independently, so a level’s size is not simply the full size divided by the reduction factor.
     ///
     /// # Parameters
     ///
@@ -848,6 +970,10 @@ singe_loader::functions! { crate::K2;
     /// - `res_level`: Resolution level.
     /// - `res_width`: Resolution width for the specified tile component and resolution level.
     /// - `res_height`: Resolution height for the specified tile component and resolution level.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#nvjpeg2k_8h_1nvjpeg2kStatus_t).
     pub fn nvjpeg2kStreamGetResolutionComponentDim(
         stream_handle: nvjpeg2kStream_t,
         component_id: u32,
@@ -866,6 +992,10 @@ singe_loader::functions! { crate::K2;
     ///
     /// - `stream_handle`: Bitstream handle.
     /// - `color_space`: Color space of the parsed image.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#nvjpeg2k_8h_1nvjpeg2kStatus_t).
     pub fn nvjpeg2kStreamGetColorSpace(
         stream_handle: nvjpeg2kStream_t,
         color_space: *mut nvjpeg2kColorSpace_t,
@@ -876,7 +1006,11 @@ singe_loader::functions! { crate::K2;
     ///
     /// # Parameters
     ///
-    /// - `decode_params`: Pointer to the decode parameters handle to initialize.
+    /// - `decode_params`: Pointer to the decode parameters handle to initialize. Set to `NULL` if this call fails.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#nvjpeg2k_8h_1nvjpeg2kStatus_t).
     pub fn nvjpeg2kDecodeParamsCreate(
         decode_params: *mut nvjpeg2kDecodeParams_t,
     ) -> nvjpeg2kStatus_t;
@@ -887,6 +1021,10 @@ singe_loader::functions! { crate::K2;
     /// # Parameters
     ///
     /// - `decode_params`: Decode parameters handle to release.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#nvjpeg2k_8h_1nvjpeg2kStatus_t).
     pub fn nvjpeg2kDecodeParamsDestroy(
         decode_params: nvjpeg2kDecodeParams_t,
     ) -> nvjpeg2kStatus_t;
@@ -894,15 +1032,25 @@ singe_loader::functions! { crate::K2;
 singe_loader::functions! { crate::K2;
     /// Set the decode area of interest.
     ///
-    /// The coordinates are relative to the image origin and should be within the tile of interest. If the coordinates are set to 0, the entire tile will be decoded.
+    /// The coordinates are relative to the decoded image and form a half-open range `[start, end)`: `(0, 0)` is the first decoded pixel, the one at the top-left of the output [`nvjpeg2kDecodeImage`] produces without a decode area.
+    ///
+    /// Setting all four coordinates to 0 disables the decode area, decoding the entire image or tile.
+    ///
+    /// With [`nvjpeg2kDecodeTile`] the area must also lie within the requested tile. When `num_res_levels` selects fewer than all resolutions, the coordinates, like the image and the tile, are at that reduced resolution. [`nvjpeg2kStreamGetResolutionComponentDim`] for component `0` reports the tile’s size at a given resolution level.
+    ///
+    /// An empty area (`start >= end` on either axis) is rejected here with [`nvjpeg2kStatus_t::NVJPEG2K_STATUS_INVALID_PARAMETER`]. Whether the area fits the image is not checked here, because the same handle can be reused across images of different sizes; an area outside the applicable range is reported as [`nvjpeg2kStatus_t::NVJPEG2K_STATUS_INVALID_PARAMETER`] by the subsequent decode call.
     ///
     /// # Parameters
     ///
     /// - `decode_params`: Decode parameters handle.
-    /// - `start_x`: Left coordinate of the decode area.
-    /// - `end_x`: Right coordinate of the decode area.
-    /// - `start_y`: Top coordinate of the decode area.
-    /// - `end_y`: Bottom coordinate of the decode area.
+    /// - `start_x`: Left coordinate of the decode area, inclusive.
+    /// - `end_x`: Right coordinate of the decode area, exclusive.
+    /// - `start_y`: Top coordinate of the decode area, inclusive.
+    /// - `end_y`: Bottom coordinate of the decode area, exclusive.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#nvjpeg2k_8h_1nvjpeg2kStatus_t).
     pub fn nvjpeg2kDecodeParamsSetDecodeArea(
         decode_params: nvjpeg2kDecodeParams_t,
         start_x: u32,
@@ -914,12 +1062,24 @@ singe_loader::functions! { crate::K2;
 singe_loader::functions! { crate::K2;
     /// Enable RGB decode output for chroma-subsampled images.
     ///
-    /// Enables RGB decode output for images with 422/420 chroma subsampling. It is ignored for other chroma subsampling values. YCC to RGB conversion is based on sYCC, Amendment 1 to IEC 61966-2-1. The color conversion is applied at a tile granularity due to which the chroma reconstruction may not be accurate for tiles with odd dimensions.
+    /// Enables RGB decode output for images with 444/422/420 chroma subsampling when the stream’s color space is sYCC. It is ignored for other color spaces (e.g. sRGB 444). YCC to RGB conversion is based on sYCC, Amendment 1 to IEC 61966-2-1. The color conversion is applied at a tile granularity due to which the chroma reconstruction may not be accurate for tiles with odd dimensions.
+    ///
+    /// The chroma components are upsampled onto the luma grid, so on a 422/420 image components `1` and `2` are written at component `0's` width and height, not at the smaller dimensions [`nvjpeg2kStreamGetImageComponentInfo`] reports for them. Size all three planes of the [`nvjpeg2kImage_t`] from component `0`: a chroma plane whose `pitch_in_bytes` entry only covers its own width is rejected with [`nvjpeg2kStatus_t::NVJPEG2K_STATUS_INVALID_PARAMETER`].
+    ///
+    /// The conversion covers the first three components only. Components at index 3 and above take no part in it and are passed through unchanged, at any component count.
+    ///
+    /// On a stream the conversion applies to, a component list (`nvjpeg2kDecodeParamsSetDecodeComponents()`) must contain all or none of components `0`, `1` and `2`. If it contains none of them, the listed components are decoded without conversion.
+    ///
+    /// Streams with an NLT type 3 marker do not support the conversion: a decode it would apply to returns [`nvjpeg2kStatus_t::NVJPEG2K_STATUS_JPEG_NOT_SUPPORTED`].
     ///
     /// # Parameters
     ///
     /// - `decode_params`: Decode parameters handle.
     /// - `force_rgb`: Set to 1 to enable RGB output.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#nvjpeg2k_8h_1nvjpeg2kStatus_t).
     pub fn nvjpeg2kDecodeParamsSetRGBOutput(
         decode_params: nvjpeg2kDecodeParams_t,
         force_rgb: i32,
@@ -928,7 +1088,7 @@ singe_loader::functions! { crate::K2;
 singe_loader::functions! { crate::K2;
     /// Set the decode output format.
     ///
-    /// Sets the decode output format. When using [`nvjpeg2kImageFormat_t::NVJPEG2K_FORMAT_INTERLEAVED`] with 420/422 chroma subsampling, RGB output ([`nvjpeg2kDecodeParamsSetRGBOutput`]) must also be enabled.
+    /// Sets the decode output format. [`nvjpeg2kImageFormat_t::NVJPEG2K_FORMAT_INTERLEAVED`] is allowed when every selected component (`nvjpeg2kDecodeParamsSetDecodeComponents()`, all of them by default) is at full resolution, or when forced RGB output ([`nvjpeg2kDecodeParamsSetRGBOutput`]) converts all of components `0` to `2` to full resolution. Otherwise the decode returns [`nvjpeg2kStatus_t::NVJPEG2K_STATUS_INVALID_PARAMETER`].
     ///
     /// The decode output buffer should be allocated in the following manner to support `NVJPEG2K_FORMAT_INTERLEAVED:`
     ///
@@ -947,6 +1107,10 @@ singe_loader::functions! { crate::K2;
     ///
     /// - `decode_params`: Decode parameters handle.
     /// - `format`: Output format. Defaults to [`nvjpeg2kImageFormat_t::NVJPEG2K_FORMAT_PLANAR`].
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#nvjpeg2k_8h_1nvjpeg2kStatus_t).
     pub fn nvjpeg2kDecodeParamsSetOutputFormat(
         decode_params: nvjpeg2kDecodeParams_t,
         format: nvjpeg2kImageFormat_t,
@@ -957,6 +1121,10 @@ singe_loader::functions! { crate::K2;
     ///
     /// Decodes a single image and writes it to the output device buffers. The function is asynchronous with respect to the host. All GPU tasks will be submitted to the provided `stream`. Prior to calling this function, the user must parse the bitstream using [`nvjpeg2kStreamParse`] such that the bitstream information is stored in `jpeg2k_stream`.
     ///
+    /// Equivalent to [`nvjpeg2kDecodeImage`] called with `decode_params` set to `NULL`.
+    ///
+    /// Because the call is asynchronous, `decode_state` must not be handed to another decode until this one has completed on `stream`. See [`nvjpeg2kDecodeStateCreate`].
+    ///
     /// # Parameters
     ///
     /// - `handle`: Library handle.
@@ -964,6 +1132,10 @@ singe_loader::functions! { crate::K2;
     /// - `jpeg2k_stream`: Bitstream handle with parsed information.
     /// - `decode_output`: Decode output struct. The struct should be on host memory. The image component pointers should point to device memory. See [`nvjpeg2kImage_t`].
     /// - `stream`: CUDA stream. Can be set to 0.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#nvjpeg2k_8h_1nvjpeg2kStatus_t).
     pub fn nvjpeg2kDecode(
         handle: nvjpeg2kHandle_t,
         decode_state: nvjpeg2kDecodeState_t,
@@ -977,6 +1149,8 @@ singe_loader::functions! { crate::K2;
     ///
     /// Decodes a single image and writes it to the output device buffers. The function is asynchronous with respect to the host. All GPU tasks will be submitted to the provided `stream`. Prior to calling this function, the user must parse the bitstream using [`nvjpeg2kStreamParse`] such that the bitstream information is stored in `jpeg2k_stream`. It is possible to control the decode output using an instance of [`nvjpeg2kDecodeParams_t`].
     ///
+    /// Because the call is asynchronous, `decode_state` must not be handed to another decode until this one has completed on `stream`. See [`nvjpeg2kDecodeStateCreate`].
+    ///
     /// # Parameters
     ///
     /// - `handle`: Library handle.
@@ -985,6 +1159,10 @@ singe_loader::functions! { crate::K2;
     /// - `decode_params`: Decode parameters to control output (e.g. area of interest, RGB output). Can be set to `NULL`.
     /// - `decode_output`: Decode output struct. The struct should be on host memory. The image component pointers should point to device memory. See [`nvjpeg2kImage_t`].
     /// - `stream`: CUDA stream. Can be set to 0.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#nvjpeg2k_8h_1nvjpeg2kStatus_t).
     pub fn nvjpeg2kDecodeImage(
         handle: nvjpeg2kHandle_t,
         decode_state: nvjpeg2kDecodeState_t,
@@ -999,6 +1177,8 @@ singe_loader::functions! { crate::K2;
     ///
     /// Decodes a tile within an image and writes it to the output device buffers. The function is asynchronous with respect to the host. All GPU tasks will be submitted to the provided `stream`. Prior to calling this function, the user must parse the bitstream using [`nvjpeg2kStreamParse`] such that the bitstream information is stored in `jpeg2k_stream`.
     ///
+    /// Because the call is asynchronous, `decode_state` must not be handed to another decode until this one has completed on `stream`. See [`nvjpeg2kDecodeStateCreate`].
+    ///
     /// # Parameters
     ///
     /// - `handle`: Library handle.
@@ -1009,6 +1189,10 @@ singe_loader::functions! { crate::K2;
     /// - `num_res_levels`: Number of resolutions to decode within the tile. When set to 0, the image is decoded at full resolution. Maximum allowed resolutions in a tile can be determined using [`nvjpeg2kStreamGetResolutionsInTile`].
     /// - `decode_output`: Decode output struct. The struct should be on host memory. The image component pointers should point to device memory. See [`nvjpeg2kImage_t`].
     /// - `stream`: CUDA stream. Can be set to 0.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#nvjpeg2k_8h_1nvjpeg2kStatus_t).
     pub fn nvjpeg2kDecodeTile(
         handle: nvjpeg2kHandle_t,
         decode_state: nvjpeg2kDecodeState_t,
@@ -1023,9 +1207,15 @@ singe_loader::functions! { crate::K2;
 singe_loader::functions! { crate::K2;
     /// Create an nvJPEG2000 encoder handle with default settings.
     ///
+    /// The encoder must outlive every encode state created from it: an encode state frees its buffers through the encoder’s allocators, so destroying the encoder first leaves the state freeing through a dangling reference.
+    ///
     /// # Parameters
     ///
-    /// - `enc_handle`: Pointer to the encoder handle to initialize.
+    /// - `enc_handle`: Pointer to the encoder handle to initialize. Set to `NULL` if this call fails.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#nvjpeg2k_8h_1nvjpeg2kStatus_t).
     pub fn nvjpeg2kEncoderCreateSimple(
         enc_handle: *mut nvjpeg2kEncoder_t,
     ) -> nvjpeg2kStatus_t;
@@ -1036,15 +1226,25 @@ singe_loader::functions! { crate::K2;
     /// # Parameters
     ///
     /// - `enc_handle`: Encoder handle to release.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#nvjpeg2k_8h_1nvjpeg2kStatus_t).
     pub fn nvjpeg2kEncoderDestroy(enc_handle: nvjpeg2kEncoder_t) -> nvjpeg2kStatus_t;
 }
 singe_loader::functions! { crate::K2;
     /// Create an instance of the encode state.
     ///
+    /// The encode state owns internal buffers that every encode call issued on it reuses. The buffers only grow: each encode enlarges them as the current image’s dimensions, tiling and component count require, so a state retains its peak device and pinned host memory use until [`nvjpeg2kEncodeStateDestroy`] releases it.
+    ///
     /// # Parameters
     ///
     /// - `enc_handle`: Encoder handle.
-    /// - `encode_state`: Pointer to the encode state handle to initialize.
+    /// - `encode_state`: Pointer to the encode state handle to initialize. Set to `NULL` if this call fails.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#nvjpeg2k_8h_1nvjpeg2kStatus_t).
     pub fn nvjpeg2kEncodeStateCreate(
         enc_handle: nvjpeg2kEncoder_t,
         encode_state: *mut nvjpeg2kEncodeState_t,
@@ -1053,9 +1253,17 @@ singe_loader::functions! { crate::K2;
 singe_loader::functions! { crate::K2;
     /// Release the encode state handle.
     ///
+    /// Before calling this, synchronize the stream (or an event recorded on it) of every [`nvjpeg2kEncode`] and [`nvjpeg2kEncodeRetrieveBitstream`] call issued with `encode_state`.
+    ///
+    /// If an allocator’s free callback fails, the state is still destroyed and its remaining buffers are released, but [`nvjpeg2kStatus_t::NVJPEG2K_STATUS_ALLOCATOR_FAILURE`] is returned.
+    ///
     /// # Parameters
     ///
     /// - `encode_state`: Encode state handle to release.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#nvjpeg2k_8h_1nvjpeg2kStatus_t).
     pub fn nvjpeg2kEncodeStateDestroy(
         encode_state: nvjpeg2kEncodeState_t,
     ) -> nvjpeg2kStatus_t;
@@ -1065,7 +1273,11 @@ singe_loader::functions! { crate::K2;
     ///
     /// # Parameters
     ///
-    /// - `encode_params`: Pointer to the encode parameters handle to initialize.
+    /// - `encode_params`: Pointer to the encode parameters handle to initialize. Set to `NULL` if this call fails.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#nvjpeg2k_8h_1nvjpeg2kStatus_t).
     pub fn nvjpeg2kEncodeParamsCreate(
         encode_params: *mut nvjpeg2kEncodeParams_t,
     ) -> nvjpeg2kStatus_t;
@@ -1076,6 +1288,10 @@ singe_loader::functions! { crate::K2;
     /// # Parameters
     ///
     /// - `encode_params`: Encode parameters handle to release.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#nvjpeg2k_8h_1nvjpeg2kStatus_t).
     pub fn nvjpeg2kEncodeParamsDestroy(
         encode_params: nvjpeg2kEncodeParams_t,
     ) -> nvjpeg2kStatus_t;
@@ -1085,10 +1301,18 @@ singe_loader::functions! { crate::K2;
     ///
     /// Sets the JPEG2000 header parameters defined in [`nvjpeg2kEncodeConfig_t`]. This function should always be called during the encode process.
     ///
+    /// Each `image_comp_info` entry must give the size of a correctly subsampled component, as the JPEG 2000 standard defines it (ISO/IEC 15444-1, Equation B-2): `image_width` and `image_height` divided by the component’s horizontal and vertical subsampling factors, rounded up. These are the sizes [`nvjpeg2kEncode`] reads from each input plane. A size that matches no subsampling factor the encoder supports returns [`nvjpeg2kStatus_t::NVJPEG2K_STATUS_INVALID_PARAMETER`]. Only components 1 and 2 may be subsampled, both 4:2:2 or both 4:2:0; any other combination returns [`nvjpeg2kStatus_t::NVJPEG2K_STATUS_JPEG_NOT_SUPPORTED`].
+    ///
+    /// This call clears any NLT type 3 configuration held by `encode_params`, since that configuration is sized to the component count being replaced. To encode with NLT type 3, call [`nvjpeg2kEncodeParamsSetNLTInfo`] after every call to this function; otherwise the encode proceeds without NLT type 3, which rejects FP16 and FP32 input with [`nvjpeg2kStatus_t::NVJPEG2K_STATUS_INVALID_PARAMETER`].
+    ///
     /// # Parameters
     ///
     /// - `encode_params`: Encode parameters handle.
     /// - `encoder_config`: Pointer to [`nvjpeg2kEncodeConfig_t`].
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#nvjpeg2k_8h_1nvjpeg2kStatus_t).
     pub fn nvjpeg2kEncodeParamsSetEncodeConfig(
         encode_params: nvjpeg2kEncodeParams_t,
         encoder_config: *mut nvjpeg2kEncodeConfig_t,
@@ -1097,24 +1321,29 @@ singe_loader::functions! { crate::K2;
 singe_loader::functions! { crate::K2;
     /// Set quality type and value for lossy encoding.
     ///
-    /// Allows the application to set quality type (algorithm) and quality value, which controls how good the encoded image should look. Refer to [nvjpeg2kQualityType_t](https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#nvjpeg2k_8h_1nvjpeg2kQualityType_t) for the allowed values for each quality type. Will overwrite any existing quality setting.
+    /// Allows the application to set quality type (algorithm) and quality value, which controls how good the encoded image should look. Refer to [`nvjpeg2kQualityType_t`] for the allowed values for each quality type. Will overwrite any existing quality setting.
     ///
     /// [`nvjpeg2kEncodeParamsSetEncodeConfig`] should be called before this function.
     ///
     /// Will return [`nvjpeg2kStatus_t::NVJPEG2K_STATUS_INVALID_PARAMETER`] if:
     ///
     /// * [`nvjpeg2kEncodeParamsSetEncodeConfig`] was not yet called
-    /// * `quality_value` is negative
+    /// * `quality_value` is negative or NaN
     /// * Encoding mode is set to reversible
     /// * Quality type is [`nvjpeg2kQualityType_t::NVJPEG2K_QUALITY_TYPE_TARGET_PSNR`] and HT encoder is enabled
     /// * Quality type is [`nvjpeg2kQualityType_t::NVJPEG2K_QUALITY_TYPE_Q_FACTOR`] and `quality_value` is larger than 100
+    /// * The quantization is too coarse: [`nvjpeg2kQualityType_t::NVJPEG2K_QUALITY_TYPE_Q_FACTOR`] below 1 (other than 0), or [`nvjpeg2kQualityType_t::NVJPEG2K_QUALITY_TYPE_QUANTIZATION_STEP`] of 2^18 or more
     /// * Quality type is [`nvjpeg2kQualityType_t::NVJPEG2K_QUALITY_TYPE_Q_FACTOR`] and `mct` = 0 and input color space is sRGB.
     ///
     /// # Parameters
     ///
     /// - `encode_params`: Encode parameters handle.
-    /// - `quality_type`: Quality type (algorithm) to use. See [nvjpeg2kQualityType_t](https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#nvjpeg2k_8h_1nvjpeg2kQualityType_t).
+    /// - `quality_type`: Quality type (algorithm) to use. See [`nvjpeg2kQualityType_t`].
     /// - `quality_value`: Quality value. Interpretation depends on `quality_type`.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#nvjpeg2k_8h_1nvjpeg2kStatus_t).
     pub fn nvjpeg2kEncodeParamsSpecifyQuality(
         encode_params: nvjpeg2kEncodeParams_t,
         quality_type: nvjpeg2kQualityType_t,
@@ -1143,6 +1372,10 @@ singe_loader::functions! { crate::K2;
     ///
     /// - `encode_params`: Encode parameters handle.
     /// - `format`: Input format. Defaults to [`nvjpeg2kImageFormat_t::NVJPEG2K_FORMAT_PLANAR`].
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#nvjpeg2k_8h_1nvjpeg2kStatus_t).
     pub fn nvjpeg2kEncodeParamsSetInputFormat(
         encode_params: nvjpeg2kEncodeParams_t,
         format: nvjpeg2kImageFormat_t,
@@ -1151,34 +1384,37 @@ singe_loader::functions! { crate::K2;
 singe_loader::functions! { crate::K2;
     /// Configure NLT type 3 encoding for the input data.
     ///
-    /// When `num_components` is non-zero, the encoder applies the forward NLT type 3 transform (signed-magnitude binary complement, ISO/IEC 15444-2 Annex A.4.10) to each component `c` whose `nlt_info\[c\].type` is `::NVJPEG2K_NLT_TYPE3`, using `nlt_info\[c\].bit_depth` as `BDnlt`. Per the forward mapping, signed-magnitude integer `v` becomes `v` when `v` >= 0 and `-v` - (2^(BDnlt-1)+1) otherwise. Components with `::NVJPEG2K_NLT_NONE` are encoded with the standard level-shift path.
+    /// When `num_components` is non-zero, every entry must set `nlt_info`\[c\].type to [`nvjpeg2kNLTType_t::NVJPEG2K_NLT_TYPE3`], and the encoder applies the forward NLT type 3 transform (signed-magnitude binary complement, ISO/IEC 15444-2 Annex A.4.10) to every component, using the shared `nlt_info`\[c\].bit_depth as `BDnlt`. Per the forward mapping, signed-magnitude integer `v` becomes `v` when `v` >= 0 and `-v` - (2^(BDnlt-1)+1) otherwise.
     ///
-    /// The encoder emits a single Cnlt = 65535 "all components" NLT marker carrying the shared `BDnlt` — per-component markers are not produced.
+    /// [`nvjpeg2kNLTType_t::NVJPEG2K_NLT_NONE`] is not an input to this function – it is an output of [`nvjpeg2kStreamGetComponentNLTInfo`]. NLT type 3 is all-or-nothing across components, so an `nlt_info` array holding [`nvjpeg2kNLTType_t::NVJPEG2K_NLT_NONE`], or any type other than [`nvjpeg2kNLTType_t::NVJPEG2K_NLT_TYPE3`], in any position returns [`nvjpeg2kStatus_t::NVJPEG2K_STATUS_INVALID_PARAMETER`]. Pass `num_components` = 0 to encode without NLT type 3 (the standard level-shift path) instead.
     ///
-    /// Ordering: [`nvjpeg2kEncodeParamsSetEncodeConfig`] must be called before this function so the NLT3 configuration can be validated against the encode config (HT mode, component count). Calling this function before [`nvjpeg2kEncodeParamsSetEncodeConfig`] returns `::NVJPEG2K_STATUS_INVALID_PARAMETER`. This applies to disable calls (`num_components` = 0) as well.
+    /// The encoder emits a single Cnlt = 65535 “all components” NLT marker carrying the shared `BDnlt` — per-component markers are not produced.
+    ///
+    /// Ordering: [`nvjpeg2kEncodeParamsSetEncodeConfig`] must be called before this function so the NLT type 3 configuration can be validated against the encode config (HT mode, component count). Calling this function before [`nvjpeg2kEncodeParamsSetEncodeConfig`] returns [`nvjpeg2kStatus_t::NVJPEG2K_STATUS_INVALID_PARAMETER`]. This applies to disable calls (`num_components` = 0) as well. Every call to [`nvjpeg2kEncodeParamsSetEncodeConfig`] also clears what this function set, so it has to be called again after each one, not only the first; otherwise the encode proceeds without NLT type 3.
+    ///
+    /// A call that returns an error leaves any previous NLT type 3 configuration in force. Everything is validated before anything is stored, so a rejected call neither applies the new settings nor clears the old ones – zeroing `nlt_info` is therefore not a way to disable NLT type 3, only `num_components` = 0 is.
     ///
     /// Restrictions:
-    /// - **HTJ2K only.** NLT type 3 is rejected on Part 1 codestreams. Set `encode_modes` = `::NVJPEG2K_MODE_HT` (and `rsiz` = `::NVJPEG2K_RSIZ_HT)` on the [`nvjpeg2kEncodeConfig_t`] before calling this function. Otherwise the call returns `::NVJPEG2K_STATUS_JPEG_NOT_SUPPORTED`.
-    /// - Only the reversible (5/3) wavelet is supported with NLT3. Calling [`nvjpeg2kEncode`] with the irreversible wavelet and any component set to NLT3 returns `::NVJPEG2K_STATUS_JPEG_NOT_SUPPORTED`.
-    /// - All components must use NLT3 or none.
-    /// - **Uniform `BDnlt.**` All NLT3 components must share the same `bit_depth`. Mismatched BDnlts return `::NVJPEG2K_STATUS_INVALID_PARAMETER`.
-    /// - Allowed input pixel types:
-    /// - `::NVJPEG2K_FP16` with `BDnlt` = 16 — the half bit pattern is interpreted as the signed-magnitude int16 representation of the sample;
-    /// - `::NVJPEG2K_FP32` with `BDnlt` ∈ {16, 32}.
     ///
-    /// Pass `num_components` = 0 to disable NLT3 encoding (default).
+    /// * **HTJ2K only.** NLT type 3 is rejected on Part 1 codestreams. Set `encode_modes` = [`NVJPEG2K_MODE_HT`] (and `rsiz` = [`NVJPEG2K_RSIZ_HT`]) on the [`nvjpeg2kEncodeConfig_t`] before calling this function. Otherwise the call returns [`nvjpeg2kStatus_t::NVJPEG2K_STATUS_JPEG_NOT_SUPPORTED`].
+    /// * Only the reversible (5/3) wavelet is supported with NLT type 3. Calling [`nvjpeg2kEncode`] with the irreversible wavelet and any component set to NLT type 3 returns [`nvjpeg2kStatus_t::NVJPEG2K_STATUS_JPEG_NOT_SUPPORTED`].
+    /// * All components must use NLT type 3 or none.
+    /// * \*\*Uniform `BDnlt`.\*\* All NLT type 3 components must share the same `bit_depth`. Mismatched BDnlts return [`nvjpeg2kStatus_t::NVJPEG2K_STATUS_INVALID_PARAMETER`].
+    /// * Allowed input pixel types:
+    ///   + [`nvjpeg2kImageType_t::NVJPEG2K_FP16`] with `BDnlt` = 16 — the half bit pattern is interpreted as the signed-magnitude int16 representation of the sample;
+    ///   + [`nvjpeg2kImageType_t::NVJPEG2K_FP32`] with `BDnlt` ∈ {16, 32}.
     ///
-    ///
-    ///
-    /// # Return value
-    ///
-    /// An error code as specified in [`nvjpeg2kStatus_t`] "API Return Status Codes".
+    /// Pass `num_components` = 0 to disable NLT type 3 encoding (default).
     ///
     /// # Parameters
     ///
-    /// - `encode_params`: \[in/out\] Encode parameters handle.
-    /// - `nlt_info`: \[in\] Array of per-component NLT settings of length `num_components`. May be `NULL` when `num_components` is 0.
-    /// - `num_components`: \[in\] Number of entries in `nlt_info`. Must be 0 or match the number of components passed at encode time. Maximum 16384 (per the JPEG 2000 spec); the encoder accepts up to 4 components.
+    /// - `encode_params`: Encode parameters handle.
+    /// - `nlt_info`: Array of per-component NLT settings. Must point to at least `num_components` valid [`nvjpeg2kNLTInfo_t`] elements. May be `NULL` when `num_components` is 0.
+    /// - `num_components`: Number of entries in `nlt_info`. Must be either 0 (disable NLT) or exactly equal to `nvjpeg2kEncodeConfig_t::num_components`(nvjpeg2kEncodeConfig_t::num_components) as passed to [`nvjpeg2kEncodeParamsSetEncodeConfig`]; any other value returns [`nvjpeg2kStatus_t::NVJPEG2K_STATUS_INVALID_PARAMETER`]. The encoder accepts up to 16384 components.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#nvjpeg2k_8h_1nvjpeg2kStatus_t).
     pub fn nvjpeg2kEncodeParamsSetNLTInfo(
         encode_params: nvjpeg2kEncodeParams_t,
         nlt_info: *const nvjpeg2kNLTInfo_t,
@@ -1197,6 +1433,10 @@ singe_loader::functions! { crate::K2;
     /// - `encode_params`: Encode parameters handle.
     /// - `input_image`: Input image. The struct should be on host memory. The image component pointers should point to device memory. See [`nvjpeg2kImage_t`].
     /// - `stream`: CUDA stream for all device operations.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#nvjpeg2k_8h_1nvjpeg2kStatus_t).
     pub fn nvjpeg2kEncode(
         enc_handle: nvjpeg2kEncoder_t,
         encode_state: nvjpeg2kEncodeState_t,
@@ -1222,6 +1462,10 @@ singe_loader::functions! { crate::K2;
     /// - `compressed_data`: Pointer to the host buffer for the compressed stream. Can be `NULL` (see description).
     /// - `length`: Pointer to the buffer size. The library will update the actual compressed stream size.
     /// - `stream`: CUDA stream for device operations.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#nvjpeg2k_8h_1nvjpeg2kStatus_t).
     pub fn nvjpeg2kEncodeRetrieveBitstream(
         enc_handle: nvjpeg2kEncoder_t,
         encode_state: nvjpeg2kEncodeState_t,

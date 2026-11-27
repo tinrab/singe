@@ -460,14 +460,14 @@ singe_loader::functions! { crate::LT;
     ///
     /// # Return value
     ///
+    /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: The allocation completed successfully.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The cuBLASLt library was not initialized. This usually happens:
+    ///   - when [`cublasLtCreate`] is not called first
+    ///   - an error in the CUDA Runtime API called by the cuBLASLt routine, or an error in the hardware setup.
     /// - [`cublasStatus_t::CUBLAS_STATUS_ALLOC_FAILED`]: Resource allocation failed inside the cuBLASLt library. This is usually caused by a `cudaMalloc()` failure.
     ///
     /// To correct: prior to the function call, deallocate the previously allocated memory as much as possible.
     /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: `lighthandle` is NULL.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The cuBLASLt library was not initialized. This usually happens:
-    ///   - when [`cublasLtCreate`] is not called first
-    ///   - an error in the CUDA Runtime API called by the cuBLASLt routine, or an error in the hardware setup.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: The allocation completed successfully.
     pub fn cublasLtCreate(lightHandle: *mut cublasLtHandle_t) -> cublasStatus_t;
 }
 singe_loader::functions! { crate::LT;
@@ -481,9 +481,9 @@ singe_loader::functions! { crate::LT;
     ///
     /// # Return value
     ///
-    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: `lightHandle` is NULL.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The cuBLASLt library was not initialized.
     /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: The cuBLASLt context was successfully destroyed.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The cuBLASLt library was not initialized.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: `lightHandle` is NULL.
     pub fn cublasLtDestroy(lightHandle: cublasLtHandle_t) -> cublasStatus_t;
 }
 singe_loader::functions! { crate::LT;
@@ -530,8 +530,8 @@ singe_loader::functions! { crate::LT;
     ///
     /// # Return value
     ///
-    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If invalid value of the `type` input argument, or if `value` is NULL.
     /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: The requested [`libraryPropertyType`] information is successfully written at the provided address.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If invalid value of the `type` input argument, or if `value` is NULL.
     pub fn cublasLtGetProperty(
         type_: libraryPropertyType,
         value: *mut ::core::ffi::c_int,
@@ -542,8 +542,8 @@ singe_loader::functions! { crate::LT;
     ///
     /// # Return value
     ///
-    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: The requested capacity value is invalid.
     /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: The capacity was successfully written.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: The requested capacity value is invalid.
     pub fn cublasLtHeuristicsCacheGetCapacity(capacity: *mut size_t) -> cublasStatus_t;
 }
 singe_loader::functions! { crate::LT;
@@ -3693,7 +3693,7 @@ impl cublasLtPointerModeMask_t {
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct cublasLtPointerModeMask_t(pub ::core::ffi::c_uint);
-/// [cublasLtNumericalImplFlags_t](https://docs.nvidia.com/cuda/archive/13.4.2/cublas/index.html#cublasltnumericalimplflags-t): a set of bit-flags that can be specified to select implementation details that may affect numerical behavior of algorithms.
+/// [`cublasLtNumericalImplFlags_t`]: a set of bit-flags that can be specified to select implementation details that may affect numerical behavior of algorithms.
 ///
 /// Flags below can be combined using the bit OR operator “|”.
 pub type cublasLtNumericalImplFlags_t = u64;
@@ -3740,11 +3740,11 @@ singe_loader::functions! { crate::LT;
     ///
     /// # Return value
     ///
+    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: If cuBLASLt handle has not been initialized.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If the parameters are unexpectedly NULL, in conflict or in an impossible configuration. For example, when `workspaceSizeInBytes` is less than workspace required by the configured algo.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_SUPPORTED`]: If the current implementation on the selected device doesn’t support the configured operation.
     /// - [`cublasStatus_t::CUBLAS_STATUS_ARCH_MISMATCH`]: If the configured operation cannot be run using the selected device.
     /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: If CUDA reported an execution error from the device.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If the parameters are unexpectedly NULL, in conflict or in an impossible configuration. For example, when `workspaceSizeInBytes` is less than workspace required by the configured algo.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: If cuBLASLt handle has not been initialized.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_SUPPORTED`]: If the current implementation on the selected device doesn’t support the configured operation.
     /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: If the operation completed successfully.
     pub fn cublasLtMatmul(
         lightHandle: cublasLtHandle_t,
@@ -3783,11 +3783,11 @@ singe_loader::functions! { crate::LT;
     ///
     /// # Return value
     ///
+    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: If cuBLASLt handle has not been initialized.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If the parameters are in conflict or in an impossible configuration. For example, when `A` is not NULL, but `Adesc` is NULL.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_SUPPORTED`]: If the current implementation on the selected device does not support the configured operation.
     /// - [`cublasStatus_t::CUBLAS_STATUS_ARCH_MISMATCH`]: If the configured operation cannot be run using the selected device.
     /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: If CUDA reported an execution error from the device.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If the parameters are in conflict or in an impossible configuration. For example, when `A` is not NULL, but `Adesc` is NULL.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: If cuBLASLt handle has not been initialized.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_SUPPORTED`]: If the current implementation on the selected device does not support the configured operation.
     /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: If the operation completed successfully.
     pub fn cublasLtMatrixTransform(
         lightHandle: cublasLtHandle_t,
@@ -4728,7 +4728,7 @@ impl cublasLtMatmulPreferenceAttributes_t {
     pub const CUBLASLT_MATMUL_PREF_MAX_WAVES_COUNT: cublasLtMatmulPreferenceAttributes_t = cublasLtMatmulPreferenceAttributes_t(
         9,
     );
-    /// Numerical implementation details mask. See [cublasLtNumericalImplFlags_t](https://docs.nvidia.com/cuda/archive/13.4.2/cublas/index.html#cublasltnumericalimplflags-t). Filters heuristic result to only include algorithms that use the allowed implementations. default: uint64_t(-1) (allow everything)
+    /// Numerical implementation details mask. See [`cublasLtNumericalImplFlags_t`]. Filters heuristic result to only include algorithms that use the allowed implementations. default: uint64_t(-1) (allow everything)
     pub const CUBLASLT_MATMUL_PREF_IMPL_MASK: cublasLtMatmulPreferenceAttributes_t = cublasLtMatmulPreferenceAttributes_t(
         12,
     );
@@ -4886,7 +4886,7 @@ singe_loader::functions! { crate::LT;
     ///
     /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `requestedAlgoCount` is less or equal to zero.
     /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_SUPPORTED`]: If no heuristic function available for current configuration.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: If query was successful. Inspect `heuristicResultsArray\[0 to (returnAlgoCount -1)\].state` for the status of the results.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: If query was successful. Inspect `heuristicResultsArray[0 to (returnAlgoCount -1)].state` for the status of the results.
     pub fn cublasLtMatmulAlgoGetHeuristic(
         lightHandle: cublasLtHandle_t,
         operationDesc: cublasLtMatmulDesc_t,
@@ -4925,7 +4925,7 @@ singe_loader::functions! { crate::LT;
     ///
     /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `requestedAlgoCount` is less or equal to zero.
     /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_SUPPORTED`]: If no heuristic function available for current configuration.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: If query was successful. Inspect `heuristicResultsArray\[0 to (returnAlgoCount -1)\].state` for the status of the results.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: If query was successful. Inspect `heuristicResultsArray[0 to (returnAlgoCount -1)].state` for the status of the results.
     pub fn cublasLtMatmulAlgoGetHeuristicForStream(
         lightHandle: cublasLtHandle_t,
         operationDesc: cublasLtMatmulDesc_t,
@@ -5012,9 +5012,9 @@ singe_loader::functions! { crate::LT;
     ///
     /// # Return value
     ///
-    /// - [`cublasStatus_t::CUBLAS_STATUS_ARCH_MISMATCH`]: If the `algo` configuration cannot be run using the selected device.
     /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If matrix layout descriptors or the operation descriptor do not match the `algo` descriptor.
     /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_SUPPORTED`]: If the `algo` configuration or data type combination is not currently supported on the given device.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_ARCH_MISMATCH`]: If the `algo` configuration cannot be run using the selected device.
     /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: If the check was successful.
     pub fn cublasLtMatmulAlgoCheck(
         lightHandle: cublasLtHandle_t,
@@ -5048,9 +5048,9 @@ singe_loader::functions! { crate::LT;
     ///
     /// # Return value
     ///
-    /// - [`cublasStatus_t::CUBLAS_STATUS_ARCH_MISMATCH`]: If the `algo` configuration cannot be run using the selected device.
     /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If matrix layout descriptors or the operation descriptor do not match the `algo` descriptor.
     /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_SUPPORTED`]: If the `algo` configuration or data type combination is not currently supported on the given device or execution context.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_ARCH_MISMATCH`]: If the `algo` configuration cannot be run using the selected device.
     /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: If the check was successful.
     pub fn cublasLtMatmulAlgoCheckForStream(
         lightHandle: cublasLtHandle_t,
@@ -5117,7 +5117,7 @@ impl cublasLtMatmulAlgoCapAttributes_t {
     pub const CUBLASLT_ALGO_CAP_LD_NEGATIVE: cublasLtMatmulAlgoCapAttributes_t = cublasLtMatmulAlgoCapAttributes_t(
         14,
     );
-    /// Details about algorithm’s implementation that affect it’s numerical behavior. See [cublasLtNumericalImplFlags_t](https://docs.nvidia.com/cuda/archive/13.4.2/cublas/index.html#cublasltnumericalimplflags-t).
+    /// Details about algorithm’s implementation that affect it’s numerical behavior. See [`cublasLtNumericalImplFlags_t`].
     pub const CUBLASLT_ALGO_CAP_NUMERICAL_IMPL_FLAGS: cublasLtMatmulAlgoCapAttributes_t = cublasLtMatmulAlgoCapAttributes_t(
         15,
     );

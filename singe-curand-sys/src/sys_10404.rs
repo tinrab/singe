@@ -126,13 +126,9 @@ pub struct curandDirectionVectorSet(pub ::core::ffi::c_uint);
 pub use self::curandDirectionVectorSet as curandDirectionVectorSet_t;
 /// CURAND array of 32-bit direction vectors
 ///
-///
-///
 /// UNHIDE_TYPEDEFS
 pub type curandDirectionVectors32_t = [::core::ffi::c_uint; 32usize];
 /// CURAND array of 64-bit direction vectors
-///
-///
 ///
 /// UNHIDE_TYPEDEFS
 pub type curandDirectionVectors64_t = [::core::ffi::c_ulonglong; 64usize];
@@ -144,13 +140,9 @@ pub struct curandGenerator_st {
 }
 /// CURAND generator
 ///
-///
-///
 /// UNHIDE_TYPEDEFS
 pub type curandGenerator_t = *mut curandGenerator_st;
 /// CURAND distribution
-///
-///
 ///
 /// UNHIDE_TYPEDEFS
 pub type curandDistribution_st = f64;
@@ -166,8 +158,6 @@ pub struct curandDistributionShift_st {
 pub type curandDistributionShift_t = *mut curandDistributionShift_st;
 /// CURAND distribution M2
 ///
-///
-///
 /// UNHIDE_TYPEDEFS
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
@@ -175,8 +165,6 @@ pub struct curandDistributionM2Shift_st {
     _unused: [u8; 0],
 }
 /// CURAND distribution M2
-///
-///
 ///
 /// UNHIDE_TYPEDEFS
 pub type curandDistributionM2Shift_t = *mut curandDistributionM2Shift_st;
@@ -236,8 +224,6 @@ impl curandMethod {
 }
 /// CURAND METHOD
 ///
-///
-///
 /// UNHIDE_ENUMS
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
@@ -255,9 +241,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - [`curandStatus::CURAND_STATUS_ALLOCATION_FAILED`]: if memory could not be allocated.
     /// - [`curandStatus::CURAND_STATUS_INITIALIZATION_FAILED`]: if there was a problem setting up the GPU.
-    /// - [`curandStatus::CURAND_STATUS_SUCCESS`]: if generator was created successfully.
-    /// - [`curandStatus::CURAND_STATUS_TYPE_ERROR`]: if the value for rng_type is invalid.
     /// - [`curandStatus::CURAND_STATUS_VERSION_MISMATCH`]: if the header file version does not match the dynamically linked library version.
+    /// - [`curandStatus::CURAND_STATUS_TYPE_ERROR`]: if the value for rng_type is invalid.
+    /// - [`curandStatus::CURAND_STATUS_SUCCESS`]: if generator was created successfully.
     pub fn curandCreateGenerator(
         generator: *mut curandGenerator_t,
         rng_type: curandRngType_t,
@@ -275,9 +261,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - [`curandStatus::CURAND_STATUS_ALLOCATION_FAILED`]: if memory could not be allocated.
     /// - [`curandStatus::CURAND_STATUS_INITIALIZATION_FAILED`]: if there was a problem setting up the GPU.
-    /// - [`curandStatus::CURAND_STATUS_SUCCESS`]: if generator was created successfully.
-    /// - [`curandStatus::CURAND_STATUS_TYPE_ERROR`]: if the value for rng_type is invalid.
     /// - [`curandStatus::CURAND_STATUS_VERSION_MISMATCH`]: if the header file version does not match the dynamically linked library version.
+    /// - [`curandStatus::CURAND_STATUS_TYPE_ERROR`]: if the value for rng_type is invalid.
+    /// - [`curandStatus::CURAND_STATUS_SUCCESS`]: if generator was created successfully.
     pub fn curandCreateGeneratorHost(
         generator: *mut curandGenerator_t,
         rng_type: curandRngType_t,
@@ -318,8 +304,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`curandStatus::CURAND_STATUS_OUT_OF_RANGE`]: if the property type is not recognized.
     /// - [`curandStatus::CURAND_STATUS_SUCCESS`]: if the property value was successfully returned.
+    /// - [`curandStatus::CURAND_STATUS_OUT_OF_RANGE`]: if the property type is not recognized.
     pub fn curandGetProperty(
         type_: libraryPropertyType,
         value: *mut ::core::ffi::c_int,
@@ -353,8 +339,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Return value
     ///
     /// - [`curandStatus::CURAND_STATUS_NOT_INITIALIZED`]: if the generator was never created.
-    /// - [`curandStatus::CURAND_STATUS_SUCCESS`]: if generator seed was set successfully.
     /// - [`curandStatus::CURAND_STATUS_TYPE_ERROR`]: if the generator is not a pseudorandom number generator.
+    /// - [`curandStatus::CURAND_STATUS_SUCCESS`]: if generator seed was set successfully.
     pub fn curandSetPseudoRandomGeneratorSeed(
         generator: curandGenerator_t,
         seed: ::core::ffi::c_ulonglong,
@@ -407,8 +393,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - [`curandStatus::CURAND_STATUS_NOT_INITIALIZED`]: if the generator was never created.
     /// - [`curandStatus::CURAND_STATUS_OUT_OF_RANGE`]: if num_dimensions is not valid.
-    /// - [`curandStatus::CURAND_STATUS_SUCCESS`]: if generator ordering was set successfully.
     /// - [`curandStatus::CURAND_STATUS_TYPE_ERROR`]: if the generator is not a quasirandom number generator.
+    /// - [`curandStatus::CURAND_STATUS_SUCCESS`]: if generator ordering was set successfully.
     pub fn curandSetQuasiRandomGeneratorDimensions(
         generator: curandGenerator_t,
         num_dimensions: ::core::ffi::c_uint,
@@ -426,12 +412,12 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Return value
     ///
     /// - [`curandStatus::CURAND_STATUS_ALLOCATION_FAILED`]: if memory could not be allocated.
-    /// - [`curandStatus::CURAND_STATUS_LAUNCH_FAILURE`]: if the kernel launch failed for any reason.
-    /// - [`curandStatus::CURAND_STATUS_LENGTH_NOT_MULTIPLE`]: if the number of output samples is not a multiple of the quasirandom dimension.
     /// - [`curandStatus::CURAND_STATUS_NOT_INITIALIZED`]: if the generator was never created.
     /// - [`curandStatus::CURAND_STATUS_PREEXISTING_FAILURE`]: if there was an existing error from a previous kernel launch.
-    /// - [`curandStatus::CURAND_STATUS_SUCCESS`]: if the results were generated successfully.
+    /// - [`curandStatus::CURAND_STATUS_LENGTH_NOT_MULTIPLE`]: if the number of output samples is not a multiple of the quasirandom dimension.
+    /// - [`curandStatus::CURAND_STATUS_LAUNCH_FAILURE`]: if the kernel launch failed for any reason.
     /// - [`curandStatus::CURAND_STATUS_TYPE_ERROR`]: if the generator is a 64 bit quasirandom generator. (use curandGenerateLongLong() with 64 bit quasirandom generators).
+    /// - [`curandStatus::CURAND_STATUS_SUCCESS`]: if the results were generated successfully.
     pub fn curandGenerate(
         generator: curandGenerator_t,
         outputPtr: *mut ::core::ffi::c_uint,
@@ -449,12 +435,12 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`curandStatus::CURAND_STATUS_LAUNCH_FAILURE`]: if the kernel launch failed for any reason.
-    /// - [`curandStatus::CURAND_STATUS_LENGTH_NOT_MULTIPLE`]: if the number of output samples is not a multiple of the quasirandom dimension.
     /// - [`curandStatus::CURAND_STATUS_NOT_INITIALIZED`]: if the generator was never created.
     /// - [`curandStatus::CURAND_STATUS_PREEXISTING_FAILURE`]: if there was an existing error from a previous kernel launch.
-    /// - [`curandStatus::CURAND_STATUS_SUCCESS`]: if the results were generated successfully.
+    /// - [`curandStatus::CURAND_STATUS_LENGTH_NOT_MULTIPLE`]: if the number of output samples is not a multiple of the quasirandom dimension.
+    /// - [`curandStatus::CURAND_STATUS_LAUNCH_FAILURE`]: if the kernel launch failed for any reason.
     /// - [`curandStatus::CURAND_STATUS_TYPE_ERROR`]: if the generator is not a 64 bit quasirandom generator.
+    /// - [`curandStatus::CURAND_STATUS_SUCCESS`]: if the results were generated successfully.
     pub fn curandGenerateLongLong(
         generator: curandGenerator_t,
         outputPtr: *mut ::core::ffi::c_ulonglong,
@@ -473,10 +459,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Return value
     ///
     /// - [`curandStatus::CURAND_STATUS_ALLOCATION_FAILED`]: if memory could not be allocated.
-    /// - [`curandStatus::CURAND_STATUS_LAUNCH_FAILURE`]: if the kernel launch failed for any reason.
-    /// - [`curandStatus::CURAND_STATUS_LENGTH_NOT_MULTIPLE`]: if the number of output samples is not a multiple of the quasirandom dimension.
     /// - [`curandStatus::CURAND_STATUS_NOT_INITIALIZED`]: if the generator was never created.
     /// - [`curandStatus::CURAND_STATUS_PREEXISTING_FAILURE`]: if there was an existing error from a previous kernel launch.
+    /// - [`curandStatus::CURAND_STATUS_LAUNCH_FAILURE`]: if the kernel launch failed for any reason.
+    /// - [`curandStatus::CURAND_STATUS_LENGTH_NOT_MULTIPLE`]: if the number of output samples is not a multiple of the quasirandom dimension.
     /// - [`curandStatus::CURAND_STATUS_SUCCESS`]: if the results were generated successfully.
     pub fn curandGenerateUniform(
         generator: curandGenerator_t,
@@ -496,11 +482,11 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Return value
     ///
     /// - [`curandStatus::CURAND_STATUS_ALLOCATION_FAILED`]: if memory could not be allocated.
-    /// - [`curandStatus::CURAND_STATUS_DOUBLE_PRECISION_REQUIRED`]: if the GPU does not support double precision.
-    /// - [`curandStatus::CURAND_STATUS_LAUNCH_FAILURE`]: if the kernel launch failed for any reason.
-    /// - [`curandStatus::CURAND_STATUS_LENGTH_NOT_MULTIPLE`]: if the number of output samples is not a multiple of the quasirandom dimension.
     /// - [`curandStatus::CURAND_STATUS_NOT_INITIALIZED`]: if the generator was never created.
     /// - [`curandStatus::CURAND_STATUS_PREEXISTING_FAILURE`]: if there was an existing error from a previous kernel launch.
+    /// - [`curandStatus::CURAND_STATUS_LAUNCH_FAILURE`]: if the kernel launch failed for any reason.
+    /// - [`curandStatus::CURAND_STATUS_LENGTH_NOT_MULTIPLE`]: if the number of output samples is not a multiple of the quasirandom dimension.
+    /// - [`curandStatus::CURAND_STATUS_DOUBLE_PRECISION_REQUIRED`]: if the GPU does not support double precision.
     /// - [`curandStatus::CURAND_STATUS_SUCCESS`]: if the results were generated successfully.
     pub fn curandGenerateUniformDouble(
         generator: curandGenerator_t,
@@ -522,10 +508,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Return value
     ///
     /// - [`curandStatus::CURAND_STATUS_ALLOCATION_FAILED`]: if memory could not be allocated.
-    /// - [`curandStatus::CURAND_STATUS_LAUNCH_FAILURE`]: if the kernel launch failed for any reason.
-    /// - [`curandStatus::CURAND_STATUS_LENGTH_NOT_MULTIPLE`]: if the number of output samples is not a multiple of the quasirandom dimension, or is not a multiple of two for pseudorandom generators.
     /// - [`curandStatus::CURAND_STATUS_NOT_INITIALIZED`]: if the generator was never created.
     /// - [`curandStatus::CURAND_STATUS_PREEXISTING_FAILURE`]: if there was an existing error from a previous kernel launch.
+    /// - [`curandStatus::CURAND_STATUS_LAUNCH_FAILURE`]: if the kernel launch failed for any reason.
+    /// - [`curandStatus::CURAND_STATUS_LENGTH_NOT_MULTIPLE`]: if the number of output samples is not a multiple of the quasirandom dimension, or is not a multiple of two for pseudorandom generators.
     /// - [`curandStatus::CURAND_STATUS_SUCCESS`]: if the results were generated successfully.
     pub fn curandGenerateNormal(
         generator: curandGenerator_t,
@@ -549,11 +535,11 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Return value
     ///
     /// - [`curandStatus::CURAND_STATUS_ALLOCATION_FAILED`]: if memory could not be allocated.
-    /// - [`curandStatus::CURAND_STATUS_DOUBLE_PRECISION_REQUIRED`]: if the GPU does not support double precision.
-    /// - [`curandStatus::CURAND_STATUS_LAUNCH_FAILURE`]: if the kernel launch failed for any reason.
-    /// - [`curandStatus::CURAND_STATUS_LENGTH_NOT_MULTIPLE`]: if the number of output samples is not a multiple of the quasirandom dimension, or is not a multiple of two for pseudorandom generators.
     /// - [`curandStatus::CURAND_STATUS_NOT_INITIALIZED`]: if the generator was never created.
     /// - [`curandStatus::CURAND_STATUS_PREEXISTING_FAILURE`]: if there was an existing error from a previous kernel launch.
+    /// - [`curandStatus::CURAND_STATUS_LAUNCH_FAILURE`]: if the kernel launch failed for any reason.
+    /// - [`curandStatus::CURAND_STATUS_LENGTH_NOT_MULTIPLE`]: if the number of output samples is not a multiple of the quasirandom dimension, or is not a multiple of two for pseudorandom generators.
+    /// - [`curandStatus::CURAND_STATUS_DOUBLE_PRECISION_REQUIRED`]: if the GPU does not support double precision.
     /// - [`curandStatus::CURAND_STATUS_SUCCESS`]: if the results were generated successfully.
     pub fn curandGenerateNormalDouble(
         generator: curandGenerator_t,
@@ -577,10 +563,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Return value
     ///
     /// - [`curandStatus::CURAND_STATUS_ALLOCATION_FAILED`]: if memory could not be allocated.
-    /// - [`curandStatus::CURAND_STATUS_LAUNCH_FAILURE`]: if the kernel launch failed for any reason.
-    /// - [`curandStatus::CURAND_STATUS_LENGTH_NOT_MULTIPLE`]: if the number of output samples is not a multiple of the quasirandom dimension, or is not a multiple of two for pseudorandom generators.
     /// - [`curandStatus::CURAND_STATUS_NOT_INITIALIZED`]: if the generator was never created.
     /// - [`curandStatus::CURAND_STATUS_PREEXISTING_FAILURE`]: if there was an existing error from a previous kernel launch.
+    /// - [`curandStatus::CURAND_STATUS_LAUNCH_FAILURE`]: if the kernel launch failed for any reason.
+    /// - [`curandStatus::CURAND_STATUS_LENGTH_NOT_MULTIPLE`]: if the number of output samples is not a multiple of the quasirandom dimension, or is not a multiple of two for pseudorandom generators.
     /// - [`curandStatus::CURAND_STATUS_SUCCESS`]: if the results were generated successfully.
     pub fn curandGenerateLogNormal(
         generator: curandGenerator_t,
@@ -604,11 +590,11 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Return value
     ///
     /// - [`curandStatus::CURAND_STATUS_ALLOCATION_FAILED`]: if memory could not be allocated.
-    /// - [`curandStatus::CURAND_STATUS_DOUBLE_PRECISION_REQUIRED`]: if the GPU does not support double precision.
-    /// - [`curandStatus::CURAND_STATUS_LAUNCH_FAILURE`]: if the kernel launch failed for any reason.
-    /// - [`curandStatus::CURAND_STATUS_LENGTH_NOT_MULTIPLE`]: if the number of output samples is not a multiple of the quasirandom dimension, or is not a multiple of two for pseudorandom generators.
     /// - [`curandStatus::CURAND_STATUS_NOT_INITIALIZED`]: if the generator was never created.
     /// - [`curandStatus::CURAND_STATUS_PREEXISTING_FAILURE`]: if there was an existing error from a previous kernel launch.
+    /// - [`curandStatus::CURAND_STATUS_LAUNCH_FAILURE`]: if the kernel launch failed for any reason.
+    /// - [`curandStatus::CURAND_STATUS_LENGTH_NOT_MULTIPLE`]: if the number of output samples is not a multiple of the quasirandom dimension, or is not a multiple of two for pseudorandom generators.
+    /// - [`curandStatus::CURAND_STATUS_DOUBLE_PRECISION_REQUIRED`]: if the GPU does not support double precision.
     /// - [`curandStatus::CURAND_STATUS_SUCCESS`]: if the results were generated successfully.
     pub fn curandGenerateLogNormalDouble(
         generator: curandGenerator_t,
@@ -632,8 +618,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// - [`curandStatus::CURAND_STATUS_DOUBLE_PRECISION_REQUIRED`]: if the GPU does not support double precision.
     /// - [`curandStatus::CURAND_STATUS_INITIALIZATION_FAILED`]: if there was a problem setting up the GPU.
     /// - [`curandStatus::CURAND_STATUS_NOT_INITIALIZED`]: if the distribution pointer was null.
-    /// - [`curandStatus::CURAND_STATUS_OUT_OF_RANGE`]: if lambda is non-positive or greater than 400,000.
     /// - [`curandStatus::CURAND_STATUS_PREEXISTING_FAILURE`]: if there was an existing error from a previous kernel launch.
+    /// - [`curandStatus::CURAND_STATUS_OUT_OF_RANGE`]: if lambda is non-positive or greater than 400,000.
     /// - [`curandStatus::CURAND_STATUS_SUCCESS`]: if the histogram was generated successfully.
     pub fn curandCreatePoissonDistribution(
         lambda: f64,
@@ -668,12 +654,12 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Return value
     ///
     /// - [`curandStatus::CURAND_STATUS_ALLOCATION_FAILED`]: if memory could not be allocated.
-    /// - [`curandStatus::CURAND_STATUS_DOUBLE_PRECISION_REQUIRED`]: if the GPU or sm does not support double precision.
+    /// - [`curandStatus::CURAND_STATUS_NOT_INITIALIZED`]: if the generator was never created.
+    /// - [`curandStatus::CURAND_STATUS_PREEXISTING_FAILURE`]: if there was an existing error from a previous kernel launch.
     /// - [`curandStatus::CURAND_STATUS_LAUNCH_FAILURE`]: if the kernel launch failed for any reason.
     /// - [`curandStatus::CURAND_STATUS_LENGTH_NOT_MULTIPLE`]: if the number of output samples is not a multiple of the quasirandom dimension.
-    /// - [`curandStatus::CURAND_STATUS_NOT_INITIALIZED`]: if the generator was never created.
+    /// - [`curandStatus::CURAND_STATUS_DOUBLE_PRECISION_REQUIRED`]: if the GPU or sm does not support double precision.
     /// - [`curandStatus::CURAND_STATUS_OUT_OF_RANGE`]: if lambda is non-positive or greater than 400,000.
-    /// - [`curandStatus::CURAND_STATUS_PREEXISTING_FAILURE`]: if there was an existing error from a previous kernel launch.
     /// - [`curandStatus::CURAND_STATUS_SUCCESS`]: if the results were generated successfully.
     pub fn curandGeneratePoisson(
         generator: curandGenerator_t,
@@ -723,9 +709,9 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Return value
     ///
     /// - [`curandStatus::CURAND_STATUS_ALLOCATION_FAILED`]: if memory could not be allocated.
-    /// - [`curandStatus::CURAND_STATUS_LAUNCH_FAILURE`]: if the kernel launch failed for any reason.
     /// - [`curandStatus::CURAND_STATUS_NOT_INITIALIZED`]: if the generator was never created.
     /// - [`curandStatus::CURAND_STATUS_PREEXISTING_FAILURE`]: if there was an existing error from a previous kernel launch.
+    /// - [`curandStatus::CURAND_STATUS_LAUNCH_FAILURE`]: if the kernel launch failed for any reason.
     /// - [`curandStatus::CURAND_STATUS_SUCCESS`]: if the seeds were generated successfully.
     pub fn curandGenerateSeeds(generator: curandGenerator_t) -> curandStatus_t;
 }

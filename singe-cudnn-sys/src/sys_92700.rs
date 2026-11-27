@@ -90,16 +90,28 @@ pub struct cudnnContext {
 pub type cudnnHandle_t = *mut cudnnContext;
 singe_loader::functions! { crate::LIBRARY;
     /// This function returns the version number of the cuDNN library. It returns the [`CUDNN_VERSION`] defined present in the `cudnn.h` header file. Starting with release R2, the routine can be used to identify dynamically the current cuDNN library used by the application. The defined [`CUDNN_VERSION`] can be used to have the same application linked against different cuDNN versions using conditional compilation statements.
+    ///
+    /// # Return value
+    ///
+    /// The cuDNN version as an encoded integer.
     pub fn cudnnGetVersion() -> size_t;
 }
 singe_loader::functions! { crate::LIBRARY;
     /// This function returns the maximum SM version that the cuDNN library is aware of and supports natively. Any SM version higher than this would be supported in forward compatibility mode. For more information about forward compatibility, refer to [Hardware Forward Compatibility](https://docs.nvidia.com/deeplearning/cudnn/latest/developer/forward-compatibility.html#forward-compat-native-mode "(in NVIDIA cuDNN)") in the *Frontend Developer Guide*.
     ///
     /// A `size_t` type value indicating the latest known SM number for the current version of the library. For example, if NVIDIA Hopper (GH100) is the latest known SM that the library is aware of, the value returned would be `900`.
+    ///
+    /// # Return value
+    ///
+    /// The maximum supported device version.
     pub fn cudnnGetMaxDeviceVersion() -> size_t;
 }
 singe_loader::functions! { crate::LIBRARY;
     /// The same version of a given cuDNN library can be compiled against different CUDA toolkit versions. This routine returns the CUDA toolkit version that the currently used cuDNN library has been compiled against.
+    ///
+    /// # Return value
+    ///
+    /// The CUDA Runtime version.
     pub fn cudnnGetCudartVersion() -> size_t;
 }
 impl cudnnStatus_t {
@@ -191,7 +203,7 @@ impl cudnnStatus_t {
     pub const CUDNN_STATUS_NOT_SUPPORTED_ARCH_MISMATCH: cudnnStatus_t = cudnnStatus_t(
         3007,
     );
-    /// A runtime library required by cuDNN cannot be found in the predefined search paths. These libraries are `libcuda.so` (`nvcuda.dll`) and `libnvrtc.so` (`nvrtc64_&lt;Major Release Version>&lt;Minor Release Version>_0.dll` and `nvrtc-builtins64_&lt;Major Release Version>&lt;Minor Release Version>.dll`).
+    /// A runtime library required by cuDNN cannot be found in the predefined search paths. These libraries are `libcuda.so` (`nvcuda.dll`) and `libnvrtc.so` (`nvrtc64_<Major Release Version><Minor Release Version>_0.dll` and `nvrtc-builtins64_<Major Release Version><Minor Release Version>.dll`).
     pub const CUDNN_STATUS_NOT_SUPPORTED_RUNTIME_PREREQUISITE_MISSING: cudnnStatus_t = cudnnStatus_t(
         3008,
     );
@@ -257,26 +269,26 @@ impl cudnnStatus_t {
     pub const CUDNN_STATUS_EXECUTION_FAILED_CUDART: cudnnStatus_t = cudnnStatus_t(5003);
     /// The GPU program failed to execute due to an error reported by cuRAND.
     pub const CUDNN_STATUS_EXECUTION_FAILED_CURAND: cudnnStatus_t = cudnnStatus_t(5004);
-    /// Deprecated: Use CUDNN_STATUS_INTERNAL_ERROR_HOST_ALLOCATION_FAILED.
-    ///
     /// since: cuDNN 9.0.0
+    ///
+    /// Deprecated: Use CUDNN_STATUS_INTERNAL_ERROR_HOST_ALLOCATION_FAILED.
     pub const CUDNN_STATUS_ALLOC_FAILED: cudnnStatus_t = cudnnStatus_t(4003);
     /// please transition to CUDNN_STATUS_BAD_PARAM instead
     pub const CUDNN_STATUS_INVALID_VALUE: cudnnStatus_t = cudnnStatus_t(2001);
+    /// since: cuDNN 9.0.0
+    ///
     /// Deprecated: Use CUDNN_STATUS_NOT_SUPPORTED_ARCH_MISMATCH.
-    ///
-    /// since: cuDNN 9.0.0
     pub const CUDNN_STATUS_ARCH_MISMATCH: cudnnStatus_t = cudnnStatus_t(3007);
-    /// Deprecated: Use CUDNN_STATUS_INTERNAL_ERROR_TEXTURE_CREATION_FAILED.
-    ///
     /// since: cuDNN 9.0.0
+    ///
+    /// Deprecated: Use CUDNN_STATUS_INTERNAL_ERROR_TEXTURE_CREATION_FAILED.
     pub const CUDNN_STATUS_MAPPING_ERROR: cudnnStatus_t = cudnnStatus_t(4006);
     pub const CUDNN_STATUS_RUNTIME_PREREQUISITE_MISSING: cudnnStatus_t = cudnnStatus_t(
         3008,
     );
-    /// Deprecated: Use CUDNN_STATUS_SUBLIBRARY_VERSION_MISMATCH.
-    ///
     /// since: cuDNN 9.0.0
+    ///
+    /// Deprecated: Use CUDNN_STATUS_SUBLIBRARY_VERSION_MISMATCH.
     pub const CUDNN_STATUS_VERSION_MISMATCH: cudnnStatus_t = cudnnStatus_t(1002);
 }
 /// [`cudnnStatus_t`] is an enumerated type used for function status returns. All cuDNN library functions return their status, which can be one of the following values:
@@ -293,6 +305,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Parameters
     ///
     /// - `status`: Input. cuDNN enumerant status code.
+    ///
+    /// # Return value
+    ///
+    /// Pointer to a static string describing the status code.
     pub fn cudnnGetErrorString(status: cudnnStatus_t) -> *const ::core::ffi::c_char;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -350,10 +366,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: No errors detected (`rstatus` holds a valid value).
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: Invalid input argument.
     /// - [`cudnnStatus_t::CUDNN_STATUS_INTERNAL_ERROR`]: A stream blocking synchronization or a non-blocking stream query failed.
     /// - [`cudnnStatus_t::CUDNN_STATUS_MAPPING_ERROR`]: The device cannot access zero-copy memory to report kernel errors.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: No errors detected (`rstatus` holds a valid value).
     pub fn cudnnQueryRuntimeError(
         handle: cudnnHandle_t,
         rstatus: *mut cudnnStatus_t,
@@ -393,12 +409,12 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: Host memory allocation failed.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_ARCH_MISMATCH`]: NVIDIA GPU architecture is too old.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: Invalid (`NULL`) input pointer supplied.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_INITIALIZED`]: No compatible GPU found, CUDA driver not installed or disabled, CUDA runtime API initialization failed.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_ARCH_MISMATCH`]: NVIDIA GPU architecture is too old.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: Host memory allocation failed.
     /// - [`cudnnStatus_t::CUDNN_STATUS_INTERNAL_ERROR`]: CUDA resource allocation failed.
     /// - [`cudnnStatus_t::CUDNN_STATUS_LICENSE_ERROR`]: cuDNN license validation failed (only when the feature is enabled).
-    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_INITIALIZED`]: No compatible GPU found, CUDA driver not installed or disabled, CUDA runtime API initialization failed.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: cuDNN handle was created successfully.
     pub fn cudnnCreate(handle: *mut cudnnHandle_t) -> cudnnStatus_t;
 }
@@ -428,8 +444,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: Invalid (`NULL`) handle.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM_STREAM_MISMATCH`]: Mismatch between the user stream and the cuDNN handle context.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_INTERNAL_ERROR`]: CUDA stream APIs reported further errors inside cuDNN.
     /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The stream priority is out of range.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_INTERNAL_ERROR`]: CUDA stream APIs reported further errors inside cuDNN.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The new stream was set successfully.
     pub fn cudnnSetStream(
         handle: cudnnHandle_t,
@@ -682,11 +698,7 @@ impl cudnnSeverity_t {
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct cudnnSeverity_t(pub ::core::ffi::c_uint);
-/// Debug callback metadata containing version, status, timestamps, handle, stream, PID, TID, and device ID.
-///
-/// since: cuDNN 9.0.0
-///
-/// struct containing useful informaiton for each API call
+/// [`cudnnDebug_t`] is a structure used by [`cudnnSetCallback`] and [`cudnnGetCallback`] containing the metadata, such as time, time since start, stream ID, process and thread ID, that the user may choose to print or store in customized callbacks.
 #[repr(C)]
 pub struct cudnnDebugStruct {
     /// cuDNN library version.
@@ -721,7 +733,7 @@ impl Default for cudnnDebugStruct {
         }
     }
 }
-/// `cudnnDebug_t` is a structure used by [`cudnnSetCallback`] and [`cudnnGetCallback`] containing the metadata, such as time, time since start, stream ID, process and thread ID, that the user may choose to print or store in customized callbacks.
+/// [`cudnnDebug_t`] is a structure used by [`cudnnSetCallback`] and [`cudnnGetCallback`] containing the metadata, such as time, time since start, stream ID, process and thread ID, that the user may choose to print or store in customized callbacks.
 pub type cudnnDebug_t = cudnnDebugStruct;
 /// Callback function type for cuDNN debug messages.
 ///
@@ -759,7 +771,7 @@ singe_loader::functions! { crate::LIBRARY;
     /// void customizedLoggingCallback (cudnnSeverity_t sev, void *udata, const cudnnDebug_t *dbg, const char *msg);
     /// ```
     ///
-    /// The structure [cudnnDebug_t](https://docs.nvidia.com/deeplearning/cudnn/backend/v9.27.0/api/cudnn-graph-library.html#cudnndebug-t) is defined in the header file. It provides the metadata, such as time, time since start, stream ID, process and thread ID, that the user may choose to print or store in their customized callback.
+    /// The structure [`cudnnDebug_t`] is defined in the header file. It provides the metadata, such as time, time since start, stream ID, process and thread ID, that the user may choose to print or store in their customized callback.
     ///
     /// The variable `msg` is the logging message generated by cuDNN. Each line of this message is terminated by `\0`, and the end of the message is terminated by `\0\0`. Users may select what is necessary to show in the log, and may reformat the string.
     ///
@@ -783,8 +795,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: If any of the input parameters are `NULL`.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The function launched successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: If any of the input parameters are `NULL`.
     pub fn cudnnGetCallback(
         mask: *mut ::core::ffi::c_uint,
         udata: *mut *mut ::core::ffi::c_void,
@@ -796,8 +808,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUBLIBRARY_VERSION_MISMATCH`]: The versions are inconsistent.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The version check passed.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUBLIBRARY_VERSION_MISMATCH`]: The versions are inconsistent.
     pub fn cudnnGraphVersionCheck() -> cudnnStatus_t;
 }
 impl cudnnConvolutionMode_t {
@@ -816,14 +828,14 @@ impl cudnnConvolutionMode_t {
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct cudnnConvolutionMode_t(pub ::core::ffi::c_uint);
 impl cudnnReorderType_t {
-    /// Deprecated: Default reordering behavior.
-    ///
     /// since: cuDNN 9.0.0
+    ///
+    /// Deprecated: Default reordering behavior.
     #[deprecated]
     pub const CUDNN_DEFAULT_REORDER: cudnnReorderType_t = cudnnReorderType_t(0);
-    /// Deprecated: No reordering.
-    ///
     /// since: cuDNN 9.0.0
+    ///
+    /// Deprecated: No reordering.
     #[deprecated]
     pub const CUDNN_NO_REORDER: cudnnReorderType_t = cudnnReorderType_t(1);
 }
@@ -836,9 +848,7 @@ pub struct cudnnReorderType_t(pub ::core::ffi::c_uint);
 ///
 /// Attributes of a `descriptor` can be set using [`cudnnBackendSetAttribute`]. After all required attributes of a `descriptor` are set, the `descriptor` can be finalized by [`cudnnBackendFinalize`]. From a finalized `descriptor`, one can query its queryable attributes using [`cudnnBackendGetAttribute`]. Finally, the memory allocated for a `descriptor` can be freed using [`cudnnBackendDestroyDescriptor`].
 pub type cudnnBackendDescriptor_t = *mut ::core::ffi::c_void;
-/// Integer fraction with numerator and denominator.
-///
-/// since: cuDNN 9.0.0
+/// [`cudnnFraction_t`] is a structure that allows a user to define `int64_t` fractions.
 #[repr(C)]
 #[derive(Debug, Default, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct cudnnFractionStruct {
@@ -847,7 +857,7 @@ pub struct cudnnFractionStruct {
     /// Fraction denominator.
     pub denominator: i64,
 }
-/// `cudnnFraction_t` is a structure that allows a user to define `int64_t` fractions.
+/// [`cudnnFraction_t`] is a structure that allows a user to define `int64_t` fractions.
 pub type cudnnFraction_t = cudnnFractionStruct;
 impl cudnnPointwiseMode_t {
     /// A pointwise addition between two tensors is computed.
@@ -1135,7 +1145,7 @@ impl cudnnBackendAttributeName_t {
     pub const CUDNN_ATTR_POINTWISE_NAN_PROPAGATION: cudnnBackendAttributeName_t = cudnnBackendAttributeName_t(
         2,
     );
-    /// Sets the lower clip value for ReLU. If `(value &lt; lower_clip) value = lower_clip + lower_clip_slope * (value - lower_clip)`:
+    /// Sets the lower clip value for ReLU. If `(value < lower_clip) value = lower_clip + lower_clip_slope * (value - lower_clip)`:
     ///
     /// ```text
     /// * [`cudnnBackendAttributeType_t::CUDNN_TYPE_DOUBLE`]/ [`cudnnBackendAttributeType_t::CUDNN_TYPE_FLOAT`]; one element.
@@ -1153,7 +1163,7 @@ impl cudnnBackendAttributeName_t {
     pub const CUDNN_ATTR_POINTWISE_RELU_UPPER_CLIP: cudnnBackendAttributeName_t = cudnnBackendAttributeName_t(
         4,
     );
-    /// Sets the lower clip slope value for ReLU. If `(value &lt; lower_clip) value = lower_clip + lower_clip_slope * (value - lower_clip)`:
+    /// Sets the lower clip slope value for ReLU. If `(value < lower_clip) value = lower_clip + lower_clip_slope * (value - lower_clip)`:
     ///
     /// ```text
     /// * [`cudnnBackendAttributeType_t::CUDNN_TYPE_DOUBLE`]/ [`cudnnBackendAttributeType_t::CUDNN_TYPE_FLOAT`]; one element.
@@ -1162,7 +1172,7 @@ impl cudnnBackendAttributeName_t {
     pub const CUDNN_ATTR_POINTWISE_RELU_LOWER_CLIP_SLOPE: cudnnBackendAttributeName_t = cudnnBackendAttributeName_t(
         5,
     );
-    /// Sets the alpha value for ELU. If `(value &lt; 0.0) value = alpha * (e^value - 1.0)`:
+    /// Sets the alpha value for ELU. If `(value < 0.0) value = alpha * (e^value - 1.0)`:
     ///
     /// ```text
     /// * [`cudnnBackendAttributeType_t::CUDNN_TYPE_DOUBLE`]/ [`cudnnBackendAttributeType_t::CUDNN_TYPE_FLOAT`]; one element.
@@ -1326,8 +1336,6 @@ impl cudnnBackendAttributeName_t {
         304,
     );
     /// Associated cuDNN handle.
-    ///
-    /// Deprecated:
     ///
     /// since: cuDNN 9.0.0
     pub const CUDNN_ATTR_EXECUTION_PLAN_HANDLE: cudnnBackendAttributeName_t = cudnnBackendAttributeName_t(
@@ -2397,15 +2405,11 @@ impl cudnnBackendAttributeName_t {
     );
     /// Output scaling factor.
     ///
-    /// Deprecated:
-    ///
     /// since: cuDNN 9.0.0
     pub const CUDNN_ATTR_OPERATION_RESAMPLE_FWD_ALPHA: cudnnBackendAttributeName_t = cudnnBackendAttributeName_t(
         1713,
     );
     /// Accumulation scaling factor.
-    ///
-    /// Deprecated:
     ///
     /// since: cuDNN 9.0.0
     pub const CUDNN_ATTR_OPERATION_RESAMPLE_FWD_BETA: cudnnBackendAttributeName_t = cudnnBackendAttributeName_t(
@@ -2437,15 +2441,11 @@ impl cudnnBackendAttributeName_t {
     );
     /// Gradient scaling factor.
     ///
-    /// Deprecated:
-    ///
     /// since: cuDNN 9.0.0
     pub const CUDNN_ATTR_OPERATION_RESAMPLE_BWD_ALPHA: cudnnBackendAttributeName_t = cudnnBackendAttributeName_t(
         1723,
     );
     /// Accumulation scaling.
-    ///
-    /// Deprecated:
     ///
     /// since: cuDNN 9.0.0
     pub const CUDNN_ATTR_OPERATION_RESAMPLE_BWD_BETA: cudnnBackendAttributeName_t = cudnnBackendAttributeName_t(
@@ -3649,8 +3649,6 @@ impl cudnnBackendAttributeType_t {
     );
     /// cudnnNanPropagation_t value.
     ///
-    /// Deprecated:
-    ///
     /// since: cuDNN 9.0.0
     pub const CUDNN_TYPE_NAN_PROPOGATION: cudnnBackendAttributeType_t = cudnnBackendAttributeType_t(
         10,
@@ -3851,7 +3849,7 @@ impl cudnnBackendDescriptorType_t {
     pub const CUDNN_BACKEND_LAYOUT_INFO_DESCRIPTOR: cudnnBackendDescriptorType_t = cudnnBackendDescriptorType_t(
         9,
     );
-    /// Created with `cudnnBackendCreateDescriptor(CUDNN_BACKEND_OPERATION_CONVOLUTION_FORWARD_DESCRIPTOR, &desc)`; the cuDNN backend convolution forward operation descriptor specifies an operation node for forward convolution to compute the response tensor `y` of image tensor `x` convoluted with filter tensor `w` with output scaling $\alpha$ and residual add with $\beta$ scaling. That is, the equation: $y=\alpha\left( w\\*x \right)+\beta y$ where $\\*$ is the convolution operator in the forward direction.
+    /// Created with `cudnnBackendCreateDescriptor(CUDNN_BACKEND_OPERATION_CONVOLUTION_FORWARD_DESCRIPTOR, &desc)`; the cuDNN backend convolution forward operation descriptor specifies an operation node for forward convolution to compute the response tensor `y` of image tensor `x` convoluted with filter tensor `w` with output scaling $\alpha$ and residual add with $\beta$ scaling. That is, the equation: $y=\alpha\left( w\*x \right)+\beta y$ where $\*$ is the convolution operator in the forward direction.
     ///
     /// Attributes of a cuDNN backend convolution descriptor are values of enumeration type [`cudnnBackendAttributeName_t`] with prefix `CUDNN_ATTR_OPERATION_CONVOLUTION_FORWARD_`:
     ///
@@ -3867,7 +3865,7 @@ impl cudnnBackendDescriptorType_t {
     pub const CUDNN_BACKEND_OPERATION_CONVOLUTION_FORWARD_DESCRIPTOR: cudnnBackendDescriptorType_t = cudnnBackendDescriptorType_t(
         10,
     );
-    /// Created with `cudnnBackendCreateDescriptor(CUDNN_BACKEND_OPERATION_CONVOLUTION_BACKWARD_FILTER_DESCRIPTOR, &desc)`; the cuDNN backend convolution backward filter operation descriptor specifies an operation node for convolution backward filter to compute the gradient of filter `dw` with image tensor `x` and gradient of response `dy` with output $\alpha$ scaling and residue add with $\beta$ scaling. That is, the equation: $dx=\alpha\left( x\tilde{\\*}dy \right)+\beta dx$ where $\tilde{\\*}$ denotes the convolution backward filter operator.
+    /// Created with `cudnnBackendCreateDescriptor(CUDNN_BACKEND_OPERATION_CONVOLUTION_BACKWARD_FILTER_DESCRIPTOR, &desc)`; the cuDNN backend convolution backward filter operation descriptor specifies an operation node for convolution backward filter to compute the gradient of filter `dw` with image tensor `x` and gradient of response `dy` with output $\alpha$ scaling and residue add with $\beta$ scaling. That is, the equation: $dx=\alpha\left( x\tilde{\*}dy \right)+\beta dx$ where $\tilde{\*}$ denotes the convolution backward filter operator.
     ///
     /// Attributes of a cuDNN backend convolution descriptor are values of enumeration type [`cudnnBackendAttributeName_t`] with prefix `CUDNN_ATTR_OPERATION_CONVOLUTION_BWD_FILTER_`:
     ///
@@ -3877,7 +3875,7 @@ impl cudnnBackendDescriptorType_t {
     pub const CUDNN_BACKEND_OPERATION_CONVOLUTION_BACKWARD_FILTER_DESCRIPTOR: cudnnBackendDescriptorType_t = cudnnBackendDescriptorType_t(
         11,
     );
-    /// Created with `cudnnBackendCreateDescriptor(CUDNN_BACKEND_OPERATION_CONVOLUTION_BACKWARD_DATA_DESCRIPTOR, &desc)`; the cuDNN backend convolution backward data operation descriptor specifies an operation node for convolution backward data to compute the gradient of input data `dx` with filter tensor `w` and gradient of response `dy` with output $\alpha$ scaling and residue add with $\beta$ scaling. That is, the equation: $dx=\alpha\left( w\bar{\\*}dy \right)+\beta dx$ where $\bar{\\*}$ denotes the convolution backward data operator.
+    /// Created with `cudnnBackendCreateDescriptor(CUDNN_BACKEND_OPERATION_CONVOLUTION_BACKWARD_DATA_DESCRIPTOR, &desc)`; the cuDNN backend convolution backward data operation descriptor specifies an operation node for convolution backward data to compute the gradient of input data `dx` with filter tensor `w` and gradient of response `dy` with output $\alpha$ scaling and residue add with $\beta$ scaling. That is, the equation: $dx=\alpha\left( w\bar{\*}dy \right)+\beta dx$ where $\bar{\*}$ denotes the convolution backward data operator.
     ///
     /// Attributes of a cuDNN backend convolution descriptor are values of enumeration type [`cudnnBackendAttributeName_t`] with prefix `CUDNN_ATTR_OPERATION_CONVOLUTION_BWD_DATA_`:
     ///
@@ -4298,9 +4296,9 @@ impl cudnnBackendBehaviorNote_t {
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct cudnnBackendBehaviorNote_t(pub ::core::ffi::c_uint);
 impl cudnnBackendKnobType_t {
-    /// Deprecated: Split-K factor.
-    ///
     /// since: cuDNN 9.0.0
+    ///
+    /// Deprecated: Split-K factor.
     pub const CUDNN_KNOB_TYPE_SPLIT_K: cudnnBackendKnobType_t = cudnnBackendKnobType_t(
         0,
     );
@@ -4316,9 +4314,9 @@ impl cudnnBackendKnobType_t {
     pub const CUDNN_KNOB_TYPE_TILE_SIZE: cudnnBackendKnobType_t = cudnnBackendKnobType_t(
         2,
     );
-    /// Deprecated: Use texture memory.
-    ///
     /// since: cuDNN 9.0.0
+    ///
+    /// Deprecated: Use texture memory.
     pub const CUDNN_KNOB_TYPE_USE_TEX: cudnnBackendKnobType_t = cudnnBackendKnobType_t(
         3,
     );
@@ -4326,33 +4324,33 @@ impl cudnnBackendKnobType_t {
     ///
     /// since: cuDNN 9.0.0
     pub const CUDNN_KNOB_TYPE_EDGE: cudnnBackendKnobType_t = cudnnBackendKnobType_t(4);
+    /// since: cuDNN 9.0.0
+    ///
     /// Deprecated: K-block size.
-    ///
-    /// since: cuDNN 9.0.0
     pub const CUDNN_KNOB_TYPE_KBLOCK: cudnnBackendKnobType_t = cudnnBackendKnobType_t(5);
+    /// since: cuDNN 9.0.0
+    ///
     /// Deprecated: Load granularity A.
-    ///
-    /// since: cuDNN 9.0.0
     pub const CUDNN_KNOB_TYPE_LDGA: cudnnBackendKnobType_t = cudnnBackendKnobType_t(6);
+    /// since: cuDNN 9.0.0
+    ///
     /// Deprecated: Load granularity B.
-    ///
-    /// since: cuDNN 9.0.0
     pub const CUDNN_KNOB_TYPE_LDGB: cudnnBackendKnobType_t = cudnnBackendKnobType_t(7);
-    /// Deprecated: Chunk-K size.
-    ///
     /// since: cuDNN 9.0.0
+    ///
+    /// Deprecated: Chunk-K size.
     pub const CUDNN_KNOB_TYPE_CHUNK_K: cudnnBackendKnobType_t = cudnnBackendKnobType_t(
         8,
     );
-    /// Deprecated: Split-H factor.
-    ///
     /// since: cuDNN 9.0.0
+    ///
+    /// Deprecated: Split-H factor.
     pub const CUDNN_KNOB_TYPE_SPLIT_H: cudnnBackendKnobType_t = cudnnBackendKnobType_t(
         9,
     );
-    /// Deprecated: Winograd tile size.
-    ///
     /// since: cuDNN 9.0.0
+    ///
+    /// Deprecated: Winograd tile size.
     pub const CUDNN_KNOB_TYPE_WINO_TILE: cudnnBackendKnobType_t = cudnnBackendKnobType_t(
         10,
     );
@@ -4384,9 +4382,9 @@ impl cudnnBackendKnobType_t {
     pub const CUDNN_KNOB_TYPE_REDUCTION_MODE: cudnnBackendKnobType_t = cudnnBackendKnobType_t(
         15,
     );
-    /// Deprecated: CTA split-K mode.
-    ///
     /// since: cuDNN 9.0.0
+    ///
+    /// Deprecated: CTA split-K mode.
     pub const CUDNN_KNOB_TYPE_CTA_SPLIT_K_MODE: cudnnBackendKnobType_t = cudnnBackendKnobType_t(
         16,
     );
@@ -4402,27 +4400,27 @@ impl cudnnBackendKnobType_t {
     pub const CUDNN_KNOB_TYPE_IDX_MODE: cudnnBackendKnobType_t = cudnnBackendKnobType_t(
         18,
     );
-    /// Deprecated: Sliced mode.
-    ///
     /// since: cuDNN 9.0.0
+    ///
+    /// Deprecated: Sliced mode.
     pub const CUDNN_KNOB_TYPE_SLICED: cudnnBackendKnobType_t = cudnnBackendKnobType_t(
         19,
     );
-    /// Deprecated: Split-RS factor.
-    ///
     /// since: cuDNN 9.0.0
+    ///
+    /// Deprecated: Split-RS factor.
     pub const CUDNN_KNOB_TYPE_SPLIT_RS: cudnnBackendKnobType_t = cudnnBackendKnobType_t(
         20,
     );
-    /// Deprecated: Single buffer mode.
-    ///
     /// since: cuDNN 9.0.0
+    ///
+    /// Deprecated: Single buffer mode.
     pub const CUDNN_KNOB_TYPE_SINGLEBUFFER: cudnnBackendKnobType_t = cudnnBackendKnobType_t(
         21,
     );
-    /// Deprecated: Load granularity C.
-    ///
     /// since: cuDNN 9.0.0
+    ///
+    /// Deprecated: Load granularity C.
     pub const CUDNN_KNOB_TYPE_LDGC: cudnnBackendKnobType_t = cudnnBackendKnobType_t(22);
     /// Specialized filter processing mode.
     ///
@@ -4442,9 +4440,9 @@ impl cudnnBackendKnobType_t {
     pub const CUDNN_KNOB_TYPE_WORKSPACE: cudnnBackendKnobType_t = cudnnBackendKnobType_t(
         25,
     );
-    /// Deprecated: CGA tile size.
-    ///
     /// since: cuDNN 9.0.0
+    ///
+    /// Deprecated: CGA tile size.
     #[deprecated]
     pub const CUDNN_KNOB_TYPE_TILE_CGA: cudnnBackendKnobType_t = cudnnBackendKnobType_t(
         26,
@@ -4479,9 +4477,9 @@ impl cudnnBackendKnobType_t {
     pub const CUDNN_KNOB_TYPE_ARRAY_SIZE_PER_THREAD: cudnnBackendKnobType_t = cudnnBackendKnobType_t(
         31,
     );
-    /// Deprecated: Channels per block.
-    ///
     /// since: cuDNN 9.0.0
+    ///
+    /// Deprecated: Channels per block.
     #[deprecated]
     pub const CUDNN_KNOB_TYPE_NUM_C_PER_BLOCK: cudnnBackendKnobType_t = cudnnBackendKnobType_t(
         32,
@@ -4837,11 +4835,9 @@ impl cudnnBackendOperationGraphMode_t {
 }
 /// Mode of an operation graph.
 ///
-/// Optional. The default value (::CUDNN_OPERATIONGRAPH_MODE_AUTO) makes finalize detect the mode automatically; this is the recommended setting and the only safe choice for users constructing graphs by hand.
+/// Optional. The default value ([`cudnnBackendOperationGraphMode_t::CUDNN_OPERATIONGRAPH_MODE_AUTO`]) makes finalize detect the mode automatically; this is the recommended setting and the only safe choice for users constructing graphs by hand.
 ///
-/// Setting an explicit mode via ::CUDNN_ATTR_OPERATIONGRAPH_MODE is an advanced hint primarily intended for cudnn_frontend, which knows the canonical shape of the graph it just built. Setting a wrong mode silently bypasses pattern matching and causes failures during plan creation or execution. If you are not going through cudnn_frontend, leave this on AUTO.
-///
-///
+/// Setting an explicit mode via [`cudnnBackendAttributeName_t::CUDNN_ATTR_OPERATIONGRAPH_MODE`] is an advanced hint primarily intended for cudnn_frontend, which knows the canonical shape of the graph it just built. Setting a wrong mode silently bypasses pattern matching and causes failures during plan creation or execution. If you are not going through cudnn_frontend, leave this on AUTO.
 ///
 /// since: cuDNN 9.NEXT
 #[repr(transparent)]
@@ -4857,9 +4853,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: The memory allocation failed.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: Creating a descriptor of a given type is not supported.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The creation was successful.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: Creating a descriptor of a given type is not supported.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: The memory allocation failed.
     pub fn cudnnBackendCreateDescriptor(
         descriptorType: cudnnBackendDescriptorType_t,
         descriptor: *mut cudnnBackendDescriptor_t,
@@ -4874,10 +4870,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: The destruction of memory failed.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The memory was destroyed successfully.
-    /// - `Undefined`: The value pointed by the `descriptor` will be `Undefined` after the memory is free and done.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: The destruction of memory failed.
     /// - `Undefined Behavior`: The `descriptor` was altered between the `Create` and `Destroy Descriptor`.
+    /// - `Undefined`: The value pointed by the `descriptor` will be `Undefined` after the memory is free and done.
     pub fn cudnnBackendDestroyDescriptor(
         descriptor: cudnnBackendDescriptor_t,
     ) -> cudnnStatus_t;
@@ -4891,11 +4887,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The memory was initialized successfully.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: An invalid or inconsistent argument value is encountered. Some examples include:
     ///
     /// * `descriptor` is a `nullptr`
     /// * `sizeInBytes` is less than the size required by the `descriptor` type.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The memory was initialized successfully.
     #[deprecated]
     pub fn cudnnBackendInitialize(descriptor: cudnnBackendDescriptor_t) -> cudnnStatus_t;
 }
@@ -4910,10 +4906,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: Invalid `descriptor` attribute values or combination thereof is encountered.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_INTERNAL_ERROR`]: Some internal errors are encountered.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: Descriptor attribute values or combinations therefore not supported by the current version of cuDNN are encountered.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The `descriptor` was finalized successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: Invalid `descriptor` attribute values or combination thereof is encountered.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: Descriptor attribute values or combinations therefore not supported by the current version of cuDNN are encountered.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_INTERNAL_ERROR`]: Some internal errors are encountered.
     pub fn cudnnBackendFinalize(descriptor: cudnnBackendDescriptor_t) -> cudnnStatus_t;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -4929,15 +4925,15 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The `attributeName` was set to the `descriptor`.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_INITIALIZED`]: The backend `descriptor` pointed to by the `descriptor` is already in the finalized state.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: The function is called with arguments that correspond to invalid values. Some examples include:
     ///
     /// * `attributeName` is not a settable attribute of `descriptor`.
     /// * `attributeType` is incorrect for this `attributeName`.
     /// * `elemCount` value is unexpected.
     /// * `arrayOfElements` contains values invalid for the `attributeType`.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_INITIALIZED`]: The backend `descriptor` pointed to by the `descriptor` is already in the finalized state.
     /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The values to which the attributes are being set are not supported by the current version of cuDNN.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The `attributeName` was set to the `descriptor`.
     pub fn cudnnBackendSetAttribute(
         descriptor: cudnnBackendDescriptor_t,
         attributeName: cudnnBackendAttributeName_t,
@@ -4960,12 +4956,12 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The `attributeName` was given to the `descriptor` successfully.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: One or more invalid or inconsistent argument values were encountered. Some examples include:
     ///
     /// * `attributeName` is not a valid attribute for the descriptor.
     /// * `attributeType` is not one of the valid types for the attribute.
     /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_INITIALIZED`]: The `descriptor` has not been successfully finalized using [`cudnnBackendFinalize`].
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The `attributeName` was given to the `descriptor` successfully.
     pub fn cudnnBackendGetAttribute(
         descriptor: cudnnBackendDescriptor_t,
         attributeName: cudnnBackendAttributeName_t,
@@ -5007,10 +5003,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: An incorrect or inconsistent value is encountered. For example, a required data pointer is invalid.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: An error was encountered executing the plan with the variant pack.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_INTERNAL_ERROR`]: Some internal errors were encountered.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The `ExecutionPlan` was executed successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: An incorrect or inconsistent value is encountered. For example, a required data pointer is invalid.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_INTERNAL_ERROR`]: Some internal errors were encountered.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: An error was encountered executing the plan with the variant pack.
     pub fn cudnnBackendExecute(
         handle: cudnnHandle_t,
         executionPlan: cudnnBackendDescriptor_t,
@@ -5038,12 +5034,12 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The CUDA graph was generated successfully.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: An incorrect or inconsistent value is encountered. For example, a required data pointer is invalid, or the given `cudaGraph` isn’t initially empty.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: An error was encountered creating a CUDA graph for the plan with the variant pack.
     /// - [`cudnnStatus_t::CUDNN_STATUS_INTERNAL_ERROR`]: Some internal errors were encountered.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: An error was encountered creating a CUDA graph for the plan with the variant pack.
     /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED_CUDA_GRAPH_NATIVE_API`]: This particular engine does not support the native CUDA graph API.
     /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED_INCOMPATIBLE_CUDART`]: This cuDNN was built to a CUDA runtime less than 12.0, and doesn’t support the native CUDA graph API.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The CUDA graph was generated successfully.
     pub fn cudnnBackendPopulateCudaGraph(
         handle: cudnnHandle_t,
         executionPlan: cudnnBackendDescriptor_t,
@@ -5068,13 +5064,13 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The CUDA graph was updated successfully.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: An incorrect or inconsistent value is encountered. For example, a required data pointer is invalid.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM_CUDA_GRAPH_MISMATCH`]: The CUDA graph doesn’t appear to have been populated by [`cudnnBackendPopulateCudaGraph`], (or a clone thereof) for this execution plan, or contains unexpected additional nodes.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: An error was encountered updating a CUDA graph for the plan with the variant pack.
     /// - [`cudnnStatus_t::CUDNN_STATUS_INTERNAL_ERROR`]: Some internal errors were encountered.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: An error was encountered updating a CUDA graph for the plan with the variant pack.
     /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED_CUDA_GRAPH_NATIVE_API`]: This particular engine does not support the native CUDA graph API.
     /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED_INCOMPATIBLE_CUDART`]: This cuDNN was built to a CUDA runtime less than 12.0, and doesn’t support the native CUDA graph API.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The CUDA graph was updated successfully.
     pub fn cudnnBackendUpdateCudaGraph(
         handle: cudnnHandle_t,
         executionPlan: cudnnBackendDescriptor_t,
@@ -5187,8 +5183,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: The resources could not be allocated.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: Invalid input argument.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: The resources could not be allocated.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The object was created successfully.
     pub fn cudnnCreateTensorDescriptor(
         tensorDesc: *mut cudnnTensorDescriptor_t,
@@ -5211,9 +5207,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The object was set successfully.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the parameters `n`, `c`, `h`, `w` was negative or `format` has an invalid enumerant value or `dataType` has an invalid enumerant value.
     /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The total size of the tensor descriptor exceeds the maximum limit of 2 Giga-elements.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The object was set successfully.
     pub fn cudnnSetTensor4dDescriptor(
         tensorDesc: cudnnTensorDescriptor_t,
         format: cudnnTensorFormat_t,
@@ -5246,9 +5242,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The object was set successfully.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the parameters `n`, `c`, `h`, `w` or `nStride`, `cStride`, `hStride`, `wStride` is negative or `dataType` has an invalid enumerant value.
     /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The total size of the tensor descriptor exceeds the maximum limit of 2 Giga-elements.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The object was set successfully.
     pub fn cudnnSetTensor4dDescriptorEx(
         tensorDesc: cudnnTensorDescriptor_t,
         dataType: cudnnDataType_t,
@@ -5306,14 +5302,14 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `nbDims`: Input. Dimension of the tensor.
     ///
     /// Do not use 2 dimensions. Due to historical reasons, the minimum number of dimensions in the filter descriptor is three.
-    /// - `dimA`: Input. Array of dimension `nbDims` that contain the size of the tensor for every dimension. The size along unused dimensions should be set to `1`. By convention, the ordering of dimensions in the array follows the format - `\[N, C, D, H, W\]`, with `W` occupying the smallest index in the array.
-    /// - `strideA`: Input. Array of dimension `nbDims` that contain the stride of the tensor for every dimension. By convention, the ordering of the strides in the array follows the format - `\[Nstride, Cstride, Dstride, Hstride, Wstride\]`, with `Wstride` occupying the smallest index in the array.
+    /// - `dimA`: Input. Array of dimension `nbDims` that contain the size of the tensor for every dimension. The size along unused dimensions should be set to `1`. By convention, the ordering of dimensions in the array follows the format - `[N, C, D, H, W]`, with `W` occupying the smallest index in the array.
+    /// - `strideA`: Input. Array of dimension `nbDims` that contain the stride of the tensor for every dimension. By convention, the ordering of the strides in the array follows the format - `[Nstride, Cstride, Dstride, Hstride, Wstride]`, with `Wstride` occupying the smallest index in the array.
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the elements of the array `dimA` was negative or zero, or `dataType` has an invalid enumerant value.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The parameter `nbDims` is outside the range `\[4, CUDNN_DIM_MAX\]`, or the total size of the tensor descriptor exceeds the maximum limit of 2 Giga-elements.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The object was set successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the elements of the array `dimA` was negative or zero, or `dataType` has an invalid enumerant value.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The parameter `nbDims` is outside the range `[4, CUDNN_DIM_MAX]`, or the total size of the tensor descriptor exceeds the maximum limit of 2 Giga-elements.
     pub fn cudnnSetTensorNdDescriptor(
         tensorDesc: cudnnTensorDescriptor_t,
         dataType: cudnnDataType_t,
@@ -5337,9 +5333,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The function was successful.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: Tensor descriptor was not allocated properly; or input parameters are not set correctly.
     /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: Dimension size requested is larger than maximum dimension size supported.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The function was successful.
     pub fn cudnnSetTensorNdDescriptorEx(
         tensorDesc: cudnnTensorDescriptor_t,
         format: cudnnTensorFormat_t,
@@ -5354,16 +5350,16 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Parameters
     ///
     /// - `tensorDesc`: Input. Handle to a previously initialized tensor descriptor.
-    /// - `nbDimsRequested`: Input. Number of dimensions to extract from a given tensor descriptor. It is also the minimum size of the arrays `dimA` and `strideA`. If this number is greater than the resulting `nbDims\[0\]`, only `nbDims\[0\]` dimensions will be returned.
+    /// - `nbDimsRequested`: Input. Number of dimensions to extract from a given tensor descriptor. It is also the minimum size of the arrays `dimA` and `strideA`. If this number is greater than the resulting `nbDims[0]`, only `nbDims[0]` dimensions will be returned.
     /// - `dataType`: Data type of the tensor.
-    /// - `nbDims`: Output. Actual number of dimensions of the tensor will be returned in `nbDims\[0\]`.
+    /// - `nbDims`: Output. Actual number of dimensions of the tensor will be returned in `nbDims[0]`.
     /// - `dimA`: Output. Array of dimensions of at least `nbDimsRequested` that will be filled with the dimensions from the provided tensor descriptor.
     /// - `strideA`: Output. Array of dimensions of at least `nbDimsRequested` that will be filled with the strides from the provided tensor descriptor.
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: Either `tensorDesc` or `nbDims` pointer is `NULL`.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The results were returned successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: Either `tensorDesc` or `nbDims` pointer is `NULL`.
     pub fn cudnnGetTensorNdDescriptor(
         tensorDesc: cudnnTensorDescriptor_t,
         nbDimsRequested: ::core::ffi::c_int,
@@ -5435,10 +5431,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: If either `srcDesc` or `destDesc` is `NULL`, or if the tensor descriptors `nbDims` is incorrect. For more information, refer to [Tensor Descriptor](https://docs.nvidia.com/deeplearning/cudnn/latest/developer/core-concepts.html#tensor-descriptor "(in NVIDIA cuDNN)").
-    /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: Function failed to launch on the GPU.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: If the provided configuration is not 4D.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The tensor descriptor was initialized successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: If either `srcDesc` or `destDesc` is `NULL`, or if the tensor descriptors `nbDims` is incorrect. For more information, refer to [Tensor Descriptor](https://docs.nvidia.com/deeplearning/cudnn/latest/developer/core-concepts.html#tensor-descriptor "(in NVIDIA cuDNN)").
+    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: If the provided configuration is not 4D.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: Function failed to launch on the GPU.
     #[deprecated]
     pub fn cudnnInitTransformDest(
         transformDesc: cudnnTensorTransformDescriptor_t,
@@ -5456,9 +5452,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: The memory allocation failed.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: The `transformDesc` is `NULL`.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The descriptor object was created successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: The `transformDesc` is `NULL`.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: The memory allocation failed.
     #[deprecated]
     pub fn cudnnCreateTensorTransformDescriptor(
         transformDesc: *mut cudnnTensorTransformDescriptor_t,
@@ -5479,9 +5475,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The function was launched successfully.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: The parameter `transformDesc` is `NULL`, or if `direction` is invalid, or `nbDims` is &lt;= 2.
     /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: If the dimension size requested is larger than maximum dimension size supported (meaning, one of the `nbDims` is larger than [`CUDNN_DIM_MAX`]), or if `destFromat` is something other than NCHW or NHWC.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The function was launched successfully.
     #[deprecated]
     pub fn cudnnSetTensorTransformDescriptor(
         transformDesc: cudnnTensorTransformDescriptor_t,
@@ -5508,8 +5504,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: If `transformDesc` is `NULL` or if `nbDimsRequested` is less than `3` or greater than [`CUDNN_DIM_MAX`].
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The results were obtained successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: If `transformDesc` is `NULL` or if `nbDimsRequested` is less than `3` or greater than [`CUDNN_DIM_MAX`].
     #[deprecated]
     pub fn cudnnGetTensorTransformDescriptor(
         transformDesc: cudnnTensorTransformDescriptor_t,
@@ -5551,10 +5547,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The function launched successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: The dimensions `n`, `c`, `h`, `w` or the `dataType` of the two tensor descriptors are different.
     /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The function launched successfully.
     #[deprecated]
     pub fn cudnnTransformTensor(
         handle: cudnnHandle_t,
@@ -5588,10 +5584,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: A parameter is uninitialized or initialized incorrectly, or the number of dimensions is different between `srcDesc` and `destDesc`.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: Function failed to launch on the GPU.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: Function does not support the provided configuration. Also, in the folding and padding paths, any value other than `A=1` and `B=0` will result in a [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`].
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The function was launched successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: A parameter is uninitialized or initialized incorrectly, or the number of dimensions is different between `srcDesc` and `destDesc`.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: Function does not support the provided configuration. Also, in the folding and padding paths, any value other than `A=1` and `B=0` will result in a [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`].
+    /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: Function failed to launch on the GPU.
     #[deprecated]
     pub fn cudnnTransformTensorEx(
         handle: cudnnHandle_t,
@@ -5621,10 +5617,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The function executed successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: The dimensions of the bias tensor refer to an amount of data that is incompatible with the output tensor dimensions or the `dataType` of the two tensor descriptors are different.
     /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The function executed successfully.
     #[deprecated]
     pub fn cudnnAddTensor(
         handle: cudnnHandle_t,
@@ -5663,9 +5659,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: Memory allocation for this tensor pointwise math descriptor failed.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: Tensor pointwise math descriptor passed to the function is invalid.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The function returned successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: Tensor pointwise math descriptor passed to the function is invalid.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: Memory allocation for this tensor pointwise math descriptor failed.
     pub fn cudnnCreateOpTensorDescriptor(
         opTensorDesc: *mut cudnnOpTensorDescriptor_t,
     ) -> cudnnStatus_t;
@@ -5682,8 +5678,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the input parameters passed is invalid.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The function returned successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the input parameters passed is invalid.
     pub fn cudnnSetOpTensorDescriptor(
         opTensorDesc: cudnnOpTensorDescriptor_t,
         opTensorOp: cudnnOpTensorOp_t,
@@ -5703,8 +5699,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: Input tensor pointwise math descriptor passed is invalid.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The function returned successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: Input tensor pointwise math descriptor passed is invalid.
     pub fn cudnnGetOpTensorDescriptor(
         opTensorDesc: cudnnOpTensorDescriptor_t,
         opTensorOp: *mut cudnnOpTensorOp_t,
@@ -5727,7 +5723,7 @@ singe_loader::functions! { crate::LIBRARY;
     ) -> cudnnStatus_t;
 }
 singe_loader::functions! { crate::LIBRARY;
-    /// This function implements the equation `C = op(alpha1\[0\] * A`, `alpha2\[0\] * B) + beta\[0\] * C`, given the tensors A, B, and C and the scaling factors `alpha1`, `alpha2`, and `beta`. The op to use is indicated by the descriptor [`cudnnOpTensorDescriptor_t`], meaning, the type of `opTensorDesc`. Currently-supported ops are listed by the [`cudnnOpTensorOp_t`] enum.
+    /// This function implements the equation `C = op(alpha1[0] * A`, `alpha2[0] * B) + beta[0] * C`, given the tensors A, B, and C and the scaling factors `alpha1`, `alpha2`, and `beta`. The op to use is indicated by the descriptor [`cudnnOpTensorDescriptor_t`], meaning, the type of `opTensorDesc`. Currently-supported ops are listed by the [`cudnnOpTensorOp_t`] enum.
     ///
     /// The following restrictions on the input and destination tensors apply:
     ///
@@ -5749,13 +5745,13 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: The data type of the destination tensor C is unrecognized, or the restrictions on the input and destination tensors, stated above, are not met.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The function executed successfully.
     /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration. Some examples include:
     ///
     /// * The dimensions of the bias tensor and the output tensor dimensions are above 5.
     /// * `opTensorCompType` is not set as stated above.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The function executed successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: The data type of the destination tensor C is unrecognized, or the restrictions on the input and destination tensors, stated above, are not met.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
     #[deprecated]
     pub fn cudnnOpTensor(
         handle: cudnnHandle_t,
@@ -5816,9 +5812,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: The resources could not be allocated.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: `reduceTensorDesc` is a `NULL` pointer.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The object was created successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: `reduceTensorDesc` is a `NULL` pointer.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: The resources could not be allocated.
     pub fn cudnnCreateReduceTensorDescriptor(
         reduceTensorDesc: *mut cudnnReduceTensorDescriptor_t,
     ) -> cudnnStatus_t;
@@ -5837,8 +5833,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: `reduceTensorDesc` is `NULL` (`reduceTensorOp`, `reduceTensorCompType`, `reduceTensorNanOpt`, `reduceTensorIndices` or `reduceTensorIndicesType` has an invalid enumerant value).
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The object was set successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: `reduceTensorDesc` is `NULL` (`reduceTensorOp`, `reduceTensorCompType`, `reduceTensorNanOpt`, `reduceTensorIndices` or `reduceTensorIndicesType` has an invalid enumerant value).
     pub fn cudnnSetReduceTensorDescriptor(
         reduceTensorDesc: cudnnReduceTensorDescriptor_t,
         reduceTensorOp: cudnnReduceTensorOp_t,
@@ -5862,8 +5858,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: `reduceTensorDesc` is `NULL`.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The object was queried successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: `reduceTensorDesc` is `NULL`.
     pub fn cudnnGetReduceTensorDescriptor(
         reduceTensorDesc: cudnnReduceTensorDescriptor_t,
         reduceTensorOp: *mut cudnnReduceTensorOp_t,
@@ -5963,14 +5959,14 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - `CUDNN_INVALID_VALUE`: The allocations for the indices or workspace are insufficient.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: The corresponding dimensions of the input and output tensors all match, or the conditions in the above paragraphs are unmet.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The function executed successfully.
     /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration. Some examples include:
     ///
     /// * The dimensions of the input tensor and the output tensor are above 8.
     /// * `reduceTensorCompType` is not set as stated above.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The function executed successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: The corresponding dimensions of the input and output tensors all match, or the conditions in the above paragraphs are unmet.
+    /// - `CUDNN_INVALID_VALUE`: The allocations for the indices or workspace are insufficient.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
     #[deprecated]
     pub fn cudnnReduceTensor(
         handle: cudnnHandle_t,
@@ -5995,14 +5991,14 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `handle`: Input. Handle to a previously created cuDNN context.
     /// - `yDesc`: Input. Handle to a previously initialized tensor descriptor.
     /// - `y`: Input/output. Pointer to data of the tensor described by the `yDesc` descriptor.
-    /// - `valuePtr`: Input. Pointer in host memory to a single value. All elements of the `y` tensor will be set to `value\[0\]`. The data type of the element in `value\[0\]` has to match the data type of tensor `y`.
+    /// - `valuePtr`: Input. Pointer in host memory to a single value. All elements of the `y` tensor will be set to `value[0]`. The data type of the element in `value[0]` has to match the data type of tensor `y`.
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The function launched successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: One of the provided pointers is `NIL`.
     /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The function launched successfully.
     pub fn cudnnSetTensor(
         handle: cudnnHandle_t,
         yDesc: cudnnTensorDescriptor_t,
@@ -6022,10 +6018,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The function launched successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: One of the provided pointers is `NIL`.
     /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The function launched successfully.
     #[deprecated]
     pub fn cudnnScaleTensor(
         handle: cudnnHandle_t,
@@ -6043,8 +6039,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: The resources could not be allocated.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The object was created successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: The resources could not be allocated.
     #[deprecated]
     pub fn cudnnCreateFilterDescriptor(
         filterDesc: *mut cudnnFilterDescriptor_t,
@@ -6074,8 +6070,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the parameters `k`, `c`, `h`, `w` is negative or `dataType` or `format` has an invalid enumerant value.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The object was set successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the parameters `k`, `c`, `h`, `w` is negative or `dataType` or `format` has an invalid enumerant value.
     #[deprecated]
     pub fn cudnnSetFilter4dDescriptor(
         filterDesc: cudnnFilterDescriptor_t,
@@ -6145,9 +6141,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The object was set successfully.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the elements of the array `filterDimA` is negative or `dataType` or `format` has an invalid enumerant value.
     /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The parameter `nbDims` exceeds [`CUDNN_DIM_MAX`].
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The object was set successfully.
     #[deprecated]
     pub fn cudnnSetFilterNdDescriptor(
         filterDesc: cudnnFilterDescriptor_t,
@@ -6171,8 +6167,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: The parameter `nbDimsRequested` is negative.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The object was set successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: The parameter `nbDimsRequested` is negative.
     #[deprecated]
     pub fn cudnnGetFilterNdDescriptor(
         filterDesc: cudnnFilterDescriptor_t,
@@ -6193,8 +6189,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: `filerDesc` is invalid.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: `filterDesc` is valid.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: `filerDesc` is invalid.
     #[deprecated]
     pub fn cudnnGetFilterSizeInBytes(
         filterDesc: cudnnFilterDescriptor_t,
@@ -6223,10 +6219,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: A parameter is uninitialized or initialized incorrectly, or the number of dimensions is different between `srcDesc` and `destDesc`.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration. Also, in the folding and padding paths, any value other than `A=1` and `B=0` will result in a [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`].
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The function launched successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: A parameter is uninitialized or initialized incorrectly, or the number of dimensions is different between `srcDesc` and `destDesc`.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration. Also, in the folding and padding paths, any value other than `A=1` and `B=0` will result in a [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`].
+    /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
     #[deprecated]
     pub fn cudnnTransformFilter(
         handle: cudnnHandle_t,
@@ -6312,13 +6308,13 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The function launched successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the following conditions are met:
     ///
     /// * The dimensions `n`, `c`, `h`, `w` of the input tensor and output tensors differ.
     /// * The `datatype` of the input tensor and output tensors differ.
     /// * The parameters `algorithm` or `mode` have an invalid enumerant value.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The function launched successfully.
     pub fn cudnnSoftmaxForward(
         handle: cudnnHandle_t,
         algo: cudnnSoftmaxAlgorithm_t,
@@ -6365,8 +6361,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: The resources could not be allocated.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The object was created successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: The resources could not be allocated.
     pub fn cudnnCreatePoolingDescriptor(
         poolingDesc: *mut cudnnPoolingDescriptor_t,
     ) -> cudnnStatus_t;
@@ -6388,8 +6384,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the parameters `windowHeight`, `windowWidth`, `verticalStride`, `horizontalStride` is negative or mode or `maxpoolingNanOpt` has an invalid enumerate value.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The object was set successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the parameters `windowHeight`, `windowWidth`, `verticalStride`, `horizontalStride` is negative or mode or `maxpoolingNanOpt` has an invalid enumerate value.
     pub fn cudnnSetPooling2dDescriptor(
         poolingDesc: cudnnPoolingDescriptor_t,
         mode: cudnnPoolingMode_t,
@@ -6447,9 +6443,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: Either `nbDims`, or at least one of the elements of the arrays `windowDimA` or `strideA` is negative, or mode or `maxpoolingNanOpt` has an invalid enumerate value.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: If (`nbDims > CUDNN_DIM_MAX-2`).
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The object was initialized successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: If (`nbDims > CUDNN_DIM_MAX-2`).
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: Either `nbDims`, or at least one of the elements of the arrays `windowDimA` or `strideA` is negative, or mode or `maxpoolingNanOpt` has an invalid enumerate value.
     pub fn cudnnSetPoolingNdDescriptor(
         poolingDesc: cudnnPoolingDescriptor_t,
         mode: cudnnPoolingMode_t,
@@ -6476,8 +6472,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The parameter `nbDimsRequested` is greater than [`CUDNN_DIM_MAX`].
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The object was queried successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The parameter `nbDimsRequested` is greater than [`CUDNN_DIM_MAX`].
     pub fn cudnnGetPoolingNdDescriptor(
         poolingDesc: cudnnPoolingDescriptor_t,
         nbDimsRequested: ::core::ffi::c_int,
@@ -6503,11 +6499,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The function launched successfully.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the following conditions are met:
     ///
     /// * `poolingDesc` has not been initialized.
     /// * The value of `nbDims` is inconsistent with the dimensionality of `poolingDesc` and `inputDesc`.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The function launched successfully.
     pub fn cudnnGetPoolingNdForwardOutputDim(
         poolingDesc: cudnnPoolingDescriptor_t,
         inputTensorDesc: cudnnTensorDescriptor_t,
@@ -6531,11 +6527,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The function launched successfully.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the following conditions are met:
     ///
     /// * `poolingDesc` has not been initialized.
     /// * `poolingDesc` or `inputDesc` has an invalid number of dimensions (2 and 4 respectively are required).
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The function launched successfully.
     pub fn cudnnGetPooling2dForwardOutputDim(
         poolingDesc: cudnnPoolingDescriptor_t,
         inputTensorDesc: cudnnTensorDescriptor_t,
@@ -6581,13 +6577,13 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The function launched successfully.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the following conditions are met:
     ///
     /// * The dimensions `n`, `c` of the input tensor and output tensors differ.
     /// * The datatype of the input tensor and output tensors differs.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
     /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The function launched successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
     #[deprecated]
     pub fn cudnnPoolingForward(
         handle: cudnnHandle_t,
@@ -6609,8 +6605,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: The resources could not be allocated.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The object was created successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: The resources could not be allocated.
     pub fn cudnnCreateActivationDescriptor(
         activationDesc: *mut cudnnActivationDescriptor_t,
     ) -> cudnnStatus_t;
@@ -6627,8 +6623,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: `mode` or `reluNanOpt` has an invalid enumerant value.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The object was set successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: `mode` or `reluNanOpt` has an invalid enumerant value.
     pub fn cudnnSetActivationDescriptor(
         activationDesc: cudnnActivationDescriptor_t,
         mode: cudnnActivationMode_t,
@@ -6666,8 +6662,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: The activation descriptor is a `NULL` pointer.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The value was set successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: The activation descriptor is a `NULL` pointer.
     pub fn cudnnSetActivationDescriptorSwishBeta(
         activationDesc: cudnnActivationDescriptor_t,
         swish_beta: f64,
@@ -6683,8 +6679,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of `activationDesc` or `swish_beta` were `NULL`.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The beta parameter was queried successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of `activationDesc` or `swish_beta` were `NULL`.
     pub fn cudnnGetActivationDescriptorSwishBeta(
         activationDesc: cudnnActivationDescriptor_t,
         swish_beta: *mut f64,
@@ -6724,6 +6720,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The function launched successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the following conditions are met:
     ///
     /// * The parameter `mode` has an invalid enumerant value.
@@ -6731,8 +6729,6 @@ singe_loader::functions! { crate::LIBRARY;
     /// * The `datatype` of the input tensor and output tensor differs.
     /// * The strides `nStride`, `cStride`, `hStride`, `wStride` of the input tensor and output tensor differ and in-place operation is used (meaning, `x` and `y` pointers are equal).
     /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The function launched successfully.
     #[deprecated]
     pub fn cudnnActivationForward(
         handle: cudnnHandle_t,
@@ -6754,14 +6750,14 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: The resources could not be allocated.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The object was created successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: The resources could not be allocated.
     pub fn cudnnCreateLRNDescriptor(
         normDesc: *mut cudnnLRNDescriptor_t,
     ) -> cudnnStatus_t;
 }
 impl cudnnLRNMode_t {
-    /// LRN computation is performed across the tensor’s dimension `dimA\[1\]`.
+    /// LRN computation is performed across the tensor’s dimension `dimA[1]`.
     pub const CUDNN_LRN_CROSS_CHANNEL_DIM1: cudnnLRNMode_t = cudnnLRNMode_t(0);
 }
 /// [`cudnnLRNMode_t`] is an enumerated type used to specify the mode of operation in [`cudnnLRNCrossChannelForward`] and [`cudnnLRNCrossChannelBackward`].
@@ -6774,15 +6770,15 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Parameters
     ///
     /// - `normDesc`: Output. Handle to a previously created LRN descriptor.
-    /// - `lrnN`: Input. Normalization window width in elements. The LRN layer uses a window `\[center-lookBehind, center+lookAhead\]`, where `lookBehind = floor( (lrnN-1)/2 )`, `lookAhead = lrnN-lookBehind-1`. So for `n=10`, the window is `\[k-4...k...k+5\]` with a total of 10 samples. For the `DivisiveNormalization` layer, the window has the same extent as above in all spatial dimensions (`dimA\[2\]`, `dimA\[3\]`, `dimA\[4\]`). By default, `lrnN` is set to 5 in [`cudnnCreateLRNDescriptor`].
+    /// - `lrnN`: Input. Normalization window width in elements. The LRN layer uses a window `[center-lookBehind, center+lookAhead]`, where `lookBehind = floor( (lrnN-1)/2 )`, `lookAhead = lrnN-lookBehind-1`. So for `n=10`, the window is `[k-4...k...k+5]` with a total of 10 samples. For the `DivisiveNormalization` layer, the window has the same extent as above in all spatial dimensions (`dimA[2]`, `dimA[3]`, `dimA[4]`). By default, `lrnN` is set to 5 in [`cudnnCreateLRNDescriptor`].
     /// - `lrnAlpha`: Input. Value of the alpha variance scaling parameter in the normalization formula. Inside the library code, this value is divided by the window width for LRN and by `(window width)^#spatialDimensions` for `DivisiveNormalization`. By default, this value is set to 1e-4 in [`cudnnCreateLRNDescriptor`].
     /// - `lrnBeta`: Input. Value of the beta power parameter in the normalization formula. By default, this value is set to `0.75` in [`cudnnCreateLRNDescriptor`].
     /// - `lrnK`: Input. Value of the `k` parameter in the normalization formula. By default, this value is set to `2.0`.
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: One of the input parameters was out of valid range as described above.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The object was set successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: One of the input parameters was out of valid range as described above.
     pub fn cudnnSetLRNDescriptor(
         normDesc: cudnnLRNDescriptor_t,
         lrnN: ::core::ffi::c_uint,
@@ -6837,7 +6833,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `handle`: Input. Handle to a previously created cuDNN library descriptor.
     /// - `normDesc`: Input. Handle to a previously initialized LRN parameter descriptor.
-    /// - `lrnMode`: Input. LRN layer mode of operation. Currently only [`cudnnLRNMode_t::CUDNN_LRN_CROSS_CHANNEL_DIM1`] is implemented. Normalization is performed along the tensor’s `dimA\[1\]`.
+    /// - `lrnMode`: Input. LRN layer mode of operation. Currently only [`cudnnLRNMode_t::CUDNN_LRN_CROSS_CHANNEL_DIM1`] is implemented. Normalization is performed along the tensor’s `dimA[1]`.
     /// - `alpha`: Scaling factor for the normalization result.
     /// - `xDesc`: Input tensor descriptor.
     /// - `x`: Input. Input tensor data pointer in device memory.
@@ -6847,6 +6843,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The computation was performed successfully.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the following conditions are met:
     ///
     /// * One of the tensor pointers `x`, `y` is `NULL`.
@@ -6858,7 +6855,6 @@ singe_loader::functions! { crate::LIBRARY;
     /// * Any of the input tensor datatypes is not the same as any of the output tensor datatype.
     /// * `x` and `y` tensor dimensions mismatch.
     /// * Any tensor parameters strides are negative.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The computation was performed successfully.
     pub fn cudnnLRNCrossChannelForward(
         handle: cudnnHandle_t,
         normDesc: cudnnLRNDescriptor_t,
@@ -6909,6 +6905,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The computation was performed successfully.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the following conditions are met:
     ///
     /// * One of the tensor pointers `x`, `y`, `temp`, and `temp2` is `NULL`.
@@ -6918,7 +6915,6 @@ singe_loader::functions! { crate::LIBRARY;
     /// * `alpha` or `beta` pointer is `NULL`.
     /// * LRN descriptor parameters are outside of their valid ranges.
     /// * Any of the tensor strides are negative.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The computation was performed successfully.
     /// - `CUDNN_STATUS_UNSUPPORTED`: The function does not support the provided configuration, for example, any of the input and output tensor strides mismatch (for the same dimension) is a non-supported configuration.
     pub fn cudnnDivisiveNormalizationForward(
         handle: cudnnHandle_t,
@@ -6981,8 +6977,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: Invalid batch normalization mode.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The computation was performed successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: Invalid batch normalization mode.
     pub fn cudnnDeriveBNTensorDescriptor(
         derivedBnDesc: cudnnTensorDescriptor_t,
         xDesc: cudnnTensorDescriptor_t,
@@ -7047,6 +7043,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The computation was performed successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the following conditions are met:
     ///
     /// * One of the pointers `alpha`, `beta`, `x`, `y`, `bnScale`, `bnBias`, `estimatedMean`, and `estimatedInvVariance` is `NULL`.
@@ -7054,8 +7052,6 @@ singe_loader::functions! { crate::LIBRARY;
     /// * `bnScaleBiasMeanVarDesc` dimensions are not 1xCx1x1 for 4D and 1xCx1x1x1 for 5D for spatial, and are not 1xCxHxW for 4D and 1xCxDxHxW for 5D for per-activation mode.
     /// * `epsilon` value is less than [`CUDNN_BN_MIN_EPSILON`].
     /// * Dimensions or data types mismatch for `xDesc`, `yDesc`.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The computation was performed successfully.
     #[deprecated]
     pub fn cudnnBatchNormalizationForwardInference(
         handle: cudnnHandle_t,
@@ -7128,8 +7124,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: Invalid batch normalization mode.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The computation was performed successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: Invalid batch normalization mode.
     pub fn cudnnDeriveNormTensorDescriptor(
         derivedNormScaleBiasDesc: cudnnTensorDescriptor_t,
         derivedNormMeanVarDesc: cudnnTensorDescriptor_t,
@@ -7193,6 +7189,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The computation was performed successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: A compute or data type other than what is supported was chosen, or an unknown algorithm type was chosen.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the following conditions are met:
     ///
     /// * One of the pointers `alpha`, `beta`, `x`, `y`, `normScale`, `normBias`, `estimatedMean`, and `estimatedInvVariance` is `NULL`.
@@ -7200,8 +7198,6 @@ singe_loader::functions! { crate::LIBRARY;
     /// * `normScaleBiasDesc` and `normMeanVarDesc` dimensions are not 1xCx1x1 for 4D and 1xCx1x1x1 for 5D for per-channel, and are not 1xCxHxW for 4D and 1xCxDxHxW for 5D for per-activation mode.
     /// * `epsilon` value is less than zero.
     /// * Dimensions or data types mismatch for `xDesc` and `yDesc`.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: A compute or data type other than what is supported was chosen, or an unknown algorithm type was chosen.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The computation was performed successfully.
     #[deprecated]
     pub fn cudnnNormalizationForwardInference(
         handle: cudnnHandle_t,
@@ -7244,8 +7240,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: The resources could not be allocated.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The object was created successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: The resources could not be allocated.
     pub fn cudnnCreateSpatialTransformerDescriptor(
         stDesc: *mut cudnnSpatialTransformerDescriptor_t,
     ) -> cudnnStatus_t;
@@ -7263,11 +7259,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The call was successful.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the following conditions are met:
     ///
     /// * Either `stDesc` or `dimA` is `NULL`.
     /// * Either `dataType` or `samplerType` has an invalid enumerant value.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The call was successful.
     pub fn cudnnSetSpatialTransformerNdDescriptor(
         stDesc: cudnnSpatialTransformerDescriptor_t,
         samplerType: cudnnSamplerType_t,
@@ -7304,15 +7300,15 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The call was successful.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the following conditions are met:
     ///
     /// * `handle` is `NULL`.
     /// * One of the parameters `grid` or `theta` is `NULL`.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
     /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration. Some examples include:
     ///
     /// * The dimension of the transformed tensor specified in `stDesc` > 4.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The call was successful.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
     pub fn cudnnSpatialTfGridGeneratorForward(
         handle: cudnnHandle_t,
         stDesc: cudnnSpatialTransformerDescriptor_t,
@@ -7339,16 +7335,16 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The call was successful.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the following conditions are met:
     ///
     /// * `handle` is `NULL`.
     /// * One of the parameters `x`, `y`, or `grid` is `NULL`.
     /// * The dimension of `dy` differs from those specified in `stDesc`.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
     /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration. Some examples include:
     ///
     /// * The dimension of transformed tensor > 4.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The call was successful.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
     pub fn cudnnSpatialTfSamplerForward(
         handle: cudnnHandle_t,
         stDesc: cudnnSpatialTransformerDescriptor_t,
@@ -7378,8 +7374,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: The resources could not be allocated.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The object was created successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: The resources could not be allocated.
     pub fn cudnnCreateDropoutDescriptor(
         dropoutDesc: *mut cudnnDropoutDescriptor_t,
     ) -> cudnnStatus_t;
@@ -7446,11 +7442,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The call was successful.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_INVALID_VALUE`]: The `sizeInBytes` argument is less than the value returned by [`cudnnDropoutGetStatesSize`].
     /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: The function failed to temporarily extend the GPU stack.
     /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
     /// - [`cudnnStatus_t::CUDNN_STATUS_INTERNAL_ERROR`]: Internally used CUDA functions returned an error status.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_INVALID_VALUE`]: The `sizeInBytes` argument is less than the value returned by [`cudnnDropoutGetStatesSize`].
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The call was successful.
     pub fn cudnnSetDropoutDescriptor(
         dropoutDesc: cudnnDropoutDescriptor_t,
         handle: cudnnHandle_t,
@@ -7474,8 +7470,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_INVALID_VALUE`]: The `states` buffer size (as indicated in `stateSizeInBytes`) is too small.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The call was successful.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_INVALID_VALUE`]: The `states` buffer size (as indicated in `stateSizeInBytes`) is too small.
     pub fn cudnnRestoreDropoutDescriptor(
         dropoutDesc: cudnnDropoutDescriptor_t,
         handle: cudnnHandle_t,
@@ -7498,8 +7494,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: One or more of the arguments was an invalid pointer.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The call was successful.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: One or more of the arguments was an invalid pointer.
     pub fn cudnnGetDropoutDescriptor(
         dropoutDesc: cudnnDropoutDescriptor_t,
         handle: cudnnHandle_t,
@@ -7524,6 +7520,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The call was successful.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the following conditions are met:
     ///
     /// * The number of elements of input tensor and output tensors differ.
@@ -7532,8 +7530,6 @@ singe_loader::functions! { crate::LIBRARY;
     /// * The provided `reserveSpaceSizeInBytes` is less than the value returned by [`cudnnDropoutGetReserveSpaceSize`].
     /// * [`cudnnSetDropoutDescriptor`] has not been called on `dropoutDesc` with non-`NULL` states argument.
     /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The call was successful.
     pub fn cudnnDropoutForward(
         handle: cudnnHandle_t,
         dropoutDesc: cudnnDropoutDescriptor_t,
@@ -7698,8 +7694,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUBLIBRARY_VERSION_MISMATCH`]: The versions are inconsistent.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The version check passed.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUBLIBRARY_VERSION_MISMATCH`]: The versions are inconsistent.
     pub fn cudnnOpsVersionCheck() -> cudnnStatus_t;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -7725,14 +7721,14 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The function launched successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the following conditions are met:
     ///
     /// * The dimensions `n`, `c`, `h`, `w` of the `yDesc`, `dyDesc` and `dxDesc` tensors differ.
     /// * The strides `nStride`, `cStride`, `hStride`, `wStride` of the `yDesc` and `dyDesc` tensors differ.
     /// * The `datatype` of the three tensors differs.
     /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The function launched successfully.
     pub fn cudnnSoftmaxBackward(
         handle: cudnnHandle_t,
         algo: cudnnSoftmaxAlgorithm_t,
@@ -7771,6 +7767,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The function launched successfully.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the following conditions are met:
     ///
     /// * The dimensions `n`, `c`, `h`, `w` of the `yDesc` and `dyDesc` tensors differ.
@@ -7778,11 +7775,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// * The dimensions `n`, `c`, `h`, `w` of the `dxDesc` and `dxDesc` tensors differ.
     /// * The strides `nStride`, `cStride`, `hStride`, `wStride` of the `xDesc` and `dxDesc` tensors differ.
     /// * The datatype of the four tensors differ.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
     /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration. Some examples includes:
     ///
     /// * The `wStride` of input tensor or output tensor is not `1`.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The function launched successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
     #[deprecated]
     pub fn cudnnPoolingBackward(
         handle: cudnnHandle_t,
@@ -7823,17 +7819,17 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The function launched successfully.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the following conditions are met:
     ///
     /// * The strides `nStride`, `cStride`, `hStride`, `wStride` of the input differential tensor and output differential tensor differ and in-place operation is used.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
     /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration. Refer to the following for some examples of non-supported configurations:
     ///
     /// * The dimensions `n`, `c`, `h`, and `w` of the input tensor and output tensor differ.
     /// * The `datatype` of the input tensor and output tensor differs.
     /// * The strides `nStride`, `cStride`, `hStride`, and `wStride` of the input tensor and the input differential tensor differ.
     /// * The strides `nStride`, `cStride`, `hStride`, and `wStride` of the output tensor and the output differential tensor differ.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The function launched successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
     #[deprecated]
     pub fn cudnnActivationBackward(
         handle: cudnnHandle_t,
@@ -7859,7 +7855,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `handle`: Input. Handle to a previously created cuDNN library descriptor.
     /// - `normDesc`: Input. Handle to a previously initialized LRN parameter descriptor.
-    /// - `lrnMode`: Input. LRN layer mode of operation. Currently only [`cudnnLRNMode_t::CUDNN_LRN_CROSS_CHANNEL_DIM1`] is implemented. Normalization is performed along the tensor’s `dimA\[1\]`.
+    /// - `lrnMode`: Input. LRN layer mode of operation. Currently only [`cudnnLRNMode_t::CUDNN_LRN_CROSS_CHANNEL_DIM1`] is implemented. Normalization is performed along the tensor’s `dimA[1]`.
     /// - `alpha`: Scaling factor for the result.
     /// - `yDesc`: Output tensor descriptor (from forward pass).
     /// - `y`: Pointer to output tensor data (from forward pass).
@@ -7873,6 +7869,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The computation was performed successfully.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the following conditions are met:
     ///
     /// * One of the tensor pointers `x`, `y` is `NULL`.
@@ -7884,7 +7881,6 @@ singe_loader::functions! { crate::LIBRARY;
     /// * Any of the input tensor datatypes is not the same as any of the output tensor datatype.
     /// * Any pairwise tensor dimensions mismatch for `x`, `y`, `dx`, or `dy`.
     /// * Any tensor parameters strides are negative.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The computation was performed successfully.
     pub fn cudnnLRNCrossChannelBackward(
         handle: cudnnHandle_t,
         normDesc: cudnnLRNDescriptor_t,
@@ -7925,6 +7921,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The computation was performed successfully.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the following conditions are met:
     ///
     /// * One of the tensor pointers `x`, `dx`, `temp`, `tmep2`, and `dy` is `NULL`.
@@ -7933,7 +7930,6 @@ singe_loader::functions! { crate::LIBRARY;
     /// * A mismatch in dimensions between `xDesc` and `dxDesc`.
     /// * LRN descriptor parameters are outside of their valid ranges.
     /// * Any of the tensor strides is negative.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The computation was performed successfully.
     /// - `CUDNN_STATUS_UNSUPPORTED`: The function does not support the provided configuration, for example, any of the input and output tensor strides mismatch (for the same dimension) is a non-supported configuration.
     pub fn cudnnDivisiveNormalizationBackward(
         handle: cudnnHandle_t,
@@ -7969,13 +7965,13 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The computation was performed successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the following conditions are met:
     ///
     /// * Number of `xDesc`, `yDesc`, or `dxDesc` tensor descriptor dimensions is not within the range of \[4,5\] (only 4D and 5D tensors are supported).
     /// * `dBnScaleBiasDesc` dimensions not 1xCx1x1 for 4D and 1xCx1x1x1 for 5D for spatial, and are not 1xCxHxW for 4D and 1xCxDxHxW for 5D for per-activation mode.
     /// * Dimensions or data types mismatch for any pair of `xDesc` or `dyDesc`.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The computation was performed successfully.
     #[deprecated]
     pub fn cudnnGetBatchNormalizationForwardTrainingExWorkspaceSize(
         handle: cudnnHandle_t,
@@ -8008,13 +8004,13 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The computation was performed successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the following conditions are met:
     ///
     /// * Number of `xDesc`, `yDesc`, or `dxDesc` tensor descriptor dimensions is not within the range of \[4,5\] (only 4D and 5D tensors are supported).
     /// * `dBnScaleBiasDesc` dimensions not 1xCx1x1 for 4D and 1xCx1x1x1 for 5D for spatial, and are not 1xCxHxW for 4D and 1xCxDxHxW for 5D for per-activation mode.
     /// * Dimensions or data types mismatch for any pair of `xDesc`, `dyDesc`, or `dxDesc`.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The computation was performed successfully.
     pub fn cudnnGetBatchNormalizationBackwardExWorkspaceSize(
         handle: cudnnHandle_t,
         mode: cudnnBatchNormMode_t,
@@ -8043,11 +8039,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The computation was performed successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the following conditions are met:
     ///
     /// * The `xDesc` tensor descriptor dimension is not within the \[4,5\] range (only 4D and 5D tensors are supported).
-    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The computation was performed successfully.
     #[deprecated]
     pub fn cudnnGetBatchNormalizationTrainingExReserveSpaceSize(
         handle: cudnnHandle_t,
@@ -8116,6 +8112,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The computation was performed successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the following conditions are met:
     ///
     /// * One of the pointers `alpha`, `beta`, `x`, `y`, `bnScale`, and `bnBias` is `NULL`.
@@ -8125,8 +8123,6 @@ singe_loader::functions! { crate::LIBRARY;
     /// * Exactly one of `resultRunningMean`, `resultRunningInvVariance` pointers are `NULL`.
     /// * `epsilon` value is less than [`CUDNN_BN_MIN_EPSILON`].
     /// * Dimensions or data types mismatch for `xDesc`, `yDesc`.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The computation was performed successfully.
     #[deprecated]
     pub fn cudnnBatchNormalizationForwardTraining(
         handle: cudnnHandle_t,
@@ -8218,6 +8214,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The computation was performed successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the following conditions are met:
     ///
     /// * One of the pointers `alpha`, `beta`, `x`, `y`, `bnScaleData`, and `bnBiasData` is `NULL`.
@@ -8227,8 +8225,6 @@ singe_loader::functions! { crate::LIBRARY;
     /// * Exactly one of `resultRunningMeanData`, `resultRunningInvVarianceData` pointers are `NULL`.
     /// * `epsilon` value is less than [`CUDNN_BN_MIN_EPSILON`].
     /// * Dimensions or data types mismatch for `xDesc` and `yDesc`.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The computation was performed successfully.
     #[deprecated]
     pub fn cudnnBatchNormalizationForwardTrainingEx(
         handle: cudnnHandle_t,
@@ -8297,6 +8293,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The computation was performed successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the following conditions are met:
     ///
     /// * Any of the pointers `alpha`, `beta`, `x`, `dy`, `dx`, `bnScale`, `resultBnScaleDiff`, and `resultBnBiasDiff` is `NULL`.
@@ -8305,8 +8303,6 @@ singe_loader::functions! { crate::LIBRARY;
     /// * Exactly one of `savedMean`, `savedInvVariance` pointers is `NULL`.
     /// * `epsilon` value is less than [`CUDNN_BN_MIN_EPSILON`].
     /// * Dimensions or data types mismatch for any pair of `xDesc`, `dyDesc`, or `dxDesc`.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The computation was performed successfully.
     #[deprecated]
     pub fn cudnnBatchNormalizationBackward(
         handle: cudnnHandle_t,
@@ -8392,6 +8388,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The computation was performed successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the following conditions are met:
     ///
     /// * Any of the pointers `alphaDataDiff`, `betaDataDiff`, `alphaParamDiff`, `betaParamDiff`, `x`, `dy`, `dx`, `bnScale`, `resultBnScaleDiff`, and `resultBnBiasDiff` is `NULL`.
@@ -8400,8 +8398,6 @@ singe_loader::functions! { crate::LIBRARY;
     /// * Exactly one of `savedMean`, `savedInvVariance` pointers is `NULL`.
     /// * `epsilon` value is less than [`CUDNN_BN_MIN_EPSILON`].
     /// * Dimensions or data types mismatch for any pair of `xDesc`, `dyDesc`, and `dxDesc`.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The computation was performed successfully.
     #[deprecated]
     pub fn cudnnBatchNormalizationBackwardEx(
         handle: cudnnHandle_t,
@@ -8456,13 +8452,13 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The computation was performed successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the following conditions are met:
     ///
     /// * Number of `xDesc`, `yDesc`, or `zDesc` tensor descriptor dimensions is not within the range of \[4,5\] (only 4D and 5D tensors are supported).
     /// * `normScaleBiasDesc` dimensions not 1xCx1x1 for 4D and 1xCx1x1x1 for 5D for per-channel, and are not 1xCxHxW for 4D and 1xCxDxHxW for 5D for per-activation mode.
     /// * Dimensions or data types mismatch for any pair of `xDesc` or `yDesc`.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The computation was performed successfully.
     pub fn cudnnGetNormalizationForwardTrainingWorkspaceSize(
         handle: cudnnHandle_t,
         mode: cudnnNormMode_t,
@@ -8500,13 +8496,13 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The computation was performed successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the following conditions are met:
     ///
     /// * Number of `xDesc`, `yDesc`, or `dxDesc` tensor descriptor dimensions is not within the range of \[4,5\] (only 4D and 5D tensors are supported).
     /// * `dNormScaleBiasDesc` dimensions not 1xCx1x1 for 4D and 1xCx1x1x1 for 5D for per-channel, and are not 1xCxHxW for 4D and 1xCxDxHxW for 5D for per-activation mode.
     /// * Dimensions or data types mismatch for any pair of `xDesc`, `dyDesc`, or `dxDesc`.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The computation was performed successfully.
     pub fn cudnnGetNormalizationBackwardWorkspaceSize(
         handle: cudnnHandle_t,
         mode: cudnnNormMode_t,
@@ -8540,11 +8536,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The computation was performed successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the following conditions are met:
     ///
     /// * The `xDesc` tensor descriptor dimension is not within the \[4,5\] range (only 4D and 5D tensors are supported).
-    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The computation was performed successfully.
     pub fn cudnnGetNormalizationTrainingReserveSpaceSize(
         handle: cudnnHandle_t,
         mode: cudnnNormMode_t,
@@ -8630,6 +8626,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The computation was performed successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the following conditions are met:
     ///
     /// * One of the pointers `alpha`, `beta`, `xData`, `yData`, `normScale`, and `normBias` is `NULL`.
@@ -8639,8 +8637,6 @@ singe_loader::functions! { crate::LIBRARY;
     /// * Exactly one of `resultRunningMean`, `resultRunningInvVariance` pointers are `NULL`.
     /// * `epsilon` value is less than zero.
     /// * Dimensions or data types mismatch for `xDesc` or `yDesc`.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The computation was performed successfully.
     #[deprecated]
     pub fn cudnnNormalizationForwardTraining(
         handle: cudnnHandle_t,
@@ -8730,6 +8726,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The computation was performed successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the following conditions are met:
     ///
     /// * Any of the pointers `alphaDataDiff`, `betaDataDiff`, `alphaParamDiff`, `betaParamDiff`, `xData`, `dyData`, `dxData`, `normScaleData`, `dNormScaleData`, and `dNormBiasData` is `NULL`.
@@ -8738,8 +8736,6 @@ singe_loader::functions! { crate::LIBRARY;
     /// * Exactly one of `savedMean`, `savedInvVariance` pointers is `NULL`.
     /// * `epsilon` value is less than zero.
     /// * Dimensions or data types mismatch for any pair of `xDesc`, `dyDesc`, `dxDesc`, `dNormScaleBiasDesc`, or `normMeanVarDesc`.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The computation was performed successfully.
     #[deprecated]
     pub fn cudnnNormalizationBackward(
         handle: cudnnHandle_t,
@@ -8791,15 +8787,15 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The call was successful.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the following conditions are met:
     ///
     /// * `handle` is `NULL`.
     /// * One of the parameters `dgrid` or `dtheta` is `NULL`.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
     /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration. Some examples incldue:
     ///
     /// * The dimension of the transformed tensor specified in `stDesc` > 4.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The call was successful.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
     pub fn cudnnSpatialTfGridGeneratorBackward(
         handle: cudnnHandle_t,
         stDesc: cudnnSpatialTransformerDescriptor_t,
@@ -8831,16 +8827,16 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The call was successful.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the following conditions are met:
     ///
     /// * `handle` is `NULL`.
     /// * One of the parameters `x`, `dx`, `y`, `dy`, `grid`, and `dgrid` is `NULL`.
     /// * The dimension of `dy` differs from those specified in `stDesc`.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
     /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration. Some examples include:
     ///
     /// * The dimension of transformed tensor > 4.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The call was successful.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
     pub fn cudnnSpatialTfSamplerBackward(
         handle: cudnnHandle_t,
         stDesc: cudnnSpatialTransformerDescriptor_t,
@@ -8876,6 +8872,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The call was successful.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the following conditions are met:
     ///
     /// * The number of elements of input tensor and output tensors differ.
@@ -8884,8 +8882,6 @@ singe_loader::functions! { crate::LIBRARY;
     /// * The provided `reserveSpaceSizeInBytes` is less than the value returned by [`cudnnDropoutGetReserveSpaceSize`].
     /// * [`cudnnSetDropoutDescriptor`] has not been called on `dropoutDesc` with non-`NULL` states argument.
     /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The call was successful.
     pub fn cudnnDropoutBackward(
         handle: cudnnHandle_t,
         dropoutDesc: cudnnDropoutDescriptor_t,
@@ -9154,9 +9150,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: The resources could not be allocated.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: The `rnnDesc` argument is `NULL`.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The object was created successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: The `rnnDesc` argument is `NULL`.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: The resources could not be allocated.
     pub fn cudnnCreateRNNDescriptor(rnnDesc: *mut cudnnRNNDescriptor_t) -> cudnnStatus_t;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -9206,9 +9202,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The RNN descriptor was configured successfully.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: An invalid input argument was detected.
     /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: An incompatible or unsupported combination of input arguments was detected.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The RNN descriptor was configured successfully.
     pub fn cudnnSetRNNDescriptor_v8(
         rnnDesc: cudnnRNNDescriptor_t,
         algo: cudnnRNNAlgo_t,
@@ -9250,9 +9246,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: RNN parameters were successfully retrieved from the RNN descriptor.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: An invalid input argument was found (`rnnDesc` was `NULL`).
     /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_INITIALIZED`]: The cuDNN library was not initialized properly.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: RNN parameters were successfully retrieved from the RNN descriptor.
     pub fn cudnnGetRNNDescriptor_v8(
         rnnDesc: cudnnRNNDescriptor_t,
         algo: *mut cudnnRNNAlgo_t,
@@ -9282,12 +9278,12 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The function completed successfully.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: An invalid input argument was found, for example:
     ///
     /// * `rnnDesc` was `NULL`
     /// * `lclip` > `rclip`
     /// * either `lclip` or `rclip` is `NaN`.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The function completed successfully.
     #[deprecated]
     pub fn cudnnRNNSetClip_v8(
         rnnDesc: cudnnRNNDescriptor_t,
@@ -9309,12 +9305,12 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The function completed successfully.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: An invalid input argument was found, for example:
     ///
     /// * `rnnDesc` was `NULL`
     /// * `lclip` > `rclip`
     /// * either `lclip` or `rclip` is `NaN`.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The function completed successfully.
     pub fn cudnnRNNSetClip_v9(
         rnnDesc: cudnnRNNDescriptor_t,
         clipMode: cudnnRNNClipMode_t,
@@ -9333,8 +9329,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: An invalid input argument was found (`rnnDesc` was `NULL`).
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: LSTM clipping parameters were successfully retrieved from the RNN descriptor.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: An invalid input argument was found (`rnnDesc` was `NULL`).
     #[deprecated]
     pub fn cudnnRNNGetClip_v8(
         rnnDesc: cudnnRNNDescriptor_t,
@@ -9356,8 +9352,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: An invalid input argument was found (`rnnDesc` was `NULL`).
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: LSTM clipping parameters were successfully retrieved from the RNN descriptor.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: An invalid input argument was found (`rnnDesc` was `NULL`).
     pub fn cudnnRNNGetClip_v9(
         rnnDesc: cudnnRNNDescriptor_t,
         clipMode: *mut cudnnRNNClipMode_t,
@@ -9376,13 +9372,13 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: The resources could not be allocated.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The code was built and linked successfully.
     /// - [`cudnnStatus_t::CUDNN_STATUS_MAPPING_ERROR`]: A GPU/CUDA resource, such as a texture object, shared memory, or zero-copy memory is not available in the required size or there is a mismatch between the user resource and cuDNN internal resources. A resource mismatch may occur, for example, when calling [`cudnnSetStream`]. There could be a mismatch between the user provided CUDA stream and the internal CUDA events instantiated in the cuDNN handle when [`cudnnCreate`] was invoked.
     ///
     /// This error status may not be correctable when it is related to texture dimensions, shared memory size, or zero-copy memory availability. If [`cudnnStatus_t::CUDNN_STATUS_MAPPING_ERROR`] is returned by [`cudnnSetStream`], then it is typically correctable, however, it means that the cuDNN handle was created on one GPU and the user stream passed to this function is associated with another GPU.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The current hyper-parameters are invalid.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: The resources could not be allocated.
     /// - [`cudnnStatus_t::CUDNN_STATUS_RUNTIME_PREREQUISITE_MISSING`]: The prerequisite runtime library could not be found.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The code was built and linked successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The current hyper-parameters are invalid.
     pub fn cudnnBuildRNNDynamic(
         handle: cudnnHandle_t,
         rnnDesc: cudnnRNNDescriptor_t,
@@ -9405,9 +9401,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: RNN temporary buffer sizes were computed successfully.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: An invalid input argument was detected.
     /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: An incompatible or unsupported combination of input arguments was detected.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: RNN temporary buffer sizes were computed successfully.
     pub fn cudnnGetRNNTempSpaceSizes(
         handle: cudnnHandle_t,
         rnnDesc: cudnnRNNDescriptor_t,
@@ -9428,9 +9424,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The query was successful.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: An invalid input argument was encountered. For example, any input argument was `NULL`.
     /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_INITIALIZED`]: The cuDNN library was not initialized properly.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The query was successful.
     pub fn cudnnGetRNNWeightSpaceSize(
         handle: cudnnHandle_t,
         rnnDesc: cudnnRNNDescriptor_t,
@@ -9490,10 +9486,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The query was completed successfully.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: An invalid input argument was encountered. For example, the value of `pseudoLayer` is out of range or `linLayerID` is negative or larger than `8`.
     /// - [`cudnnStatus_t::CUDNN_STATUS_INVALID_VALUE`]: Some weight/bias elements are outside the weight space buffer boundaries.
     /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_INITIALIZED`]: The cuDNN library was not initialized properly.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The query was completed successfully.
     pub fn cudnnGetRNNWeightParams(
         handle: cudnnHandle_t,
         rnnDesc: cudnnRNNDescriptor_t,
@@ -9516,9 +9512,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: The resources could not be allocated.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: The `RNNDataDesc` argument is `NULL`.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The RNN data descriptor object was created successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: The `RNNDataDesc` argument is `NULL`.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: The resources could not be allocated.
     pub fn cudnnCreateRNNDataDescriptor(
         rnnDataDesc: *mut cudnnRNNDataDescriptor_t,
     ) -> cudnnStatus_t;
@@ -9555,18 +9551,18 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: The allocation of internal array storage has failed.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The object was set successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: Any one of these have occurred:
+    ///
+    /// * `dataType` is not one of [`cudnnDataType_t::CUDNN_DATA_HALF`], [`cudnnDataType_t::CUDNN_DATA_FLOAT`], [`cudnnDataType_t::CUDNN_DATA_DOUBLE`].
+    /// * `maxSeqLength` is larger than 65535 (0xffff).
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: Any one of these have occurred:
     ///
     /// * `RNNDataDesc` is `NULL`.
     /// * Any one of `maxSeqLength`, `batchSize`, or `vectorSize` is less than or equal to zero.
     /// * An element of `seqLengthArray` is less than zero or greater than `maxSeqLength`.
     /// * Layout is not one of [`cudnnRNNDataLayout_t::CUDNN_RNN_DATA_LAYOUT_SEQ_MAJOR_UNPACKED`], [`cudnnRNNDataLayout_t::CUDNN_RNN_DATA_LAYOUT_SEQ_MAJOR_PACKED`], or [`cudnnRNNDataLayout_t::CUDNN_RNN_DATA_LAYOUT_BATCH_MAJOR_UNPACKED`].
-    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: Any one of these have occurred:
-    ///
-    /// * `dataType` is not one of [`cudnnDataType_t::CUDNN_DATA_HALF`], [`cudnnDataType_t::CUDNN_DATA_FLOAT`], [`cudnnDataType_t::CUDNN_DATA_DOUBLE`].
-    /// * `maxSeqLength` is larger than 65535 (0xffff).
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The object was set successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: The allocation of internal array storage has failed.
     pub fn cudnnSetRNNDataDescriptor(
         rnnDataDesc: cudnnRNNDataDescriptor_t,
         dataType: cudnnDataType_t,
@@ -9594,12 +9590,12 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The parameters are fetched successfully.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: Any one of these have occurred:
     ///
     /// * Any of `RNNDataDesc`, `dataType`, `layout`, `maxSeqLength`, `batchSize`, `vectorSize`, or `paddingFill` is `NULL`.
     /// * `seqLengthArray` is `NULL` while `arrayLengthRequested` is greater than zero.
     /// * `arrayLengthRequested` is less than zero.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The parameters are fetched successfully.
     pub fn cudnnGetRNNDataDescriptor(
         rnnDataDesc: cudnnRNNDataDescriptor_t,
         dataType: *mut cudnnDataType_t,
@@ -9664,19 +9660,19 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: The function was unable to allocate CPU memory.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: No errors were detected while processing API input arguments and launching GPU kernels.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: At least one of the following conditions are met:
+    ///
+    /// * variable sequence length input is passed while [`cudnnRNNAlgo_t::CUDNN_RNN_ALGO_PERSIST_STATIC`], [`cudnnRNNAlgo_t::CUDNN_RNN_ALGO_PERSIST_DYNAMIC`], or [`cudnnRNNAlgo_t::CUDNN_RNN_ALGO_PERSIST_STATIC_SMALL_H`] is specified
+    /// * [`cudnnRNNAlgo_t::CUDNN_RNN_ALGO_PERSIST_STATIC`] or [`cudnnRNNAlgo_t::CUDNN_RNN_ALGO_PERSIST_DYNAMIC`] is requested on pre-Pascal devices
+    /// * the ‘double’ floating point type is used for input/output and the [`cudnnRNNAlgo_t::CUDNN_RNN_ALGO_PERSIST_STATIC`] algo.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: An invalid or incompatible input argument was encountered. Some examples include:
     ///
     /// * some input descriptors are `NULL`
     /// * at least one of the settings in `rnnDesc`, `xDesc`, `yDesc`, `hDesc`, or `cDesc` descriptors is invalid
     /// * `weightSpaceSize`, `workSpaceSize`, or `reserveSpaceSize` is too small.
     /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: The process of launching a GPU kernel returned an error, or an earlier kernel did not complete successfully.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: At least one of the following conditions are met:
-    ///
-    /// * variable sequence length input is passed while [`cudnnRNNAlgo_t::CUDNN_RNN_ALGO_PERSIST_STATIC`], [`cudnnRNNAlgo_t::CUDNN_RNN_ALGO_PERSIST_DYNAMIC`], or [`cudnnRNNAlgo_t::CUDNN_RNN_ALGO_PERSIST_STATIC_SMALL_H`] is specified
-    /// * [`cudnnRNNAlgo_t::CUDNN_RNN_ALGO_PERSIST_STATIC`] or [`cudnnRNNAlgo_t::CUDNN_RNN_ALGO_PERSIST_DYNAMIC`] is requested on pre-Pascal devices
-    /// * the ‘double’ floating point type is used for input/output and the [`cudnnRNNAlgo_t::CUDNN_RNN_ALGO_PERSIST_STATIC`] algo.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: No errors were detected while processing API input arguments and launching GPU kernels.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: The function was unable to allocate CPU memory.
     pub fn cudnnRNNForward(
         handle: cudnnHandle_t,
         rnnDesc: cudnnRNNDescriptor_t,
@@ -9720,9 +9716,9 @@ impl cudnnSeqDataAxis_t {
 pub struct cudnnSeqDataAxis_t(pub ::core::ffi::c_uint);
 /// Opaque sequence data descriptor.
 ///
-/// Deprecated: Since cuDNN 9.0.0.
-///
 /// since: cuDNN 9.0.0
+///
+/// Deprecated: Since cuDNN 9.0.0.
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
 pub struct cudnnSeqDataStruct {
@@ -9752,9 +9748,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: The memory allocation failed.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: An invalid input argument was encountered (`seqDataDesc=NULL`).
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The descriptor object was created successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: An invalid input argument was encountered (`seqDataDesc=NULL`).
+    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: The memory allocation failed.
     #[deprecated]
     pub fn cudnnCreateSeqDataDescriptor(
         seqDataDesc: *mut cudnnSeqDataDescriptor_t,
@@ -9782,7 +9778,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// All four dimensions of the sequence data descriptor have unique identifiers that can be used to index the `dimA[]` array:
     ///
-    /// For example, to express information that vectors in our sequence data buffer are five elements long, we need to assign `dimA\[CUDNN_SEQDATA_VECT_DIM\]=5` in the `dimA[]` array.
+    /// For example, to express information that vectors in our sequence data buffer are five elements long, we need to assign `dimA[CUDNN_SEQDATA_VECT_DIM]=5` in the `dimA[]` array.
     ///
     /// The number of active dimensions in the `dimA[]` and `axes[]` arrays is defined by the `nbDims` argument. Currently, the value of this argument should be four. The actual size of the `dimA[]` and `axes[]` arrays should be declared using the [`CUDNN_SEQDATA_DIM_COUNT`] macro.
     ///
@@ -9790,9 +9786,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Every sequence can have a different length, even within the same beam, so vectors toward the end of the sequence can be just padding. The `paddingFill` argument specifies how the padding vectors should be written in output sequence data buffers. The `paddingFill` argument points to one value of type `dataType` that should be copied to all elements in padding vectors. Currently, the only supported value for `paddingFill` is `NULL` which means this option should be ignored. In this case, elements of the padding vectors in output buffers will have undefined values.
     ///
-    /// It is assumed that a non-empty sequence always starts from the time index zero. The `seqLengthArray[]` must specify all sequence lengths in the container so the total size of this array should be `dimA\[CUDNN_SEQDATA_BATCH_DIM\] * dimA\[CUDNN_SEQDATA_BEAM_DIM\]`. Each element of the `seqLengthArray[]` array should have a non-negative value, less than or equal to `dimA\[CUDNN_SEQDATA_TIME_DIM\]`; the maximum sequence length. Elements in `seqLengthArray[]` are always arranged in the same batch-major order, meaning, when considering `BEAM` and `BATCH` dimensions, `BATCH` is the outer or the slower changing index when we traverse the array in ascending order of the addresses. Using a simple example, the `seqLengthArray[]` array should hold sequence lengths in the following order:
+    /// It is assumed that a non-empty sequence always starts from the time index zero. The `seqLengthArray[]` must specify all sequence lengths in the container so the total size of this array should be `dimA[CUDNN_SEQDATA_BATCH_DIM] * dimA[CUDNN_SEQDATA_BEAM_DIM]`. Each element of the `seqLengthArray[]` array should have a non-negative value, less than or equal to `dimA[CUDNN_SEQDATA_TIME_DIM]`; the maximum sequence length. Elements in `seqLengthArray[]` are always arranged in the same batch-major order, meaning, when considering `BEAM` and `BATCH` dimensions, `BATCH` is the outer or the slower changing index when we traverse the array in ascending order of the addresses. Using a simple example, the `seqLengthArray[]` array should hold sequence lengths in the following order:
     ///
-    /// When `dimA\[CUDNN_SEQDATA_BATCH_DIM\]=3` and `dimA\[CUDNN_SEQDATA_BEAM_DIM\]=2`.
+    /// When `dimA[CUDNN_SEQDATA_BATCH_DIM]=3` and `dimA[CUDNN_SEQDATA_BEAM_DIM]=2`.
     ///
     /// Data stored in the [`cudnnSeqDataDescriptor_t`] container must comply with the following constraints:
     ///
@@ -9822,7 +9818,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: Failed to allocate storage for the sequence data descriptor object.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: All input arguments were validated and the sequence data descriptor was successfully updated.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: An invalid input argument was found. Some examples include:
     ///
     /// * `seqDataDesc=NULL`
@@ -9834,7 +9830,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// * `nbDims` is not equal to 4
     /// * `paddingFill` is not `NULL`.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: All input arguments were validated and the sequence data descriptor was successfully updated.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: Failed to allocate storage for the sequence data descriptor object.
     #[deprecated]
     pub fn cudnnSetSeqDataDescriptor(
         seqDataDesc: cudnnSeqDataDescriptor_t,
@@ -9854,7 +9850,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Now, the `strA[]` array can be used to compute the index to any sequence data element, for example:
     ///
-    /// The above code assumes that all four indices (`batch`, `beam`, `time`, `vect`) are less than the corresponding value in the `dimA[]` array. The sample code also omits the `strA\[CUDNN_SEQDATA_VECT_DIM\]` stride because its value is always `1`, meaning, elements of one vector occupy a contiguous block of memory.
+    /// The above code assumes that all four indices (`batch`, `beam`, `time`, `vect`) are less than the corresponding value in the `dimA[]` array. The sample code also omits the `strA[CUDNN_SEQDATA_VECT_DIM]` stride because its value is always `1`, meaning, elements of one vector occupy a contiguous block of memory.
     ///
     /// # Parameters
     ///
@@ -9868,9 +9864,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: Requested sequence data descriptor fields were retrieved successfully.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: An invalid input argument was found.
     /// - [`cudnnStatus_t::CUDNN_STATUS_INTERNAL_ERROR`]: An inconsistent internal state was encountered.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: Requested sequence data descriptor fields were retrieved successfully.
     #[deprecated]
     pub fn cudnnGetSeqDataDescriptor(
         seqDataDesc: cudnnSeqDataDescriptor_t,
@@ -9887,9 +9883,9 @@ singe_loader::functions! { crate::LIBRARY;
 }
 /// Opaque multi-head attention descriptor.
 ///
-/// Deprecated: Since cuDNN 9.0.0.
-///
 /// since: cuDNN 9.0.0
+///
+/// Deprecated: Since cuDNN 9.0.0.
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
 pub struct cudnnAttnStruct {
@@ -9911,9 +9907,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: The memory allocation failed.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: An invalid input argument was encountered (`attnDesc=NULL`).
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The descriptor object was created successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: An invalid input argument was encountered (`attnDesc=NULL`).
+    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: The memory allocation failed.
     #[deprecated]
     pub fn cudnnCreateAttnDescriptor(
         attnDesc: *mut cudnnAttnDescriptor_t,
@@ -9941,11 +9937,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// The multihead attention model can be described by the following equations:
     /// $$
-    /// \textbf{h}_{i}=\left( \textbf{W}_{V,i} \textbf{V}\right)softmax\left( smScaler\left( \textbf{K}^{\textbf{T}}\mathrm{\textbf{W}}_{K,i}^{T} \right)\left( \textbf{W}_{Q,i} \textbf{q}\right) \right), for i=0 \cdots nHeads -1
+    /// \textbf{h}\_{i}=\left( \textbf{W}\_{V,i} \textbf{V}\right)softmax\left( smScaler\left( \textbf{K}^{\textbf{T}}\mathrm{\textbf{W}}\_{K,i}^{T} \right)\left( \textbf{W}\_{Q,i} \textbf{q}\right) \right), for  i=0 \cdots nHeads -1
     /// $$:
-    ///
     /// $$
-    /// MultiHeadAttn\left( \textbf{q},\textbf{K},\textbf{V},\textbf{W}_{Q},\textbf{W}_{K},\textbf{W}_{V},\textbf{W}_{O} \right)=\sum_{i=0}^{nHeads-1}\textbf{W}_{O,i}\textbf{h}_{i}
+    /// MultiHeadAttn\left( \textbf{q},\textbf{K},\textbf{V},\textbf{W}\_{Q},\textbf{W}\_{K},\textbf{W}\_{V},\textbf{W}\_{O} \right)=\sum\_{i=0}^{nHeads-1}\textbf{W}\_{O,i}\textbf{h}\_{i}
     /// $$
     ///
     /// Where:
@@ -9954,11 +9949,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// For simplicity, the above equations are presented using a single embedding vector **q** but the cuDNN API can handle multiple **q** candidates in the beam search scheme, process **q** vectors from multiple sequences bundled into a batch, or automatically iterate through all embedding vectors (time-steps) of a sequence. Thus, in general, **q**, **K**, **V** inputs are tensors with additional pieces of information such as the active length of each sequence or how unused padding vectors should be saved.
     ///
-    /// In some publications, **W** O,i matrices are combined into one output projection matrix and **h** i vectors are merged explicitly into a single vector. This is an equivalent notation. In the cuDNN library, **W** O,i matrices are conceptually treated the same way as **W** Q,i, **W** K,i, or **W** V,i input projection weights. Refer to the description of the [cudnnGetMultiHeadAttnWeights()](https://docs.nvidia.com/deeplearning/cudnn/backend/v9.27.0/api/cudnn-adv-library.html#cudnngetmultiheadattnweights) function for more details.
+    /// In some publications, **W** O,i matrices are combined into one output projection matrix and **h** i vectors are merged explicitly into a single vector. This is an equivalent notation. In the cuDNN library, **W** O,i matrices are conceptually treated the same way as **W** Q,i, **W** K,i, or **W** V,i input projection weights. Refer to the description of the [`cudnnGetMultiHeadAttnWeights`] function for more details.
     ///
     /// Weight matrices **W** Q,i, **W** K,i, **W** V,i, and **W** O,i play similar roles, adjusting vector lengths in **q**, **K**, **V** inputs and in the multihead attention final output. The user can disable any or all projections by setting `qProjSize`, `kProjSize`, `vProjSize`, or `oProjSize` arguments to zero.
     ///
-    /// Embedding vector sizes in **q**, **K**, **V** and the vector lengths after projections need to be selected in such a way that matrix multiplications described above are feasible. Otherwise, [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`] is returned by the `cudnnSetAttnDescriptor()` function. All four weight matrices are used when it is desirable to maintain rank deficiency $\textbf{W}_{KQ,i}=\mathrm{\textbf{W}}_{K,i}^{T}\textbf{W}_{Q,i}$ or $\textbf{W}_{OV,i}=\textbf{W}_{O,i}\textbf{W}_{V,i}$ of matrices to eliminate one or more dimensions during linear transformations in each head. This is a form of feature extraction. In such cases, the projected sizes are smaller than the original vector lengths.
+    /// Embedding vector sizes in **q**, **K**, **V** and the vector lengths after projections need to be selected in such a way that matrix multiplications described above are feasible. Otherwise, [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`] is returned by the [`cudnnSetAttnDescriptor`] function. All four weight matrices are used when it is desirable to maintain rank deficiency $\textbf{W}\_{KQ,i}=\mathrm{\textbf{W}}\_{K,i}^{T}\textbf{W}\_{Q,i}$ or $\textbf{W}\_{OV,i}=\textbf{W}\_{O,i}\textbf{W}\_{V,i}$ of matrices to eliminate one or more dimensions during linear transformations in each head. This is a form of feature extraction. In such cases, the projected sizes are smaller than the original vector lengths.
     ///
     /// For each attention head, weight matrix sizes are defined as follows:
     ///
@@ -9966,11 +9961,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Softmax is a normalized, exponential vector function that takes and outputs vectors of the same size. The multihead attention API utilizes softmax of the [`cudnnSoftmaxAlgorithm_t::CUDNN_SOFTMAX_ACCURATE`] type to reduce the likelihood of the floating-point overflow.
     ///
-    /// The `smScaler` parameter is the softmax sharpening/smoothing coefficient. When `smScaler=1.0`, softmax uses the natural exponential function `exp(x)` or `2.7183*`. When `smScaler&lt;1.0`, for example `smScaler=0.2`, the function used by the softmax block will not grow as fast because exp(0.2\*x) ≈ 1.2214 x.
+    /// The `smScaler` parameter is the softmax sharpening/smoothing coefficient. When `smScaler=1.0`, softmax uses the natural exponential function `exp(x)` or `2.7183*`. When `smScaler<1.0`, for example `smScaler=0.2`, the function used by the softmax block will not grow as fast because exp(0.2\*x) ≈ 1.2214 x.
     ///
     /// The `smScaler` parameter can be adjusted to process larger ranges of values fed to softmax. When the range is too large (or `smScaler` is not sufficiently small for the given range), the output vector of the softmax block becomes categorical, meaning, one vector element is close to 1.0 and other outputs are zero or very close to zero. When this occurs, the Jacobian matrix of the softmax block is also close to zero so deltas are not back-propagated during training from output to input except through residual connections, if these connections are enabled. The user can set `smScaler` to any positive floating-point value or even zero. The `smScaler` parameter is not trainable.
     ///
-    /// The `qoMaxSeqLength`, `kvMaxSeqLength`, `maxBatchSize`, and `maxBeamSize` arguments declare the maximum sequence lengths, maximum batch size, and maximum beam size respectively, in the [cudnnSeqDataDescriptor_t](https://docs.nvidia.com/deeplearning/cudnn/backend/v9.27.0/api/cudnn-adv-library.html#cudnnseqdatadescriptor-t) containers. The actual dimensions supplied to forward and backward (gradient) API functions should not exceed the `max` limits. The `max` arguments should be set carefully because too large values will result in excessive memory usage due to oversized work and reserve space buffers.
+    /// The `qoMaxSeqLength`, `kvMaxSeqLength`, `maxBatchSize`, and `maxBeamSize` arguments declare the maximum sequence lengths, maximum batch size, and maximum beam size respectively, in the [`cudnnSeqDataDescriptor_t`] containers. The actual dimensions supplied to forward and backward (gradient) API functions should not exceed the `max` limits. The `max` arguments should be set carefully because too large values will result in excessive memory usage due to oversized work and reserve space buffers.
     ///
     /// The `attnMode` argument is treated as a binary mask where various on/off options are set. These options can affect the internal buffer sizes, enforce certain argument checks, select optimized code execution paths, or enable attention variants that do not require additional numerical arguments. An example of such options is the inclusion of biases in input and output projections.
     ///
@@ -9994,11 +9989,12 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `oProjSize`: Input. The **h** i vector length after the output projection. Use zero to disable this projection.
     /// - `qoMaxSeqLength`: Input. Largest sequence length expected in sequence data descriptors related to **Q**, **O**, **dQ**, and **dO** inputs and outputs.
     /// - `kvMaxSeqLength`: Input. Largest sequence length expected in sequence data descriptors related to **K**, **V**, **dK**, and **dV** inputs and outputs.
-    /// - `maxBatchSize`: Input. Largest batch size expected in any [cudnnSeqDataDescriptor_t](https://docs.nvidia.com/deeplearning/cudnn/backend/v9.27.0/api/cudnn-adv-library.html#cudnnseqdatadescriptor-t) container.
-    /// - `maxBeamSize`: Input. Largest beam size expected in any [cudnnSeqDataDescriptor_t](https://docs.nvidia.com/deeplearning/cudnn/backend/v9.27.0/api/cudnn-adv-library.html#cudnnseqdatadescriptor-t) container.
+    /// - `maxBatchSize`: Input. Largest batch size expected in any [`cudnnSeqDataDescriptor_t`] container.
+    /// - `maxBeamSize`: Input. Largest beam size expected in any [`cudnnSeqDataDescriptor_t`] container.
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The attention descriptor was configured successfully.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: An invalid input argument was encountered. Some examples include:
     ///
     /// * post projection **Q** and **K** sizes were not equal
@@ -10006,7 +10002,6 @@ singe_loader::functions! { crate::LIBRARY;
     /// * one or more of the following arguments were either negative or zero: `nHeads`, `qSize`, `kSize`, `vSize`, `qoMaxSeqLength`, `kvMaxSeqLength`, `maxBatchSize`, `maxBeamSize`
     /// * one or more of the following arguments were negative: `qProjSize`, `kProjSize`, `vProjSize`, `smScaler`.
     /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: A requested option or a combination of input arguments is not supported.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The attention descriptor was configured successfully.
     #[deprecated]
     pub fn cudnnSetAttnDescriptor(
         attnDesc: cudnnAttnDescriptor_t,
@@ -10053,8 +10048,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: An invalid input argument was found.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: Requested attention descriptor fields were retrieved successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: An invalid input argument was found.
     #[deprecated]
     pub fn cudnnGetAttnDescriptor(
         attnDesc: cudnnAttnDescriptor_t,
@@ -10100,8 +10095,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: An invalid input argument was found.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The requested buffer sizes were computed successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: An invalid input argument was found.
     #[deprecated]
     pub fn cudnnGetMultiHeadAttnBuffers(
         handle: cudnnHandle_t,
@@ -10165,13 +10160,13 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `wKind`: Input. Enumerant type to specify which weight or bias tensor should be retrieved.
     /// - `weightSizeInBytes`: Input. Buffer size that stores all multihead attention weights and biases.
     /// - `weights`: Input. Pointer to the `weight` buffer in the host or device memory.
-    /// - `wDesc`: Output. The descriptor specifying weight or bias tensor shape. For weights, the `wDesc.dimA[]` array has three elements: `\[nHeads, projected size, original size\]`. For biases, the `wDesc.dimA[]` array also has three elements: `\[nHeads, projected size, 1\]`. The `wDesc.strideA[]` array describes how tensor elements are arranged in memory.
+    /// - `wDesc`: Output. The descriptor specifying weight or bias tensor shape. For weights, the `wDesc.dimA[]` array has three elements: `[nHeads, projected size, original size]`. For biases, the `wDesc.dimA[]` array also has three elements: `[nHeads, projected size, 1]`. The `wDesc.strideA[]` array describes how tensor elements are arranged in memory.
     /// - `wAddr`: Output. Pointer to a location where the start address of the requested tensor should be written. When the corresponding projection is disabled, the address written to `wAddr` is `NULL`.
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: An invalid or incompatible input argument was encountered. For example, `wKind` did not have a valid value or `weightSizeInBytes` was too small.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The weight tensor descriptor and the address of data in the device memory were successfully retrieved.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: An invalid or incompatible input argument was encountered. For example, `wKind` did not have a valid value or `weightSizeInBytes` was too small.
     #[deprecated]
     pub fn cudnnGetMultiHeadAttnWeights(
         handle: cudnnHandle_t,
@@ -10192,11 +10187,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// The `loWinIdx[]` and `hiWinIdx[]` host arrays specify the attention window size for each **Q** time-step. In a typical self-attention case, the user must include all previously visited embedding vectors but not the current or future vectors. In this situation, the user should set:
     ///
-    /// When `currIdx` is negative in [`cudnnMultiHeadAttnForward`], the `loWinIdx[]` and `hiWinIdx[]` arrays must be fully initialized for all time-steps. When [`cudnnMultiHeadAttnForward`] is invoked with `currIdx=0`, `currIdx=1`, `currIdx=2`, and so on, then the user can update `loWinIdx\[currIdx\]` and `hiWinIdx\[currIdx\]` elements only before invoking the forward response function. All other elements in the `loWinIdx[]` and `hiWinIdx[]` arrays will not be accessed. Any adaptive attention window scheme can be implemented that way.
+    /// When `currIdx` is negative in [`cudnnMultiHeadAttnForward`], the `loWinIdx[]` and `hiWinIdx[]` arrays must be fully initialized for all time-steps. When [`cudnnMultiHeadAttnForward`] is invoked with `currIdx=0`, `currIdx=1`, `currIdx=2`, and so on, then the user can update `loWinIdx[currIdx]` and `hiWinIdx[currIdx]` elements only before invoking the forward response function. All other elements in the `loWinIdx[]` and `hiWinIdx[]` arrays will not be accessed. Any adaptive attention window scheme can be implemented that way.
     ///
     /// Use the following settings when the attention window should be the maximum size, for example, in cross-attention:
     ///
-    /// The `maxSeqLenK` value above should be equal to or larger than `dimA\[CUDNN_SEQDATA_TIME_DIM\]` in the `kDesc` descriptor. A good choice is to use `maxSeqLenK=INT_MAX` from `limits.h`.
+    /// The `maxSeqLenK` value above should be equal to or larger than `dimA[CUDNN_SEQDATA_TIME_DIM]` in the `kDesc` descriptor. A good choice is to use `maxSeqLenK=INT_MAX` from `limits.h`.
     ///
     /// `devSeqLengthsQO[]` and `devSeqLengthsKV[]` are pointers to device (not host) arrays with **Q**, **O**, and **K**, **V** sequence lengths. Note that the same information is also passed in the corresponding descriptors of type [`cudnnSeqDataDescriptor_t`] on the host side. The need for extra device arrays comes from the asynchronous nature of cuDNN calls and limited size of the constant memory dedicated to GPU kernel arguments. When the [`cudnnMultiHeadAttnForward`] API returns, the sequence length arrays stored in the descriptors can be immediately modified for the next iteration. However, the GPU kernels launched by the forward call may not have started at this point. For this reason, copies of sequence arrays are needed on the device side to be accessed directly by GPU kernels. Those copies cannot be created inside the [`cudnnMultiHeadAttnForward`] function for very large **K**, **V** inputs without the device memory allocation and CUDA stream synchronization.
     ///
@@ -10233,7 +10228,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: Insufficient amount of shared memory to launch a GPU kernel.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: No errors were detected while processing API input arguments and launching GPU kernels.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: An invalid or incompatible input argument was encountered. Some examples include:
     ///
     /// * a required input pointer was `NULL`
@@ -10242,7 +10237,7 @@ singe_loader::functions! { crate::LIBRARY;
     /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: The process of launching a GPU kernel returned an error, or an earlier kernel did not complete successfully.
     /// - [`cudnnStatus_t::CUDNN_STATUS_INTERNAL_ERROR`]: An inconsistent internal state was encountered.
     /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: A requested option or a combination of input arguments is not supported.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: No errors were detected while processing API input arguments and launching GPU kernels.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: Insufficient amount of shared memory to launch a GPU kernel.
     #[deprecated]
     pub fn cudnnMultiHeadAttnForward(
         handle: cudnnHandle_t,
@@ -10274,8 +10269,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUBLIBRARY_VERSION_MISMATCH`]: The versions are inconsistent.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The version check passed.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUBLIBRARY_VERSION_MISMATCH`]: The versions are inconsistent.
     pub fn cudnnAdvVersionCheck() -> cudnnStatus_t;
 }
 impl cudnnWgradMode_t {
@@ -10289,7 +10284,7 @@ impl cudnnWgradMode_t {
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct cudnnWgradMode_t(pub ::core::ffi::c_uint);
 singe_loader::functions! { crate::LIBRARY;
-    /// This function computes exact, first-order derivatives of the RNN model with respect to its inputs: `x`, `hx` and for the LSTM cell type also `cx`. If `o = \[y, hy, cy\] = F(x, hx, cx) = F(z)` is a vector-valued function that represents the entire RNN model and it takes vectors `x` (for all time-steps) and vectors `hx`, `cx` (for all layers) as inputs, concatenated into $\textbf{z}\epsilon\mathbb{R}^{n}$ (network weights and biases are assumed constant), and outputs vectors `y`, `hy`, `cy` concatenated into a vector $\textbf{o}\epsilon\mathbb{R}^{m}$, then [`cudnnRNNBackwardData_v8`] computes the result of $\left(\partial o_{i}/\partial z_{j}\right)^{T} \delta_{out}$ where $\delta_{out}$ is the `mx1` gradient of the loss function with respect to all RNN outputs. The $\delta_{out}$ gradient is back propagated through prior layers of the deep learning model, starting from the model output. $\partial o_{i}/\partial z_{j}$ is the `mxn` Jacobian matrix of `F(z)`. The $\delta_{out}$ input is supplied via the `dy`, `dhy`, and `dcy` arguments and gradient results $\left(\partial o_{i}/\partial z_{j}\right)^{T} \delta_{out}$ are written to the `dx`, `dhx`, and `dcx` buffers.
+    /// This function computes exact, first-order derivatives of the RNN model with respect to its inputs: `x`, `hx` and for the LSTM cell type also `cx`. If `o = [y, hy, cy] = F(x, hx, cx) = F(z)` is a vector-valued function that represents the entire RNN model and it takes vectors `x` (for all time-steps) and vectors `hx`, `cx` (for all layers) as inputs, concatenated into $\textbf{z}\epsilon\mathbb{R}^{n}$ (network weights and biases are assumed constant), and outputs vectors `y`, `hy`, `cy` concatenated into a vector $\textbf{o}\epsilon\mathbb{R}^{m}$, then [`cudnnRNNBackwardData_v8`] computes the result of $\left(\partial o\_{i}/\partial z\_{j}\right)^{T} \delta\_{out}$ where $\delta\_{out}$ is the `mx1` gradient of the loss function with respect to all RNN outputs. The $\delta\_{out}$ gradient is back propagated through prior layers of the deep learning model, starting from the model output. $\partial o\_{i}/\partial z\_{j}$ is the `mxn` Jacobian matrix of `F(z)`. The $\delta\_{out}$ input is supplied via the `dy`, `dhy`, and `dcy` arguments and gradient results $\left(\partial o\_{i}/\partial z\_{j}\right)^{T} \delta\_{out}$ are written to the `dx`, `dhx`, and `dcx` buffers.
     ///
     /// Locations of `x`, `y`, `hx`, `cx`, `hy`, `cy`, `dx`, `dy`, `dhx`, `dcx`, `dhy`, and `dcy` signals a multi-layer RNN model are shown in the following figure. Note that internal RNN signals (between time-steps and between layers) are not exposed by the [`cudnnRNNBackwardData_v8`] function.
     ///
@@ -10299,7 +10294,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// The [`cudnnRNNBackwardData_v8`] function allows the user to use padded layouts for inputs `y`, `dy`, and output `dx`. In padded or unpacked layouts ([`cudnnRNNDataLayout_t::CUDNN_RNN_DATA_LAYOUT_SEQ_MAJOR_UNPACKED`], [`cudnnRNNDataLayout_t::CUDNN_RNN_DATA_LAYOUT_BATCH_MAJOR_UNPACKED`]) each sequence of vectors in a mini-batch has a fixed length defined by the `maxSeqLength` argument in the [`cudnnSetRNNDataDescriptor`] function. The term “unpacked” refers here to the presence of padding vectors, and not unused address ranges between contiguous vectors.
     ///
-    /// Each padded, fixed-length sequence starts from a segment of valid vectors. The valid vector count is stored in `seqLengthArray` passed to [`cudnnSetRNNDataDescriptor`], such that `0 &lt; seqLengthArray\[i\] &lt;= maxSeqLength` for all sequences in a mini-batch, that is, for `i=0..batchSize-1`. The remaining, padding vectors make the combined sequence length equal to `maxSeqLength`. Both sequence-major and batch-major padded layouts are supported. In addition, a packed sequence-major layout is supported: [`cudnnRNNDataLayout_t::CUDNN_RNN_DATA_LAYOUT_SEQ_MAJOR_PACKED`].
+    /// Each padded, fixed-length sequence starts from a segment of valid vectors. The valid vector count is stored in `seqLengthArray` passed to [`cudnnSetRNNDataDescriptor`], such that `0 < seqLengthArray[i] <= maxSeqLength` for all sequences in a mini-batch, that is, for `i=0..batchSize-1`. The remaining, padding vectors make the combined sequence length equal to `maxSeqLength`. Both sequence-major and batch-major padded layouts are supported. In addition, a packed sequence-major layout is supported: [`cudnnRNNDataLayout_t::CUDNN_RNN_DATA_LAYOUT_SEQ_MAJOR_PACKED`].
     ///
     /// In the latter layout, sequences of vectors in a mini-batch are sorted in the descending order according to the sequence lengths. First all vectors for time step zero are stored. They are followed by all vectors for time step one, and so on. This layout uses no padding vectors.
     ///
@@ -10351,22 +10346,22 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: The function was unable to allocate CPU memory.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: An invalid or incompatible input argument was encountered. Some examples include:
-    ///
-    /// * some descriptors or data buffer addresses are `NULL`
-    /// * settings in `rnnDesc`, `xDesc`, `yDesc`, `hDesc`, or `cDesc` descriptors are invalid
-    /// * `weightSpaceSize`, `workSpaceSize`, or `reserveSpaceSize` is too small.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: The process of launching a GPU kernel returned an error, or an earlier kernel did not complete successfully.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_MAPPING_ERROR`]: A GPU/CUDA resource, such as a texture object, shared memory, or zero-copy memory is not available in the required size or there is a mismatch between the user resource and cuDNN internal resources. A resource mismatch may occur, for example, when calling [`cudnnSetStream`]. There could be a mismatch between the user provided CUDA stream and the internal CUDA events instantiated in the cuDNN handle when [`cudnnCreate`] was invoked.
-    ///
-    /// This error status may not be correctable when it is related to texture dimensions, shared memory size, or zero-copy memory availability. If [`cudnnStatus_t::CUDNN_STATUS_MAPPING_ERROR`] is returned by [`cudnnSetStream`], then it is typically correctable, however, it means that the cuDNN handle was created on one GPU and the user stream passed to this function is associated with another GPU.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: No errors were detected while processing API input arguments and launching GPU kernels.
     /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: At least one of the following conditions are met:
     ///
     /// * variable sequence length input is passed while [`cudnnRNNAlgo_t::CUDNN_RNN_ALGO_PERSIST_STATIC`], [`cudnnRNNAlgo_t::CUDNN_RNN_ALGO_PERSIST_DYNAMIC`], or [`cudnnRNNAlgo_t::CUDNN_RNN_ALGO_PERSIST_STATIC_SMALL_H`] is specified
     /// * [`cudnnRNNAlgo_t::CUDNN_RNN_ALGO_PERSIST_STATIC`] or [`cudnnRNNAlgo_t::CUDNN_RNN_ALGO_PERSIST_DYNAMIC`] is requested on pre-Pascal devices
     /// * the ‘double’ floating point type is used for input/output and the [`cudnnRNNAlgo_t::CUDNN_RNN_ALGO_PERSIST_STATIC`] algo.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: No errors were detected while processing API input arguments and launching GPU kernels.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: An invalid or incompatible input argument was encountered. Some examples include:
+    ///
+    /// * some descriptors or data buffer addresses are `NULL`
+    /// * settings in `rnnDesc`, `xDesc`, `yDesc`, `hDesc`, or `cDesc` descriptors are invalid
+    /// * `weightSpaceSize`, `workSpaceSize`, or `reserveSpaceSize` is too small.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_MAPPING_ERROR`]: A GPU/CUDA resource, such as a texture object, shared memory, or zero-copy memory is not available in the required size or there is a mismatch between the user resource and cuDNN internal resources. A resource mismatch may occur, for example, when calling [`cudnnSetStream`]. There could be a mismatch between the user provided CUDA stream and the internal CUDA events instantiated in the cuDNN handle when [`cudnnCreate`] was invoked.
+    ///
+    /// This error status may not be correctable when it is related to texture dimensions, shared memory size, or zero-copy memory availability. If [`cudnnStatus_t::CUDNN_STATUS_MAPPING_ERROR`] is returned by [`cudnnSetStream`], then it is typically correctable, however, it means that the cuDNN handle was created on one GPU and the user stream passed to this function is associated with another GPU.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: The process of launching a GPU kernel returned an error, or an earlier kernel did not complete successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: The function was unable to allocate CPU memory.
     pub fn cudnnRNNBackwardData_v8(
         handle: cudnnHandle_t,
         rnnDesc: cudnnRNNDescriptor_t,
@@ -10393,9 +10388,9 @@ singe_loader::functions! { crate::LIBRARY;
     ) -> cudnnStatus_t;
 }
 singe_loader::functions! { crate::LIBRARY;
-    /// This function computes exact, first-order derivatives of the RNN model with respect to all trainable parameters: weights and biases. If `o = \[y, hy, cy\] = F(w)` is a vector-valued function that represents the multi-layer RNN model and it takes some vector $\textbf{w}\epsilon\mathbb{R}^{n}$ of “flatten” weights or biases as input (with all other data inputs constant), and outputs vector $\textbf{o}\epsilon\mathbb{R}^{m}$, then [`cudnnRNNBackwardWeights_v8`] computes the result of $\left(\partial o_{i}/\partial w_{j}\right)^{T} \delta_{out}$ where $\delta_{out}$ is the `mx1` gradient of the loss function with respect to all RNN outputs. The $\delta_{out}$ gradient is back propagated through prior layers of the deep learning model, starting from the model output. $\partial o_{i}/\partial w_{j}$ is the `mxn` Jacobian matrix of `F(w)`. The $\delta_{out}$ input is supplied via the `dy`, `dhy`, and `dcy` arguments in the [`cudnnRNNBackwardData_v8`] function.
+    /// This function computes exact, first-order derivatives of the RNN model with respect to all trainable parameters: weights and biases. If `o = [y, hy, cy] = F(w)` is a vector-valued function that represents the multi-layer RNN model and it takes some vector $\textbf{w}\epsilon\mathbb{R}^{n}$ of “flatten” weights or biases as input (with all other data inputs constant), and outputs vector $\textbf{o}\epsilon\mathbb{R}^{m}$, then [`cudnnRNNBackwardWeights_v8`] computes the result of $\left(\partial o\_{i}/\partial w\_{j}\right)^{T} \delta\_{out}$ where $\delta\_{out}$ is the `mx1` gradient of the loss function with respect to all RNN outputs. The $\delta\_{out}$ gradient is back propagated through prior layers of the deep learning model, starting from the model output. $\partial o\_{i}/\partial w\_{j}$ is the `mxn` Jacobian matrix of `F(w)`. The $\delta\_{out}$ input is supplied via the `dy`, `dhy`, and `dcy` arguments in the [`cudnnRNNBackwardData_v8`] function.
     ///
-    /// All gradient results $\left(\partial o_{i}/\partial w_{j}\right)^{T} \delta_{out}$ with respect to weights and biases are written to the `dweightSpace` buffer. The size and the organization of the `dweightSpace` buffer is the same as the `weightSpace` buffer that holds RNN weights and biases.
+    /// All gradient results $\left(\partial o\_{i}/\partial w\_{j}\right)^{T} \delta\_{out}$ with respect to weights and biases are written to the `dweightSpace` buffer. The size and the organization of the `dweightSpace` buffer is the same as the `weightSpace` buffer that holds RNN weights and biases.
     ///
     /// Gradient of the loss function with respect to weights and biases is typically computed over multiple mini-batches. In such a case, partial results computed for each mini-batch should be aggregated. The `addGrad` argument specifies if gradients from the current mini-batch should be added to previously computed results ([`cudnnWgradMode_t::CUDNN_WGRAD_MODE_ADD`]) or the `dweightSpace` buffer should be overwritten with the new results ([`cudnnWgradMode_t::CUDNN_WGRAD_MODE_SET`]). Currently, the [`cudnnRNNBackwardWeights_v8`] function supports the [`cudnnWgradMode_t::CUDNN_WGRAD_MODE_ADD`] mode only so the `dweightSpace` buffer should be zeroed by the user before invoking the routine for the first time.
     ///
@@ -10424,7 +10419,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: The function was unable to allocate CPU memory.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: No errors were detected while processing API input arguments and launching GPU kernels.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: An invalid or incompatible input argument was encountered. Some examples include:
     ///
     /// * some descriptors or data buffer addresses are `NULL`
@@ -10432,8 +10428,7 @@ singe_loader::functions! { crate::LIBRARY;
     /// * `weightSpaceSize`, `workSpaceSize`, or `reserveSpaceSize` values are too small
     /// * the `addGrad` argument is not equal to [`cudnnWgradMode_t::CUDNN_WGRAD_MODE_ADD`].
     /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: The process of launching a GPU kernel returned an error, or an earlier kernel did not complete successfully.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: No errors were detected while processing API input arguments and launching GPU kernels.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: The function was unable to allocate CPU memory.
     pub fn cudnnRNNBackwardWeights_v8(
         handle: cudnnHandle_t,
         rnnDesc: cudnnRNNDescriptor_t,
@@ -10454,9 +10449,9 @@ singe_loader::functions! { crate::LIBRARY;
     ) -> cudnnStatus_t;
 }
 singe_loader::functions! { crate::LIBRARY;
-    /// This function computes exact, first-order derivatives of the multihead attention block with respect to its inputs: **Q**, **K**, **V**. If `y=F(w)` is a vector-valued function that represents the multihead attention layer and it takes some vector $\chi\epsilon\mathbb{R}^{n}$ as an input (with all other parameters and inputs constant), and outputs vector $\chi\epsilon\mathbb{R}^{m}$, then [`cudnnMultiHeadAttnBackwardData`] computes the result of $\left(\partial y_{i}/\partial x_{j}\right)^{T} \delta_{out}$ where $\delta_{out}$ is the `mx1` gradient of the loss function with respect to multihead attention outputs. The $\delta_{out}$ gradient is back propagated through prior layers of the deep learning model. $\partial y_{i}/\partial x_{j}$ is the `mxn` Jacobian matrix of `F(x)`. The input is supplied via the `dout` argument and gradient results for **Q**, **K**, **V** are written to the `dqueries`, `dkeys`, and `dvalues` buffers.
+    /// This function computes exact, first-order derivatives of the multihead attention block with respect to its inputs: **Q**, **K**, **V**. If `y=F(w)` is a vector-valued function that represents the multihead attention layer and it takes some vector $\chi\epsilon\mathbb{R}^{n}$ as an input (with all other parameters and inputs constant), and outputs vector $\chi\epsilon\mathbb{R}^{m}$, then [`cudnnMultiHeadAttnBackwardData`] computes the result of $\left(\partial y\_{i}/\partial x\_{j}\right)^{T} \delta\_{out}$ where $\delta\_{out}$ is the `mx1` gradient of the loss function with respect to multihead attention outputs. The $\delta\_{out}$ gradient is back propagated through prior layers of the deep learning model. $\partial y\_{i}/\partial x\_{j}$ is the `mxn` Jacobian matrix of `F(x)`. The input is supplied via the `dout` argument and gradient results for **Q**, **K**, **V** are written to the `dqueries`, `dkeys`, and `dvalues` buffers.
     ///
-    /// The [`cudnnMultiHeadAttnBackwardData`] function does not output partial derivatives for residual connections because this result is equal to $\delta_{out}$. If the multihead attention model enables residual connections sourced directly from **Q**, then the `dout` tensor needs to be added to `dqueries` to obtain the correct result of the latter. This operation is demonstrated in the cuDNN `multiHeadAttention` sample code.
+    /// The [`cudnnMultiHeadAttnBackwardData`] function does not output partial derivatives for residual connections because this result is equal to $\delta\_{out}$. If the multihead attention model enables residual connections sourced directly from **Q**, then the `dout` tensor needs to be added to `dqueries` to obtain the correct result of the latter. This operation is demonstrated in the cuDNN `multiHeadAttention` sample code.
     ///
     /// The [`cudnnMultiHeadAttnBackwardData`] function must be invoked after [`cudnnMultiHeadAttnForward`]. The `loWinIdx[]`, `hiWinIdx[]`, `queries`, `keys`, `values`, `weights`, and `reserveSpace` arguments should be the same as in the [`cudnnMultiHeadAttnForward`] call. `devSeqLengthsDQDO[]` and `devSeqLengthsDKDV[]` device arrays should contain the same start and end attention window indices as `devSeqLengthsQO[]` and `devSeqLengthsKV[]` arrays in the forward function invocation.
     ///
@@ -10464,8 +10459,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `handle`: Input. The current cuDNN context handle.
     /// - `attnDesc`: Input. A previously initialized attention descriptor.
-    /// - `doDesc`: Input. Descriptor for the $\delta_{out}$ gradients (vectors of partial derivatives of the loss function with respect to the multihead attention outputs).
-    /// - `dout`: Input. Pointer to the $\delta_{out}$ gradient data in the device memory.
+    /// - `doDesc`: Input. Descriptor for the $\delta\_{out}$ gradients (vectors of partial derivatives of the loss function with respect to the multihead attention outputs).
+    /// - `dout`: Input. Pointer to the $\delta\_{out}$ gradient data in the device memory.
     /// - `dqDesc`: Input. Descriptor for `queries` and `dqueries` sequence data.
     /// - `dqueries`: Output. Device pointer to gradients of the loss function computed with respect to `queries` vectors.
     /// - `queries`: Input. Pointer to `queries` data in the device memory. This is the same input as in [`cudnnMultiHeadAttnForward`].
@@ -10484,12 +10479,12 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: Insufficient amount of shared memory to launch a GPU kernel.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: No errors were detected while processing API input arguments and launching GPU kernels.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: An invalid or incompatible input argument was encountered.
     /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: The process of launching a GPU kernel returned an error, or an earlier kernel did not complete successfully.
     /// - [`cudnnStatus_t::CUDNN_STATUS_INTERNAL_ERROR`]: An inconsistent internal state was encountered.
     /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: A requested option or a combination of input arguments is not supported.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: No errors were detected while processing API input arguments and launching GPU kernels.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: Insufficient amount of shared memory to launch a GPU kernel.
     #[deprecated]
     pub fn cudnnMultiHeadAttnBackwardData(
         handle: cudnnHandle_t,
@@ -10518,7 +10513,7 @@ singe_loader::functions! { crate::LIBRARY;
     ) -> cudnnStatus_t;
 }
 singe_loader::functions! { crate::LIBRARY;
-    /// This function computes exact, first-order derivatives of the multihead attention block with respect to its trainable parameters: projection weights and projection biases. If `y=F(w)` is a vector-valued function that represents the multihead attention layer and it takes some vector $\chi\epsilon\mathbb{R}^{n}$ of “flatten” weights or biases as an input (with all other parameters and inputs fixed), and outputs vector $\chi\epsilon\mathbb{R}^{m}$, then [`cudnnMultiHeadAttnBackwardWeights`] computes the result of $\left(\partial y_{i}/\partial w_{j}\right)^{T} \delta_{out}$ where $\delta_{out}$ is the `mx1` gradient of the loss function with respect to multihead attention outputs. The $\delta_{out}$ gradient is back propagated through prior layers of the deep learning model. $\partial y_{i}/\partial w_{j}$ is the `mxn` Jacobian matrix of `F(w)`. The $\delta_{out}$ input is supplied via the `dout` argument.
+    /// This function computes exact, first-order derivatives of the multihead attention block with respect to its trainable parameters: projection weights and projection biases. If `y=F(w)` is a vector-valued function that represents the multihead attention layer and it takes some vector $\chi\epsilon\mathbb{R}^{n}$ of “flatten” weights or biases as an input (with all other parameters and inputs fixed), and outputs vector $\chi\epsilon\mathbb{R}^{m}$, then [`cudnnMultiHeadAttnBackwardWeights`] computes the result of $\left(\partial y\_{i}/\partial w\_{j}\right)^{T} \delta\_{out}$ where $\delta\_{out}$ is the `mx1` gradient of the loss function with respect to multihead attention outputs. The $\delta\_{out}$ gradient is back propagated through prior layers of the deep learning model. $\partial y\_{i}/\partial w\_{j}$ is the `mxn` Jacobian matrix of `F(w)`. The $\delta\_{out}$ input is supplied via the `dout` argument.
     ///
     /// All gradient results with respect to weights and biases are written to the `dweights` buffer. The size and the organization of the `dweights` buffer is the same as the `weights` buffer that holds multihead attention weights and biases. The cuDNN `multiHeadAttention` sample code demonstrates how to access those weights.
     ///
@@ -10537,8 +10532,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `keys`: Input. Pointer to `keys` sequence data in the device memory.
     /// - `vDesc`: Input. Descriptor for the `values` sequence data.
     /// - `values`: Input. Pointer to `values` sequence data in the device memory.
-    /// - `doDesc`: Input. Descriptor for the $\delta_{out}$ gradients (vectors of partial derivatives of the loss function with respect to the multihead attention outputs).
-    /// - `dout`: Input. Pointer to the $\delta_{out}$ gradient vectors in the device memory.
+    /// - `doDesc`: Input. Descriptor for the $\delta\_{out}$ gradients (vectors of partial derivatives of the loss function with respect to the multihead attention outputs).
+    /// - `dout`: Input. Pointer to the $\delta\_{out}$ gradient vectors in the device memory.
     /// - `weightSizeInBytes`: Input. Size of the `weights` and `dweights` buffers in bytes.
     /// - `weights`: Input. Address of the `weight` buffer in the device memory.
     /// - `dweights`: Output. Address of the weight gradient buffer in the device memory.
@@ -10549,11 +10544,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: No errors were detected while processing API input arguments and launching GPU kernels.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: An invalid or incompatible input argument was encountered.
     /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: The process of launching a GPU kernel returned an error, or an earlier kernel did not complete successfully.
     /// - [`cudnnStatus_t::CUDNN_STATUS_INTERNAL_ERROR`]: An inconsistent internal state was encountered.
     /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: A requested option or a combination of input arguments is not supported.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: No errors were detected while processing API input arguments and launching GPU kernels.
     #[deprecated]
     pub fn cudnnMultiHeadAttnBackwardWeights(
         handle: cudnnHandle_t,
@@ -10599,9 +10594,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: Memory allocation for this CTC loss descriptor failed.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: The CTC loss descriptor passed to the function is invalid.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The function returned successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: The CTC loss descriptor passed to the function is invalid.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: Memory allocation for this CTC loss descriptor failed.
     pub fn cudnnCreateCTCLossDescriptor(
         ctcLossDesc: *mut cudnnCTCLossDescriptor_t,
     ) -> cudnnStatus_t;
@@ -10618,8 +10613,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the input parameters passed is invalid.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The function returned successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the input parameters passed is invalid.
     #[deprecated]
     pub fn cudnnSetCTCLossDescriptor(
         ctcLossDesc: cudnnCTCLossDescriptor_t,
@@ -10640,8 +10635,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the input parameters passed is invalid.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The function returned successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the input parameters passed is invalid.
     #[deprecated]
     pub fn cudnnSetCTCLossDescriptorEx(
         ctcLossDesc: cudnnCTCLossDescriptor_t,
@@ -10663,8 +10658,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the input parameters passed is invalid.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The function returned successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the input parameters passed is invalid.
     #[deprecated]
     pub fn cudnnSetCTCLossDescriptor_v8(
         ctcLossDesc: cudnnCTCLossDescriptor_t,
@@ -10690,8 +10685,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the input parameters passed is invalid.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The function returned successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the input parameters passed is invalid.
     pub fn cudnnSetCTCLossDescriptor_v9(
         ctcLossDesc: cudnnCTCLossDescriptor_t,
         compType: cudnnDataType_t,
@@ -10710,8 +10705,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: Input `ctcLossDesc` descriptor passed is invalid.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The function returned successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: Input `ctcLossDesc` descriptor passed is invalid.
     #[deprecated]
     pub fn cudnnGetCTCLossDescriptor(
         ctcLossDesc: cudnnCTCLossDescriptor_t,
@@ -10730,8 +10725,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: Input `ctcLossDesc` descriptor passed is invalid.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The function returned successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: Input `ctcLossDesc` descriptor passed is invalid.
     #[deprecated]
     pub fn cudnnGetCTCLossDescriptorEx(
         ctcLossDesc: cudnnCTCLossDescriptor_t,
@@ -10753,8 +10748,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: Input `ctcLossDesc` descriptor passed is invalid.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The function returned successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: Input `ctcLossDesc` descriptor passed is invalid.
     #[deprecated]
     pub fn cudnnGetCTCLossDescriptor_v8(
         ctcLossDesc: cudnnCTCLossDescriptor_t,
@@ -10777,8 +10772,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: Input `ctcLossDesc` descriptor passed is invalid.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The function returned successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: Input `ctcLossDesc` descriptor passed is invalid.
     pub fn cudnnGetCTCLossDescriptor_v9(
         ctcLossDesc: cudnnCTCLossDescriptor_t,
         compType: *mut cudnnDataType_t,
@@ -10824,15 +10819,15 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The query was successful.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the following conditions are met:
     ///
     /// * The dimensions of `probsDesc` do not match the dimensions of `gradientsDesc`.
     /// * The `inputLengths` do not agree with the first dimension of `probsDesc`.
     /// * The `workSpaceSizeInBytes` is not sufficient.
     /// * The `labelLengths` is greater than `255`.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
     /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: A compute or data type other than `FLOAT` was chosen, or an unknown algorithm type was chosen.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The query was successful.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
     pub fn cudnnCTCLoss(
         handle: cudnnHandle_t,
         probsDesc: cudnnTensorDescriptor_t,
@@ -10871,13 +10866,13 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The query was successful.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the following conditions are met:
     ///
     /// * The dimensions of `probsDesc` do not match the dimensions of `gradientsDesc`.
     /// * The `workSpaceSizeInBytes` is not sufficient.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
     /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: A compute or data type other than `FLOAT` was chosen, or an unknown algorithm type was chosen.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The query was successful.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
     pub fn cudnnCTCLoss_v8(
         handle: cudnnHandle_t,
         algo: cudnnCTCLossAlgo_t,
@@ -10911,6 +10906,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The query was successful.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the following conditions are met:
     ///
     /// * The dimensions of `probsDesc` do not match the dimensions of `gradientsDesc`
@@ -10918,7 +10914,6 @@ singe_loader::functions! { crate::LIBRARY;
     /// * The `workSpaceSizeInBytes` is not sufficient
     /// * The `labelLengths` is greater than `256`.
     /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: A compute or data type other than `FLOAT` was chosen, or an unknown algorithm type was chosen.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The query was successful.
     pub fn cudnnGetCTCLossWorkspaceSize(
         handle: cudnnHandle_t,
         probsDesc: cudnnTensorDescriptor_t,
@@ -10950,10 +10945,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The query was successful.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the following conditions are met:
     ///
     /// * The dimensions of `probsDesc` do not match the dimensions of `gradientsDesc`.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The query was successful.
     pub fn cudnnGetCTCLossWorkspaceSize_v8(
         handle: cudnnHandle_t,
         algo: cudnnCTCLossAlgo_t,
@@ -10972,15 +10967,9 @@ pub struct cudnnConvolutionStruct {
 /// [`cudnnConvolutionDescriptor_t`] is a pointer to an opaque structure holding the description of a convolution operation. [`cudnnCreateConvolutionDescriptor`] is used to create one instance, and [`cudnnSetConvolutionNdDescriptor`] or [`cudnnSetConvolution2dDescriptor`] must be used to initialize this instance.
 #[deprecated]
 pub type cudnnConvolutionDescriptor_t = *mut cudnnConvolutionStruct;
-/// Performance results for forward convolution algorithm selection.
+/// [`cudnnConvolutionFwdAlgoPerf_t`] is a structure containing performance results returned by [`cudnnFindConvolutionForwardAlgorithm`] or heuristic results returned by [`cudnnGetConvolutionForwardAlgorithm_v7`].
 ///
-/// Contains timing, memory usage, and determinism information for a given forward convolution algorithm. Returned by algorithm search functions.
-///
-///
-///
-/// Deprecated: Since cuDNN 9.0.0. Use graph API instead.
-///
-/// since: cuDNN 9.0.0
+/// **Data Members**.
 #[deprecated]
 #[repr(C)]
 #[derive(Debug, Copy, Clone, PartialOrd, PartialEq)]
@@ -11009,7 +10998,7 @@ impl Default for cudnnConvolutionFwdAlgoPerfStruct {
         }
     }
 }
-/// `cudnnConvolutionFwdAlgoPerf_t` is a structure containing performance results returned by [`cudnnFindConvolutionForwardAlgorithm`] or heuristic results returned by [`cudnnGetConvolutionForwardAlgorithm_v7`].
+/// [`cudnnConvolutionFwdAlgoPerf_t`] is a structure containing performance results returned by [`cudnnFindConvolutionForwardAlgorithm`] or heuristic results returned by [`cudnnGetConvolutionForwardAlgorithm_v7`].
 ///
 /// **Data Members**.
 #[deprecated]
@@ -11023,8 +11012,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: The resources could not be allocated.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The object was created successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: The resources could not be allocated.
     #[deprecated]
     pub fn cudnnCreateConvolutionDescriptor(
         convDesc: *mut cudnnConvolutionDescriptor_t,
@@ -11055,8 +11044,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: Either an invalid convolution descriptor was provided or an invalid math type was specified.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The math type was set successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: Either an invalid convolution descriptor was provided or an invalid math type was specified.
     #[deprecated]
     pub fn cudnnSetConvolutionMathType(
         convDesc: cudnnConvolutionDescriptor_t,
@@ -11073,8 +11062,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: An invalid convolution descriptor was provided.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The math type was returned successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: An invalid convolution descriptor was provided.
     #[deprecated]
     pub fn cudnnGetConvolutionMathType(
         convDesc: cudnnConvolutionDescriptor_t,
@@ -11091,8 +11080,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: An invalid convolution descriptor was provided.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The group count was set successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: An invalid convolution descriptor was provided.
     #[deprecated]
     pub fn cudnnSetConvolutionGroupCount(
         convDesc: cudnnConvolutionDescriptor_t,
@@ -11109,8 +11098,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: An invalid convolution descriptor was provided.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The group count was returned successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: An invalid convolution descriptor was provided.
     #[deprecated]
     pub fn cudnnGetConvolutionGroupCount(
         convDesc: cudnnConvolutionDescriptor_t,
@@ -11170,6 +11159,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The object was set successfully.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the following conditions are met:
     ///
     /// * The descriptor `convDesc` is `NIL`.
@@ -11177,7 +11167,6 @@ singe_loader::functions! { crate::LIBRARY;
     /// * One of the parameters `u`, `v` is negative or zero.
     /// * One of the parameters `dilation_h`, `dilation_w` is negative or zero.
     /// * The parameter mode has an invalid enumerant value.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The object was set successfully.
     #[deprecated]
     pub fn cudnnSetConvolution2dDescriptor(
         convDesc: cudnnConvolutionDescriptor_t,
@@ -11208,8 +11197,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: The parameter `convDesc` is `NIL`.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The operation was successful.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: The parameter `convDesc` is `NIL`.
     #[deprecated]
     pub fn cudnnGetConvolution2dDescriptor(
         convDesc: cudnnConvolutionDescriptor_t,
@@ -11238,6 +11227,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The object was set successfully.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the following conditions are met:
     ///
     /// * The descriptor `convDesc` is `NIL`.
@@ -11250,7 +11240,6 @@ singe_loader::functions! { crate::LIBRARY;
     /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: At least one of the following conditions are met:
     ///
     /// * The `arrayLengthRequest` is greater than [`CUDNN_DIM_MAX`].
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The object was set successfully.
     #[deprecated]
     pub fn cudnnSetConvolutionNdDescriptor(
         convDesc: cudnnConvolutionDescriptor_t,
@@ -11278,12 +11267,12 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The query was successful.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the following conditions are met:
     ///
     /// * The descriptor `convDesc` is `NIL`.
     /// * The `arrayLengthRequest` is negative.
     /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The `arrayLengthRequested` is greater than `CUDNN_DIM_MAX-2`.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The query was successful.
     #[deprecated]
     pub fn cudnnGetConvolutionNdDescriptor(
         convDesc: cudnnConvolutionDescriptor_t,
@@ -11371,8 +11360,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: The provided handle is not allocated properly.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The function was successful.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: The provided handle is not allocated properly.
     #[deprecated]
     pub fn cudnnGetConvolutionForwardAlgorithmMaxCount(
         handle: cudnnHandle_t,
@@ -11395,6 +11384,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The query was successful.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the following conditions are met:
     ///
     /// * One of the parameters `handle`, `xDesc`, `wDesc`, `convDesc`, `yDesc`, `perfResults`, or `returnedAlgoCount` is `NULL`.
@@ -11403,7 +11393,6 @@ singe_loader::functions! { crate::LIBRARY;
     /// * The number of feature maps in `xDesc` and `wDesc` differs.
     /// * The tensor `xDesc` has a dimension smaller than `3`.
     /// * `requestedAlgoCount` is less than or equal to `0`.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The query was successful.
     #[deprecated]
     pub fn cudnnGetConvolutionForwardAlgorithm_v7(
         handle: cudnnHandle_t,
@@ -11421,7 +11410,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Algorithms without the [`cudnnMathType_t::CUDNN_TENSOR_OP_MATH`] availability will only be tried with [`cudnnMathType_t::CUDNN_DEFAULT_MATH`], and returned as such.
     ///
-    /// Memory is allocated via `cudaMalloc()`. The performance metrics are returned in the user-allocated array of [cudnnConvolutionFwdAlgoPerf_t](https://docs.nvidia.com/deeplearning/cudnn/backend/v9.27.0/api/cudnn-cnn-library.html#cudnnconvolutionfwdalgoperf-t). These metrics are written in a sorted fashion where the first element has the lowest compute time. The total number of resulting algorithms can be queried through the API [`cudnnGetConvolutionForwardAlgorithmMaxCount`].
+    /// Memory is allocated via `cudaMalloc()`. The performance metrics are returned in the user-allocated array of [`cudnnConvolutionFwdAlgoPerf_t`]. These metrics are written in a sorted fashion where the first element has the lowest compute time. The total number of resulting algorithms can be queried through the API [`cudnnGetConvolutionForwardAlgorithmMaxCount`].
     ///
     /// [`cudnnStatus_t::CUDNN_STATUS_INTERNAL_ERROR`]
     /// At least one of the following conditions are met.
@@ -11439,7 +11428,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: This function was unable to allocate memory to store sample input, filters, and output.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The query was successful.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the following conditions are met:
     ///
     /// * `handle` is not allocated properly
@@ -11447,7 +11436,7 @@ singe_loader::functions! { crate::LIBRARY;
     /// * `xDesc`, `dyDesc`, or `dwDesc` has fewer than `1` dimension
     /// * Either `returnedCount` or `perfResults` is `NIL`
     /// * `requestedCount` is less than `1`.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The query was successful.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: This function was unable to allocate memory to store sample input, filters, and output.
     #[deprecated]
     pub fn cudnnFindConvolutionForwardAlgorithm(
         handle: cudnnHandle_t,
@@ -11465,7 +11454,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Algorithms without the [`cudnnMathType_t::CUDNN_TENSOR_OP_MATH`] availability will only be tried with [`cudnnMathType_t::CUDNN_DEFAULT_MATH`], and returned as such.
     ///
-    /// Memory is allocated via `cudaMalloc()`. The performance metrics are returned in the user-allocated array of [cudnnConvolutionFwdAlgoPerf_t](https://docs.nvidia.com/deeplearning/cudnn/backend/v9.27.0/api/cudnn-cnn-library.html#cudnnconvolutionfwdalgoperf-t). These metrics are written in a sorted fashion where the first element has the lowest compute time. The total number of resulting algorithms can be queried through the API [`cudnnGetConvolutionForwardAlgorithmMaxCount`].
+    /// Memory is allocated via `cudaMalloc()`. The performance metrics are returned in the user-allocated array of [`cudnnConvolutionFwdAlgoPerf_t`]. These metrics are written in a sorted fashion where the first element has the lowest compute time. The total number of resulting algorithms can be queried through the API [`cudnnGetConvolutionForwardAlgorithmMaxCount`].
     ///
     /// [`cudnnStatus_t::CUDNN_STATUS_INTERNAL_ERROR`]
     /// At least one of the following conditions are met.
@@ -11488,6 +11477,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The query was successful.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the following conditions are met:
     ///
     /// * `handle` is not allocated properly
@@ -11496,7 +11486,6 @@ singe_loader::functions! { crate::LIBRARY;
     /// * `x`, `w`, or `y` is `NIL`
     /// * Either `returnedCount` or `perfResults` is `NIL`
     /// * `requestedCount` is less than `1`.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The query was successful.
     #[deprecated]
     pub fn cudnnFindConvolutionForwardAlgorithmEx(
         handle: cudnnHandle_t,
@@ -11533,8 +11522,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Return value
     ///
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: `srcData` or `colBuffer` is `NULL`.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: The CUDA kernel execution was unsuccessful.
     /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: Any of `srcDesc`, `filterDesc`, `convDesc` has `dataType` of [`cudnnDataType_t::CUDNN_DATA_INT8`], [`cudnnDataType_t::CUDNN_DATA_INT8x4`], [`cudnnDataType_t::CUDNN_DATA_INT8`], or [`cudnnDataType_t::CUDNN_DATA_INT8x4`] `convDesc` has `groupCount` larger than `1`.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: The CUDA kernel execution was unsuccessful.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The output data array is successfully generated.
     #[deprecated]
     pub fn cudnnIm2Col(
@@ -11566,10 +11555,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: The handle, filter descriptor, filter data, or reordered data is `NULL`. Or, if the bias reordering is requested (`reorderBias > 0`), the `biasData` or reordered `biasData` is `NULL`. This status can also be returned if the filter dimension size is not `4`.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: Either the reordering of the filter data or of the `biasData` failed.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: Filter descriptor data type is not [`cudnnDataType_t::CUDNN_DATA_INT8x32`]; the filter descriptor tensor is not in a vectorized layout ([`cudnnTensorFormat_t::CUDNN_TENSOR_NCHW_VECT_C`]).
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: Reordering was successful.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: Either the reordering of the filter data or of the `biasData` failed.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: The handle, filter descriptor, filter data, or reordered data is `NULL`. Or, if the bias reordering is requested (`reorderBias > 0`), the `biasData` or reordered `biasData` is `NULL`. This status can also be returned if the filter dimension size is not `4`.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: Filter descriptor data type is not [`cudnnDataType_t::CUDNN_DATA_INT8x32`]; the filter descriptor tensor is not in a vectorized layout ([`cudnnTensorFormat_t::CUDNN_TENSOR_NCHW_VECT_C`]).
     #[deprecated]
     pub fn cudnnReorderFilterAndBias(
         handle: cudnnHandle_t,
@@ -11597,6 +11586,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The query was successful.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the following conditions are met:
     ///
     /// * One of the parameters `handle`, `xDesc`, `wDesc`, `convDesc`, or `yDesc` is `NULL`.
@@ -11605,7 +11595,6 @@ singe_loader::functions! { crate::LIBRARY;
     /// * The numbers of feature maps of the tensor `xDesc` and `wDesc` differ.
     /// * The tensor `xDesc` has a dimension smaller than `3`.
     /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The combination of the tensor descriptors, filter descriptor, and convolution descriptor is not supported for the specified algorithm.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The query was successful.
     #[deprecated]
     pub fn cudnnGetConvolutionForwardWorkspaceSize(
         handle: cudnnHandle_t,
@@ -11654,6 +11643,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The operation was launched successfully.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the following conditions are met:
     ///
     /// * At least one of the following is `NULL`: `handle`, `xDesc`, `wDesc`, `convDesc`, `yDesc`, `xData`, `w`, `yData`, `alpha`, and `beta`
@@ -11665,8 +11655,6 @@ singe_loader::functions! { crate::LIBRARY;
     /// * `yDesc` or `wDesc` indicate an output channel count that isn’t a multiple of group count (if group count has been set in `convDesc`)
     /// * `xDesc`, `wDesc`, and `yDesc` have a non-matching data type
     /// * For some spatial dimension, `wDesc` has a spatial size that is larger than the input spatial size (including zero-padding size).
-    /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_MAPPING_ERROR`]: An error occurs during the texture object creation associated with the filter data.
     /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: At least one of the following conditions are met:
     ///
     /// ```text
@@ -11675,7 +11663,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// * `yDesc` spatial sizes do not match with the expected size as determined by [`cudnnGetConvolutionNdForwardOutputDim`]
     /// * The chosen algo does not support the parameters provided; see above for an exhaustive list of parameters supported for each algo
     /// ```
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The operation was launched successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_MAPPING_ERROR`]: An error occurs during the texture object creation associated with the filter data.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
     #[deprecated]
     pub fn cudnnConvolutionForward(
         handle: cudnnHandle_t,
@@ -11726,6 +11715,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `activationDesc`: Input. Handle to a previously initialized activation descriptor. For more information, refer to [`cudnnActivationDescriptor_t`].
     /// - `yDesc`: Input. Handle to a previously initialized tensor descriptor.
     /// - `y`: *Input/Output*. Data pointer to GPU memory associated with the tensor descriptor `yDesc` that carries the result of the convolution.
+    ///
+    /// # Return value
+    ///
+    /// cudnnStatus_t indicating success or failure.
     #[deprecated]
     pub fn cudnnConvolutionBiasActivationForward(
         handle: cudnnHandle_t,
@@ -11748,15 +11741,9 @@ singe_loader::functions! { crate::LIBRARY;
         y: *mut ::core::ffi::c_void,
     ) -> cudnnStatus_t;
 }
-/// Performance results for backward data convolution algorithm selection.
+/// [`cudnnConvolutionBwdDataAlgoPerf_t`] is a structure containing performance results returned by [`cudnnFindConvolutionBackwardDataAlgorithm`] or heuristic results returned by [`cudnnGetConvolutionBackwardDataAlgorithm_v7`].
 ///
-/// Contains timing, memory usage, and determinism information for a given backward data convolution algorithm. Returned by algorithm search functions.
-///
-///
-///
-/// Deprecated: Since cuDNN 9.0.0. Use graph API instead.
-///
-/// since: cuDNN 9.0.0
+/// **Data Members**.
 #[deprecated]
 #[repr(C)]
 #[derive(Debug, Copy, Clone, PartialOrd, PartialEq)]
@@ -11785,7 +11772,7 @@ impl Default for cudnnConvolutionBwdDataAlgoPerfStruct {
         }
     }
 }
-/// `cudnnConvolutionBwdDataAlgoPerf_t` is a structure containing performance results returned by [`cudnnFindConvolutionBackwardDataAlgorithm`] or heuristic results returned by [`cudnnGetConvolutionBackwardDataAlgorithm_v7`].
+/// [`cudnnConvolutionBwdDataAlgoPerf_t`] is a structure containing performance results returned by [`cudnnFindConvolutionBackwardDataAlgorithm`] or heuristic results returned by [`cudnnGetConvolutionBackwardDataAlgorithm_v7`].
 ///
 /// **Data Members**.
 #[deprecated]
@@ -11800,8 +11787,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: The provided handle is not allocated properly.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The function was successful.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: The provided handle is not allocated properly.
     #[deprecated]
     pub fn cudnnGetConvolutionBackwardDataAlgorithmMaxCount(
         handle: cudnnHandle_t,
@@ -11813,7 +11800,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Algorithms without the [`cudnnMathType_t::CUDNN_TENSOR_OP_MATH`] availability will only be tried with [`cudnnMathType_t::CUDNN_DEFAULT_MATH`], and returned as such.
     ///
-    /// Memory is allocated via `cudaMalloc()`. The performance metrics are returned in the user-allocated array of [cudnnConvolutionBwdDataAlgoPerf_t](https://docs.nvidia.com/deeplearning/cudnn/backend/v9.27.0/api/cudnn-cnn-library.html#cudnnconvolutionbwddataalgoperf-t). These metrics are written in a sorted fashion where the first element has the lowest compute time. The total number of resulting algorithms can be queried through the API [`cudnnGetConvolutionBackwardDataAlgorithmMaxCount`].
+    /// Memory is allocated via `cudaMalloc()`. The performance metrics are returned in the user-allocated array of [`cudnnConvolutionBwdDataAlgoPerf_t`]. These metrics are written in a sorted fashion where the first element has the lowest compute time. The total number of resulting algorithms can be queried through the API [`cudnnGetConvolutionBackwardDataAlgorithmMaxCount`].
     ///
     /// # Parameters
     ///
@@ -11828,7 +11815,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: This function was unable to allocate memory to store sample input, filters, and output.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The query was successful.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the following conditions are met:
     ///
     /// * `handle` is not allocated properly
@@ -11836,12 +11823,12 @@ singe_loader::functions! { crate::LIBRARY;
     /// * `wDesc`, `dyDesc`, or `dxDesc` has fewer than `1` dimension
     /// * Either `returnedCount` or `perfResults` is `NIL`
     /// * `requestedCount` is less than `1`.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: This function was unable to allocate memory to store sample input, filters, and output.
     /// - [`cudnnStatus_t::CUDNN_STATUS_INTERNAL_ERROR`]: At least one of the following conditions are met:
     ///
     /// * The function was unable to allocate necessary timing objects
     /// * The function was unable to deallocate necessary timing objects
     /// * The function was unable to deallocate sample input, filters, and output.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The query was successful.
     #[deprecated]
     pub fn cudnnFindConvolutionBackwardDataAlgorithm(
         handle: cudnnHandle_t,
@@ -11859,7 +11846,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Algorithms without the [`cudnnMathType_t::CUDNN_TENSOR_OP_MATH`] availability will only be tried with [`cudnnMathType_t::CUDNN_DEFAULT_MATH`], and returned as such.
     ///
-    /// Memory is allocated via `cudaMalloc()`. The performance metrics are returned in the user-allocated array of [cudnnConvolutionBwdDataAlgoPerf_t](https://docs.nvidia.com/deeplearning/cudnn/backend/v9.27.0/api/cudnn-cnn-library.html#cudnnconvolutionbwddataalgoperf-t). These metrics are written in a sorted fashion where the first element has the lowest compute time. The total number of resulting algorithms can be queried through the API [`cudnnGetConvolutionBackwardDataAlgorithmMaxCount`].
+    /// Memory is allocated via `cudaMalloc()`. The performance metrics are returned in the user-allocated array of [`cudnnConvolutionBwdDataAlgoPerf_t`]. These metrics are written in a sorted fashion where the first element has the lowest compute time. The total number of resulting algorithms can be queried through the API [`cudnnGetConvolutionBackwardDataAlgorithmMaxCount`].
     ///
     /// # Parameters
     ///
@@ -11879,6 +11866,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The query was successful.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the following conditions are met:
     ///
     /// * `handle` is not allocated properly
@@ -11891,7 +11879,6 @@ singe_loader::functions! { crate::LIBRARY;
     /// * The function was unable to allocate necessary timing objects
     /// * The function was unable to deallocate necessary timing objects
     /// * The function was unable to deallocate sample input, filters, and output.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The query was successful.
     #[deprecated]
     pub fn cudnnFindConvolutionBackwardDataAlgorithmEx(
         handle: cudnnHandle_t,
@@ -11925,13 +11912,13 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The query was successful.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the following conditions are met:
     ///
     /// * One of the parameters `handle`, `wDesc`, `dyDesc`, `convDesc`, `dxDesc`, `perfResults`, or `returnedAlgoCount` is `NULL`.
     /// * The numbers of feature maps of the input tensor and output tensor differ.
     /// * The `dataType` of the two tensor descriptors or the filters are different.
     /// * `requestedAlgoCount` is less than or equal to `0`.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The query was successful.
     #[deprecated]
     pub fn cudnnGetConvolutionBackwardDataAlgorithm_v7(
         handle: cudnnHandle_t,
@@ -11959,12 +11946,12 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The query was successful.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the following conditions are met:
     ///
     /// * The numbers of feature maps of the input tensor and output tensor differ.
     /// * The `dataType` of the two tensor descriptors or the filter are different.
     /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The combination of the tensor descriptors, filter descriptor, and convolution descriptor is not supported for the specified algorithm.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The query was successful.
     #[deprecated]
     pub fn cudnnGetConvolutionBackwardDataWorkspaceSize(
         handle: cudnnHandle_t,
@@ -12009,6 +11996,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The operation was launched successfully.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the following conditions are met:
     ///
     /// * At least one of the following is `NULL: handle`, `dyDesc`, `wDesc`, `convDesc`, `dxDesc`, `dy`, `w`, `dx`, `alpha`, and `beta`
@@ -12018,8 +12006,6 @@ singe_loader::functions! { crate::LIBRARY;
     /// * `wDesc`, `dxDesc`, and `dyDesc` have a non-matching data type
     /// * `wDesc` and `dxDesc` have a non-matching number of input feature maps per image (or group in case of grouped convolutions)
     /// * `dyDesc` spatial sizes do not match with the expected size as determined by [`cudnnGetConvolutionNdForwardOutputDim`].
-    /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_MAPPING_ERROR`]: An error occurs during the texture binding of texture object creation associated with the filter data or the input differential tensor data.
     /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: At least one of the following conditions are met:
     ///
     /// ```text
@@ -12028,7 +12014,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// * The chosen algo does not support the parameters provided; refer to the above tables for an exhaustive list of parameters that support each algo.
     /// * `dyDesc` or `wDesc` indicate an output channel count that isn’t a multiple of group count (if group count has been set in `convDesc`)
     /// ```
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The operation was launched successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_MAPPING_ERROR`]: An error occurs during the texture binding of texture object creation associated with the filter data or the input differential tensor data.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
     #[deprecated]
     pub fn cudnnConvolutionBackwardData(
         handle: cudnnHandle_t,
@@ -12068,9 +12055,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: Folded descriptors were computed successfully.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: If any of the input parameters is `NULL` or if the input tensor has more than 4 dimensions.
     /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: Computing the folded descriptors failed.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: Folded descriptors were computed successfully.
     pub fn cudnnGetFoldedConvBackwardDataDescriptors(
         handle: cudnnHandle_t,
         filterDesc: cudnnFilterDescriptor_t,
@@ -12090,11 +12077,9 @@ singe_loader::functions! { crate::LIBRARY;
 }
 /// Opaque descriptor for fused operations constant parameter pack.
 ///
-///
+/// since: cuDNN 9.0.0
 ///
 /// Deprecated: Since cuDNN 9.0.0. Use graph API instead.
-///
-/// since: cuDNN 9.0.0
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
 pub struct cudnnFusedOpsConstParamStruct {
@@ -12105,11 +12090,9 @@ pub struct cudnnFusedOpsConstParamStruct {
 pub type cudnnFusedOpsConstParamPack_t = *mut cudnnFusedOpsConstParamStruct;
 /// Opaque descriptor for fused operations variant parameter pack.
 ///
-///
+/// since: cuDNN 9.0.0
 ///
 /// Deprecated: Since cuDNN 9.0.0. Use graph API instead.
-///
-/// since: cuDNN 9.0.0
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
 pub struct cudnnFusedOpsVariantParamStruct {
@@ -12120,11 +12103,9 @@ pub struct cudnnFusedOpsVariantParamStruct {
 pub type cudnnFusedOpsVariantParamPack_t = *mut cudnnFusedOpsVariantParamStruct;
 /// Opaque descriptor for a fused operations execution plan.
 ///
-///
+/// since: cuDNN 9.0.0
 ///
 /// Deprecated: Since cuDNN 9.0.0. Use graph API instead.
-///
-/// since: cuDNN 9.0.0
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
 pub struct cudnnFusedOpsPlanStruct {
@@ -12373,7 +12354,7 @@ impl cudnnFusedOpsConstParamLabel_t {
 ///
 /// As of cuDNN 7.6.0, if the following conditions in the table are met, then the fully fused fast path will be triggered. Otherwise, a slower partially fused path will be triggered.
 ///
-/// The following operation performs the computation, where $\\*$ denotes convolution operator: $y=\alpha_{1}\left( w\\*x \right)+\alpha_{2}z+b$.
+/// The following operation performs the computation, where $\*$ denotes convolution operator: $y=\alpha\_{1}\left( w\*x \right)+\alpha\_{2}z+b$.
 #[deprecated]
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
@@ -12551,19 +12532,13 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUBLIBRARY_VERSION_MISMATCH`]: The versions are inconsistent.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The version check passed.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUBLIBRARY_VERSION_MISMATCH`]: The versions are inconsistent.
     pub fn cudnnCnnVersionCheck() -> cudnnStatus_t;
 }
-/// Performance results for backward filter convolution algorithm selection.
+/// [`cudnnConvolutionBwdFilterAlgoPerf_t`] is a structure containing performance results returned by [`cudnnFindConvolutionBackwardFilterAlgorithm`] or heuristic results returned by [`cudnnGetConvolutionBackwardFilterAlgorithm_v7`].
 ///
-/// Contains timing, memory usage, and determinism information for a given backward filter convolution algorithm. Returned by algorithm search functions.
-///
-///
-///
-/// Deprecated: Since cuDNN 9.0.0. Use graph API instead.
-///
-/// since: cuDNN 9.0.0
+/// **Data Members**.
 #[deprecated]
 #[repr(C)]
 #[derive(Debug, Copy, Clone, PartialOrd, PartialEq)]
@@ -12592,7 +12567,7 @@ impl Default for cudnnConvolutionBwdFilterAlgoPerfStruct {
         }
     }
 }
-/// `cudnnConvolutionBwdFilterAlgoPerf_t` is a structure containing performance results returned by [`cudnnFindConvolutionBackwardFilterAlgorithm`] or heuristic results returned by [`cudnnGetConvolutionBackwardFilterAlgorithm_v7`].
+/// [`cudnnConvolutionBwdFilterAlgoPerf_t`] is a structure containing performance results returned by [`cudnnFindConvolutionBackwardFilterAlgorithm`] or heuristic results returned by [`cudnnGetConvolutionBackwardFilterAlgorithm_v7`].
 ///
 /// **Data Members**.
 #[deprecated]
@@ -12607,8 +12582,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: The provided handle is not allocated properly.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The function was successful.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: The provided handle is not allocated properly.
     #[deprecated]
     pub fn cudnnGetConvolutionBackwardFilterAlgorithmMaxCount(
         handle: cudnnHandle_t,
@@ -12620,7 +12595,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Algorithms without the [`cudnnMathType_t::CUDNN_TENSOR_OP_MATH`] availability will only be tried with [`cudnnMathType_t::CUDNN_DEFAULT_MATH`], and returned as such.
     ///
-    /// Memory is allocated via `cudaMalloc()`. The performance metrics are returned in the user-allocated array of [cudnnConvolutionBwdFilterAlgoPerf_t](https://docs.nvidia.com/deeplearning/cudnn/backend/v9.27.0/api/cudnn-cnn-library.html#cudnnconvolutionbwdfilteralgoperf-t). These metrics are written in a sorted fashion where the first element has the lowest compute time. The total number of resulting algorithms can be queried through the API [`cudnnGetConvolutionBackwardFilterAlgorithmMaxCount`].
+    /// Memory is allocated via `cudaMalloc()`. The performance metrics are returned in the user-allocated array of [`cudnnConvolutionBwdFilterAlgoPerf_t`]. These metrics are written in a sorted fashion where the first element has the lowest compute time. The total number of resulting algorithms can be queried through the API [`cudnnGetConvolutionBackwardFilterAlgorithmMaxCount`].
     ///
     /// [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]
     /// This function was unable to allocate memory to store sample input, filters and output.
@@ -12641,6 +12616,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The query was successful.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the following conditions are met:
     ///
     /// * `handle` is not allocated properly
@@ -12648,7 +12624,6 @@ singe_loader::functions! { crate::LIBRARY;
     /// * `xDesc`, `dyDesc`, or `dwDesc` has fewer than `1` dimension
     /// * Either `returnedCount` or `perfResults` is `NIL`
     /// * `requestedCount` is less than `1`.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The query was successful.
     #[deprecated]
     pub fn cudnnFindConvolutionBackwardFilterAlgorithm(
         handle: cudnnHandle_t,
@@ -12666,7 +12641,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Algorithms without the [`cudnnMathType_t::CUDNN_TENSOR_OP_MATH`] availability will only be tried with [`cudnnMathType_t::CUDNN_DEFAULT_MATH`], and returned as such.
     ///
-    /// Memory is allocated via `cudaMalloc()`. The performance metrics are returned in the user-allocated array of [cudnnConvolutionBwdFilterAlgoPerf_t](https://docs.nvidia.com/deeplearning/cudnn/backend/v9.27.0/api/cudnn-cnn-library.html#cudnnconvolutionbwdfilteralgoperf-t). These metrics are written in a sorted fashion where the first element has the lowest compute time. The total number of resulting algorithms can be queried through the API [`cudnnGetConvolutionBackwardFilterAlgorithmMaxCount`].
+    /// Memory is allocated via `cudaMalloc()`. The performance metrics are returned in the user-allocated array of [`cudnnConvolutionBwdFilterAlgoPerf_t`]. These metrics are written in a sorted fashion where the first element has the lowest compute time. The total number of resulting algorithms can be queried through the API [`cudnnGetConvolutionBackwardFilterAlgorithmMaxCount`].
     ///
     /// [`cudnnStatus_t::CUDNN_STATUS_INTERNAL_ERROR`]
     /// At least one of the following conditions are met.
@@ -12689,6 +12664,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The query was successful.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the following conditions are met:
     ///
     /// * `handle` is not allocated properly
@@ -12697,7 +12673,6 @@ singe_loader::functions! { crate::LIBRARY;
     /// * `x`, `dy`, or `dw` is `NIL`
     /// * Either `returnedCount` or `perfResults` is `NIL`
     /// * `requestedCount` is less than `1`.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The query was successful.
     #[deprecated]
     pub fn cudnnFindConvolutionBackwardFilterAlgorithmEx(
         handle: cudnnHandle_t,
@@ -12731,13 +12706,13 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The query was successful.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the following conditions are met:
     ///
     /// * One of the parameters `handle`, `xDesc`, `dyDesc`, `convDesc`, `dwDesc`, `perfResults`, or `returnedAlgoCount` is `NULL`.
     /// * The numbers of feature maps of the input tensor and output tensor differ.
     /// * The `dataType` of the two tensor descriptors or the filter are different.
     /// * `requestedAlgoCount` is less than or equal to `0`.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The query was successful.
     #[deprecated]
     pub fn cudnnGetConvolutionBackwardFilterAlgorithm_v7(
         handle: cudnnHandle_t,
@@ -12765,12 +12740,12 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The query was successful.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the following conditions are met:
     ///
     /// * The numbers of feature maps of the input tensor and output tensor differ.
     /// * The `dataType` of the two tensor descriptors or the filter are different.
     /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The combination of the tensor descriptors, filter descriptor and convolution descriptor is not supported for the specified algorithm.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The query was successful.
     #[deprecated]
     pub fn cudnnGetConvolutionBackwardFilterWorkspaceSize(
         handle: cudnnHandle_t,
@@ -12817,6 +12792,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The operation was launched successfully.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the following conditions are met:
     ///
     /// * At least one of the following is `NULL`: `handle`, `xDesc`, `dyDesc`, `convDesc`, `dwDesc`, `xData`, `dyData`, `dwData`, `alpha`, or `beta`
@@ -12826,8 +12802,6 @@ singe_loader::functions! { crate::LIBRARY;
     /// * `xDesc`, `dyDesc`, and `dwDesc` have a non-matching data type
     /// * `xDesc` and `dwDesc` have a non-matching number of input feature maps per image (or group in case of grouped convolutions)
     /// * `yDesc` or `dwDesc` indicate an output channel count that isn’t a multiple of group count (if group count has been set in convDesc).
-    /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_MAPPING_ERROR`]: An error occurs during the texture object creation associated with the filter data.
     /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: At least one of the following conditions are met:
     ///
     /// ```text
@@ -12835,7 +12809,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// * `xDesc`, `dyDesc`, or `dwDesc` has a number of dimensions that is not `4` or `5`
     /// * The chosen `algo` does not support the parameters provided; see above for an exhaustive list of parameter support for each `algo`
     /// ```
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The operation was launched successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_MAPPING_ERROR`]: An error occurs during the texture object creation associated with the filter data.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
     #[deprecated]
     pub fn cudnnConvolutionBackwardFilter(
         handle: cudnnHandle_t,
@@ -12868,13 +12843,13 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The operation was launched successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: At least one of the following conditions are met:
     ///
     /// * One of the parameters `n`, `height`, or `width` of the output tensor is not `1`.
     /// * The numbers of feature maps of the input tensor and output tensor differ.
     /// * The `dataType` of the two tensor descriptors is different.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_NOT_SUPPORTED`]: The function does not support the provided configuration.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The operation was launched successfully.
     #[deprecated]
     pub fn cudnnConvolutionBackwardBias(
         handle: cudnnHandle_t,
@@ -12896,8 +12871,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: The resources could not be allocated.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: If either `constPack` or `ops` is `NULL`.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: The resources could not be allocated.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: If the descriptor is created successfully.
     #[deprecated]
     pub fn cudnnCreateFusedOpsConstParamPack(
@@ -12914,8 +12889,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_INTERNAL_ERROR`]: The `ops` enum value is either not supported or is invalid.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The descriptor was destroyed successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_INTERNAL_ERROR`]: The `ops` enum value is either not supported or is invalid.
     #[deprecated]
     pub fn cudnnDestroyFusedOpsConstParamPack(
         constPack: cudnnFusedOpsConstParamPack_t,
@@ -12934,8 +12909,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: If `constPack` is `NULL`, or if `paramLabel` or the ops setting for `constPack` is invalid.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The descriptor is set successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: If `constPack` is `NULL`, or if `paramLabel` or the ops setting for `constPack` is invalid.
     #[deprecated]
     pub fn cudnnSetFusedOpsConstParamPackAttribute(
         constPack: cudnnFusedOpsConstParamPack_t,
@@ -12955,8 +12930,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: If either `constPack`, `param`, or `isNULL` is `NULL`; or if `paramLabel` is invalid.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The descriptor values are retrieved successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: If either `constPack`, `param`, or `isNULL` is `NULL`; or if `paramLabel` is invalid.
     pub fn cudnnGetFusedOpsConstParamPackAttribute(
         constPack: cudnnFusedOpsConstParamPack_t,
         paramLabel: cudnnFusedOpsConstParamLabel_t,
@@ -12974,9 +12949,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The descriptor was destroyed successfully.
     /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: The resources could not be allocated.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: If any input is invalid.
-    /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The descriptor was destroyed successfully.
     #[deprecated]
     pub fn cudnnCreateFusedOpsVariantParamPack(
         varPack: *mut cudnnFusedOpsVariantParamPack_t,
@@ -13033,8 +13008,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: If either `varPack` or `ptr` is `NULL`, or if `paramLabel` is set to invalid value.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The descriptor values are retrieved successfully.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: If either `varPack` or `ptr` is `NULL`, or if `paramLabel` is set to invalid value.
     pub fn cudnnGetFusedOpsVariantParamPackAttribute(
         varPack: cudnnFusedOpsVariantParamPack_t,
         paramLabel: cudnnFusedOpsVariantParamLabel_t,
@@ -13051,8 +13026,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: The resources could not be allocated.
     /// - [`cudnnStatus_t::CUDNN_STATUS_BAD_PARAM`]: If either the input `*plan` is `NULL` or the `ops` input is not a valid `cudnnFusedOp` enum.
+    /// - [`cudnnStatus_t::CUDNN_STATUS_ALLOC_FAILED`]: The resources could not be allocated.
     /// - [`cudnnStatus_t::CUDNN_STATUS_SUCCESS`]: The plan descriptor is created successfully.
     #[deprecated]
     pub fn cudnnCreateFusedOpsPlan(
@@ -13125,8 +13100,6 @@ impl cudnnCausalConv1dActivation_t {
 }
 /// Activation mode for causal conv1d operations.
 ///
-///
-///
 /// since: cuDNN 9.22.0
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
@@ -13136,15 +13109,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Verifies that the SubquadraticOps sub-library version matches the core cuDNN version.
     ///
-    ///
+    /// since: cuDNN 9.22.0
     ///
     /// # Return value
     ///
     /// cudnnStatus_t indicating success or version mismatch.
-    ///
-    ///
-    ///
-    /// since: cuDNN 9.22.0
     pub fn cudnnSubquadraticOpsVersionCheck() -> cudnnStatus_t;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -13156,21 +13125,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// For each batch and channel, the non-FFT causal conv1d weight layout is: y\[t\] = Act(bias + sum_{j=0}^{kernelSize - 1} x\[t - j\] * weight\[kernelSize - 1 - j\]) where x\[t - j\] is treated as zero when t &lt; j. For example, for weight = \[w0, w1, w2\], the non-FFT operation is: y\[t\] = Act(bias + x\[t - 2\] * w0 + x\[t - 1\] * w1 + x\[t\] * w2)
     ///
-    ///
-    ///
-    ///
+    /// since: cuDNN 9.22.0
     ///
     /// Note: Not supported on Windows.
-    ///
-    ///
-    ///
-    /// # Return value
-    ///
-    /// cudnnStatus_t indicating success or failure.
-    ///
-    ///
-    ///
-    /// since: cuDNN 9.22.0
     ///
     /// # Parameters
     ///
@@ -13185,6 +13142,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `kernelSize`: Convolution kernel width. Supported: 2-8, 16, 32, 64, 128, 256.
     /// - `dataType`: Element type for x, weight, bias, y. Supported: DOUBLE, FLOAT, HALF, BFLOAT16.
     /// - `activation`: Activation to apply after convolution + bias.
+    ///
+    /// # Return value
+    ///
+    /// cudnnStatus_t indicating success or failure.
     pub fn cudnnCausalConv1dForward(
         stream: cudaStream_t,
         x: *const ::core::ffi::c_void,
@@ -13209,21 +13170,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// The caller must zero-initialize dweight and dbias before calling this function if accumulation across multiple calls is not desired.
     ///
-    ///
-    ///
-    ///
+    /// since: cuDNN 9.22.0
     ///
     /// Note: Not supported on Windows.
-    ///
-    ///
-    ///
-    /// # Return value
-    ///
-    /// cudnnStatus_t indicating success or failure.
-    ///
-    ///
-    ///
-    /// since: cuDNN 9.22.0
     ///
     /// # Parameters
     ///
@@ -13242,6 +13191,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `dataType`: Element type for x, weight, bias, dy, dx. Supported: DOUBLE, FLOAT, HALF, BFLOAT16.
     /// - `dwDataType`: Element type for dweight, dbias. Must be DOUBLE when dataType is DOUBLE; otherwise must be FLOAT.
     /// - `activation`: Activation that was applied in forward (needed for backward recompute).
+    ///
+    /// # Return value
+    ///
+    /// cudnnStatus_t indicating success or failure.
     pub fn cudnnCausalConv1dBackward(
         stream: cudaStream_t,
         x: *const ::core::ffi::c_void,
@@ -13364,9 +13317,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// The implementation evaluates this convolution in the frequency domain. It transforms zero-padded signal and filter tiles with real-to-complex FFTs, multiplies the transformed signal and filter pointwise, and applies a complex-to-real inverse FFT before writing the causal output samples.
     ///
-    ///
-    ///
-    ///
+    /// since: cuDNN 9.26.0
     ///
     /// Note: The medium FFT path requires seqLen >= kernelSize and seqLen % kernelSize == 0.
     ///
@@ -13380,16 +13331,6 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Note: Not supported on Windows.
     ///
-    ///
-    ///
-    /// # Return value
-    ///
-    /// cudnnStatus_t indicating success or failure.
-    ///
-    ///
-    ///
-    /// since: cuDNN 9.26.0
-    ///
     /// # Parameters
     ///
     /// - `stream`: CUDA stream for kernel launch.
@@ -13401,6 +13342,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `seqLen`: Sequence length.
     /// - `kernelSize`: Convolution kernel width. Must be a power of two in \[128, 16384\].
     /// - `dataType`: Element type for x, weight, and y. Supported: FLOAT, DOUBLE, HALF, BFLOAT16.
+    ///
+    /// # Return value
+    ///
+    /// cudnnStatus_t indicating success or failure.
     pub fn cudnnFFTCausalConv1dForward(
         stream: cudaStream_t,
         x: *const ::core::ffi::c_void,
@@ -13422,9 +13367,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// The weight and dweight tensors use the FFT weight layout documented by cudnnFFTCausalConv1dForward, which is reversed relative to the non-FFT causal conv1d weight layout.
     ///
-    ///
-    ///
-    ///
+    /// since: cuDNN 9.26.0
     ///
     /// Note: The medium FFT path requires seqLen >= kernelSize and seqLen % kernelSize == 0.
     ///
@@ -13437,16 +13380,6 @@ singe_loader::functions! { crate::LIBRARY;
     /// Note: Thor GPUs are not supported with CUDA Toolkit 12.9.
     ///
     /// Note: Not supported on Windows.
-    ///
-    ///
-    ///
-    /// # Return value
-    ///
-    /// cudnnStatus_t indicating success or failure.
-    ///
-    ///
-    ///
-    /// since: cuDNN 9.26.0
     ///
     /// # Parameters
     ///
@@ -13461,6 +13394,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `seqLen`: Sequence length.
     /// - `kernelSize`: Convolution kernel width. Must be a power of two in \[128, 16384\].
     /// - `dataType`: Element type for x, weight, dy, dx, and dweight. Supported: FLOAT, DOUBLE, HALF, BFLOAT16.
+    ///
+    /// # Return value
+    ///
+    /// cudnnStatus_t indicating success or failure.
     pub fn cudnnFFTCausalConv1dBackward(
         stream: cudaStream_t,
         x: *const ::core::ffi::c_void,
@@ -13480,9 +13417,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// The long FFT path computes the same causal depthwise convolution as cudnnLongFFTCausalConv1dForward, using a full-sequence FFT formulation. For supported long shapes, kernelSize == seqLen and the forward path transforms zero-padded x and weight with FFT length 2 * seqLen, multiplies their spectra pointwise, and inverse-transforms the product to recover the causal output. The long FFT path uses the FFT weight layout documented by cudnnLongFFTCausalConv1dForward, which is reversed relative to the non-FFT causal conv1d weight layout.
     ///
-    ///
-    ///
-    ///
+    /// since: cuDNN 9.26.0
     ///
     /// Note: The long FFT path requires power-of-two kernelSize == seqLen in \[4096, 16777216\].
     ///
@@ -13498,16 +13433,6 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Note: Not supported on Windows.
     ///
-    ///
-    ///
-    /// # Return value
-    ///
-    /// cudnnStatus_t indicating success or failure.
-    ///
-    ///
-    ///
-    /// since: cuDNN 9.26.0
-    ///
     /// # Parameters
     ///
     /// - `batch`: Batch size.
@@ -13517,6 +13442,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `dataType`: Element type. Supported: FLOAT, DOUBLE, HALF, BFLOAT16.
     /// - `workspaceSizeInBytes`: Minimum workspace size, in bytes, required by forward and backward.
     /// - `reserveSpaceSizeInBytes`: Minimum reserve-space size, in bytes, required by forward and backward.
+    ///
+    /// # Return value
+    ///
+    /// cudnnStatus_t indicating success or failure.
     pub fn cudnnLongFFTCausalConv1dGetBufferSizes(
         batch: ::core::ffi::c_int,
         dim: ::core::ffi::c_int,
@@ -13538,9 +13467,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// The long path evaluates the convolution with a full-sequence FFT. It zero-pads x and weight to FFT length 2 * seqLen, computes their frequency transforms, multiplies the transformed signal and filter pointwise, and applies an inverse transform to produce the causal output. It also stores frequency-domain state in reserveSpace for the matching backward call.
     ///
-    ///
-    ///
-    ///
+    /// since: cuDNN 9.26.0
     ///
     /// Note: Query workspaceSizeInBytes and reserveSpaceSizeInBytes with cudnnLongFFTCausalConv1dGetBufferSizes before calling this function.
     ///
@@ -13558,16 +13485,6 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Note: Not supported on Windows.
     ///
-    ///
-    ///
-    /// # Return value
-    ///
-    /// cudnnStatus_t indicating success or failure.
-    ///
-    ///
-    ///
-    /// since: cuDNN 9.26.0
-    ///
     /// # Parameters
     ///
     /// - `stream`: CUDA stream for kernel launch.
@@ -13583,6 +13500,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `workspaceSizeInBytes`: Size of workspace, in bytes.
     /// - `reserveSpace`: Device reserve-space buffer populated for the matching backward call, at least 16-byte aligned.
     /// - `reserveSpaceSizeInBytes`: Size of reserveSpace, in bytes.
+    ///
+    /// # Return value
+    ///
+    /// cudnnStatus_t indicating success or failure.
     pub fn cudnnLongFFTCausalConv1dForward(
         stream: cudaStream_t,
         x: *const ::core::ffi::c_void,
@@ -13608,9 +13529,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// The weight and dweight tensors use the FFT weight layout documented by cudnnLongFFTCausalConv1dForward, which is reversed relative to the non-FFT causal conv1d weight layout.
     ///
-    ///
-    ///
-    ///
+    /// since: cuDNN 9.26.0
     ///
     /// Note: Query workspaceSizeInBytes and reserveSpaceSizeInBytes with cudnnLongFFTCausalConv1dGetBufferSizes before calling forward and backward.
     ///
@@ -13628,16 +13547,6 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Note: Not supported on Windows.
     ///
-    ///
-    ///
-    /// # Return value
-    ///
-    /// cudnnStatus_t indicating success or failure.
-    ///
-    ///
-    ///
-    /// since: cuDNN 9.26.0
-    ///
     /// # Parameters
     ///
     /// - `stream`: CUDA stream for kernel launch.
@@ -13653,6 +13562,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `workspaceSizeInBytes`: Size of workspace, in bytes.
     /// - `reserveSpace`: Device reserve-space buffer from the matching long FFT forward call, at least 16-byte aligned.
     /// - `reserveSpaceSizeInBytes`: Size of reserveSpace, in bytes.
+    ///
+    /// # Return value
+    ///
+    /// cudnnStatus_t indicating success or failure.
     pub fn cudnnLongFFTCausalConv1dBackward(
         stream: cudaStream_t,
         dy: *const ::core::ffi::c_void,

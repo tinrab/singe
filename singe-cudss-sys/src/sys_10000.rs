@@ -683,7 +683,7 @@ impl cudssConfigParam_t {
     /// selected by [`cudssMatchingAlg_t::CUDSS_MATCHING_ALG_AUTO`], without falling back to
     /// no matching.
     ///
-    /// For matrices with type [`CUDSS_R_64F_MP2`](https://docs.nvidia.com/cuda/cudss/1.0.0/types.html#cudadatatype-t "CUDSS_R_64F_MP2"), value-dependent matching algorithms
+    /// For matrices with type [`CUDSS_R_64F_MP2`], value-dependent matching algorithms
     /// evaluate magnitudes in double precision after summing the `hi` and `lo` components.
     /// Consequently, matching can ignore value differences that are representable in double-double
     /// precision but not in double precision, which can affect the selected permutation in edge
@@ -753,7 +753,7 @@ impl cudssConfigParam_t {
     /// When users set both [`cudssConfigParam_t::CUDSS_CONFIG_IR_N_STEPS`] > 0 and [`cudssConfigParam_t::CUDSS_CONFIG_IR_TOL`] > 0,
     /// the solver performs iterative refinement with convergence checking.
     ///
-    /// In each iteration, the relative residual norm is computed as $||r||_2 / ||b||_2$ where $r = b - Ax$.
+    /// In each iteration, the relative residual norm is computed as $||r||\_2 / ||b||\_2$ where $r = b - Ax$.
     ///
     /// The refinement terminates early if the residual norm is less than the specified tolerance.
     ///
@@ -785,9 +785,9 @@ impl cudssConfigParam_t {
     ///
     /// Default value: [`cudssPivotType_t::CUDSS_PIVOT_AUTO`].
     pub const CUDSS_CONFIG_PIVOT_TYPE: cudssConfigParam_t = cudssConfigParam_t(7);
-    /// Pivoting threshold $p_{threshold}$ which is used to determine if diagonal element is subject to pivoting and will be swapped with the maximum element in the row (or column) depending on the [type of pivoting](https://docs.nvidia.com/cuda/cudss/1.0.0/types.html#cudsspivottype-t).
+    /// Pivoting threshold $p\_{threshold}$ which is used to determine if diagonal element is subject to pivoting and will be swapped with the maximum element in the row (or column) depending on the [type of pivoting](https://docs.nvidia.com/cuda/cudss/1.0.0/types.html#cudsspivottype-t).
     /// The diagonal element will be swapped if:
-    /// $p_{threshold} \cdot max_{(sub)row \\, or \\, col} |a_{ij}| \geq |a_{ii}|$
+    /// $p\_{threshold} \cdot max\_{(sub)row \\, or \\, col} |a\_{ij}| \geq |a\_{ii}|$
     ///
     /// For more details, see the description of the [pivoting strategies](https://docs.nvidia.com/cuda/cudss/1.0.0/advanced_features.html#numerical-pivoting).
     ///
@@ -911,7 +911,7 @@ impl cudssConfigParam_t {
         16,
     );
     /// Minimum number of levels for the nested dissection reordering. The value for this parameter should be a positive integer.
-    /// In [MGMN mode](https://docs.nvidia.com/cuda/cudss/1.0.0/advanced_features.html#multi-gpu-multi-node-mgmn-mode) and [MG mode](https://docs.nvidia.com/cuda/cudss/1.0.0/advanced_features.html#multi-gpu-mg-mode), cuDSS automatically increases the effective number of levels for an internally generated partition tree, if needed, to satisfy $2^{n_{levels}-1} \geq \max(n_{proc}, n_{device})$, where $n_{proc}$ is the number of processes and $n_{device}$ is the number of devices. The configuration getter continues to return the configured value.
+    /// In [MGMN mode](https://docs.nvidia.com/cuda/cudss/1.0.0/advanced_features.html#multi-gpu-multi-node-mgmn-mode) and [MG mode](https://docs.nvidia.com/cuda/cudss/1.0.0/advanced_features.html#multi-gpu-mg-mode), cuDSS automatically increases the effective number of levels for an internally generated partition tree, if needed, to satisfy $2^{n\_{levels}-1} \geq \max(n\_{proc}, n\_{device})$, where $n\_{proc}$ is the number of processes and $n\_{device}$ is the number of devices. The configuration getter continues to return the configured value.
     /// When [`cudssDataParam_t::CUDSS_DATA_USER_ND_PARTITION_TREE`] is provided, the configured number of levels must already provide at least one leaf per process or device; cuDSS does not enlarge a user-provided tree.
     /// This setting only works when reordering algorithm is [`cudssReorderingAlg_t::CUDSS_REORDERING_ALG_NESTED_DISSECTION`] (which is also [`cudssReorderingAlg_t::CUDSS_REORDERING_ALG_DEFAULT`]).
     ///
@@ -1185,7 +1185,7 @@ impl cudssDataParam_t {
     ///
     /// Note that the returned index is 1-based and is for the reordered matrix.
     /// To get the corresponding original index, first map it through the permutation returned by [`cudssDataGet`] for [`cudssDataParam_t::CUDSS_DATA_PERM_REORDER_ROW`].
-    /// If symmetry-preserving matching is enabled, map that result through [`cudssDataParam_t::CUDSS_DATA_PERM_MATCHING`] as well; in 0-based notation the combined mapping is `matching\[reordering[index\]]`.
+    /// If symmetry-preserving matching is enabled, map that result through [`cudssDataParam_t::CUDSS_DATA_PERM_MATCHING`] as well; in 0-based notation the combined mapping is `matching[reordering[index]]`.
     ///
     /// Another case is [`cudssPivotType_t::CUDSS_PIVOT_BUNCH_KAUFMAN`]: if the diagonal solve encounters 2x2 pivot metadata
     /// which is internally inconsistent, the solve phase returns [`cudssStatus_t::CUDSS_STATUS_INTERNAL_ERROR`] and sets
@@ -1261,7 +1261,7 @@ impl cudssDataParam_t {
     ///
     /// Associated parameter type: same as for the indices of the sparse matrix of the system.
     pub const CUDSS_DATA_PERM_REORDER_COL: cudssDataParam_t = cudssDataParam_t(5);
-    /// Final row permutation P (includes effects of both reordering and pivoting) which is applied to the original right-hand side of the system in the form $b_{new} = b_{old} \circ P$
+    /// Final row permutation P (includes effects of both reordering and pivoting) which is applied to the original right-hand side of the system in the form $b\_{new} = b\_{old} \circ P$
     ///
     /// Note: using this parameter in [`cudssDataGet`] in case `batchCount` > 1 is not supported.
     ///
@@ -1273,7 +1273,7 @@ impl cudssDataParam_t {
     ///
     /// Currently supported only when [`cudssReorderingAlg_t::CUDSS_REORDERING_ALG_BTF_COLAMD`] or [`cudssReorderingAlg_t::CUDSS_REORDERING_ALG_COLAMD`] is used for reordering.
     pub const CUDSS_DATA_PERM_ROW: cudssDataParam_t = cudssDataParam_t(6);
-    /// Final column permutation Q (includes effects of both reordering and pivoting) which is applied to transform the solution of the permuted system into the original solution $x_{old} = x_{new} \circ Q^{-1}$
+    /// Final column permutation Q (includes effects of both reordering and pivoting) which is applied to transform the solution of the permuted system into the original solution $x\_{old} = x\_{new} \circ Q^{-1}$
     ///
     /// Note: using this parameter in [`cudssDataGet`] in case `batchCount` > 1 is not supported.
     ///
@@ -1435,10 +1435,10 @@ impl cudssDataParam_t {
     ///
     /// Memory: host
     ///
-    /// Associated parameter type: `int64_t\[16\]`.
+    /// Associated parameter type: `int64_t[16]`.
     pub const CUDSS_DATA_MEMORY_ESTIMATES: cudssDataParam_t = cudssDataParam_t(13);
     /// Matching permutation.
-    /// For non-symmetric matching, this is a column permutation `Q` such that `A\[:,Q\]` is reordered and then factorized.
+    /// For non-symmetric matching, this is a column permutation `Q` such that `A[:,Q]` is reordered and then factorized.
     /// For symmetry-preserving matching, this is a symmetric permutation applied to both rows and columns.
     ///
     /// Direction: out
@@ -1499,7 +1499,7 @@ impl cudssDataParam_t {
     ///
     /// Memory: host
     ///
-    /// Associated parameter type: `int64_t\[3\]`.
+    /// Associated parameter type: `int64_t[3]`.
     pub const CUDSS_DATA_SCHUR_SHAPE: cudssDataParam_t = cudssDataParam_t(19);
     /// Schur complement matrix as a [`cudssMatrix_t`] object.
     ///
@@ -1531,8 +1531,8 @@ impl cudssDataParam_t {
     /// Associated parameter type: same as for the indices of the sparse matrix of the system.
     pub const CUDSS_DATA_USER_ND_PARTITION_TREE: cudssDataParam_t = cudssDataParam_t(21);
     /// Nested Dissection (ND) partition tree information, also known as a separator tree or separator sizes, which are computed during the reordering phase and used for improving parallelization.
-    /// The number of elements in this array is $2^{n_{levels}} - 1$ with
-    /// $n_{levels}$ from [`cudssConfigParam_t::CUDSS_CONFIG_ND_NLEVELS`]. It can be used in combination with
+    /// The number of elements in this array is $2^{n\_{levels}} - 1$ with
+    /// $n\_{levels}$ from [`cudssConfigParam_t::CUDSS_CONFIG_ND_NLEVELS`]. It can be used in combination with
     /// [`cudssDataParam_t::CUDSS_DATA_USER_PERM`] and [`cudssDataParam_t::CUDSS_DATA_USER_ND_PARTITION_TREE`] for a matrix with the same sparsity structure.
     /// This avoids regenerating the same reordering information while retaining the same performance for the factorization and solve phases.
     ///
@@ -1566,7 +1566,7 @@ impl cudssDataParam_t {
     ///
     /// Note: When setting the flag from another thread, the user must use an atomic store with release semantics so the library observes the write. A plain write to a non-atomic object from another thread is a data race and undefined behavior.
     ///
-    /// Note: `std::atomic&lt;int>` (C++) or `_Atomic(int)*` (C) may be used when the object representation is a single 4-byte integer; the library does not guarantee correct behavior for all atomic types.
+    /// Note: `std::atomic<int>` (C++) or `_Atomic(int)*` (C) may be used when the object representation is a single 4-byte integer; the library does not guarantee correct behavior for all atomic types.
     ///
     /// Note: The host interruption feature is not supported when [MGMN mode](https://docs.nvidia.com/cuda/cudss/1.0.0/advanced_features.html#multi-gpu-multi-node-mgmn-mode) or [MG mode](https://docs.nvidia.com/cuda/cudss/1.0.0/advanced_features.html#multi-gpu-mg-mode) is used.
     /// Also, reordering algorithms [`cudssReorderingAlg_t::CUDSS_REORDERING_ALG_BTF_COLAMD`] and [`cudssReorderingAlg_t::CUDSS_REORDERING_ALG_COLAMD`] do not support the user interrupt currently.
@@ -1965,11 +1965,11 @@ impl cudssPivotType_t {
     ///
     /// At each numerical pivot step, Bunch-Kaufman applies this test inside the current local
     /// active block. For pivot position $j$, let
-    /// $\lambda = \max_{i>j} |a_{ij}|$, and let $r$ be the row where that maximum
-    /// is attained. If $|a_{jj}| \ge \alpha \lambda$, cuDSS uses a 1x1 pivot at
-    /// $j$. Otherwise it computes $\sigma = \max_{k \ge j, k \ne r} |a_{rk}|$.
-    /// If $|a_{jj}| \sigma \ge \alpha \lambda^2$, cuDSS again uses a 1x1 pivot at
-    /// $j$; else if $|a_{rr}| \ge \alpha \sigma$, it interchanges $r$
+    /// $\lambda = \max\_{i>j} |a\_{ij}|$, and let $r$ be the row where that maximum
+    /// is attained. If $|a\_{jj}| \ge \alpha \lambda$, cuDSS uses a 1x1 pivot at
+    /// $j$. Otherwise it computes $\sigma = \max\_{k \ge j, k \ne r} |a\_{rk}|$.
+    /// If $|a\_{jj}| \sigma \ge \alpha \lambda^2$, cuDSS again uses a 1x1 pivot at
+    /// $j$; else if $|a\_{rr}| \ge \alpha \sigma$, it interchanges $r$
     /// with $j$ and uses a 1x1 pivot. In the remaining case, it interchanges
     /// $r$ next to $j$ and forms a 2x2 pivot block.
     ///
@@ -2036,7 +2036,7 @@ pub struct cudssMatrixFormat_t(pub ::core::ffi::c_uint);
 ///
 /// Once set for the cuDSS library handle, information about the set device memory handler can be retrieved via [`cudssGetDeviceMemHandler`].
 ///
-/// `char name\[CUDSS_ALLOCATOR_NAME_LEN\]`
+/// `char name[CUDSS_ALLOCATOR_NAME_LEN]`
 ///
 /// The name of the provided mempool (must not exceed 64 characters).
 #[repr(C)]
@@ -2101,7 +2101,7 @@ impl Default for cudssDeviceMemHandler_t {
 ///
 /// Once set for the cuDSS library handle, information about the set pinned host memory handler can be retrieved via [`cudssGetPinnedMemHandler`].
 ///
-/// `char name\[CUDSS_ALLOCATOR_NAME_LEN\]`
+/// `char name[CUDSS_ALLOCATOR_NAME_LEN]`
 ///
 /// The name of the provided mempool (must not exceed 64 characters).
 #[repr(C)]
@@ -2449,6 +2449,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `param`: \[host\] Parameter to be set.
     /// - `value`: \[host\] A pointer to the value to be set.
     /// - `sizeInBytes`: \[host\] Number of bytes to be read from the pointer.
+    ///
+    /// # Return value
+    ///
+    /// The error status of the invocation. Must return [`cudssStatus_t::CUDSS_STATUS_SUCCESS`] on success and some other status code otherwise.
     pub fn cudssConfigSet(
         config: cudssConfig_t,
         param: cudssConfigParam_t,
@@ -2466,6 +2470,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `value`: \[host\] A pointer to the output memory.
     /// - `sizeInBytes`: \[host\] Number of bytes to be written (for verification).
     /// - `sizeWritten`: \[host\] Valid only when the return value is [`cudssStatus_t::CUDSS_STATUS_SUCCESS`]. If `sizeInBytes` is non-zero, then `sizeWritten` is the number of bytes actually written; if `sizeInBytes` is zero: `sizeWritten` is the number of bytes needed to write full contents.
+    ///
+    /// # Return value
+    ///
+    /// The error status of the invocation. Must return [`cudssStatus_t::CUDSS_STATUS_SUCCESS`] on success and some other status code otherwise.
     pub fn cudssConfigGet(
         config: cudssConfig_t,
         param: cudssConfigParam_t,
@@ -2484,6 +2492,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `param`: \[host\] Parameter to be set.
     /// - `value`: \[host\] A pointer to the value to be set.
     /// - `sizeInBytes`: \[host\] Number of bytes to be read from the pointer.
+    ///
+    /// # Return value
+    ///
+    /// The error status of the invocation. Must return [`cudssStatus_t::CUDSS_STATUS_SUCCESS`] on success and some other status code otherwise.
     pub fn cudssDataSet(
         handle: cudssHandle_t,
         data: cudssData_t,
@@ -2505,6 +2517,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `value`: \[host/device\] A pointer to the output memory.
     /// - `sizeInBytes`: \[host\] Number of bytes to be written (for verification).
     /// - `sizeWritten`: \[host\] Valid only when the return value is [`cudssStatus_t::CUDSS_STATUS_SUCCESS`]. If `sizeInBytes` is non-zero, then `sizeWritten` is the number of bytes actually written; if `sizeInBytes` is zero: `sizeWritten` is the number of bytes needed to write full contents.
+    ///
+    /// # Return value
+    ///
+    /// The error status of the invocation. Must return [`cudssStatus_t::CUDSS_STATUS_SUCCESS`] on success and some other status code otherwise.
     pub fn cudssDataGet(
         handle: cudssHandle_t,
         data: cudssData_t,
@@ -2605,6 +2621,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `inputMatrix`: \[host\] Input sparse matrix.
     /// - `solution`: \[host\] Solution matrix.
     /// - `rhs`: \[host\] Right-hand side matrix.
+    ///
+    /// # Return value
+    ///
+    /// The error status of the invocation. Must return [`cudssStatus_t::CUDSS_STATUS_SUCCESS`] on success and some other status code otherwise.
     pub fn cudssExecute(
         handle: cudssHandle_t,
         phase: ::core::ffi::c_int,
@@ -2633,6 +2653,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `handle`: \[host\] cuDSS library handle.
     /// - `stream`: \[host\] The stream used by the library.
+    ///
+    /// # Return value
+    ///
+    /// The error status of the invocation. Must return [`cudssStatus_t::CUDSS_STATUS_SUCCESS`] on success and some other status code otherwise.
     pub fn cudssSetStream(handle: cudssHandle_t, stream: cudaStream_t) -> cudssStatus_t;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -2640,7 +2664,7 @@ singe_loader::functions! { crate::LIBRARY;
     /// This function should be used when the library handle was created with [`cudssCreateMg`].
     ///
     /// Each stream in the array corresponds to a device specified in [`cudssCreateMg`].
-    /// Specifically, `streams\[i\]` will be used for operations on `device_indices\[i\]`.
+    /// Specifically, `streams[i]` will be used for operations on `device_indices[i]`.
     ///
     /// The `stream_count` parameter must match the `device_count` used in [`cudssCreateMg`].
     ///
@@ -2659,6 +2683,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `handle`: \[host\] cuDSS library handle created with [`cudssCreateMg`].
     /// - `streams`: \[host\] Array of CUDA streams, one per device.
     /// - `stream_count`: \[host\] Number of streams in the array (must match device_count from [`cudssCreateMg`]).
+    ///
+    /// # Return value
+    ///
+    /// The error status of the invocation. Must return [`cudssStatus_t::CUDSS_STATUS_SUCCESS`] on success and some other status code otherwise. Returns an error if `stream_count` does not match the number of devices, if `streams` is NULL, or if the handle was not created with [`cudssCreateMg`].
     pub fn cudssSetMgStreams(
         handle: cudssHandle_t,
         streams: *const cudaStream_t,
@@ -2686,6 +2714,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `handle`: \[host\] cuDSS library handle.
     /// - `commLibFileName`: \[host\] Library name or path (resolved by the platform dynamic loader, e.g. `dlopen` / `LoadLibrary`). If NULL, the name is read from [CUDSS_COMM_LIB](https://docs.nvidia.com/cuda/cudss/1.0.0/advanced_features.html#multi-gpu-multi-node-mgmn-mode).
+    ///
+    /// # Return value
+    ///
+    /// The error status of the invocation. Must return [`cudssStatus_t::CUDSS_STATUS_SUCCESS`] on success and some other status code otherwise.
     pub fn cudssSetCommLayer(
         handle: cudssHandle_t,
         commLibFileName: *const ::core::ffi::c_char,
@@ -2701,6 +2733,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `handle`: \[host\] cuDSS library handle.
     /// - `thrLibFileName`: \[host\] Library name or path (resolved by the platform dynamic loader, e.g. `dlopen` / `LoadLibrary`). If NULL, the name is read from [CUDSS_THREADING_LIB](https://docs.nvidia.com/cuda/cudss/1.0.0/advanced_features.html#multi-threaded-mt-mode).
+    ///
+    /// # Return value
+    ///
+    /// The error status of the invocation. Must return [`cudssStatus_t::CUDSS_STATUS_SUCCESS`] on success and some other status code otherwise.
     pub fn cudssSetThreadingLayer(
         handle: cudssHandle_t,
         thrLibFileName: *const ::core::ffi::c_char,
@@ -2719,6 +2755,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `handle`: \[host\] cuDSS library handle.
     /// - `cacheDir`: \[host\] Directory for the on-disk cache. If NULL, the directory is read from `CUDSS_JIT_CACHE_DIR` (the default, and the state before the first call). If empty, no on-disk cache is used regardless of the environment.
+    ///
+    /// # Return value
+    ///
+    /// The error status of the invocation. Must return [`cudssStatus_t::CUDSS_STATUS_SUCCESS`] on success and some other status code otherwise.
     pub fn cudssSetJitCacheDir(
         handle: cudssHandle_t,
         cacheDir: *const ::core::ffi::c_char,
@@ -2734,6 +2774,11 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Parameters
     ///
     /// - `config`: \[host\] cuDSS config object.
+    ///
+    /// # Return value
+    ///
+    /// \[out\] The error status of the invocation. Must return [`cudssStatus_t::CUDSS_STATUS_SUCCESS`] on success and some other status code otherwise.
+    /// If the function writes a non-NULL `*config`, it must be passed to [`cudssConfigDestroy`], including when this function returns an error.
     pub fn cudssConfigCreate(config: *mut cudssConfig_t) -> cudssStatus_t;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -2742,6 +2787,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Parameters
     ///
     /// - `config`: \[host\] cuDSS config object to be destroyed.
+    ///
+    /// # Return value
+    ///
+    /// The error status of the invocation.
     pub fn cudssConfigDestroy(config: cudssConfig_t) -> cudssStatus_t;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -2753,6 +2802,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `handle`: \[host\] cuDSS library handle.
     /// - `data`: \[host\] cuDSS data object.
+    ///
+    /// # Return value
+    ///
+    /// \[out\] The error status of the invocation. Must return [`cudssStatus_t::CUDSS_STATUS_SUCCESS`] on success and some other status code otherwise.
+    /// If the function writes a non-NULL `*data`, it must be passed to [`cudssDataDestroy`], including when this function returns an error.
     pub fn cudssDataCreate(
         handle: cudssHandle_t,
         data: *mut cudssData_t,
@@ -2765,6 +2819,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `handle`: \[host\] cuDSS library handle.
     /// - `data`: \[host\] cuDSS data object to be destroyed.
+    ///
+    /// # Return value
+    ///
+    /// The error status of the invocation. For multi-GPU data, the calling CUDA device is unchanged.
     pub fn cudssDataDestroy(handle: cudssHandle_t, data: cudssData_t) -> cudssStatus_t;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -2777,6 +2835,11 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Parameters
     ///
     /// - `handle`: \[host\] cuDSS library handle.
+    ///
+    /// # Return value
+    ///
+    /// \[out\] The error status of the invocation. Must return [`cudssStatus_t::CUDSS_STATUS_SUCCESS`] on success and some other status code otherwise.
+    /// If the function writes a non-NULL `*handle`, it must be passed to [`cudssDestroy`], including when this function returns an error.
     pub fn cudssCreate(handle: *mut cudssHandle_t) -> cudssStatus_t;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -2785,7 +2848,7 @@ singe_loader::functions! { crate::LIBRARY;
     /// The cuDSS library context is tied to the CUDA devices defined by `device_count` number and `device_indices` array.
     /// If `device_indices` is `NULL` and `device_count > 1`, cuDSS uses devices from `0` to `device_count - 1` and the calling device must be `0`.
     /// If `device_indices` is `NULL` and `device_count == 1`, the handle is bound to the calling device.
-    /// If `device_indices` is not `NULL`, the calling device must equal `device_indices\[0\]`.
+    /// If `device_indices` is not `NULL`, the calling device must equal `device_indices[0]`.
     /// Device indices must be unique and in the range 0 to `cudaGetDeviceCount()` - 1.
     ///
     /// Note: The same `device_count` and `device_indices` (including order) should be set on the
@@ -2803,6 +2866,11 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `handle`: \[host\] cuDSS library handle.
     /// - `device_count`: \[host\] Number of devices.
     /// - `device_indices`: \[host\] Integer array of size `device_count` which stores unique device indices. If `NULL` with `device_count > 1`, devices `0` to `device_count - 1` are used; if `NULL` with `device_count == 1`, the calling device is used.
+    ///
+    /// # Return value
+    ///
+    /// \[out\] The error status of the invocation. Must return [`cudssStatus_t::CUDSS_STATUS_SUCCESS`] on success and some other status code otherwise.
+    /// If the function writes a non-NULL `*handle`, it must be passed to [`cudssDestroy`], including when this function returns an error. The calling CUDA device is unchanged.
     pub fn cudssCreateMg(
         handle: *mut cudssHandle_t,
         device_count: ::core::ffi::c_int,
@@ -2819,6 +2887,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Parameters
     ///
     /// - `handle`: \[host\] cuDSS library handle.
+    ///
+    /// # Return value
+    ///
+    /// The error status of the invocation.
     pub fn cudssDestroy(handle: cudssHandle_t) -> cudssStatus_t;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -2831,6 +2903,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `propertyType`: \[host\] Requested property.
     /// - `value`: \[host\] Value of the requested property.
+    ///
+    /// # Return value
+    ///
+    /// The error status of the invocation. Must return [`cudssStatus_t::CUDSS_STATUS_SUCCESS`] on success and some other status code otherwise.
     pub fn cudssGetProperty(
         propertyType: libraryPropertyType,
         value: *mut ::core::ffi::c_int,
@@ -2855,6 +2931,11 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `values`: \[device/host\] Values of the dense matrix (host memory only in the hybrid execute mode).
     /// - `valueType`: \[host\] Data type of the matrix.
     /// - `layout`: \[host\] Memory layout.
+    ///
+    /// # Return value
+    ///
+    /// \[out\] The error status of the invocation. Must return [`cudssStatus_t::CUDSS_STATUS_SUCCESS`] on success and some other status code otherwise.
+    /// If the function writes a non-NULL `*matrix`, it must be passed to [`cudssMatrixDestroy`], including when this function returns an error.
     pub fn cudssMatrixCreateDn(
         matrix: *mut cudssMatrix_t,
         nrows: i64,
@@ -2898,6 +2979,11 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `mtype`: \[host\] Matrix type of the matrix.
     /// - `mview`: \[host\] Matrix view of the matrix.
     /// - `indexBase`: \[host\] Indexing base.
+    ///
+    /// # Return value
+    ///
+    /// \[out\] The error status of the invocation. Must return [`cudssStatus_t::CUDSS_STATUS_SUCCESS`] on success and some other status code otherwise.
+    /// If the function writes a non-NULL `*matrix`, it must be passed to [`cudssMatrixDestroy`], including when this function returns an error.
     pub fn cudssMatrixCreateCsr(
         matrix: *mut cudssMatrix_t,
         nrows: i64,
@@ -2939,6 +3025,11 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `integerType`: \[host\] Integer type for scalar arrays (nrows, ncols, ld).
     /// - `valueType`: \[host\] Data type of the matrix.
     /// - `layout`: \[host\] Memory layout.
+    ///
+    /// # Return value
+    ///
+    /// \[out\] The error status of the invocation. Must return [`cudssStatus_t::CUDSS_STATUS_SUCCESS`] on success and some other status code otherwise.
+    /// If the function writes a non-NULL `*matrix`, it must be passed to [`cudssMatrixDestroy`], including when this function returns an error.
     pub fn cudssMatrixCreateBatchDn(
         matrix: *mut cudssMatrix_t,
         batchCount: i64,
@@ -2981,6 +3072,11 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `mtype`: \[host\] Matrix type of the matrix.
     /// - `mview`: \[host\] Matrix view of the matrix.
     /// - `indexBase`: \[host\] Indexing base.
+    ///
+    /// # Return value
+    ///
+    /// \[out\] The error status of the invocation. Must return [`cudssStatus_t::CUDSS_STATUS_SUCCESS`] on success and some other status code otherwise.
+    /// If the function writes a non-NULL `*matrix`, it must be passed to [`cudssMatrixDestroy`], including when this function returns an error.
     pub fn cudssMatrixCreateBatchCsr(
         matrix: *mut cudssMatrix_t,
         batchCount: i64,
@@ -3006,6 +3102,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Parameters
     ///
     /// - `matrix`: \[host\] cuDSS matrix object.
+    ///
+    /// # Return value
+    ///
+    /// The error status of the invocation.
     pub fn cudssMatrixDestroy(matrix: cudssMatrix_t) -> cudssStatus_t;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -3022,6 +3122,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `values`: \[device/host\] Pointer to the values of the matrix.
     /// - `valueType`: \[host\] Buffer for the data type of the matrix.
     /// - `layout`: \[host\] Buffer for the memory layout.
+    ///
+    /// # Return value
+    ///
+    /// The error status of the invocation. Must return [`cudssStatus_t::CUDSS_STATUS_SUCCESS`] on success and some other status code otherwise.
     pub fn cudssMatrixGetDn(
         matrix: cudssMatrix_t,
         nrows: *mut i64,
@@ -3053,6 +3157,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `mtype`: \[host\] Matrix type of the matrix.
     /// - `mview`: \[host\] Matrix view of the matrix.
     /// - `indexBase`: \[host\] Buffer for the indexing base.
+    ///
+    /// # Return value
+    ///
+    /// The error status of the invocation. Must return [`cudssStatus_t::CUDSS_STATUS_SUCCESS`] on success and some other status code otherwise.
     pub fn cudssMatrixGetCsr(
         matrix: cudssMatrix_t,
         nrows: *mut i64,
@@ -3081,6 +3189,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `matrix`: \[host\] cuDSS matrix object.
     /// - `values`: \[device/host\] Buffer with the new matrix values.
+    ///
+    /// # Return value
+    ///
+    /// The error status of the invocation. Must return [`cudssStatus_t::CUDSS_STATUS_SUCCESS`] on success and some other status code otherwise.
     pub fn cudssMatrixSetValues(
         matrix: cudssMatrix_t,
         values: *const ::core::ffi::c_void,
@@ -3099,6 +3211,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `rowEnd`: \[device/host\] Buffer with the new row end offsets.
     /// - `colIndices`: \[device/host\] Buffer with the new column indices.
     /// - `values`: \[device/host\] Buffer with the new matrix values.
+    ///
+    /// # Return value
+    ///
+    /// The error status of the invocation. Must return [`cudssStatus_t::CUDSS_STATUS_SUCCESS`] on success and some other status code otherwise.
     pub fn cudssMatrixSetCsrPointers(
         matrix: cudssMatrix_t,
         rowStart: *const ::core::ffi::c_void,
@@ -3123,6 +3239,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `integerType`: \[host\] Buffer for the integer type of the scalar arrays (nrows, ncols, ld).
     /// - `valueType`: \[host\] Buffer for the data type of the matrix.
     /// - `layout`: \[host\] Buffer for the memory layout.
+    ///
+    /// # Return value
+    ///
+    /// The error status of the invocation. Must return [`cudssStatus_t::CUDSS_STATUS_SUCCESS`] on success and some other status code otherwise.
     pub fn cudssMatrixGetBatchDn(
         matrix: cudssMatrix_t,
         batchCount: *mut i64,
@@ -3157,6 +3277,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `mtype`: \[host\] Matrix type of the matrix.
     /// - `mview`: \[host\] Matrix view of the matrix.
     /// - `indexBase`: \[host\] Buffer for the indexing base.
+    ///
+    /// # Return value
+    ///
+    /// The error status of the invocation. Must return [`cudssStatus_t::CUDSS_STATUS_SUCCESS`] on success and some other status code otherwise.
     pub fn cudssMatrixGetBatchCsr(
         matrix: cudssMatrix_t,
         batchCount: *mut i64,
@@ -3183,6 +3307,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `matrix`: \[host\] cuDSS matrix object.
     /// - `values`: \[device\] Pointer to the new values for each matrix in the batch.
+    ///
+    /// # Return value
+    ///
+    /// The error status of the invocation. Must return [`cudssStatus_t::CUDSS_STATUS_SUCCESS`] on success and some other status code otherwise.
     pub fn cudssMatrixSetBatchValues(
         matrix: cudssMatrix_t,
         values: *const *const ::core::ffi::c_void,
@@ -3199,6 +3327,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `rowEnd`: \[device\] Pointer to the new row end offsets for each CSR matrix in the batch.
     /// - `colIndices`: \[device\] Pointer to the new column indices for each CSR matrix in the batch.
     /// - `values`: \[device\] Pointer to the new values for each CSR matrix in the batch.
+    ///
+    /// # Return value
+    ///
+    /// The error status of the invocation. Must return [`cudssStatus_t::CUDSS_STATUS_SUCCESS`] on success and some other status code otherwise.
     pub fn cudssMatrixSetBatchCsrPointers(
         matrix: cudssMatrix_t,
         rowStart: *const *const ::core::ffi::c_void,
@@ -3215,6 +3347,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `matrix`: \[host\] cuDSS matrix object.
     /// - `format`: \[host\] Buffer for the returned matrix format.
+    ///
+    /// # Return value
+    ///
+    /// The error status of the invocation. Must return [`cudssStatus_t::CUDSS_STATUS_SUCCESS`] on success and some other status code otherwise.
     pub fn cudssMatrixGetFormat(
         matrix: cudssMatrix_t,
         format: *mut ::core::ffi::c_int,
@@ -3239,6 +3375,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `matrix`: \[host\] cuDSS matrix object.
     /// - `first_row`: \[host\] first row index of the local matrix on the calling process.
     /// - `last_row`: \[host\] last row index of the local matrix on the calling process.
+    ///
+    /// # Return value
+    ///
+    /// The error status of the invocation. Must return [`cudssStatus_t::CUDSS_STATUS_SUCCESS`] on success and some other status code otherwise.
     pub fn cudssMatrixSetDistributionRow1d(
         matrix: cudssMatrix_t,
         first_row: i64,
@@ -3254,6 +3394,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `matrix`: \[host\] cuDSS matrix object.
     /// - `first_row`: \[host\] first row index of the local matrix on the calling process.
     /// - `last_row`: \[host\] last row index of the local matrix on the calling process.
+    ///
+    /// # Return value
+    ///
+    /// The error status of the invocation. Must return [`cudssStatus_t::CUDSS_STATUS_SUCCESS`] on success and some other status code otherwise.
     pub fn cudssMatrixGetDistributionRow1d(
         matrix: cudssMatrix_t,
         first_row: *mut i64,
@@ -3267,6 +3411,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `handle`: \[host\] cuDSS library handle.
     /// - `handler`: \[host\] A copy of the device memory handler struct (`ctx`, the callbacks and `name`) set via [`cudssSetDeviceMemHandler`]. The user-owned mempool object behind `ctx` is not copied; the lifetime rule stated for [`cudssSetDeviceMemHandler`] applies.
+    ///
+    /// # Return value
+    ///
+    /// The error status of the invocation. Must return [`cudssStatus_t::CUDSS_STATUS_SUCCESS`] on success and some other status code otherwise.
     pub fn cudssGetDeviceMemHandler(
         handle: cudssHandle_t,
         handler: *mut cudssDeviceMemHandler_t,
@@ -3299,6 +3447,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `handle`: \[host\] cuDSS library handle.
     /// - `handler`: \[host\] The device memory handler that encapsulates the user’s mempool. The struct content is copied internally.
+    ///
+    /// # Return value
+    ///
+    /// The error status of the invocation. Must return [`cudssStatus_t::CUDSS_STATUS_SUCCESS`] on success and some other status code otherwise.
     pub fn cudssSetDeviceMemHandler(
         handle: cudssHandle_t,
         handler: *const cudssDeviceMemHandler_t,
@@ -3311,6 +3463,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `handle`: \[host\] cuDSS library handle.
     /// - `handler`: \[host\] A copy of the pinned host memory handler struct (`ctx`, the callbacks and `name`) set via [`cudssSetPinnedMemHandler`]. The user-owned mempool object behind `ctx` is not copied; the lifetime rule stated for [`cudssSetPinnedMemHandler`] applies.
+    ///
+    /// # Return value
+    ///
+    /// The error status of the invocation. Must return [`cudssStatus_t::CUDSS_STATUS_SUCCESS`] on success and some other status code otherwise.
     pub fn cudssGetPinnedMemHandler(
         handle: cudssHandle_t,
         handler: *mut cudssPinnedMemHandler_t,
@@ -3342,6 +3498,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `handle`: \[host\] cuDSS library handle.
     /// - `handler`: \[host\] The pinned host memory handler that encapsulates the user’s mempool. The struct content is copied internally.
+    ///
+    /// # Return value
+    ///
+    /// The error status of the invocation. Must return [`cudssStatus_t::CUDSS_STATUS_SUCCESS`] on success and some other status code otherwise.
     pub fn cudssSetPinnedMemHandler(
         handle: cudssHandle_t,
         handler: *const cudssPinnedMemHandler_t,
@@ -3368,6 +3528,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Parameters
     ///
     /// - `callback`: \[host\] Pointer to callback function (see [`cudssLoggerCallback_t`]), or NULL to disable.
+    ///
+    /// # Return value
+    ///
+    /// [`cudssStatus_t::CUDSS_STATUS_SUCCESS`] on success, or an error status described in [Error status](https://docs.nvidia.com/cuda/cudss/1.0.0/general.html#error-status).
     pub fn cudssLoggerSetCallback(callback: cudssLoggerCallback_t) -> cudssStatus_t;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -3388,6 +3552,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Parameters
     ///
     /// - `file`: \[host\] Pointer to open file with write permission, or `NULL` to disable logging.
+    ///
+    /// # Return value
+    ///
+    /// [`cudssStatus_t::CUDSS_STATUS_SUCCESS`] on success, or an error status described in [Error status](https://docs.nvidia.com/cuda/cudss/1.0.0/general.html#error-status).
     pub fn cudssLoggerSetFile(file: *mut FILE) -> cudssStatus_t;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -3403,6 +3571,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Parameters
     ///
     /// - `logFile`: \[host\] Path to the log file.
+    ///
+    /// # Return value
+    ///
+    /// [`cudssStatus_t::CUDSS_STATUS_SUCCESS`] on success, [`cudssStatus_t::CUDSS_STATUS_INVALID_VALUE`] if the file cannot be opened, or another error status described in [Error status](https://docs.nvidia.com/cuda/cudss/1.0.0/general.html#error-status).
     pub fn cudssLoggerOpenFile(logFile: *const ::core::ffi::c_char) -> cudssStatus_t;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -3411,6 +3583,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Parameters
     ///
     /// - `level`: \[host\] Log level. Refer to [cuDSS Logging Features](https://docs.nvidia.com/cuda/cudss/1.0.0/logging.html#cudss-logging-features) for specific logging level values.
+    ///
+    /// # Return value
+    ///
+    /// [`cudssStatus_t::CUDSS_STATUS_SUCCESS`] on success, [`cudssStatus_t::CUDSS_STATUS_INVALID_VALUE`] if the level is invalid, or another error status described in [Error status](https://docs.nvidia.com/cuda/cudss/1.0.0/general.html#error-status).
     pub fn cudssLoggerSetLevel(level: ::core::ffi::c_int) -> cudssStatus_t;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -3419,6 +3595,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Parameters
     ///
     /// - `mask`: \[host\] Bitwise OR of masks. Refer to [cuDSS Logging Features](https://docs.nvidia.com/cuda/cudss/1.0.0/logging.html#cudss-logging-features) for specific logging mask values.
+    ///
+    /// # Return value
+    ///
+    /// [`cudssStatus_t::CUDSS_STATUS_SUCCESS`] on success, or an error status described in [Error status](https://docs.nvidia.com/cuda/cudss/1.0.0/general.html#error-status).
     pub fn cudssLoggerSetMask(mask: ::core::ffi::c_int) -> cudssStatus_t;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -3430,5 +3610,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Once this API is called, disables all existing file sinks and registered callbacks immediately.
     /// This API takes precedence over all logging configurations (environment variables, [`cudssLoggerSetLevel`], [`cudssLoggerSetMask`], etc.).
+    ///
+    /// # Return value
+    ///
+    /// [`cudssStatus_t::CUDSS_STATUS_SUCCESS`] on success, or an error status described in [Error status](https://docs.nvidia.com/cuda/cudss/1.0.0/general.html#error-status).
     pub fn cudssLoggerForceDisable() -> cudssStatus_t;
 }

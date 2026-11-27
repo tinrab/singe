@@ -583,7 +583,7 @@ impl cusolverStatus_t {
     pub const CUSOLVER_STATUS_MATRIX_TYPE_NOT_SUPPORTED: cusolverStatus_t = cusolverStatus_t(
         8,
     );
-    /// The parameter combination is not supported, for example batched version is not supported or `M &lt; N` is not supported.
+    /// The parameter combination is not supported, for example batched version is not supported or `M < N` is not supported.
     ///
     /// **To correct:** consult the documentation, and use a supported configuration.
     pub const CUSOLVER_STATUS_NOT_SUPPORTED: cusolverStatus_t = cusolverStatus_t(9);
@@ -882,10 +882,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The initialization succeeded.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The CUDA Runtime initialization failed.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ALLOC_FAILED`]: The resources could not be allocated.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The CUDA Runtime initialization failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The initialization succeeded.
     pub fn cusolverDnCreate(handle: *mut cusolverDnHandle_t) -> cusolverStatus_t;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -897,8 +897,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The shutdown succeeded.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     pub fn cusolverDnDestroy(handle: cusolverDnHandle_t) -> cusolverStatus_t;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -911,8 +911,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The stream was set successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     pub fn cusolverDnSetStream(
         handle: cusolverDnHandle_t,
         streamId: cudaStream_t,
@@ -928,8 +928,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The stream was set successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     pub fn cusolverDnGetStream(
         handle: cusolverDnHandle_t,
         streamId: *mut cudaStream_t,
@@ -937,7 +937,7 @@ singe_loader::functions! { crate::LIBRARY;
 }
 singe_loader::functions! { crate::LIBRARY;
     /// This function sets the deterministic mode of all cuSolverDN functions for `handle`. For improved performance,
-    /// non-deterministic results can be allowed. Affected functions are `cusolverDn&lt;t>geqrf()`, `cusolverDn&lt;t>syevd()`, `cusolverDn&lt;t>syevdx()`, `cusolverDn&lt;t>gesvd()` (if `m > n`), `cusolverDn&lt;t>gesvdj()`, [`cusolverDnXgeqrf`], [`cusolverDnXsyevd`], [`cusolverDnXsyevdx`], [`cusolverDnXgesvd`] (if `m > n`), [`cusolverDnXgesvdr`] and [`cusolverDnXgesvdp`].
+    /// non-deterministic results can be allowed. Affected functions are `cusolverDn<t>geqrf()`, `cusolverDn<t>syevd()`, `cusolverDn<t>syevdx()`, `cusolverDn<t>gesvd()` (if `m > n`), `cusolverDn<t>gesvdj()`, [`cusolverDnXgeqrf`], [`cusolverDnXsyevd`], [`cusolverDnXsyevdx`], [`cusolverDnXgesvd`] (if `m > n`), [`cusolverDnXgesvdr`] and [`cusolverDnXgesvdp`].
     ///
     /// # Parameters
     ///
@@ -946,9 +946,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The modes were set successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred.
     pub fn cusolverDnSetDeterministicMode(
         handle: cusolverDnHandle_t,
         mode: cusolverDeterministicMode_t,
@@ -964,9 +964,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: `mode` is a `NULL` pointer.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The modes were queried successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: `mode` is a `NULL` pointer.
     pub fn cusolverDnGetDeterministicMode(
         handle: cusolverDnHandle_t,
         mode: *mut cusolverDeterministicMode_t,
@@ -981,10 +981,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: An invalid mode was given.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The mode was set successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: An invalid mode was given.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred.
     pub fn cusolverDnSetMathMode(
         handle: cusolverDnHandle_t,
         mode: cusolverMathMode_t,
@@ -999,9 +999,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: `modes` is a `NULL` pointer.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The mode was set successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: `modes` is a `NULL` pointer.
     pub fn cusolverDnGetMathMode(
         handle: cusolverDnHandle_t,
         mode: *mut cusolverMathMode_t,
@@ -1023,10 +1023,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: strategy was not a supported emulation strategy.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The strategy was set successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: strategy was not a supported emulation strategy.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred.
     pub fn cusolverDnSetEmulationStrategy(
         handle: cusolverDnHandle_t,
         strategy: cudaEmulationStrategy_t,
@@ -1048,9 +1048,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: `emulationStrategy` is a `NULL` pointer.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The strategy was queried successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: `emulationStrategy` is a `NULL` pointer.
     pub fn cusolverDnGetEmulationStrategy(
         handle: cusolverDnHandle_t,
         strategy: *mut cudaEmulationStrategy_t,
@@ -1071,10 +1071,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: `control` is not a valid [`cudaEmulationMantissaControl_t`] value.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The mantissa control was set successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: `control` is not a valid [`cudaEmulationMantissaControl_t`] value.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred.
     pub fn cusolverDnSetFixedPointEmulationMantissaControl(
         handle: cusolverDnHandle_t,
         control: cudaEmulationMantissaControl_t,
@@ -1095,9 +1095,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: `control` is a `NULL` pointer.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The mantissa control was queried successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: `control` is a `NULL` pointer.
     pub fn cusolverDnGetFixedPointEmulationMantissaControl(
         handle: cusolverDnHandle_t,
         control: *mut cudaEmulationMantissaControl_t,
@@ -1118,10 +1118,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: `mantissaBitCount` is less than `0`.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The mantissa bit count was set successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: `mantissaBitCount` is less than `0`.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred.
     pub fn cusolverDnSetFixedPointEmulationMaxMantissaBitCount(
         handle: cusolverDnHandle_t,
         mantissaBitCount: ::core::ffi::c_int,
@@ -1142,9 +1142,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: `mantissaBitCount` is a `NULL` pointer.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The mantissa bit count was queried successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: `mantissaBitCount` is a `NULL` pointer.
     pub fn cusolverDnGetFixedPointEmulationMaxMantissaBitCount(
         handle: cusolverDnHandle_t,
         mantissaBitCount: *mut ::core::ffi::c_int,
@@ -1173,9 +1173,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The mantissa bit offset was set successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred.
     pub fn cusolverDnSetFixedPointEmulationMantissaBitOffset(
         handle: cusolverDnHandle_t,
         mantissaBitOffset: ::core::ffi::c_int,
@@ -1202,9 +1202,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: `mantissaBitOffset` is a `NULL` pointer.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The mantissa bit offset was queried successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: `mantissaBitOffset` is a `NULL` pointer.
     pub fn cusolverDnGetFixedPointEmulationMantissaBitOffset(
         handle: cusolverDnHandle_t,
         mantissaBitOffset: *mut ::core::ffi::c_int,
@@ -1226,9 +1226,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The special value support was set successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred.
     pub fn cusolverDnSetEmulationSpecialValuesSupport(
         handle: cusolverDnHandle_t,
         mask: cudaEmulationSpecialValuesSupport_t,
@@ -1252,9 +1252,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: `mask` is a `NULL` pointer.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The special value handling was queried successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: `mask` is a `NULL` pointer.
     pub fn cusolverDnGetEmulationSpecialValuesSupport(
         handle: cusolverDnHandle_t,
         mask: *mut cudaEmulationSpecialValuesSupport_t,
@@ -1265,8 +1265,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ALLOC_FAILED`]: The resources could not be allocated.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The structure was created and initialized successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ALLOC_FAILED`]: The resources could not be allocated.
     pub fn cusolverDnIRSParamsCreate(
         params_ptr: *mut cusolverDnIRSParams_t,
     ) -> cusolverStatus_t;
@@ -1280,9 +1280,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_INFOS_NOT_DESTROYED`]: Not all the `Infos` structure associated with this `Params` structure have been destroyed yet.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_PARAMS_NOT_INITIALIZED`]: The `Params` structure was not created.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The resources were released successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_PARAMS_NOT_INITIALIZED`]: The `Params` structure was not created.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_INFOS_NOT_DESTROYED`]: Not all the `Infos` structure associated with this `Params` structure have been destroyed yet.
     pub fn cusolverDnIRSParamsDestroy(params: cusolverDnIRSParams_t) -> cusolverStatus_t;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -1306,14 +1306,14 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverIRSRefinement_t::CUSOLVER_IRS_REFINE_CLASSICAL`]: Classical iterative refinement solver. Similar to the one used in LAPACK routines.
-    /// - [`cusolverIRSRefinement_t::CUSOLVER_IRS_REFINE_CLASSICAL_GMRES`]: Classical iterative refinement solver that uses the GMRES (Generalized Minimal Residual) internally to solve the correction equation at each iteration. We call the *classical refinement iteration* the outer iteration while the `GMRES` is called inner iteration. Note that if the tolerance of the inner GMRES is set very low, let say to machine precision, then the outer *classical refinement iteration* will performs only one iteration and thus this option will behaves like [`cusolverIRSRefinement_t::CUSOLVER_IRS_REFINE_GMRES`].
-    /// - [`cusolverIRSRefinement_t::CUSOLVER_IRS_REFINE_GMRES`]: GMRES (Generalized Minimal Residual) based iterative refinement solver. In recent study, the GMRES method has drawn the scientific community attention for its ability to be used as refinement solver that outperforms the classical iterative refinement method. Based on our experimentation, we recommend this setting.
-    /// - [`cusolverIRSRefinement_t::CUSOLVER_IRS_REFINE_GMRES_GMRES`]: Similar to [`cusolverIRSRefinement_t::CUSOLVER_IRS_REFINE_CLASSICAL_GMRES`] which consists of classical refinement process that uses GMRES to solve the inner correction system, here it is a GMRES (Generalized Minimal Residual) based iterative refinement solver that uses another GMRES internally to solve the preconditioned system.
-    /// - [`cusolverIRSRefinement_t::CUSOLVER_IRS_REFINE_NONE`]: No refinement solver; the IRS solver performs a factorization followed by a solve without any refinement. For example, if the IRS solver was [`cusolverDnIRSXgesv`], this is equivalent to a Xgesv routine without refinement and where the factorization is carried out in the lowest precision. If for example the main precision was CUSOLVER_R_64F and the lowest was CUSOLVER_R_64F as well, then this is equivalent to a call to `cusolverDnDgesv()`.
-    /// - [`cusolverIRSRefinement_t::CUSOLVER_IRS_REFINE_NOT_SET`]: Solver is not set, this value is what is set when creating the params structure. IRS solver will return an error.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_PARAMS_NOT_INITIALIZED`]: The `Params` structure was not created.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_PARAMS_NOT_INITIALIZED`]: The `Params` structure was not created.
+    /// - [`cusolverIRSRefinement_t::CUSOLVER_IRS_REFINE_NOT_SET`]: Solver is not set, this value is what is set when creating the params structure. IRS solver will return an error.
+    /// - [`cusolverIRSRefinement_t::CUSOLVER_IRS_REFINE_NONE`]: No refinement solver; the IRS solver performs a factorization followed by a solve without any refinement. For example, if the IRS solver was [`cusolverDnIRSXgesv`], this is equivalent to a Xgesv routine without refinement and where the factorization is carried out in the lowest precision. If for example the main precision was CUSOLVER_R_64F and the lowest was CUSOLVER_R_64F as well, then this is equivalent to a call to `cusolverDnDgesv()`.
+    /// - [`cusolverIRSRefinement_t::CUSOLVER_IRS_REFINE_CLASSICAL`]: Classical iterative refinement solver. Similar to the one used in LAPACK routines.
+    /// - [`cusolverIRSRefinement_t::CUSOLVER_IRS_REFINE_GMRES`]: GMRES (Generalized Minimal Residual) based iterative refinement solver. In recent study, the GMRES method has drawn the scientific community attention for its ability to be used as refinement solver that outperforms the classical iterative refinement method. Based on our experimentation, we recommend this setting.
+    /// - [`cusolverIRSRefinement_t::CUSOLVER_IRS_REFINE_CLASSICAL_GMRES`]: Classical iterative refinement solver that uses the GMRES (Generalized Minimal Residual) internally to solve the correction equation at each iteration. We call the *classical refinement iteration* the outer iteration while the `GMRES` is called inner iteration. Note that if the tolerance of the inner GMRES is set very low, let say to machine precision, then the outer *classical refinement iteration* will performs only one iteration and thus this option will behaves like [`cusolverIRSRefinement_t::CUSOLVER_IRS_REFINE_GMRES`].
+    /// - [`cusolverIRSRefinement_t::CUSOLVER_IRS_REFINE_GMRES_GMRES`]: Similar to [`cusolverIRSRefinement_t::CUSOLVER_IRS_REFINE_CLASSICAL_GMRES`] which consists of classical refinement process that uses GMRES to solve the inner correction system, here it is a GMRES (Generalized Minimal Residual) based iterative refinement solver that uses another GMRES internally to solve the preconditioned system.
     pub fn cusolverDnIRSParamsSetRefinementSolver(
         params: cusolverDnIRSParams_t,
         refinement_solver: cusolverIRSRefinement_t,
@@ -1329,8 +1329,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_PARAMS_NOT_INITIALIZED`]: The `Params` structure was not created.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_PARAMS_NOT_INITIALIZED`]: The `Params` structure was not created.
     pub fn cusolverDnIRSParamsSetSolverMainPrecision(
         params: cusolverDnIRSParams_t,
         solver_main_precision: cusolverPrecType_t,
@@ -1345,8 +1345,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_PARAMS_NOT_INITIALIZED`]: The Params structure was not created.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_PARAMS_NOT_INITIALIZED`]: The Params structure was not created.
     pub fn cusolverDnIRSParamsSetSolverLowestPrecision(
         params: cusolverDnIRSParams_t,
         solver_lowest_precision: cusolverPrecType_t,
@@ -1372,8 +1372,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_PARAMS_NOT_INITIALIZED`]: The `Params` structure was not created.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_PARAMS_NOT_INITIALIZED`]: The `Params` structure was not created.
     pub fn cusolverDnIRSParamsSetSolverPrecisions(
         params: cusolverDnIRSParams_t,
         solver_main_precision: cusolverPrecType_t,
@@ -1383,7 +1383,7 @@ singe_loader::functions! { crate::LIBRARY;
 singe_loader::functions! { crate::LIBRARY;
     /// This function sets the tolerance for the refinement solver. By default it is such that all the RHS satisfy:
     ///
-    /// `RNRM &lt; SQRT(N)`XNRM`ANRM`EPS`BWDMAX` where
+    /// `RNRM < SQRT(N)`XNRM`ANRM`EPS`BWDMAX` where
     ///
     /// * RNRM is the infinity-norm of the residual
     /// * XNRM is the infinity-norm of the solution
@@ -1400,8 +1400,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_PARAMS_NOT_INITIALIZED`]: The `Params` structure was not created.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_PARAMS_NOT_INITIALIZED`]: The `Params` structure was not created.
     pub fn cusolverDnIRSParamsSetTol(
         params: cusolverDnIRSParams_t,
         val: f64,
@@ -1417,8 +1417,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_PARAMS_NOT_INITIALIZED`]: The `Params` structure was not created.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_PARAMS_NOT_INITIALIZED`]: The `Params` structure was not created.
     pub fn cusolverDnIRSParamsSetTolInner(
         params: cusolverDnIRSParams_t,
         val: f64,
@@ -1433,8 +1433,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_PARAMS_NOT_INITIALIZED`]: The `Params` structure was not created.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_PARAMS_NOT_INITIALIZED`]: The `Params` structure was not created.
     pub fn cusolverDnIRSParamsSetMaxIters(
         params: cusolverDnIRSParams_t,
         maxiters: cusolver_int_t,
@@ -1450,9 +1450,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_PARAMS_INVALID`]: If the value was larger than `MaxIters`.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_PARAMS_NOT_INITIALIZED`]: The `Params` structure was not created.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_PARAMS_NOT_INITIALIZED`]: The `Params` structure was not created.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_PARAMS_INVALID`]: If the value was larger than `MaxIters`.
     pub fn cusolverDnIRSParamsSetMaxItersInner(
         params: cusolverDnIRSParams_t,
         maxiters_inner: cusolver_int_t,
@@ -1468,8 +1468,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_PARAMS_NOT_INITIALIZED`]: The `Params` structure was not created.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_PARAMS_NOT_INITIALIZED`]: The `Params` structure was not created.
     pub fn cusolverDnIRSParamsGetMaxIters(
         params: cusolverDnIRSParams_t,
         maxiters: *mut cusolver_int_t,
@@ -1484,8 +1484,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_PARAMS_NOT_INITIALIZED`]: The `Params` structure was not created.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_PARAMS_NOT_INITIALIZED`]: The `Params` structure was not created.
     pub fn cusolverDnIRSParamsEnableFallback(
         params: cusolverDnIRSParams_t,
     ) -> cusolverStatus_t;
@@ -1499,8 +1499,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_PARAMS_NOT_INITIALIZED`]: The `Params` structure was not created.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_PARAMS_NOT_INITIALIZED`]: The `Params` structure was not created.
     pub fn cusolverDnIRSParamsDisableFallback(
         params: cusolverDnIRSParams_t,
     ) -> cusolverStatus_t;
@@ -1510,8 +1510,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_INFOS_NOT_INITIALIZED`]: The `Infos` structure was not created.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The resources were released successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_INFOS_NOT_INITIALIZED`]: The `Infos` structure was not created.
     pub fn cusolverDnIRSInfosDestroy(infos: cusolverDnIRSInfos_t) -> cusolverStatus_t;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -1519,8 +1519,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ALLOC_FAILED`]: The resources could not be allocated.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The structure was initialized successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ALLOC_FAILED`]: The resources could not be allocated.
     pub fn cusolverDnIRSInfosCreate(
         infos_ptr: *mut cusolverDnIRSInfos_t,
     ) -> cusolverStatus_t;
@@ -1535,8 +1535,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_INFOS_NOT_INITIALIZED`]: The `Infos` structure was not created.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_INFOS_NOT_INITIALIZED`]: The `Infos` structure was not created.
     pub fn cusolverDnIRSInfosGetNiters(
         infos: cusolverDnIRSInfos_t,
         niters: *mut cusolver_int_t,
@@ -1552,8 +1552,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_INFOS_NOT_INITIALIZED`]: The `Infos` structure was not created.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_INFOS_NOT_INITIALIZED`]: The `Infos` structure was not created.
     pub fn cusolverDnIRSInfosGetOuterNiters(
         infos: cusolverDnIRSInfos_t,
         outer_niters: *mut cusolver_int_t,
@@ -1568,8 +1568,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_INFOS_NOT_INITIALIZED`]: The `Infos` structure was not created.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_INFOS_NOT_INITIALIZED`]: The `Infos` structure was not created.
     pub fn cusolverDnIRSInfosRequestResidual(
         infos: cusolverDnIRSInfos_t,
     ) -> cusolverStatus_t;
@@ -1585,7 +1585,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// For example, let’s say the user specifies [`cusolverIRSRefinement_t::CUSOLVER_IRS_REFINE_CLASSICAL_GMRES`] as a refinement solver and say it needed 3 outer iterations to converge and 4,3,3 inner iterations at each outer, respectively. This consists of 10 total iterations. Row 0 corresponds to the first residual before the refinement start, so it has 0 in its first column. On row 1 which corresponds to the outer iteration 1, it will be 4 (4 is the total number of iterations that were performed till now), on row 2 it will be 7, and on row 3 it will be 10.
     ///
-    /// In summary, let’s define `ldh=Maxiters+1`, the leading dimension of the residual matrix. then `residual_history\[i\]` shows the total number of iterations performed at the outer iteration *“i”* and `residual_history\[i+ldh\]` corresponds to the norm of the residual at this outer iteration.
+    /// In summary, let’s define `ldh=Maxiters+1`, the leading dimension of the residual matrix. then `residual_history[i]` shows the total number of iterations performed at the outer iteration *“i”* and `residual_history[i+ldh]` corresponds to the norm of the residual at this outer iteration.
     ///
     /// # Parameters
     ///
@@ -1594,9 +1594,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: This function was called without calling [`cusolverDnIRSInfosRequestResidual`] in advance.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_INFOS_NOT_INITIALIZED`]: The `Infos` structure was not created.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_INFOS_NOT_INITIALIZED`]: The `Infos` structure was not created.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: This function was called without calling [`cusolverDnIRSInfosRequestResidual`] in advance.
     pub fn cusolverDnIRSInfosGetResidualHistory(
         infos: cusolverDnIRSInfos_t,
         residual_history: *mut *mut ::core::ffi::c_void,
@@ -1612,8 +1612,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_INFOS_NOT_INITIALIZED`]: The `Infos` structure was not created.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_INFOS_NOT_INITIALIZED`]: The `Infos` structure was not created.
     pub fn cusolverDnIRSInfosGetMaxIters(
         infos: cusolverDnIRSInfos_t,
         maxiters: *mut cusolver_int_t,
@@ -1647,21 +1647,21 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Note that in addition to the two mixed precision functions available in LAPACK (for example, `dsgesv` and `zcgesv`), we provide a large set of mixed precision functions that include half, bfloat and tensorfloat as a lower precision as well as same precision functions (, main and lowest precision are equal Z is equal to Z). The following table specifies which precisions will be used for which interface function.
     ///
-    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn\[DD,ZZ\]gesv` for the FP64 case).
+    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn[DD,ZZ]gesv` for the FP64 case).
     ///
     /// **Supported combinations of floating point precisions for cusolver ZZgesv() functions**
     ///
     /// | **Interface function** | **Main precision**  **(matrix, rhs and solution datatype)** | **Lowest precision allowed**  **to be used internally** |
     /// | --- | --- | --- |
-    /// | [`cusolverDnZZgesv`] | `cuDoubleComplex` | `double complex` |
-    /// | [`cusolverDnZCgesv`]\* | `cuDoubleComplex` | `single complex` |
-    /// | [`cusolverDnZKgesv`] | `cuDoubleComplex` | `half complex` |
-    /// | [`cusolverDnZEgesv`] | `cuDoubleComplex` | `bfloat complex` |
-    /// | [`cusolverDnZYgesv`] | `cuDoubleComplex` | `tensorfloat complex` |
-    /// | [`cusolverDnCCgesv`] | `cuComplex` | `single complex` |
-    /// | [`cusolverDnCKgesv`] | `cuComplex` | `half complex` |
-    /// | [`cusolverDnCEgesv`] | `cuComplex` | `bfloat complex` |
-    /// | [`cusolverDnCYgesv`] | `cuComplex` | `tensorfloat complex` |
+    /// | [`cusolverDnZZgesv`] | [`cuDoubleComplex`] | `double complex` |
+    /// | [`cusolverDnZCgesv`]\* | [`cuDoubleComplex`] | `single complex` |
+    /// | [`cusolverDnZKgesv`] | [`cuDoubleComplex`] | `half complex` |
+    /// | [`cusolverDnZEgesv`] | [`cuDoubleComplex`] | `bfloat complex` |
+    /// | [`cusolverDnZYgesv`] | [`cuDoubleComplex`] | `tensorfloat complex` |
+    /// | [`cusolverDnCCgesv`] | [`cuComplex`] | `single complex` |
+    /// | [`cusolverDnCKgesv`] | [`cuComplex`] | `half complex` |
+    /// | [`cusolverDnCEgesv`] | [`cuComplex`] | `bfloat complex` |
+    /// | [`cusolverDnCYgesv`] | [`cuComplex`] | `tensorfloat complex` |
     /// | [`cusolverDnDDgesv`] | `double` | `double` |
     /// | [`cusolverDnDSgesv`]\* | `double` | `single` |
     /// | [`cusolverDnDHgesv`] | `double` | `half` |
@@ -1676,10 +1676,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// [`cusolverDnZZgesv_bufferSize`] functions will return workspace buffer size in bytes required for the corresponding [`cusolverDnZZgesv`] function.
     ///
-    /// * `n&lt;0`
-    /// * `lda&lt;max(1,n)`
-    /// * `ldb&lt;max(1,n)`
-    /// * `ldx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `lda<max(1,n)`
+    /// * `ldb<max(1,n)`
+    /// * `ldx<max(1,n)`.
     ///
     /// # Parameters
     ///
@@ -1688,7 +1688,7 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `nrhs`: Number of right hand sides to solve. Should be non-negative.
     /// - `dA`: Matrix `A` with size `n-by-n`. Can’t be `NULL`. On return - unchanged if the iterative refinement process converged. If not - will contains the factorization of the matrix A in the main precision Z (`A = P * L * U`, where P - permutation matrix defined by vector ipiv, L and U - lower and upper triangular matrices).
     /// - `ldda`: Leading dimension of two-dimensional array used to store matrix `A`. `lda >= n`.
-    /// - `dipiv`: Vector that defines permutation for the factorization - row `i` was interchanged with row `ipiv\[i\]`.
+    /// - `dipiv`: Vector that defines permutation for the factorization - row `i` was interchanged with row `ipiv[i]`.
     /// - `dB`: Set of right hand sides `B` of size `n-by-nrhs`. Can’t be `NULL`.
     /// - `lddb`: Leading dimension of two-dimensional array used to store matrix of right hand sides `B`. `ldb >= n`.
     /// - `dX`: Set of solution vectors `X` of size `n-by-nrhs`. Can’t be `NULL`.
@@ -1698,18 +1698,18 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred, check the `dinfo` and the `niters` arguments for more details.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed, for example:
     ///
-    /// * `n&lt;0`
-    /// * `lda&lt;max(1,n)`
-    /// * `ldb&lt;max(1,n)`
-    /// * `ldx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `lda<max(1,n)`
+    /// * `ldb<max(1,n)`
+    /// * `ldx<max(1,n)`.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_WORKSPACE`]: `lwork_bytes` is smaller than the required workspace.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_OUT_OF_RANGE`]: Numerical error related to niters &lt;0, see `niters` description for more details.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred, check the `dinfo` and the `niters` arguments for more details.
     pub fn cusolverDnZZgesv(
         handle: cusolverDnHandle_t,
         n: cusolver_int_t,
@@ -1755,21 +1755,21 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Note that in addition to the two mixed precision functions available in LAPACK (for example, `dsgesv` and `zcgesv`), we provide a large set of mixed precision functions that include half, bfloat and tensorfloat as a lower precision as well as same precision functions (, main and lowest precision are equal C is equal to Z). The following table specifies which precisions will be used for which interface function.
     ///
-    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn\[DD,ZZ\]gesv` for the FP64 case).
+    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn[DD,ZZ]gesv` for the FP64 case).
     ///
     /// **Supported combinations of floating point precisions for cusolver ZCgesv() functions**
     ///
     /// | **Interface function** | **Main precision**  **(matrix, rhs and solution datatype)** | **Lowest precision allowed**  **to be used internally** |
     /// | --- | --- | --- |
-    /// | [`cusolverDnZZgesv`] | `cuDoubleComplex` | `double complex` |
-    /// | [`cusolverDnZCgesv`]\* | `cuDoubleComplex` | `single complex` |
-    /// | [`cusolverDnZKgesv`] | `cuDoubleComplex` | `half complex` |
-    /// | [`cusolverDnZEgesv`] | `cuDoubleComplex` | `bfloat complex` |
-    /// | [`cusolverDnZYgesv`] | `cuDoubleComplex` | `tensorfloat complex` |
-    /// | [`cusolverDnCCgesv`] | `cuComplex` | `single complex` |
-    /// | [`cusolverDnCKgesv`] | `cuComplex` | `half complex` |
-    /// | [`cusolverDnCEgesv`] | `cuComplex` | `bfloat complex` |
-    /// | [`cusolverDnCYgesv`] | `cuComplex` | `tensorfloat complex` |
+    /// | [`cusolverDnZZgesv`] | [`cuDoubleComplex`] | `double complex` |
+    /// | [`cusolverDnZCgesv`]\* | [`cuDoubleComplex`] | `single complex` |
+    /// | [`cusolverDnZKgesv`] | [`cuDoubleComplex`] | `half complex` |
+    /// | [`cusolverDnZEgesv`] | [`cuDoubleComplex`] | `bfloat complex` |
+    /// | [`cusolverDnZYgesv`] | [`cuDoubleComplex`] | `tensorfloat complex` |
+    /// | [`cusolverDnCCgesv`] | [`cuComplex`] | `single complex` |
+    /// | [`cusolverDnCKgesv`] | [`cuComplex`] | `half complex` |
+    /// | [`cusolverDnCEgesv`] | [`cuComplex`] | `bfloat complex` |
+    /// | [`cusolverDnCYgesv`] | [`cuComplex`] | `tensorfloat complex` |
     /// | [`cusolverDnDDgesv`] | `double` | `double` |
     /// | [`cusolverDnDSgesv`]\* | `double` | `single` |
     /// | [`cusolverDnDHgesv`] | `double` | `half` |
@@ -1784,10 +1784,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// [`cusolverDnZCgesv_bufferSize`] functions will return workspace buffer size in bytes required for the corresponding [`cusolverDnZCgesv`] function.
     ///
-    /// * `n&lt;0`
-    /// * `lda&lt;max(1,n)`
-    /// * `ldb&lt;max(1,n)`
-    /// * `ldx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `lda<max(1,n)`
+    /// * `ldb<max(1,n)`
+    /// * `ldx<max(1,n)`.
     ///
     /// # Parameters
     ///
@@ -1796,7 +1796,7 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `nrhs`: Number of right hand sides to solve. Should be non-negative.
     /// - `dA`: Matrix `A` with size `n-by-n`. Can’t be `NULL`. On return - unchanged if the iterative refinement process converged. If not - will contains the factorization of the matrix A in the main precision Z (`A = P * L * U`, where P - permutation matrix defined by vector ipiv, L and U - lower and upper triangular matrices).
     /// - `ldda`: Leading dimension of two-dimensional array used to store matrix `A`. `lda >= n`.
-    /// - `dipiv`: Vector that defines permutation for the factorization - row `i` was interchanged with row `ipiv\[i\]`.
+    /// - `dipiv`: Vector that defines permutation for the factorization - row `i` was interchanged with row `ipiv[i]`.
     /// - `dB`: Set of right hand sides `B` of size `n-by-nrhs`. Can’t be `NULL`.
     /// - `lddb`: Leading dimension of two-dimensional array used to store matrix of right hand sides `B`. `ldb >= n`.
     /// - `dX`: Set of solution vectors `X` of size `n-by-nrhs`. Can’t be `NULL`.
@@ -1806,18 +1806,18 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred, check the `dinfo` and the `niters` arguments for more details.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed, for example:
     ///
-    /// * `n&lt;0`
-    /// * `lda&lt;max(1,n)`
-    /// * `ldb&lt;max(1,n)`
-    /// * `ldx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `lda<max(1,n)`
+    /// * `ldb<max(1,n)`
+    /// * `ldx<max(1,n)`.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_WORKSPACE`]: `lwork_bytes` is smaller than the required workspace.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_OUT_OF_RANGE`]: Numerical error related to niters &lt;0, see `niters` description for more details.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred, check the `dinfo` and the `niters` arguments for more details.
     pub fn cusolverDnZCgesv(
         handle: cusolverDnHandle_t,
         n: cusolver_int_t,
@@ -1863,21 +1863,21 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Note that in addition to the two mixed precision functions available in LAPACK (for example, `dsgesv` and `zcgesv`), we provide a large set of mixed precision functions that include half, bfloat and tensorfloat as a lower precision as well as same precision functions (, main and lowest precision are equal K is equal to Z). The following table specifies which precisions will be used for which interface function.
     ///
-    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn\[DD,ZZ\]gesv` for the FP64 case).
+    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn[DD,ZZ]gesv` for the FP64 case).
     ///
     /// **Supported combinations of floating point precisions for cusolver ZKgesv() functions**
     ///
     /// | **Interface function** | **Main precision**  **(matrix, rhs and solution datatype)** | **Lowest precision allowed**  **to be used internally** |
     /// | --- | --- | --- |
-    /// | [`cusolverDnZZgesv`] | `cuDoubleComplex` | `double complex` |
-    /// | [`cusolverDnZCgesv`]\* | `cuDoubleComplex` | `single complex` |
-    /// | [`cusolverDnZKgesv`] | `cuDoubleComplex` | `half complex` |
-    /// | [`cusolverDnZEgesv`] | `cuDoubleComplex` | `bfloat complex` |
-    /// | [`cusolverDnZYgesv`] | `cuDoubleComplex` | `tensorfloat complex` |
-    /// | [`cusolverDnCCgesv`] | `cuComplex` | `single complex` |
-    /// | [`cusolverDnCKgesv`] | `cuComplex` | `half complex` |
-    /// | [`cusolverDnCEgesv`] | `cuComplex` | `bfloat complex` |
-    /// | [`cusolverDnCYgesv`] | `cuComplex` | `tensorfloat complex` |
+    /// | [`cusolverDnZZgesv`] | [`cuDoubleComplex`] | `double complex` |
+    /// | [`cusolverDnZCgesv`]\* | [`cuDoubleComplex`] | `single complex` |
+    /// | [`cusolverDnZKgesv`] | [`cuDoubleComplex`] | `half complex` |
+    /// | [`cusolverDnZEgesv`] | [`cuDoubleComplex`] | `bfloat complex` |
+    /// | [`cusolverDnZYgesv`] | [`cuDoubleComplex`] | `tensorfloat complex` |
+    /// | [`cusolverDnCCgesv`] | [`cuComplex`] | `single complex` |
+    /// | [`cusolverDnCKgesv`] | [`cuComplex`] | `half complex` |
+    /// | [`cusolverDnCEgesv`] | [`cuComplex`] | `bfloat complex` |
+    /// | [`cusolverDnCYgesv`] | [`cuComplex`] | `tensorfloat complex` |
     /// | [`cusolverDnDDgesv`] | `double` | `double` |
     /// | [`cusolverDnDSgesv`]\* | `double` | `single` |
     /// | [`cusolverDnDHgesv`] | `double` | `half` |
@@ -1892,10 +1892,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// [`cusolverDnZKgesv_bufferSize`] functions will return workspace buffer size in bytes required for the corresponding [`cusolverDnZKgesv`] function.
     ///
-    /// * `n&lt;0`
-    /// * `lda&lt;max(1,n)`
-    /// * `ldb&lt;max(1,n)`
-    /// * `ldx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `lda<max(1,n)`
+    /// * `ldb<max(1,n)`
+    /// * `ldx<max(1,n)`.
     ///
     /// # Parameters
     ///
@@ -1904,7 +1904,7 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `nrhs`: Number of right hand sides to solve. Should be non-negative.
     /// - `dA`: Matrix `A` with size `n-by-n`. Can’t be `NULL`. On return - unchanged if the iterative refinement process converged. If not - will contains the factorization of the matrix A in the main precision Z (`A = P * L * U`, where P - permutation matrix defined by vector ipiv, L and U - lower and upper triangular matrices).
     /// - `ldda`: Leading dimension of two-dimensional array used to store matrix `A`. `lda >= n`.
-    /// - `dipiv`: Vector that defines permutation for the factorization - row `i` was interchanged with row `ipiv\[i\]`.
+    /// - `dipiv`: Vector that defines permutation for the factorization - row `i` was interchanged with row `ipiv[i]`.
     /// - `dB`: Set of right hand sides `B` of size `n-by-nrhs`. Can’t be `NULL`.
     /// - `lddb`: Leading dimension of two-dimensional array used to store matrix of right hand sides `B`. `ldb >= n`.
     /// - `dX`: Set of solution vectors `X` of size `n-by-nrhs`. Can’t be `NULL`.
@@ -1914,18 +1914,18 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred, check the `dinfo` and the `niters` arguments for more details.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed, for example:
     ///
-    /// * `n&lt;0`
-    /// * `lda&lt;max(1,n)`
-    /// * `ldb&lt;max(1,n)`
-    /// * `ldx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `lda<max(1,n)`
+    /// * `ldb<max(1,n)`
+    /// * `ldx<max(1,n)`.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_WORKSPACE`]: `lwork_bytes` is smaller than the required workspace.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_OUT_OF_RANGE`]: Numerical error related to niters &lt;0, see `niters` description for more details.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred, check the `dinfo` and the `niters` arguments for more details.
     pub fn cusolverDnZKgesv(
         handle: cusolverDnHandle_t,
         n: cusolver_int_t,
@@ -1971,21 +1971,21 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Note that in addition to the two mixed precision functions available in LAPACK (for example, `dsgesv` and `zcgesv`), we provide a large set of mixed precision functions that include half, bfloat and tensorfloat as a lower precision as well as same precision functions (, main and lowest precision are equal E is equal to Z). The following table specifies which precisions will be used for which interface function.
     ///
-    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn\[DD,ZZ\]gesv` for the FP64 case).
+    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn[DD,ZZ]gesv` for the FP64 case).
     ///
     /// **Supported combinations of floating point precisions for cusolver ZEgesv() functions**
     ///
     /// | **Interface function** | **Main precision**  **(matrix, rhs and solution datatype)** | **Lowest precision allowed**  **to be used internally** |
     /// | --- | --- | --- |
-    /// | [`cusolverDnZZgesv`] | `cuDoubleComplex` | `double complex` |
-    /// | [`cusolverDnZCgesv`]\* | `cuDoubleComplex` | `single complex` |
-    /// | [`cusolverDnZKgesv`] | `cuDoubleComplex` | `half complex` |
-    /// | [`cusolverDnZEgesv`] | `cuDoubleComplex` | `bfloat complex` |
-    /// | [`cusolverDnZYgesv`] | `cuDoubleComplex` | `tensorfloat complex` |
-    /// | [`cusolverDnCCgesv`] | `cuComplex` | `single complex` |
-    /// | [`cusolverDnCKgesv`] | `cuComplex` | `half complex` |
-    /// | [`cusolverDnCEgesv`] | `cuComplex` | `bfloat complex` |
-    /// | [`cusolverDnCYgesv`] | `cuComplex` | `tensorfloat complex` |
+    /// | [`cusolverDnZZgesv`] | [`cuDoubleComplex`] | `double complex` |
+    /// | [`cusolverDnZCgesv`]\* | [`cuDoubleComplex`] | `single complex` |
+    /// | [`cusolverDnZKgesv`] | [`cuDoubleComplex`] | `half complex` |
+    /// | [`cusolverDnZEgesv`] | [`cuDoubleComplex`] | `bfloat complex` |
+    /// | [`cusolverDnZYgesv`] | [`cuDoubleComplex`] | `tensorfloat complex` |
+    /// | [`cusolverDnCCgesv`] | [`cuComplex`] | `single complex` |
+    /// | [`cusolverDnCKgesv`] | [`cuComplex`] | `half complex` |
+    /// | [`cusolverDnCEgesv`] | [`cuComplex`] | `bfloat complex` |
+    /// | [`cusolverDnCYgesv`] | [`cuComplex`] | `tensorfloat complex` |
     /// | [`cusolverDnDDgesv`] | `double` | `double` |
     /// | [`cusolverDnDSgesv`]\* | `double` | `single` |
     /// | [`cusolverDnDHgesv`] | `double` | `half` |
@@ -2000,10 +2000,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// [`cusolverDnZEgesv_bufferSize`] functions will return workspace buffer size in bytes required for the corresponding [`cusolverDnZEgesv`] function.
     ///
-    /// * `n&lt;0`
-    /// * `lda&lt;max(1,n)`
-    /// * `ldb&lt;max(1,n)`
-    /// * `ldx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `lda<max(1,n)`
+    /// * `ldb<max(1,n)`
+    /// * `ldx<max(1,n)`.
     ///
     /// # Parameters
     ///
@@ -2012,7 +2012,7 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `nrhs`: Number of right hand sides to solve. Should be non-negative.
     /// - `dA`: Matrix `A` with size `n-by-n`. Can’t be `NULL`. On return - unchanged if the iterative refinement process converged. If not - will contains the factorization of the matrix A in the main precision Z (`A = P * L * U`, where P - permutation matrix defined by vector ipiv, L and U - lower and upper triangular matrices).
     /// - `ldda`: Leading dimension of two-dimensional array used to store matrix `A`. `lda >= n`.
-    /// - `dipiv`: Vector that defines permutation for the factorization - row `i` was interchanged with row `ipiv\[i\]`.
+    /// - `dipiv`: Vector that defines permutation for the factorization - row `i` was interchanged with row `ipiv[i]`.
     /// - `dB`: Set of right hand sides `B` of size `n-by-nrhs`. Can’t be `NULL`.
     /// - `lddb`: Leading dimension of two-dimensional array used to store matrix of right hand sides `B`. `ldb >= n`.
     /// - `dX`: Set of solution vectors `X` of size `n-by-nrhs`. Can’t be `NULL`.
@@ -2022,18 +2022,18 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred, check the `dinfo` and the `niters` arguments for more details.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed, for example:
     ///
-    /// * `n&lt;0`
-    /// * `lda&lt;max(1,n)`
-    /// * `ldb&lt;max(1,n)`
-    /// * `ldx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `lda<max(1,n)`
+    /// * `ldb<max(1,n)`
+    /// * `ldx<max(1,n)`.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_WORKSPACE`]: `lwork_bytes` is smaller than the required workspace.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_OUT_OF_RANGE`]: Numerical error related to niters &lt;0, see `niters` description for more details.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred, check the `dinfo` and the `niters` arguments for more details.
     pub fn cusolverDnZEgesv(
         handle: cusolverDnHandle_t,
         n: cusolver_int_t,
@@ -2079,21 +2079,21 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Note that in addition to the two mixed precision functions available in LAPACK (for example, `dsgesv` and `zcgesv`), we provide a large set of mixed precision functions that include half, bfloat and tensorfloat as a lower precision as well as same precision functions (, main and lowest precision are equal Y is equal to Z). The following table specifies which precisions will be used for which interface function.
     ///
-    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn\[DD,ZZ\]gesv` for the FP64 case).
+    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn[DD,ZZ]gesv` for the FP64 case).
     ///
     /// **Supported combinations of floating point precisions for cusolver ZYgesv() functions**
     ///
     /// | **Interface function** | **Main precision**  **(matrix, rhs and solution datatype)** | **Lowest precision allowed**  **to be used internally** |
     /// | --- | --- | --- |
-    /// | [`cusolverDnZZgesv`] | `cuDoubleComplex` | `double complex` |
-    /// | [`cusolverDnZCgesv`]\* | `cuDoubleComplex` | `single complex` |
-    /// | [`cusolverDnZKgesv`] | `cuDoubleComplex` | `half complex` |
-    /// | [`cusolverDnZEgesv`] | `cuDoubleComplex` | `bfloat complex` |
-    /// | [`cusolverDnZYgesv`] | `cuDoubleComplex` | `tensorfloat complex` |
-    /// | [`cusolverDnCCgesv`] | `cuComplex` | `single complex` |
-    /// | [`cusolverDnCKgesv`] | `cuComplex` | `half complex` |
-    /// | [`cusolverDnCEgesv`] | `cuComplex` | `bfloat complex` |
-    /// | [`cusolverDnCYgesv`] | `cuComplex` | `tensorfloat complex` |
+    /// | [`cusolverDnZZgesv`] | [`cuDoubleComplex`] | `double complex` |
+    /// | [`cusolverDnZCgesv`]\* | [`cuDoubleComplex`] | `single complex` |
+    /// | [`cusolverDnZKgesv`] | [`cuDoubleComplex`] | `half complex` |
+    /// | [`cusolverDnZEgesv`] | [`cuDoubleComplex`] | `bfloat complex` |
+    /// | [`cusolverDnZYgesv`] | [`cuDoubleComplex`] | `tensorfloat complex` |
+    /// | [`cusolverDnCCgesv`] | [`cuComplex`] | `single complex` |
+    /// | [`cusolverDnCKgesv`] | [`cuComplex`] | `half complex` |
+    /// | [`cusolverDnCEgesv`] | [`cuComplex`] | `bfloat complex` |
+    /// | [`cusolverDnCYgesv`] | [`cuComplex`] | `tensorfloat complex` |
     /// | [`cusolverDnDDgesv`] | `double` | `double` |
     /// | [`cusolverDnDSgesv`]\* | `double` | `single` |
     /// | [`cusolverDnDHgesv`] | `double` | `half` |
@@ -2108,10 +2108,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// [`cusolverDnZYgesv_bufferSize`] functions will return workspace buffer size in bytes required for the corresponding [`cusolverDnZYgesv`] function.
     ///
-    /// * `n&lt;0`
-    /// * `lda&lt;max(1,n)`
-    /// * `ldb&lt;max(1,n)`
-    /// * `ldx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `lda<max(1,n)`
+    /// * `ldb<max(1,n)`
+    /// * `ldx<max(1,n)`.
     ///
     /// # Parameters
     ///
@@ -2120,7 +2120,7 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `nrhs`: Number of right hand sides to solve. Should be non-negative.
     /// - `dA`: Matrix `A` with size `n-by-n`. Can’t be `NULL`. On return - unchanged if the iterative refinement process converged. If not - will contains the factorization of the matrix A in the main precision Z (`A = P * L * U`, where P - permutation matrix defined by vector ipiv, L and U - lower and upper triangular matrices).
     /// - `ldda`: Leading dimension of two-dimensional array used to store matrix `A`. `lda >= n`.
-    /// - `dipiv`: Vector that defines permutation for the factorization - row `i` was interchanged with row `ipiv\[i\]`.
+    /// - `dipiv`: Vector that defines permutation for the factorization - row `i` was interchanged with row `ipiv[i]`.
     /// - `dB`: Set of right hand sides `B` of size `n-by-nrhs`. Can’t be `NULL`.
     /// - `lddb`: Leading dimension of two-dimensional array used to store matrix of right hand sides `B`. `ldb >= n`.
     /// - `dX`: Set of solution vectors `X` of size `n-by-nrhs`. Can’t be `NULL`.
@@ -2130,18 +2130,18 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred, check the `dinfo` and the `niters` arguments for more details.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed, for example:
     ///
-    /// * `n&lt;0`
-    /// * `lda&lt;max(1,n)`
-    /// * `ldb&lt;max(1,n)`
-    /// * `ldx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `lda<max(1,n)`
+    /// * `ldb<max(1,n)`
+    /// * `ldx<max(1,n)`.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_WORKSPACE`]: `lwork_bytes` is smaller than the required workspace.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_OUT_OF_RANGE`]: Numerical error related to niters &lt;0, see `niters` description for more details.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred, check the `dinfo` and the `niters` arguments for more details.
     pub fn cusolverDnZYgesv(
         handle: cusolverDnHandle_t,
         n: cusolver_int_t,
@@ -2187,21 +2187,21 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Note that in addition to the two mixed precision functions available in LAPACK (for example, `dsgesv` and `zcgesv`), we provide a large set of mixed precision functions that include half, bfloat and tensorfloat as a lower precision as well as same precision functions (, main and lowest precision are equal C is equal to C). The following table specifies which precisions will be used for which interface function.
     ///
-    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn\[DD,ZZ\]gesv` for the FP64 case).
+    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn[DD,ZZ]gesv` for the FP64 case).
     ///
     /// **Supported combinations of floating point precisions for cusolver CCgesv() functions**
     ///
     /// | **Interface function** | **Main precision**  **(matrix, rhs and solution datatype)** | **Lowest precision allowed**  **to be used internally** |
     /// | --- | --- | --- |
-    /// | [`cusolverDnZZgesv`] | `cuDoubleComplex` | `double complex` |
-    /// | [`cusolverDnZCgesv`]\* | `cuDoubleComplex` | `single complex` |
-    /// | [`cusolverDnZKgesv`] | `cuDoubleComplex` | `half complex` |
-    /// | [`cusolverDnZEgesv`] | `cuDoubleComplex` | `bfloat complex` |
-    /// | [`cusolverDnZYgesv`] | `cuDoubleComplex` | `tensorfloat complex` |
-    /// | [`cusolverDnCCgesv`] | `cuComplex` | `single complex` |
-    /// | [`cusolverDnCKgesv`] | `cuComplex` | `half complex` |
-    /// | [`cusolverDnCEgesv`] | `cuComplex` | `bfloat complex` |
-    /// | [`cusolverDnCYgesv`] | `cuComplex` | `tensorfloat complex` |
+    /// | [`cusolverDnZZgesv`] | [`cuDoubleComplex`] | `double complex` |
+    /// | [`cusolverDnZCgesv`]\* | [`cuDoubleComplex`] | `single complex` |
+    /// | [`cusolverDnZKgesv`] | [`cuDoubleComplex`] | `half complex` |
+    /// | [`cusolverDnZEgesv`] | [`cuDoubleComplex`] | `bfloat complex` |
+    /// | [`cusolverDnZYgesv`] | [`cuDoubleComplex`] | `tensorfloat complex` |
+    /// | [`cusolverDnCCgesv`] | [`cuComplex`] | `single complex` |
+    /// | [`cusolverDnCKgesv`] | [`cuComplex`] | `half complex` |
+    /// | [`cusolverDnCEgesv`] | [`cuComplex`] | `bfloat complex` |
+    /// | [`cusolverDnCYgesv`] | [`cuComplex`] | `tensorfloat complex` |
     /// | [`cusolverDnDDgesv`] | `double` | `double` |
     /// | [`cusolverDnDSgesv`]\* | `double` | `single` |
     /// | [`cusolverDnDHgesv`] | `double` | `half` |
@@ -2216,10 +2216,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// [`cusolverDnCCgesv_bufferSize`] functions will return workspace buffer size in bytes required for the corresponding [`cusolverDnCCgesv`] function.
     ///
-    /// * `n&lt;0`
-    /// * `lda&lt;max(1,n)`
-    /// * `ldb&lt;max(1,n)`
-    /// * `ldx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `lda<max(1,n)`
+    /// * `ldb<max(1,n)`
+    /// * `ldx<max(1,n)`.
     ///
     /// # Parameters
     ///
@@ -2228,7 +2228,7 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `nrhs`: Number of right hand sides to solve. Should be non-negative.
     /// - `dA`: Matrix `A` with size `n-by-n`. Can’t be `NULL`. On return - unchanged if the iterative refinement process converged. If not - will contains the factorization of the matrix A in the main precision C (`A = P * L * U`, where P - permutation matrix defined by vector ipiv, L and U - lower and upper triangular matrices).
     /// - `ldda`: Leading dimension of two-dimensional array used to store matrix `A`. `lda >= n`.
-    /// - `dipiv`: Vector that defines permutation for the factorization - row `i` was interchanged with row `ipiv\[i\]`.
+    /// - `dipiv`: Vector that defines permutation for the factorization - row `i` was interchanged with row `ipiv[i]`.
     /// - `dB`: Set of right hand sides `B` of size `n-by-nrhs`. Can’t be `NULL`.
     /// - `lddb`: Leading dimension of two-dimensional array used to store matrix of right hand sides `B`. `ldb >= n`.
     /// - `dX`: Set of solution vectors `X` of size `n-by-nrhs`. Can’t be `NULL`.
@@ -2238,18 +2238,18 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred, check the `dinfo` and the `niters` arguments for more details.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed, for example:
     ///
-    /// * `n&lt;0`
-    /// * `lda&lt;max(1,n)`
-    /// * `ldb&lt;max(1,n)`
-    /// * `ldx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `lda<max(1,n)`
+    /// * `ldb<max(1,n)`
+    /// * `ldx<max(1,n)`.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_WORKSPACE`]: `lwork_bytes` is smaller than the required workspace.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_OUT_OF_RANGE`]: Numerical error related to niters &lt;0, see `niters` description for more details.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred, check the `dinfo` and the `niters` arguments for more details.
     pub fn cusolverDnCCgesv(
         handle: cusolverDnHandle_t,
         n: cusolver_int_t,
@@ -2295,21 +2295,21 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Note that in addition to the two mixed precision functions available in LAPACK (for example, `dsgesv` and `zcgesv`), we provide a large set of mixed precision functions that include half, bfloat and tensorfloat as a lower precision as well as same precision functions (, main and lowest precision are equal E is equal to C). The following table specifies which precisions will be used for which interface function.
     ///
-    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn\[DD,ZZ\]gesv` for the FP64 case).
+    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn[DD,ZZ]gesv` for the FP64 case).
     ///
     /// **Supported combinations of floating point precisions for cusolver CEgesv() functions**
     ///
     /// | **Interface function** | **Main precision**  **(matrix, rhs and solution datatype)** | **Lowest precision allowed**  **to be used internally** |
     /// | --- | --- | --- |
-    /// | [`cusolverDnZZgesv`] | `cuDoubleComplex` | `double complex` |
-    /// | [`cusolverDnZCgesv`]\* | `cuDoubleComplex` | `single complex` |
-    /// | [`cusolverDnZKgesv`] | `cuDoubleComplex` | `half complex` |
-    /// | [`cusolverDnZEgesv`] | `cuDoubleComplex` | `bfloat complex` |
-    /// | [`cusolverDnZYgesv`] | `cuDoubleComplex` | `tensorfloat complex` |
-    /// | [`cusolverDnCCgesv`] | `cuComplex` | `single complex` |
-    /// | [`cusolverDnCKgesv`] | `cuComplex` | `half complex` |
-    /// | [`cusolverDnCEgesv`] | `cuComplex` | `bfloat complex` |
-    /// | [`cusolverDnCYgesv`] | `cuComplex` | `tensorfloat complex` |
+    /// | [`cusolverDnZZgesv`] | [`cuDoubleComplex`] | `double complex` |
+    /// | [`cusolverDnZCgesv`]\* | [`cuDoubleComplex`] | `single complex` |
+    /// | [`cusolverDnZKgesv`] | [`cuDoubleComplex`] | `half complex` |
+    /// | [`cusolverDnZEgesv`] | [`cuDoubleComplex`] | `bfloat complex` |
+    /// | [`cusolverDnZYgesv`] | [`cuDoubleComplex`] | `tensorfloat complex` |
+    /// | [`cusolverDnCCgesv`] | [`cuComplex`] | `single complex` |
+    /// | [`cusolverDnCKgesv`] | [`cuComplex`] | `half complex` |
+    /// | [`cusolverDnCEgesv`] | [`cuComplex`] | `bfloat complex` |
+    /// | [`cusolverDnCYgesv`] | [`cuComplex`] | `tensorfloat complex` |
     /// | [`cusolverDnDDgesv`] | `double` | `double` |
     /// | [`cusolverDnDSgesv`]\* | `double` | `single` |
     /// | [`cusolverDnDHgesv`] | `double` | `half` |
@@ -2324,10 +2324,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// [`cusolverDnCEgesv_bufferSize`] functions will return workspace buffer size in bytes required for the corresponding [`cusolverDnCEgesv`] function.
     ///
-    /// * `n&lt;0`
-    /// * `lda&lt;max(1,n)`
-    /// * `ldb&lt;max(1,n)`
-    /// * `ldx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `lda<max(1,n)`
+    /// * `ldb<max(1,n)`
+    /// * `ldx<max(1,n)`.
     ///
     /// # Parameters
     ///
@@ -2336,7 +2336,7 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `nrhs`: Number of right hand sides to solve. Should be non-negative.
     /// - `dA`: Matrix `A` with size `n-by-n`. Can’t be `NULL`. On return - unchanged if the iterative refinement process converged. If not - will contains the factorization of the matrix A in the main precision C (`A = P * L * U`, where P - permutation matrix defined by vector ipiv, L and U - lower and upper triangular matrices).
     /// - `ldda`: Leading dimension of two-dimensional array used to store matrix `A`. `lda >= n`.
-    /// - `dipiv`: Vector that defines permutation for the factorization - row `i` was interchanged with row `ipiv\[i\]`.
+    /// - `dipiv`: Vector that defines permutation for the factorization - row `i` was interchanged with row `ipiv[i]`.
     /// - `dB`: Set of right hand sides `B` of size `n-by-nrhs`. Can’t be `NULL`.
     /// - `lddb`: Leading dimension of two-dimensional array used to store matrix of right hand sides `B`. `ldb >= n`.
     /// - `dX`: Set of solution vectors `X` of size `n-by-nrhs`. Can’t be `NULL`.
@@ -2346,18 +2346,18 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred, check the `dinfo` and the `niters` arguments for more details.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed, for example:
     ///
-    /// * `n&lt;0`
-    /// * `lda&lt;max(1,n)`
-    /// * `ldb&lt;max(1,n)`
-    /// * `ldx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `lda<max(1,n)`
+    /// * `ldb<max(1,n)`
+    /// * `ldx<max(1,n)`.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_WORKSPACE`]: `lwork_bytes` is smaller than the required workspace.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_OUT_OF_RANGE`]: Numerical error related to niters &lt;0, see `niters` description for more details.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred, check the `dinfo` and the `niters` arguments for more details.
     pub fn cusolverDnCEgesv(
         handle: cusolverDnHandle_t,
         n: cusolver_int_t,
@@ -2403,21 +2403,21 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Note that in addition to the two mixed precision functions available in LAPACK (for example, `dsgesv` and `zcgesv`), we provide a large set of mixed precision functions that include half, bfloat and tensorfloat as a lower precision as well as same precision functions (, main and lowest precision are equal K is equal to C). The following table specifies which precisions will be used for which interface function.
     ///
-    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn\[DD,ZZ\]gesv` for the FP64 case).
+    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn[DD,ZZ]gesv` for the FP64 case).
     ///
     /// **Supported combinations of floating point precisions for cusolver CKgesv() functions**
     ///
     /// | **Interface function** | **Main precision**  **(matrix, rhs and solution datatype)** | **Lowest precision allowed**  **to be used internally** |
     /// | --- | --- | --- |
-    /// | [`cusolverDnZZgesv`] | `cuDoubleComplex` | `double complex` |
-    /// | [`cusolverDnZCgesv`]\* | `cuDoubleComplex` | `single complex` |
-    /// | [`cusolverDnZKgesv`] | `cuDoubleComplex` | `half complex` |
-    /// | [`cusolverDnZEgesv`] | `cuDoubleComplex` | `bfloat complex` |
-    /// | [`cusolverDnZYgesv`] | `cuDoubleComplex` | `tensorfloat complex` |
-    /// | [`cusolverDnCCgesv`] | `cuComplex` | `single complex` |
-    /// | [`cusolverDnCKgesv`] | `cuComplex` | `half complex` |
-    /// | [`cusolverDnCEgesv`] | `cuComplex` | `bfloat complex` |
-    /// | [`cusolverDnCYgesv`] | `cuComplex` | `tensorfloat complex` |
+    /// | [`cusolverDnZZgesv`] | [`cuDoubleComplex`] | `double complex` |
+    /// | [`cusolverDnZCgesv`]\* | [`cuDoubleComplex`] | `single complex` |
+    /// | [`cusolverDnZKgesv`] | [`cuDoubleComplex`] | `half complex` |
+    /// | [`cusolverDnZEgesv`] | [`cuDoubleComplex`] | `bfloat complex` |
+    /// | [`cusolverDnZYgesv`] | [`cuDoubleComplex`] | `tensorfloat complex` |
+    /// | [`cusolverDnCCgesv`] | [`cuComplex`] | `single complex` |
+    /// | [`cusolverDnCKgesv`] | [`cuComplex`] | `half complex` |
+    /// | [`cusolverDnCEgesv`] | [`cuComplex`] | `bfloat complex` |
+    /// | [`cusolverDnCYgesv`] | [`cuComplex`] | `tensorfloat complex` |
     /// | [`cusolverDnDDgesv`] | `double` | `double` |
     /// | [`cusolverDnDSgesv`]\* | `double` | `single` |
     /// | [`cusolverDnDHgesv`] | `double` | `half` |
@@ -2432,10 +2432,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// [`cusolverDnCKgesv_bufferSize`] functions will return workspace buffer size in bytes required for the corresponding [`cusolverDnCKgesv`] function.
     ///
-    /// * `n&lt;0`
-    /// * `lda&lt;max(1,n)`
-    /// * `ldb&lt;max(1,n)`
-    /// * `ldx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `lda<max(1,n)`
+    /// * `ldb<max(1,n)`
+    /// * `ldx<max(1,n)`.
     ///
     /// # Parameters
     ///
@@ -2444,7 +2444,7 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `nrhs`: Number of right hand sides to solve. Should be non-negative.
     /// - `dA`: Matrix `A` with size `n-by-n`. Can’t be `NULL`. On return - unchanged if the iterative refinement process converged. If not - will contains the factorization of the matrix A in the main precision C (`A = P * L * U`, where P - permutation matrix defined by vector ipiv, L and U - lower and upper triangular matrices).
     /// - `ldda`: Leading dimension of two-dimensional array used to store matrix `A`. `lda >= n`.
-    /// - `dipiv`: Vector that defines permutation for the factorization - row `i` was interchanged with row `ipiv\[i\]`.
+    /// - `dipiv`: Vector that defines permutation for the factorization - row `i` was interchanged with row `ipiv[i]`.
     /// - `dB`: Set of right hand sides `B` of size `n-by-nrhs`. Can’t be `NULL`.
     /// - `lddb`: Leading dimension of two-dimensional array used to store matrix of right hand sides `B`. `ldb >= n`.
     /// - `dX`: Set of solution vectors `X` of size `n-by-nrhs`. Can’t be `NULL`.
@@ -2454,18 +2454,18 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred, check the `dinfo` and the `niters` arguments for more details.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed, for example:
     ///
-    /// * `n&lt;0`
-    /// * `lda&lt;max(1,n)`
-    /// * `ldb&lt;max(1,n)`
-    /// * `ldx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `lda<max(1,n)`
+    /// * `ldb<max(1,n)`
+    /// * `ldx<max(1,n)`.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_WORKSPACE`]: `lwork_bytes` is smaller than the required workspace.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_OUT_OF_RANGE`]: Numerical error related to niters &lt;0, see `niters` description for more details.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred, check the `dinfo` and the `niters` arguments for more details.
     pub fn cusolverDnCKgesv(
         handle: cusolverDnHandle_t,
         n: cusolver_int_t,
@@ -2511,21 +2511,21 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Note that in addition to the two mixed precision functions available in LAPACK (for example, `dsgesv` and `zcgesv`), we provide a large set of mixed precision functions that include half, bfloat and tensorfloat as a lower precision as well as same precision functions (, main and lowest precision are equal Y is equal to C). The following table specifies which precisions will be used for which interface function.
     ///
-    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn\[DD,ZZ\]gesv` for the FP64 case).
+    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn[DD,ZZ]gesv` for the FP64 case).
     ///
     /// **Supported combinations of floating point precisions for cusolver CYgesv() functions**
     ///
     /// | **Interface function** | **Main precision**  **(matrix, rhs and solution datatype)** | **Lowest precision allowed**  **to be used internally** |
     /// | --- | --- | --- |
-    /// | [`cusolverDnZZgesv`] | `cuDoubleComplex` | `double complex` |
-    /// | [`cusolverDnZCgesv`]\* | `cuDoubleComplex` | `single complex` |
-    /// | [`cusolverDnZKgesv`] | `cuDoubleComplex` | `half complex` |
-    /// | [`cusolverDnZEgesv`] | `cuDoubleComplex` | `bfloat complex` |
-    /// | [`cusolverDnZYgesv`] | `cuDoubleComplex` | `tensorfloat complex` |
-    /// | [`cusolverDnCCgesv`] | `cuComplex` | `single complex` |
-    /// | [`cusolverDnCKgesv`] | `cuComplex` | `half complex` |
-    /// | [`cusolverDnCEgesv`] | `cuComplex` | `bfloat complex` |
-    /// | [`cusolverDnCYgesv`] | `cuComplex` | `tensorfloat complex` |
+    /// | [`cusolverDnZZgesv`] | [`cuDoubleComplex`] | `double complex` |
+    /// | [`cusolverDnZCgesv`]\* | [`cuDoubleComplex`] | `single complex` |
+    /// | [`cusolverDnZKgesv`] | [`cuDoubleComplex`] | `half complex` |
+    /// | [`cusolverDnZEgesv`] | [`cuDoubleComplex`] | `bfloat complex` |
+    /// | [`cusolverDnZYgesv`] | [`cuDoubleComplex`] | `tensorfloat complex` |
+    /// | [`cusolverDnCCgesv`] | [`cuComplex`] | `single complex` |
+    /// | [`cusolverDnCKgesv`] | [`cuComplex`] | `half complex` |
+    /// | [`cusolverDnCEgesv`] | [`cuComplex`] | `bfloat complex` |
+    /// | [`cusolverDnCYgesv`] | [`cuComplex`] | `tensorfloat complex` |
     /// | [`cusolverDnDDgesv`] | `double` | `double` |
     /// | [`cusolverDnDSgesv`]\* | `double` | `single` |
     /// | [`cusolverDnDHgesv`] | `double` | `half` |
@@ -2540,10 +2540,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// [`cusolverDnCYgesv_bufferSize`] functions will return workspace buffer size in bytes required for the corresponding [`cusolverDnCYgesv`] function.
     ///
-    /// * `n&lt;0`
-    /// * `lda&lt;max(1,n)`
-    /// * `ldb&lt;max(1,n)`
-    /// * `ldx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `lda<max(1,n)`
+    /// * `ldb<max(1,n)`
+    /// * `ldx<max(1,n)`.
     ///
     /// # Parameters
     ///
@@ -2552,7 +2552,7 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `nrhs`: Number of right hand sides to solve. Should be non-negative.
     /// - `dA`: Matrix `A` with size `n-by-n`. Can’t be `NULL`. On return - unchanged if the iterative refinement process converged. If not - will contains the factorization of the matrix A in the main precision C (`A = P * L * U`, where P - permutation matrix defined by vector ipiv, L and U - lower and upper triangular matrices).
     /// - `ldda`: Leading dimension of two-dimensional array used to store matrix `A`. `lda >= n`.
-    /// - `dipiv`: Vector that defines permutation for the factorization - row `i` was interchanged with row `ipiv\[i\]`.
+    /// - `dipiv`: Vector that defines permutation for the factorization - row `i` was interchanged with row `ipiv[i]`.
     /// - `dB`: Set of right hand sides `B` of size `n-by-nrhs`. Can’t be `NULL`.
     /// - `lddb`: Leading dimension of two-dimensional array used to store matrix of right hand sides `B`. `ldb >= n`.
     /// - `dX`: Set of solution vectors `X` of size `n-by-nrhs`. Can’t be `NULL`.
@@ -2562,18 +2562,18 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred, check the `dinfo` and the `niters` arguments for more details.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed, for example:
     ///
-    /// * `n&lt;0`
-    /// * `lda&lt;max(1,n)`
-    /// * `ldb&lt;max(1,n)`
-    /// * `ldx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `lda<max(1,n)`
+    /// * `ldb<max(1,n)`
+    /// * `ldx<max(1,n)`.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_WORKSPACE`]: `lwork_bytes` is smaller than the required workspace.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_OUT_OF_RANGE`]: Numerical error related to niters &lt;0, see `niters` description for more details.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred, check the `dinfo` and the `niters` arguments for more details.
     pub fn cusolverDnCYgesv(
         handle: cusolverDnHandle_t,
         n: cusolver_int_t,
@@ -2619,21 +2619,21 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Note that in addition to the two mixed precision functions available in LAPACK (for example, `dsgesv` and `zcgesv`), we provide a large set of mixed precision functions that include half, bfloat and tensorfloat as a lower precision as well as same precision functions (, main and lowest precision are equal D is equal to D). The following table specifies which precisions will be used for which interface function.
     ///
-    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn\[DD,ZZ\]gesv` for the FP64 case).
+    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn[DD,ZZ]gesv` for the FP64 case).
     ///
     /// **Supported combinations of floating point precisions for cusolver DDgesv() functions**
     ///
     /// | **Interface function** | **Main precision**  **(matrix, rhs and solution datatype)** | **Lowest precision allowed**  **to be used internally** |
     /// | --- | --- | --- |
-    /// | [`cusolverDnZZgesv`] | `cuDoubleComplex` | `double complex` |
-    /// | [`cusolverDnZCgesv`]\* | `cuDoubleComplex` | `single complex` |
-    /// | [`cusolverDnZKgesv`] | `cuDoubleComplex` | `half complex` |
-    /// | [`cusolverDnZEgesv`] | `cuDoubleComplex` | `bfloat complex` |
-    /// | [`cusolverDnZYgesv`] | `cuDoubleComplex` | `tensorfloat complex` |
-    /// | [`cusolverDnCCgesv`] | `cuComplex` | `single complex` |
-    /// | [`cusolverDnCKgesv`] | `cuComplex` | `half complex` |
-    /// | [`cusolverDnCEgesv`] | `cuComplex` | `bfloat complex` |
-    /// | [`cusolverDnCYgesv`] | `cuComplex` | `tensorfloat complex` |
+    /// | [`cusolverDnZZgesv`] | [`cuDoubleComplex`] | `double complex` |
+    /// | [`cusolverDnZCgesv`]\* | [`cuDoubleComplex`] | `single complex` |
+    /// | [`cusolverDnZKgesv`] | [`cuDoubleComplex`] | `half complex` |
+    /// | [`cusolverDnZEgesv`] | [`cuDoubleComplex`] | `bfloat complex` |
+    /// | [`cusolverDnZYgesv`] | [`cuDoubleComplex`] | `tensorfloat complex` |
+    /// | [`cusolverDnCCgesv`] | [`cuComplex`] | `single complex` |
+    /// | [`cusolverDnCKgesv`] | [`cuComplex`] | `half complex` |
+    /// | [`cusolverDnCEgesv`] | [`cuComplex`] | `bfloat complex` |
+    /// | [`cusolverDnCYgesv`] | [`cuComplex`] | `tensorfloat complex` |
     /// | [`cusolverDnDDgesv`] | `double` | `double` |
     /// | [`cusolverDnDSgesv`]\* | `double` | `single` |
     /// | [`cusolverDnDHgesv`] | `double` | `half` |
@@ -2648,10 +2648,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// [`cusolverDnDDgesv_bufferSize`] functions will return workspace buffer size in bytes required for the corresponding [`cusolverDnDDgesv`] function.
     ///
-    /// * `n&lt;0`
-    /// * `lda&lt;max(1,n)`
-    /// * `ldb&lt;max(1,n)`
-    /// * `ldx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `lda<max(1,n)`
+    /// * `ldb<max(1,n)`
+    /// * `ldx<max(1,n)`.
     ///
     /// # Parameters
     ///
@@ -2660,7 +2660,7 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `nrhs`: Number of right hand sides to solve. Should be non-negative.
     /// - `dA`: Matrix `A` with size `n-by-n`. Can’t be `NULL`. On return - unchanged if the iterative refinement process converged. If not - will contains the factorization of the matrix A in the main precision D (`A = P * L * U`, where P - permutation matrix defined by vector ipiv, L and U - lower and upper triangular matrices).
     /// - `ldda`: Leading dimension of two-dimensional array used to store matrix `A`. `lda >= n`.
-    /// - `dipiv`: Vector that defines permutation for the factorization - row `i` was interchanged with row `ipiv\[i\]`.
+    /// - `dipiv`: Vector that defines permutation for the factorization - row `i` was interchanged with row `ipiv[i]`.
     /// - `dB`: Set of right hand sides `B` of size `n-by-nrhs`. Can’t be `NULL`.
     /// - `lddb`: Leading dimension of two-dimensional array used to store matrix of right hand sides `B`. `ldb >= n`.
     /// - `dX`: Set of solution vectors `X` of size `n-by-nrhs`. Can’t be `NULL`.
@@ -2670,18 +2670,18 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred, check the `dinfo` and the `niters` arguments for more details.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed, for example:
     ///
-    /// * `n&lt;0`
-    /// * `lda&lt;max(1,n)`
-    /// * `ldb&lt;max(1,n)`
-    /// * `ldx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `lda<max(1,n)`
+    /// * `ldb<max(1,n)`
+    /// * `ldx<max(1,n)`.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_WORKSPACE`]: `lwork_bytes` is smaller than the required workspace.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_OUT_OF_RANGE`]: Numerical error related to niters &lt;0, see `niters` description for more details.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred, check the `dinfo` and the `niters` arguments for more details.
     pub fn cusolverDnDDgesv(
         handle: cusolverDnHandle_t,
         n: cusolver_int_t,
@@ -2727,21 +2727,21 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Note that in addition to the two mixed precision functions available in LAPACK (for example, `dsgesv` and `zcgesv`), we provide a large set of mixed precision functions that include half, bfloat and tensorfloat as a lower precision as well as same precision functions (, main and lowest precision are equal S is equal to D). The following table specifies which precisions will be used for which interface function.
     ///
-    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn\[DD,ZZ\]gesv` for the FP64 case).
+    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn[DD,ZZ]gesv` for the FP64 case).
     ///
     /// **Supported combinations of floating point precisions for cusolver DSgesv() functions**
     ///
     /// | **Interface function** | **Main precision**  **(matrix, rhs and solution datatype)** | **Lowest precision allowed**  **to be used internally** |
     /// | --- | --- | --- |
-    /// | [`cusolverDnZZgesv`] | `cuDoubleComplex` | `double complex` |
-    /// | [`cusolverDnZCgesv`]\* | `cuDoubleComplex` | `single complex` |
-    /// | [`cusolverDnZKgesv`] | `cuDoubleComplex` | `half complex` |
-    /// | [`cusolverDnZEgesv`] | `cuDoubleComplex` | `bfloat complex` |
-    /// | [`cusolverDnZYgesv`] | `cuDoubleComplex` | `tensorfloat complex` |
-    /// | [`cusolverDnCCgesv`] | `cuComplex` | `single complex` |
-    /// | [`cusolverDnCKgesv`] | `cuComplex` | `half complex` |
-    /// | [`cusolverDnCEgesv`] | `cuComplex` | `bfloat complex` |
-    /// | [`cusolverDnCYgesv`] | `cuComplex` | `tensorfloat complex` |
+    /// | [`cusolverDnZZgesv`] | [`cuDoubleComplex`] | `double complex` |
+    /// | [`cusolverDnZCgesv`]\* | [`cuDoubleComplex`] | `single complex` |
+    /// | [`cusolverDnZKgesv`] | [`cuDoubleComplex`] | `half complex` |
+    /// | [`cusolverDnZEgesv`] | [`cuDoubleComplex`] | `bfloat complex` |
+    /// | [`cusolverDnZYgesv`] | [`cuDoubleComplex`] | `tensorfloat complex` |
+    /// | [`cusolverDnCCgesv`] | [`cuComplex`] | `single complex` |
+    /// | [`cusolverDnCKgesv`] | [`cuComplex`] | `half complex` |
+    /// | [`cusolverDnCEgesv`] | [`cuComplex`] | `bfloat complex` |
+    /// | [`cusolverDnCYgesv`] | [`cuComplex`] | `tensorfloat complex` |
     /// | [`cusolverDnDDgesv`] | `double` | `double` |
     /// | [`cusolverDnDSgesv`]\* | `double` | `single` |
     /// | [`cusolverDnDHgesv`] | `double` | `half` |
@@ -2756,10 +2756,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// [`cusolverDnDSgesv_bufferSize`] functions will return workspace buffer size in bytes required for the corresponding [`cusolverDnDSgesv`] function.
     ///
-    /// * `n&lt;0`
-    /// * `lda&lt;max(1,n)`
-    /// * `ldb&lt;max(1,n)`
-    /// * `ldx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `lda<max(1,n)`
+    /// * `ldb<max(1,n)`
+    /// * `ldx<max(1,n)`.
     ///
     /// # Parameters
     ///
@@ -2768,7 +2768,7 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `nrhs`: Number of right hand sides to solve. Should be non-negative.
     /// - `dA`: Matrix `A` with size `n-by-n`. Can’t be `NULL`. On return - unchanged if the iterative refinement process converged. If not - will contains the factorization of the matrix A in the main precision D (`A = P * L * U`, where P - permutation matrix defined by vector ipiv, L and U - lower and upper triangular matrices).
     /// - `ldda`: Leading dimension of two-dimensional array used to store matrix `A`. `lda >= n`.
-    /// - `dipiv`: Vector that defines permutation for the factorization - row `i` was interchanged with row `ipiv\[i\]`.
+    /// - `dipiv`: Vector that defines permutation for the factorization - row `i` was interchanged with row `ipiv[i]`.
     /// - `dB`: Set of right hand sides `B` of size `n-by-nrhs`. Can’t be `NULL`.
     /// - `lddb`: Leading dimension of two-dimensional array used to store matrix of right hand sides `B`. `ldb >= n`.
     /// - `dX`: Set of solution vectors `X` of size `n-by-nrhs`. Can’t be `NULL`.
@@ -2778,18 +2778,18 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred, check the `dinfo` and the `niters` arguments for more details.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed, for example:
     ///
-    /// * `n&lt;0`
-    /// * `lda&lt;max(1,n)`
-    /// * `ldb&lt;max(1,n)`
-    /// * `ldx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `lda<max(1,n)`
+    /// * `ldb<max(1,n)`
+    /// * `ldx<max(1,n)`.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_WORKSPACE`]: `lwork_bytes` is smaller than the required workspace.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_OUT_OF_RANGE`]: Numerical error related to niters &lt;0, see `niters` description for more details.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred, check the `dinfo` and the `niters` arguments for more details.
     pub fn cusolverDnDSgesv(
         handle: cusolverDnHandle_t,
         n: cusolver_int_t,
@@ -2835,21 +2835,21 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Note that in addition to the two mixed precision functions available in LAPACK (for example, `dsgesv` and `zcgesv`), we provide a large set of mixed precision functions that include half, bfloat and tensorfloat as a lower precision as well as same precision functions (, main and lowest precision are equal H is equal to D). The following table specifies which precisions will be used for which interface function.
     ///
-    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn\[DD,ZZ\]gesv` for the FP64 case).
+    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn[DD,ZZ]gesv` for the FP64 case).
     ///
     /// **Supported combinations of floating point precisions for cusolver DHgesv() functions**
     ///
     /// | **Interface function** | **Main precision**  **(matrix, rhs and solution datatype)** | **Lowest precision allowed**  **to be used internally** |
     /// | --- | --- | --- |
-    /// | [`cusolverDnZZgesv`] | `cuDoubleComplex` | `double complex` |
-    /// | [`cusolverDnZCgesv`]\* | `cuDoubleComplex` | `single complex` |
-    /// | [`cusolverDnZKgesv`] | `cuDoubleComplex` | `half complex` |
-    /// | [`cusolverDnZEgesv`] | `cuDoubleComplex` | `bfloat complex` |
-    /// | [`cusolverDnZYgesv`] | `cuDoubleComplex` | `tensorfloat complex` |
-    /// | [`cusolverDnCCgesv`] | `cuComplex` | `single complex` |
-    /// | [`cusolverDnCKgesv`] | `cuComplex` | `half complex` |
-    /// | [`cusolverDnCEgesv`] | `cuComplex` | `bfloat complex` |
-    /// | [`cusolverDnCYgesv`] | `cuComplex` | `tensorfloat complex` |
+    /// | [`cusolverDnZZgesv`] | [`cuDoubleComplex`] | `double complex` |
+    /// | [`cusolverDnZCgesv`]\* | [`cuDoubleComplex`] | `single complex` |
+    /// | [`cusolverDnZKgesv`] | [`cuDoubleComplex`] | `half complex` |
+    /// | [`cusolverDnZEgesv`] | [`cuDoubleComplex`] | `bfloat complex` |
+    /// | [`cusolverDnZYgesv`] | [`cuDoubleComplex`] | `tensorfloat complex` |
+    /// | [`cusolverDnCCgesv`] | [`cuComplex`] | `single complex` |
+    /// | [`cusolverDnCKgesv`] | [`cuComplex`] | `half complex` |
+    /// | [`cusolverDnCEgesv`] | [`cuComplex`] | `bfloat complex` |
+    /// | [`cusolverDnCYgesv`] | [`cuComplex`] | `tensorfloat complex` |
     /// | [`cusolverDnDDgesv`] | `double` | `double` |
     /// | [`cusolverDnDSgesv`]\* | `double` | `single` |
     /// | [`cusolverDnDHgesv`] | `double` | `half` |
@@ -2864,10 +2864,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// [`cusolverDnDHgesv_bufferSize`] functions will return workspace buffer size in bytes required for the corresponding [`cusolverDnDHgesv`] function.
     ///
-    /// * `n&lt;0`
-    /// * `lda&lt;max(1,n)`
-    /// * `ldb&lt;max(1,n)`
-    /// * `ldx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `lda<max(1,n)`
+    /// * `ldb<max(1,n)`
+    /// * `ldx<max(1,n)`.
     ///
     /// # Parameters
     ///
@@ -2876,7 +2876,7 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `nrhs`: Number of right hand sides to solve. Should be non-negative.
     /// - `dA`: Matrix `A` with size `n-by-n`. Can’t be `NULL`. On return - unchanged if the iterative refinement process converged. If not - will contains the factorization of the matrix A in the main precision D (`A = P * L * U`, where P - permutation matrix defined by vector ipiv, L and U - lower and upper triangular matrices).
     /// - `ldda`: Leading dimension of two-dimensional array used to store matrix `A`. `lda >= n`.
-    /// - `dipiv`: Vector that defines permutation for the factorization - row `i` was interchanged with row `ipiv\[i\]`.
+    /// - `dipiv`: Vector that defines permutation for the factorization - row `i` was interchanged with row `ipiv[i]`.
     /// - `dB`: Set of right hand sides `B` of size `n-by-nrhs`. Can’t be `NULL`.
     /// - `lddb`: Leading dimension of two-dimensional array used to store matrix of right hand sides `B`. `ldb >= n`.
     /// - `dX`: Set of solution vectors `X` of size `n-by-nrhs`. Can’t be `NULL`.
@@ -2886,18 +2886,18 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred, check the `dinfo` and the `niters` arguments for more details.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed, for example:
     ///
-    /// * `n&lt;0`
-    /// * `lda&lt;max(1,n)`
-    /// * `ldb&lt;max(1,n)`
-    /// * `ldx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `lda<max(1,n)`
+    /// * `ldb<max(1,n)`
+    /// * `ldx<max(1,n)`.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_WORKSPACE`]: `lwork_bytes` is smaller than the required workspace.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_OUT_OF_RANGE`]: Numerical error related to niters &lt;0, see `niters` description for more details.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred, check the `dinfo` and the `niters` arguments for more details.
     pub fn cusolverDnDHgesv(
         handle: cusolverDnHandle_t,
         n: cusolver_int_t,
@@ -2943,21 +2943,21 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Note that in addition to the two mixed precision functions available in LAPACK (for example, `dsgesv` and `zcgesv`), we provide a large set of mixed precision functions that include half, bfloat and tensorfloat as a lower precision as well as same precision functions (, main and lowest precision are equal B is equal to D). The following table specifies which precisions will be used for which interface function.
     ///
-    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn\[DD,ZZ\]gesv` for the FP64 case).
+    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn[DD,ZZ]gesv` for the FP64 case).
     ///
     /// **Supported combinations of floating point precisions for cusolver DBgesv() functions**
     ///
     /// | **Interface function** | **Main precision**  **(matrix, rhs and solution datatype)** | **Lowest precision allowed**  **to be used internally** |
     /// | --- | --- | --- |
-    /// | [`cusolverDnZZgesv`] | `cuDoubleComplex` | `double complex` |
-    /// | [`cusolverDnZCgesv`]\* | `cuDoubleComplex` | `single complex` |
-    /// | [`cusolverDnZKgesv`] | `cuDoubleComplex` | `half complex` |
-    /// | [`cusolverDnZEgesv`] | `cuDoubleComplex` | `bfloat complex` |
-    /// | [`cusolverDnZYgesv`] | `cuDoubleComplex` | `tensorfloat complex` |
-    /// | [`cusolverDnCCgesv`] | `cuComplex` | `single complex` |
-    /// | [`cusolverDnCKgesv`] | `cuComplex` | `half complex` |
-    /// | [`cusolverDnCEgesv`] | `cuComplex` | `bfloat complex` |
-    /// | [`cusolverDnCYgesv`] | `cuComplex` | `tensorfloat complex` |
+    /// | [`cusolverDnZZgesv`] | [`cuDoubleComplex`] | `double complex` |
+    /// | [`cusolverDnZCgesv`]\* | [`cuDoubleComplex`] | `single complex` |
+    /// | [`cusolverDnZKgesv`] | [`cuDoubleComplex`] | `half complex` |
+    /// | [`cusolverDnZEgesv`] | [`cuDoubleComplex`] | `bfloat complex` |
+    /// | [`cusolverDnZYgesv`] | [`cuDoubleComplex`] | `tensorfloat complex` |
+    /// | [`cusolverDnCCgesv`] | [`cuComplex`] | `single complex` |
+    /// | [`cusolverDnCKgesv`] | [`cuComplex`] | `half complex` |
+    /// | [`cusolverDnCEgesv`] | [`cuComplex`] | `bfloat complex` |
+    /// | [`cusolverDnCYgesv`] | [`cuComplex`] | `tensorfloat complex` |
     /// | [`cusolverDnDDgesv`] | `double` | `double` |
     /// | [`cusolverDnDSgesv`]\* | `double` | `single` |
     /// | [`cusolverDnDHgesv`] | `double` | `half` |
@@ -2972,10 +2972,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// [`cusolverDnDBgesv_bufferSize`] functions will return workspace buffer size in bytes required for the corresponding [`cusolverDnDBgesv`] function.
     ///
-    /// * `n&lt;0`
-    /// * `lda&lt;max(1,n)`
-    /// * `ldb&lt;max(1,n)`
-    /// * `ldx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `lda<max(1,n)`
+    /// * `ldb<max(1,n)`
+    /// * `ldx<max(1,n)`.
     ///
     /// # Parameters
     ///
@@ -2984,7 +2984,7 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `nrhs`: Number of right hand sides to solve. Should be non-negative.
     /// - `dA`: Matrix `A` with size `n-by-n`. Can’t be `NULL`. On return - unchanged if the iterative refinement process converged. If not - will contains the factorization of the matrix A in the main precision D (`A = P * L * U`, where P - permutation matrix defined by vector ipiv, L and U - lower and upper triangular matrices).
     /// - `ldda`: Leading dimension of two-dimensional array used to store matrix `A`. `lda >= n`.
-    /// - `dipiv`: Vector that defines permutation for the factorization - row `i` was interchanged with row `ipiv\[i\]`.
+    /// - `dipiv`: Vector that defines permutation for the factorization - row `i` was interchanged with row `ipiv[i]`.
     /// - `dB`: Set of right hand sides `B` of size `n-by-nrhs`. Can’t be `NULL`.
     /// - `lddb`: Leading dimension of two-dimensional array used to store matrix of right hand sides `B`. `ldb >= n`.
     /// - `dX`: Set of solution vectors `X` of size `n-by-nrhs`. Can’t be `NULL`.
@@ -2994,18 +2994,18 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred, check the `dinfo` and the `niters` arguments for more details.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed, for example:
     ///
-    /// * `n&lt;0`
-    /// * `lda&lt;max(1,n)`
-    /// * `ldb&lt;max(1,n)`
-    /// * `ldx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `lda<max(1,n)`
+    /// * `ldb<max(1,n)`
+    /// * `ldx<max(1,n)`.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_WORKSPACE`]: `lwork_bytes` is smaller than the required workspace.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_OUT_OF_RANGE`]: Numerical error related to niters &lt;0, see `niters` description for more details.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred, check the `dinfo` and the `niters` arguments for more details.
     pub fn cusolverDnDBgesv(
         handle: cusolverDnHandle_t,
         n: cusolver_int_t,
@@ -3051,21 +3051,21 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Note that in addition to the two mixed precision functions available in LAPACK (for example, `dsgesv` and `zcgesv`), we provide a large set of mixed precision functions that include half, bfloat and tensorfloat as a lower precision as well as same precision functions (, main and lowest precision are equal X is equal to D). The following table specifies which precisions will be used for which interface function.
     ///
-    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn\[DD,ZZ\]gesv` for the FP64 case).
+    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn[DD,ZZ]gesv` for the FP64 case).
     ///
     /// **Supported combinations of floating point precisions for cusolver DXgesv() functions**
     ///
     /// | **Interface function** | **Main precision**  **(matrix, rhs and solution datatype)** | **Lowest precision allowed**  **to be used internally** |
     /// | --- | --- | --- |
-    /// | [`cusolverDnZZgesv`] | `cuDoubleComplex` | `double complex` |
-    /// | [`cusolverDnZCgesv`]\* | `cuDoubleComplex` | `single complex` |
-    /// | [`cusolverDnZKgesv`] | `cuDoubleComplex` | `half complex` |
-    /// | [`cusolverDnZEgesv`] | `cuDoubleComplex` | `bfloat complex` |
-    /// | [`cusolverDnZYgesv`] | `cuDoubleComplex` | `tensorfloat complex` |
-    /// | [`cusolverDnCCgesv`] | `cuComplex` | `single complex` |
-    /// | [`cusolverDnCKgesv`] | `cuComplex` | `half complex` |
-    /// | [`cusolverDnCEgesv`] | `cuComplex` | `bfloat complex` |
-    /// | [`cusolverDnCYgesv`] | `cuComplex` | `tensorfloat complex` |
+    /// | [`cusolverDnZZgesv`] | [`cuDoubleComplex`] | `double complex` |
+    /// | [`cusolverDnZCgesv`]\* | [`cuDoubleComplex`] | `single complex` |
+    /// | [`cusolverDnZKgesv`] | [`cuDoubleComplex`] | `half complex` |
+    /// | [`cusolverDnZEgesv`] | [`cuDoubleComplex`] | `bfloat complex` |
+    /// | [`cusolverDnZYgesv`] | [`cuDoubleComplex`] | `tensorfloat complex` |
+    /// | [`cusolverDnCCgesv`] | [`cuComplex`] | `single complex` |
+    /// | [`cusolverDnCKgesv`] | [`cuComplex`] | `half complex` |
+    /// | [`cusolverDnCEgesv`] | [`cuComplex`] | `bfloat complex` |
+    /// | [`cusolverDnCYgesv`] | [`cuComplex`] | `tensorfloat complex` |
     /// | [`cusolverDnDDgesv`] | `double` | `double` |
     /// | [`cusolverDnDSgesv`]\* | `double` | `single` |
     /// | [`cusolverDnDHgesv`] | `double` | `half` |
@@ -3080,10 +3080,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// [`cusolverDnDXgesv_bufferSize`] functions will return workspace buffer size in bytes required for the corresponding [`cusolverDnDXgesv`] function.
     ///
-    /// * `n&lt;0`
-    /// * `lda&lt;max(1,n)`
-    /// * `ldb&lt;max(1,n)`
-    /// * `ldx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `lda<max(1,n)`
+    /// * `ldb<max(1,n)`
+    /// * `ldx<max(1,n)`.
     ///
     /// # Parameters
     ///
@@ -3092,7 +3092,7 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `nrhs`: Number of right hand sides to solve. Should be non-negative.
     /// - `dA`: Matrix `A` with size `n-by-n`. Can’t be `NULL`. On return - unchanged if the iterative refinement process converged. If not - will contains the factorization of the matrix A in the main precision D (`A = P * L * U`, where P - permutation matrix defined by vector ipiv, L and U - lower and upper triangular matrices).
     /// - `ldda`: Leading dimension of two-dimensional array used to store matrix `A`. `lda >= n`.
-    /// - `dipiv`: Vector that defines permutation for the factorization - row `i` was interchanged with row `ipiv\[i\]`.
+    /// - `dipiv`: Vector that defines permutation for the factorization - row `i` was interchanged with row `ipiv[i]`.
     /// - `dB`: Set of right hand sides `B` of size `n-by-nrhs`. Can’t be `NULL`.
     /// - `lddb`: Leading dimension of two-dimensional array used to store matrix of right hand sides `B`. `ldb >= n`.
     /// - `dX`: Set of solution vectors `X` of size `n-by-nrhs`. Can’t be `NULL`.
@@ -3102,18 +3102,18 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred, check the `dinfo` and the `niters` arguments for more details.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed, for example:
     ///
-    /// * `n&lt;0`
-    /// * `lda&lt;max(1,n)`
-    /// * `ldb&lt;max(1,n)`
-    /// * `ldx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `lda<max(1,n)`
+    /// * `ldb<max(1,n)`
+    /// * `ldx<max(1,n)`.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_WORKSPACE`]: `lwork_bytes` is smaller than the required workspace.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_OUT_OF_RANGE`]: Numerical error related to niters &lt;0, see `niters` description for more details.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred, check the `dinfo` and the `niters` arguments for more details.
     pub fn cusolverDnDXgesv(
         handle: cusolverDnHandle_t,
         n: cusolver_int_t,
@@ -3159,21 +3159,21 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Note that in addition to the two mixed precision functions available in LAPACK (for example, `dsgesv` and `zcgesv`), we provide a large set of mixed precision functions that include half, bfloat and tensorfloat as a lower precision as well as same precision functions (, main and lowest precision are equal S is equal to S). The following table specifies which precisions will be used for which interface function.
     ///
-    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn\[DD,ZZ\]gesv` for the FP64 case).
+    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn[DD,ZZ]gesv` for the FP64 case).
     ///
     /// **Supported combinations of floating point precisions for cusolver SSgesv() functions**
     ///
     /// | **Interface function** | **Main precision**  **(matrix, rhs and solution datatype)** | **Lowest precision allowed**  **to be used internally** |
     /// | --- | --- | --- |
-    /// | [`cusolverDnZZgesv`] | `cuDoubleComplex` | `double complex` |
-    /// | [`cusolverDnZCgesv`]\* | `cuDoubleComplex` | `single complex` |
-    /// | [`cusolverDnZKgesv`] | `cuDoubleComplex` | `half complex` |
-    /// | [`cusolverDnZEgesv`] | `cuDoubleComplex` | `bfloat complex` |
-    /// | [`cusolverDnZYgesv`] | `cuDoubleComplex` | `tensorfloat complex` |
-    /// | [`cusolverDnCCgesv`] | `cuComplex` | `single complex` |
-    /// | [`cusolverDnCKgesv`] | `cuComplex` | `half complex` |
-    /// | [`cusolverDnCEgesv`] | `cuComplex` | `bfloat complex` |
-    /// | [`cusolverDnCYgesv`] | `cuComplex` | `tensorfloat complex` |
+    /// | [`cusolverDnZZgesv`] | [`cuDoubleComplex`] | `double complex` |
+    /// | [`cusolverDnZCgesv`]\* | [`cuDoubleComplex`] | `single complex` |
+    /// | [`cusolverDnZKgesv`] | [`cuDoubleComplex`] | `half complex` |
+    /// | [`cusolverDnZEgesv`] | [`cuDoubleComplex`] | `bfloat complex` |
+    /// | [`cusolverDnZYgesv`] | [`cuDoubleComplex`] | `tensorfloat complex` |
+    /// | [`cusolverDnCCgesv`] | [`cuComplex`] | `single complex` |
+    /// | [`cusolverDnCKgesv`] | [`cuComplex`] | `half complex` |
+    /// | [`cusolverDnCEgesv`] | [`cuComplex`] | `bfloat complex` |
+    /// | [`cusolverDnCYgesv`] | [`cuComplex`] | `tensorfloat complex` |
     /// | [`cusolverDnDDgesv`] | `double` | `double` |
     /// | [`cusolverDnDSgesv`]\* | `double` | `single` |
     /// | [`cusolverDnDHgesv`] | `double` | `half` |
@@ -3188,10 +3188,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// [`cusolverDnSSgesv_bufferSize`] functions will return workspace buffer size in bytes required for the corresponding [`cusolverDnSSgesv`] function.
     ///
-    /// * `n&lt;0`
-    /// * `lda&lt;max(1,n)`
-    /// * `ldb&lt;max(1,n)`
-    /// * `ldx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `lda<max(1,n)`
+    /// * `ldb<max(1,n)`
+    /// * `ldx<max(1,n)`.
     ///
     /// # Parameters
     ///
@@ -3200,7 +3200,7 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `nrhs`: Number of right hand sides to solve. Should be non-negative.
     /// - `dA`: Matrix `A` with size `n-by-n`. Can’t be `NULL`. On return - unchanged if the iterative refinement process converged. If not - will contains the factorization of the matrix A in the main precision S (`A = P * L * U`, where P - permutation matrix defined by vector ipiv, L and U - lower and upper triangular matrices).
     /// - `ldda`: Leading dimension of two-dimensional array used to store matrix `A`. `lda >= n`.
-    /// - `dipiv`: Vector that defines permutation for the factorization - row `i` was interchanged with row `ipiv\[i\]`.
+    /// - `dipiv`: Vector that defines permutation for the factorization - row `i` was interchanged with row `ipiv[i]`.
     /// - `dB`: Set of right hand sides `B` of size `n-by-nrhs`. Can’t be `NULL`.
     /// - `lddb`: Leading dimension of two-dimensional array used to store matrix of right hand sides `B`. `ldb >= n`.
     /// - `dX`: Set of solution vectors `X` of size `n-by-nrhs`. Can’t be `NULL`.
@@ -3210,18 +3210,18 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred, check the `dinfo` and the `niters` arguments for more details.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed, for example:
     ///
-    /// * `n&lt;0`
-    /// * `lda&lt;max(1,n)`
-    /// * `ldb&lt;max(1,n)`
-    /// * `ldx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `lda<max(1,n)`
+    /// * `ldb<max(1,n)`
+    /// * `ldx<max(1,n)`.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_WORKSPACE`]: `lwork_bytes` is smaller than the required workspace.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_OUT_OF_RANGE`]: Numerical error related to niters &lt;0, see `niters` description for more details.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred, check the `dinfo` and the `niters` arguments for more details.
     pub fn cusolverDnSSgesv(
         handle: cusolverDnHandle_t,
         n: cusolver_int_t,
@@ -3267,21 +3267,21 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Note that in addition to the two mixed precision functions available in LAPACK (for example, `dsgesv` and `zcgesv`), we provide a large set of mixed precision functions that include half, bfloat and tensorfloat as a lower precision as well as same precision functions (, main and lowest precision are equal H is equal to S). The following table specifies which precisions will be used for which interface function.
     ///
-    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn\[DD,ZZ\]gesv` for the FP64 case).
+    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn[DD,ZZ]gesv` for the FP64 case).
     ///
     /// **Supported combinations of floating point precisions for cusolver SHgesv() functions**
     ///
     /// | **Interface function** | **Main precision**  **(matrix, rhs and solution datatype)** | **Lowest precision allowed**  **to be used internally** |
     /// | --- | --- | --- |
-    /// | [`cusolverDnZZgesv`] | `cuDoubleComplex` | `double complex` |
-    /// | [`cusolverDnZCgesv`]\* | `cuDoubleComplex` | `single complex` |
-    /// | [`cusolverDnZKgesv`] | `cuDoubleComplex` | `half complex` |
-    /// | [`cusolverDnZEgesv`] | `cuDoubleComplex` | `bfloat complex` |
-    /// | [`cusolverDnZYgesv`] | `cuDoubleComplex` | `tensorfloat complex` |
-    /// | [`cusolverDnCCgesv`] | `cuComplex` | `single complex` |
-    /// | [`cusolverDnCKgesv`] | `cuComplex` | `half complex` |
-    /// | [`cusolverDnCEgesv`] | `cuComplex` | `bfloat complex` |
-    /// | [`cusolverDnCYgesv`] | `cuComplex` | `tensorfloat complex` |
+    /// | [`cusolverDnZZgesv`] | [`cuDoubleComplex`] | `double complex` |
+    /// | [`cusolverDnZCgesv`]\* | [`cuDoubleComplex`] | `single complex` |
+    /// | [`cusolverDnZKgesv`] | [`cuDoubleComplex`] | `half complex` |
+    /// | [`cusolverDnZEgesv`] | [`cuDoubleComplex`] | `bfloat complex` |
+    /// | [`cusolverDnZYgesv`] | [`cuDoubleComplex`] | `tensorfloat complex` |
+    /// | [`cusolverDnCCgesv`] | [`cuComplex`] | `single complex` |
+    /// | [`cusolverDnCKgesv`] | [`cuComplex`] | `half complex` |
+    /// | [`cusolverDnCEgesv`] | [`cuComplex`] | `bfloat complex` |
+    /// | [`cusolverDnCYgesv`] | [`cuComplex`] | `tensorfloat complex` |
     /// | [`cusolverDnDDgesv`] | `double` | `double` |
     /// | [`cusolverDnDSgesv`]\* | `double` | `single` |
     /// | [`cusolverDnDHgesv`] | `double` | `half` |
@@ -3296,10 +3296,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// [`cusolverDnSHgesv_bufferSize`] functions will return workspace buffer size in bytes required for the corresponding [`cusolverDnSHgesv`] function.
     ///
-    /// * `n&lt;0`
-    /// * `lda&lt;max(1,n)`
-    /// * `ldb&lt;max(1,n)`
-    /// * `ldx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `lda<max(1,n)`
+    /// * `ldb<max(1,n)`
+    /// * `ldx<max(1,n)`.
     ///
     /// # Parameters
     ///
@@ -3308,7 +3308,7 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `nrhs`: Number of right hand sides to solve. Should be non-negative.
     /// - `dA`: Matrix `A` with size `n-by-n`. Can’t be `NULL`. On return - unchanged if the iterative refinement process converged. If not - will contains the factorization of the matrix A in the main precision S (`A = P * L * U`, where P - permutation matrix defined by vector ipiv, L and U - lower and upper triangular matrices).
     /// - `ldda`: Leading dimension of two-dimensional array used to store matrix `A`. `lda >= n`.
-    /// - `dipiv`: Vector that defines permutation for the factorization - row `i` was interchanged with row `ipiv\[i\]`.
+    /// - `dipiv`: Vector that defines permutation for the factorization - row `i` was interchanged with row `ipiv[i]`.
     /// - `dB`: Set of right hand sides `B` of size `n-by-nrhs`. Can’t be `NULL`.
     /// - `lddb`: Leading dimension of two-dimensional array used to store matrix of right hand sides `B`. `ldb >= n`.
     /// - `dX`: Set of solution vectors `X` of size `n-by-nrhs`. Can’t be `NULL`.
@@ -3318,18 +3318,18 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred, check the `dinfo` and the `niters` arguments for more details.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed, for example:
     ///
-    /// * `n&lt;0`
-    /// * `lda&lt;max(1,n)`
-    /// * `ldb&lt;max(1,n)`
-    /// * `ldx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `lda<max(1,n)`
+    /// * `ldb<max(1,n)`
+    /// * `ldx<max(1,n)`.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_WORKSPACE`]: `lwork_bytes` is smaller than the required workspace.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_OUT_OF_RANGE`]: Numerical error related to niters &lt;0, see `niters` description for more details.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred, check the `dinfo` and the `niters` arguments for more details.
     pub fn cusolverDnSHgesv(
         handle: cusolverDnHandle_t,
         n: cusolver_int_t,
@@ -3375,21 +3375,21 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Note that in addition to the two mixed precision functions available in LAPACK (for example, `dsgesv` and `zcgesv`), we provide a large set of mixed precision functions that include half, bfloat and tensorfloat as a lower precision as well as same precision functions (, main and lowest precision are equal B is equal to S). The following table specifies which precisions will be used for which interface function.
     ///
-    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn\[DD,ZZ\]gesv` for the FP64 case).
+    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn[DD,ZZ]gesv` for the FP64 case).
     ///
     /// **Supported combinations of floating point precisions for cusolver SBgesv() functions**
     ///
     /// | **Interface function** | **Main precision**  **(matrix, rhs and solution datatype)** | **Lowest precision allowed**  **to be used internally** |
     /// | --- | --- | --- |
-    /// | [`cusolverDnZZgesv`] | `cuDoubleComplex` | `double complex` |
-    /// | [`cusolverDnZCgesv`]\* | `cuDoubleComplex` | `single complex` |
-    /// | [`cusolverDnZKgesv`] | `cuDoubleComplex` | `half complex` |
-    /// | [`cusolverDnZEgesv`] | `cuDoubleComplex` | `bfloat complex` |
-    /// | [`cusolverDnZYgesv`] | `cuDoubleComplex` | `tensorfloat complex` |
-    /// | [`cusolverDnCCgesv`] | `cuComplex` | `single complex` |
-    /// | [`cusolverDnCKgesv`] | `cuComplex` | `half complex` |
-    /// | [`cusolverDnCEgesv`] | `cuComplex` | `bfloat complex` |
-    /// | [`cusolverDnCYgesv`] | `cuComplex` | `tensorfloat complex` |
+    /// | [`cusolverDnZZgesv`] | [`cuDoubleComplex`] | `double complex` |
+    /// | [`cusolverDnZCgesv`]\* | [`cuDoubleComplex`] | `single complex` |
+    /// | [`cusolverDnZKgesv`] | [`cuDoubleComplex`] | `half complex` |
+    /// | [`cusolverDnZEgesv`] | [`cuDoubleComplex`] | `bfloat complex` |
+    /// | [`cusolverDnZYgesv`] | [`cuDoubleComplex`] | `tensorfloat complex` |
+    /// | [`cusolverDnCCgesv`] | [`cuComplex`] | `single complex` |
+    /// | [`cusolverDnCKgesv`] | [`cuComplex`] | `half complex` |
+    /// | [`cusolverDnCEgesv`] | [`cuComplex`] | `bfloat complex` |
+    /// | [`cusolverDnCYgesv`] | [`cuComplex`] | `tensorfloat complex` |
     /// | [`cusolverDnDDgesv`] | `double` | `double` |
     /// | [`cusolverDnDSgesv`]\* | `double` | `single` |
     /// | [`cusolverDnDHgesv`] | `double` | `half` |
@@ -3404,10 +3404,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// [`cusolverDnSBgesv_bufferSize`] functions will return workspace buffer size in bytes required for the corresponding [`cusolverDnSBgesv`] function.
     ///
-    /// * `n&lt;0`
-    /// * `lda&lt;max(1,n)`
-    /// * `ldb&lt;max(1,n)`
-    /// * `ldx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `lda<max(1,n)`
+    /// * `ldb<max(1,n)`
+    /// * `ldx<max(1,n)`.
     ///
     /// # Parameters
     ///
@@ -3416,7 +3416,7 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `nrhs`: Number of right hand sides to solve. Should be non-negative.
     /// - `dA`: Matrix `A` with size `n-by-n`. Can’t be `NULL`. On return - unchanged if the iterative refinement process converged. If not - will contains the factorization of the matrix A in the main precision S (`A = P * L * U`, where P - permutation matrix defined by vector ipiv, L and U - lower and upper triangular matrices).
     /// - `ldda`: Leading dimension of two-dimensional array used to store matrix `A`. `lda >= n`.
-    /// - `dipiv`: Vector that defines permutation for the factorization - row `i` was interchanged with row `ipiv\[i\]`.
+    /// - `dipiv`: Vector that defines permutation for the factorization - row `i` was interchanged with row `ipiv[i]`.
     /// - `dB`: Set of right hand sides `B` of size `n-by-nrhs`. Can’t be `NULL`.
     /// - `lddb`: Leading dimension of two-dimensional array used to store matrix of right hand sides `B`. `ldb >= n`.
     /// - `dX`: Set of solution vectors `X` of size `n-by-nrhs`. Can’t be `NULL`.
@@ -3426,18 +3426,18 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred, check the `dinfo` and the `niters` arguments for more details.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed, for example:
     ///
-    /// * `n&lt;0`
-    /// * `lda&lt;max(1,n)`
-    /// * `ldb&lt;max(1,n)`
-    /// * `ldx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `lda<max(1,n)`
+    /// * `ldb<max(1,n)`
+    /// * `ldx<max(1,n)`.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_WORKSPACE`]: `lwork_bytes` is smaller than the required workspace.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_OUT_OF_RANGE`]: Numerical error related to niters &lt;0, see `niters` description for more details.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred, check the `dinfo` and the `niters` arguments for more details.
     pub fn cusolverDnSBgesv(
         handle: cusolverDnHandle_t,
         n: cusolver_int_t,
@@ -3483,21 +3483,21 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Note that in addition to the two mixed precision functions available in LAPACK (for example, `dsgesv` and `zcgesv`), we provide a large set of mixed precision functions that include half, bfloat and tensorfloat as a lower precision as well as same precision functions (, main and lowest precision are equal X is equal to S). The following table specifies which precisions will be used for which interface function.
     ///
-    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn\[DD,ZZ\]gesv` for the FP64 case).
+    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn[DD,ZZ]gesv` for the FP64 case).
     ///
     /// **Supported combinations of floating point precisions for cusolver SXgesv() functions**
     ///
     /// | **Interface function** | **Main precision**  **(matrix, rhs and solution datatype)** | **Lowest precision allowed**  **to be used internally** |
     /// | --- | --- | --- |
-    /// | [`cusolverDnZZgesv`] | `cuDoubleComplex` | `double complex` |
-    /// | [`cusolverDnZCgesv`]\* | `cuDoubleComplex` | `single complex` |
-    /// | [`cusolverDnZKgesv`] | `cuDoubleComplex` | `half complex` |
-    /// | [`cusolverDnZEgesv`] | `cuDoubleComplex` | `bfloat complex` |
-    /// | [`cusolverDnZYgesv`] | `cuDoubleComplex` | `tensorfloat complex` |
-    /// | [`cusolverDnCCgesv`] | `cuComplex` | `single complex` |
-    /// | [`cusolverDnCKgesv`] | `cuComplex` | `half complex` |
-    /// | [`cusolverDnCEgesv`] | `cuComplex` | `bfloat complex` |
-    /// | [`cusolverDnCYgesv`] | `cuComplex` | `tensorfloat complex` |
+    /// | [`cusolverDnZZgesv`] | [`cuDoubleComplex`] | `double complex` |
+    /// | [`cusolverDnZCgesv`]\* | [`cuDoubleComplex`] | `single complex` |
+    /// | [`cusolverDnZKgesv`] | [`cuDoubleComplex`] | `half complex` |
+    /// | [`cusolverDnZEgesv`] | [`cuDoubleComplex`] | `bfloat complex` |
+    /// | [`cusolverDnZYgesv`] | [`cuDoubleComplex`] | `tensorfloat complex` |
+    /// | [`cusolverDnCCgesv`] | [`cuComplex`] | `single complex` |
+    /// | [`cusolverDnCKgesv`] | [`cuComplex`] | `half complex` |
+    /// | [`cusolverDnCEgesv`] | [`cuComplex`] | `bfloat complex` |
+    /// | [`cusolverDnCYgesv`] | [`cuComplex`] | `tensorfloat complex` |
     /// | [`cusolverDnDDgesv`] | `double` | `double` |
     /// | [`cusolverDnDSgesv`]\* | `double` | `single` |
     /// | [`cusolverDnDHgesv`] | `double` | `half` |
@@ -3512,10 +3512,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// [`cusolverDnSXgesv_bufferSize`] functions will return workspace buffer size in bytes required for the corresponding [`cusolverDnSXgesv`] function.
     ///
-    /// * `n&lt;0`
-    /// * `lda&lt;max(1,n)`
-    /// * `ldb&lt;max(1,n)`
-    /// * `ldx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `lda<max(1,n)`
+    /// * `ldb<max(1,n)`
+    /// * `ldx<max(1,n)`.
     ///
     /// # Parameters
     ///
@@ -3524,7 +3524,7 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `nrhs`: Number of right hand sides to solve. Should be non-negative.
     /// - `dA`: Matrix `A` with size `n-by-n`. Can’t be `NULL`. On return - unchanged if the iterative refinement process converged. If not - will contains the factorization of the matrix A in the main precision S (`A = P * L * U`, where P - permutation matrix defined by vector ipiv, L and U - lower and upper triangular matrices).
     /// - `ldda`: Leading dimension of two-dimensional array used to store matrix `A`. `lda >= n`.
-    /// - `dipiv`: Vector that defines permutation for the factorization - row `i` was interchanged with row `ipiv\[i\]`.
+    /// - `dipiv`: Vector that defines permutation for the factorization - row `i` was interchanged with row `ipiv[i]`.
     /// - `dB`: Set of right hand sides `B` of size `n-by-nrhs`. Can’t be `NULL`.
     /// - `lddb`: Leading dimension of two-dimensional array used to store matrix of right hand sides `B`. `ldb >= n`.
     /// - `dX`: Set of solution vectors `X` of size `n-by-nrhs`. Can’t be `NULL`.
@@ -3534,18 +3534,18 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred, check the `dinfo` and the `niters` arguments for more details.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed, for example:
     ///
-    /// * `n&lt;0`
-    /// * `lda&lt;max(1,n)`
-    /// * `ldb&lt;max(1,n)`
-    /// * `ldx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `lda<max(1,n)`
+    /// * `ldb<max(1,n)`
+    /// * `ldx<max(1,n)`.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_WORKSPACE`]: `lwork_bytes` is smaller than the required workspace.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_OUT_OF_RANGE`]: Numerical error related to niters &lt;0, see `niters` description for more details.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred, check the `dinfo` and the `niters` arguments for more details.
     pub fn cusolverDnSXgesv(
         handle: cusolverDnHandle_t,
         n: cusolver_int_t,
@@ -3953,7 +3953,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// or for all the RHS we have:
     ///
-    /// `RNRM &lt; SQRT(N)`XNRM`ANRM`EPS`BWDMAX`
+    /// `RNRM < SQRT(N)`XNRM`ANRM`EPS`BWDMAX`
     ///
     /// where
     ///
@@ -3969,21 +3969,21 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// We provide a large set of mixed precision functions that include half, bfloat and tensorfloat as a lower precision as well as same precision functions (e.g., main and lowest precision are equal `Z` is equal to `Z`). The following table specifies which precisions will be used for which interface function:
     ///
-    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn\[DD,ZZ\]gels` for the FP64 case).
+    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn[DD,ZZ]gels` for the FP64 case).
     ///
     /// **Supported combinations of floating point precisions for cusolver ZZgels() functions**
     ///
     /// | **Interface function** | **Main precision (matrix, rhs and solution datatype)** | **Lowest precision allowed to be used internally** |
     /// | --- | --- | --- |
-    /// | [`cusolverDnZZgels`] | `cuDoubleComplex` | `double complex` |
-    /// | [`cusolverDnZCgels`] | `cuDoubleComplex` | `single complex` |
-    /// | [`cusolverDnZKgels`] | `cuDoubleComplex` | `half complex` |
-    /// | [`cusolverDnZEgels`] | `cuDoubleComplex` | `bfloat complex` |
-    /// | [`cusolverDnZYgels`] | `cuDoubleComplex` | `tensorfloat complex` |
-    /// | [`cusolverDnCCgels`] | `cuComplex` | `single complex` |
-    /// | [`cusolverDnCKgels`] | `cuComplex` | `half complex` |
-    /// | [`cusolverDnCEgels`] | `cuComplex` | `bfloat complex` |
-    /// | [`cusolverDnCYgels`] | `cuComplex` | `tensorfloat complex` |
+    /// | [`cusolverDnZZgels`] | [`cuDoubleComplex`] | `double complex` |
+    /// | [`cusolverDnZCgels`] | [`cuDoubleComplex`] | `single complex` |
+    /// | [`cusolverDnZKgels`] | [`cuDoubleComplex`] | `half complex` |
+    /// | [`cusolverDnZEgels`] | [`cuDoubleComplex`] | `bfloat complex` |
+    /// | [`cusolverDnZYgels`] | [`cuDoubleComplex`] | `tensorfloat complex` |
+    /// | [`cusolverDnCCgels`] | [`cuComplex`] | `single complex` |
+    /// | [`cusolverDnCKgels`] | [`cuComplex`] | `half complex` |
+    /// | [`cusolverDnCEgels`] | [`cuComplex`] | `bfloat complex` |
+    /// | [`cusolverDnCYgels`] | [`cuComplex`] | `tensorfloat complex` |
     /// | [`cusolverDnDDgels`] | `double` | `double` |
     /// | [`cusolverDnDSgels`] | `double` | `single` |
     /// | [`cusolverDnDHgels`] | `double` | `half` |
@@ -3996,10 +3996,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// [`cusolverDnZZgels_bufferSize`] functions will return workspace buffer size in bytes required for the corresponding [`cusolverDnZZgels`] function.
     ///
-    /// * `n&lt;0`
-    /// * `ldda&lt;max(1,m)`
-    /// * `lddb&lt;max(1,m)`
-    /// * `lddx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `ldda<max(1,m)`
+    /// * `lddb<max(1,m)`
+    /// * `lddx<max(1,n)`.
     ///
     /// # Parameters
     ///
@@ -4018,18 +4018,18 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred; check the `dinfo` and the `niters` arguments for more details.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed, for example:
     ///
-    /// * `n&lt;0`
-    /// * `ldda&lt;max(1,m)`
-    /// * `lddb&lt;max(1,m)`
-    /// * `lddx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `ldda<max(1,m)`
+    /// * `lddb<max(1,m)`
+    /// * `lddx<max(1,n)`.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_WORKSPACE`]: `lwork_bytes` is smaller than the required workspace.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_OUT_OF_RANGE`]: Numerical error related to niters &lt;0, see niters description for more details.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred; check the `dinfo` and the `niters` arguments for more details.
     pub fn cusolverDnZZgels(
         handle: cusolverDnHandle_t,
         m: cusolver_int_t,
@@ -4063,7 +4063,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// or for all the RHS we have:
     ///
-    /// `RNRM &lt; SQRT(N)`XNRM`ANRM`EPS`BWDMAX`
+    /// `RNRM < SQRT(N)`XNRM`ANRM`EPS`BWDMAX`
     ///
     /// where
     ///
@@ -4079,21 +4079,21 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// We provide a large set of mixed precision functions that include half, bfloat and tensorfloat as a lower precision as well as same precision functions (e.g., main and lowest precision are equal `C` is equal to `Z`). The following table specifies which precisions will be used for which interface function:
     ///
-    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn\[DD,ZZ\]gels` for the FP64 case).
+    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn[DD,ZZ]gels` for the FP64 case).
     ///
     /// **Supported combinations of floating point precisions for cusolver ZCgels() functions**
     ///
     /// | **Interface function** | **Main precision (matrix, rhs and solution datatype)** | **Lowest precision allowed to be used internally** |
     /// | --- | --- | --- |
-    /// | [`cusolverDnZZgels`] | `cuDoubleComplex` | `double complex` |
-    /// | [`cusolverDnZCgels`] | `cuDoubleComplex` | `single complex` |
-    /// | [`cusolverDnZKgels`] | `cuDoubleComplex` | `half complex` |
-    /// | [`cusolverDnZEgels`] | `cuDoubleComplex` | `bfloat complex` |
-    /// | [`cusolverDnZYgels`] | `cuDoubleComplex` | `tensorfloat complex` |
-    /// | [`cusolverDnCCgels`] | `cuComplex` | `single complex` |
-    /// | [`cusolverDnCKgels`] | `cuComplex` | `half complex` |
-    /// | [`cusolverDnCEgels`] | `cuComplex` | `bfloat complex` |
-    /// | [`cusolverDnCYgels`] | `cuComplex` | `tensorfloat complex` |
+    /// | [`cusolverDnZZgels`] | [`cuDoubleComplex`] | `double complex` |
+    /// | [`cusolverDnZCgels`] | [`cuDoubleComplex`] | `single complex` |
+    /// | [`cusolverDnZKgels`] | [`cuDoubleComplex`] | `half complex` |
+    /// | [`cusolverDnZEgels`] | [`cuDoubleComplex`] | `bfloat complex` |
+    /// | [`cusolverDnZYgels`] | [`cuDoubleComplex`] | `tensorfloat complex` |
+    /// | [`cusolverDnCCgels`] | [`cuComplex`] | `single complex` |
+    /// | [`cusolverDnCKgels`] | [`cuComplex`] | `half complex` |
+    /// | [`cusolverDnCEgels`] | [`cuComplex`] | `bfloat complex` |
+    /// | [`cusolverDnCYgels`] | [`cuComplex`] | `tensorfloat complex` |
     /// | [`cusolverDnDDgels`] | `double` | `double` |
     /// | [`cusolverDnDSgels`] | `double` | `single` |
     /// | [`cusolverDnDHgels`] | `double` | `half` |
@@ -4106,10 +4106,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// [`cusolverDnZCgels_bufferSize`] functions will return workspace buffer size in bytes required for the corresponding [`cusolverDnZCgels`] function.
     ///
-    /// * `n&lt;0`
-    /// * `ldda&lt;max(1,m)`
-    /// * `lddb&lt;max(1,m)`
-    /// * `lddx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `ldda<max(1,m)`
+    /// * `lddb<max(1,m)`
+    /// * `lddx<max(1,n)`.
     ///
     /// # Parameters
     ///
@@ -4128,18 +4128,18 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred; check the `dinfo` and the `niters` arguments for more details.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed, for example:
     ///
-    /// * `n&lt;0`
-    /// * `ldda&lt;max(1,m)`
-    /// * `lddb&lt;max(1,m)`
-    /// * `lddx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `ldda<max(1,m)`
+    /// * `lddb<max(1,m)`
+    /// * `lddx<max(1,n)`.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_WORKSPACE`]: `lwork_bytes` is smaller than the required workspace.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_OUT_OF_RANGE`]: Numerical error related to niters &lt;0, see niters description for more details.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred; check the `dinfo` and the `niters` arguments for more details.
     pub fn cusolverDnZCgels(
         handle: cusolverDnHandle_t,
         m: cusolver_int_t,
@@ -4173,7 +4173,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// or for all the RHS we have:
     ///
-    /// `RNRM &lt; SQRT(N)`XNRM`ANRM`EPS`BWDMAX`
+    /// `RNRM < SQRT(N)`XNRM`ANRM`EPS`BWDMAX`
     ///
     /// where
     ///
@@ -4189,21 +4189,21 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// We provide a large set of mixed precision functions that include half, bfloat and tensorfloat as a lower precision as well as same precision functions (e.g., main and lowest precision are equal `K` is equal to `Z`). The following table specifies which precisions will be used for which interface function:
     ///
-    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn\[DD,ZZ\]gels` for the FP64 case).
+    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn[DD,ZZ]gels` for the FP64 case).
     ///
     /// **Supported combinations of floating point precisions for cusolver ZKgels() functions**
     ///
     /// | **Interface function** | **Main precision (matrix, rhs and solution datatype)** | **Lowest precision allowed to be used internally** |
     /// | --- | --- | --- |
-    /// | [`cusolverDnZZgels`] | `cuDoubleComplex` | `double complex` |
-    /// | [`cusolverDnZCgels`] | `cuDoubleComplex` | `single complex` |
-    /// | [`cusolverDnZKgels`] | `cuDoubleComplex` | `half complex` |
-    /// | [`cusolverDnZEgels`] | `cuDoubleComplex` | `bfloat complex` |
-    /// | [`cusolverDnZYgels`] | `cuDoubleComplex` | `tensorfloat complex` |
-    /// | [`cusolverDnCCgels`] | `cuComplex` | `single complex` |
-    /// | [`cusolverDnCKgels`] | `cuComplex` | `half complex` |
-    /// | [`cusolverDnCEgels`] | `cuComplex` | `bfloat complex` |
-    /// | [`cusolverDnCYgels`] | `cuComplex` | `tensorfloat complex` |
+    /// | [`cusolverDnZZgels`] | [`cuDoubleComplex`] | `double complex` |
+    /// | [`cusolverDnZCgels`] | [`cuDoubleComplex`] | `single complex` |
+    /// | [`cusolverDnZKgels`] | [`cuDoubleComplex`] | `half complex` |
+    /// | [`cusolverDnZEgels`] | [`cuDoubleComplex`] | `bfloat complex` |
+    /// | [`cusolverDnZYgels`] | [`cuDoubleComplex`] | `tensorfloat complex` |
+    /// | [`cusolverDnCCgels`] | [`cuComplex`] | `single complex` |
+    /// | [`cusolverDnCKgels`] | [`cuComplex`] | `half complex` |
+    /// | [`cusolverDnCEgels`] | [`cuComplex`] | `bfloat complex` |
+    /// | [`cusolverDnCYgels`] | [`cuComplex`] | `tensorfloat complex` |
     /// | [`cusolverDnDDgels`] | `double` | `double` |
     /// | [`cusolverDnDSgels`] | `double` | `single` |
     /// | [`cusolverDnDHgels`] | `double` | `half` |
@@ -4216,10 +4216,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// [`cusolverDnZKgels_bufferSize`] functions will return workspace buffer size in bytes required for the corresponding [`cusolverDnZKgels`] function.
     ///
-    /// * `n&lt;0`
-    /// * `ldda&lt;max(1,m)`
-    /// * `lddb&lt;max(1,m)`
-    /// * `lddx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `ldda<max(1,m)`
+    /// * `lddb<max(1,m)`
+    /// * `lddx<max(1,n)`.
     ///
     /// # Parameters
     ///
@@ -4238,18 +4238,18 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred; check the `dinfo` and the `niters` arguments for more details.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed, for example:
     ///
-    /// * `n&lt;0`
-    /// * `ldda&lt;max(1,m)`
-    /// * `lddb&lt;max(1,m)`
-    /// * `lddx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `ldda<max(1,m)`
+    /// * `lddb<max(1,m)`
+    /// * `lddx<max(1,n)`.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_WORKSPACE`]: `lwork_bytes` is smaller than the required workspace.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_OUT_OF_RANGE`]: Numerical error related to niters &lt;0, see niters description for more details.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred; check the `dinfo` and the `niters` arguments for more details.
     pub fn cusolverDnZKgels(
         handle: cusolverDnHandle_t,
         m: cusolver_int_t,
@@ -4283,7 +4283,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// or for all the RHS we have:
     ///
-    /// `RNRM &lt; SQRT(N)`XNRM`ANRM`EPS`BWDMAX`
+    /// `RNRM < SQRT(N)`XNRM`ANRM`EPS`BWDMAX`
     ///
     /// where
     ///
@@ -4299,21 +4299,21 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// We provide a large set of mixed precision functions that include half, bfloat and tensorfloat as a lower precision as well as same precision functions (e.g., main and lowest precision are equal `E` is equal to `Z`). The following table specifies which precisions will be used for which interface function:
     ///
-    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn\[DD,ZZ\]gels` for the FP64 case).
+    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn[DD,ZZ]gels` for the FP64 case).
     ///
     /// **Supported combinations of floating point precisions for cusolver ZEgels() functions**
     ///
     /// | **Interface function** | **Main precision (matrix, rhs and solution datatype)** | **Lowest precision allowed to be used internally** |
     /// | --- | --- | --- |
-    /// | [`cusolverDnZZgels`] | `cuDoubleComplex` | `double complex` |
-    /// | [`cusolverDnZCgels`] | `cuDoubleComplex` | `single complex` |
-    /// | [`cusolverDnZKgels`] | `cuDoubleComplex` | `half complex` |
-    /// | [`cusolverDnZEgels`] | `cuDoubleComplex` | `bfloat complex` |
-    /// | [`cusolverDnZYgels`] | `cuDoubleComplex` | `tensorfloat complex` |
-    /// | [`cusolverDnCCgels`] | `cuComplex` | `single complex` |
-    /// | [`cusolverDnCKgels`] | `cuComplex` | `half complex` |
-    /// | [`cusolverDnCEgels`] | `cuComplex` | `bfloat complex` |
-    /// | [`cusolverDnCYgels`] | `cuComplex` | `tensorfloat complex` |
+    /// | [`cusolverDnZZgels`] | [`cuDoubleComplex`] | `double complex` |
+    /// | [`cusolverDnZCgels`] | [`cuDoubleComplex`] | `single complex` |
+    /// | [`cusolverDnZKgels`] | [`cuDoubleComplex`] | `half complex` |
+    /// | [`cusolverDnZEgels`] | [`cuDoubleComplex`] | `bfloat complex` |
+    /// | [`cusolverDnZYgels`] | [`cuDoubleComplex`] | `tensorfloat complex` |
+    /// | [`cusolverDnCCgels`] | [`cuComplex`] | `single complex` |
+    /// | [`cusolverDnCKgels`] | [`cuComplex`] | `half complex` |
+    /// | [`cusolverDnCEgels`] | [`cuComplex`] | `bfloat complex` |
+    /// | [`cusolverDnCYgels`] | [`cuComplex`] | `tensorfloat complex` |
     /// | [`cusolverDnDDgels`] | `double` | `double` |
     /// | [`cusolverDnDSgels`] | `double` | `single` |
     /// | [`cusolverDnDHgels`] | `double` | `half` |
@@ -4326,10 +4326,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// [`cusolverDnZEgels_bufferSize`] functions will return workspace buffer size in bytes required for the corresponding [`cusolverDnZEgels`] function.
     ///
-    /// * `n&lt;0`
-    /// * `ldda&lt;max(1,m)`
-    /// * `lddb&lt;max(1,m)`
-    /// * `lddx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `ldda<max(1,m)`
+    /// * `lddb<max(1,m)`
+    /// * `lddx<max(1,n)`.
     ///
     /// # Parameters
     ///
@@ -4348,18 +4348,18 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred; check the `dinfo` and the `niters` arguments for more details.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed, for example:
     ///
-    /// * `n&lt;0`
-    /// * `ldda&lt;max(1,m)`
-    /// * `lddb&lt;max(1,m)`
-    /// * `lddx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `ldda<max(1,m)`
+    /// * `lddb<max(1,m)`
+    /// * `lddx<max(1,n)`.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_WORKSPACE`]: `lwork_bytes` is smaller than the required workspace.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_OUT_OF_RANGE`]: Numerical error related to niters &lt;0, see niters description for more details.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred; check the `dinfo` and the `niters` arguments for more details.
     pub fn cusolverDnZEgels(
         handle: cusolverDnHandle_t,
         m: cusolver_int_t,
@@ -4393,7 +4393,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// or for all the RHS we have:
     ///
-    /// `RNRM &lt; SQRT(N)`XNRM`ANRM`EPS`BWDMAX`
+    /// `RNRM < SQRT(N)`XNRM`ANRM`EPS`BWDMAX`
     ///
     /// where
     ///
@@ -4409,21 +4409,21 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// We provide a large set of mixed precision functions that include half, bfloat and tensorfloat as a lower precision as well as same precision functions (e.g., main and lowest precision are equal `Y` is equal to `Z`). The following table specifies which precisions will be used for which interface function:
     ///
-    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn\[DD,ZZ\]gels` for the FP64 case).
+    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn[DD,ZZ]gels` for the FP64 case).
     ///
     /// **Supported combinations of floating point precisions for cusolver ZYgels() functions**
     ///
     /// | **Interface function** | **Main precision (matrix, rhs and solution datatype)** | **Lowest precision allowed to be used internally** |
     /// | --- | --- | --- |
-    /// | [`cusolverDnZZgels`] | `cuDoubleComplex` | `double complex` |
-    /// | [`cusolverDnZCgels`] | `cuDoubleComplex` | `single complex` |
-    /// | [`cusolverDnZKgels`] | `cuDoubleComplex` | `half complex` |
-    /// | [`cusolverDnZEgels`] | `cuDoubleComplex` | `bfloat complex` |
-    /// | [`cusolverDnZYgels`] | `cuDoubleComplex` | `tensorfloat complex` |
-    /// | [`cusolverDnCCgels`] | `cuComplex` | `single complex` |
-    /// | [`cusolverDnCKgels`] | `cuComplex` | `half complex` |
-    /// | [`cusolverDnCEgels`] | `cuComplex` | `bfloat complex` |
-    /// | [`cusolverDnCYgels`] | `cuComplex` | `tensorfloat complex` |
+    /// | [`cusolverDnZZgels`] | [`cuDoubleComplex`] | `double complex` |
+    /// | [`cusolverDnZCgels`] | [`cuDoubleComplex`] | `single complex` |
+    /// | [`cusolverDnZKgels`] | [`cuDoubleComplex`] | `half complex` |
+    /// | [`cusolverDnZEgels`] | [`cuDoubleComplex`] | `bfloat complex` |
+    /// | [`cusolverDnZYgels`] | [`cuDoubleComplex`] | `tensorfloat complex` |
+    /// | [`cusolverDnCCgels`] | [`cuComplex`] | `single complex` |
+    /// | [`cusolverDnCKgels`] | [`cuComplex`] | `half complex` |
+    /// | [`cusolverDnCEgels`] | [`cuComplex`] | `bfloat complex` |
+    /// | [`cusolverDnCYgels`] | [`cuComplex`] | `tensorfloat complex` |
     /// | [`cusolverDnDDgels`] | `double` | `double` |
     /// | [`cusolverDnDSgels`] | `double` | `single` |
     /// | [`cusolverDnDHgels`] | `double` | `half` |
@@ -4436,10 +4436,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// [`cusolverDnZYgels_bufferSize`] functions will return workspace buffer size in bytes required for the corresponding [`cusolverDnZYgels`] function.
     ///
-    /// * `n&lt;0`
-    /// * `ldda&lt;max(1,m)`
-    /// * `lddb&lt;max(1,m)`
-    /// * `lddx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `ldda<max(1,m)`
+    /// * `lddb<max(1,m)`
+    /// * `lddx<max(1,n)`.
     ///
     /// # Parameters
     ///
@@ -4458,18 +4458,18 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred; check the `dinfo` and the `niters` arguments for more details.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed, for example:
     ///
-    /// * `n&lt;0`
-    /// * `ldda&lt;max(1,m)`
-    /// * `lddb&lt;max(1,m)`
-    /// * `lddx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `ldda<max(1,m)`
+    /// * `lddb<max(1,m)`
+    /// * `lddx<max(1,n)`.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_WORKSPACE`]: `lwork_bytes` is smaller than the required workspace.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_OUT_OF_RANGE`]: Numerical error related to niters &lt;0, see niters description for more details.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred; check the `dinfo` and the `niters` arguments for more details.
     pub fn cusolverDnZYgels(
         handle: cusolverDnHandle_t,
         m: cusolver_int_t,
@@ -4503,7 +4503,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// or for all the RHS we have:
     ///
-    /// `RNRM &lt; SQRT(N)`XNRM`ANRM`EPS`BWDMAX`
+    /// `RNRM < SQRT(N)`XNRM`ANRM`EPS`BWDMAX`
     ///
     /// where
     ///
@@ -4519,21 +4519,21 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// We provide a large set of mixed precision functions that include half, bfloat and tensorfloat as a lower precision as well as same precision functions (e.g., main and lowest precision are equal `C` is equal to `C`). The following table specifies which precisions will be used for which interface function:
     ///
-    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn\[DD,ZZ\]gels` for the FP64 case).
+    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn[DD,ZZ]gels` for the FP64 case).
     ///
     /// **Supported combinations of floating point precisions for cusolver CCgels() functions**
     ///
     /// | **Interface function** | **Main precision (matrix, rhs and solution datatype)** | **Lowest precision allowed to be used internally** |
     /// | --- | --- | --- |
-    /// | [`cusolverDnZZgels`] | `cuDoubleComplex` | `double complex` |
-    /// | [`cusolverDnZCgels`] | `cuDoubleComplex` | `single complex` |
-    /// | [`cusolverDnZKgels`] | `cuDoubleComplex` | `half complex` |
-    /// | [`cusolverDnZEgels`] | `cuDoubleComplex` | `bfloat complex` |
-    /// | [`cusolverDnZYgels`] | `cuDoubleComplex` | `tensorfloat complex` |
-    /// | [`cusolverDnCCgels`] | `cuComplex` | `single complex` |
-    /// | [`cusolverDnCKgels`] | `cuComplex` | `half complex` |
-    /// | [`cusolverDnCEgels`] | `cuComplex` | `bfloat complex` |
-    /// | [`cusolverDnCYgels`] | `cuComplex` | `tensorfloat complex` |
+    /// | [`cusolverDnZZgels`] | [`cuDoubleComplex`] | `double complex` |
+    /// | [`cusolverDnZCgels`] | [`cuDoubleComplex`] | `single complex` |
+    /// | [`cusolverDnZKgels`] | [`cuDoubleComplex`] | `half complex` |
+    /// | [`cusolverDnZEgels`] | [`cuDoubleComplex`] | `bfloat complex` |
+    /// | [`cusolverDnZYgels`] | [`cuDoubleComplex`] | `tensorfloat complex` |
+    /// | [`cusolverDnCCgels`] | [`cuComplex`] | `single complex` |
+    /// | [`cusolverDnCKgels`] | [`cuComplex`] | `half complex` |
+    /// | [`cusolverDnCEgels`] | [`cuComplex`] | `bfloat complex` |
+    /// | [`cusolverDnCYgels`] | [`cuComplex`] | `tensorfloat complex` |
     /// | [`cusolverDnDDgels`] | `double` | `double` |
     /// | [`cusolverDnDSgels`] | `double` | `single` |
     /// | [`cusolverDnDHgels`] | `double` | `half` |
@@ -4546,10 +4546,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// [`cusolverDnCCgels_bufferSize`] functions will return workspace buffer size in bytes required for the corresponding [`cusolverDnCCgels`] function.
     ///
-    /// * `n&lt;0`
-    /// * `ldda&lt;max(1,m)`
-    /// * `lddb&lt;max(1,m)`
-    /// * `lddx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `ldda<max(1,m)`
+    /// * `lddb<max(1,m)`
+    /// * `lddx<max(1,n)`.
     ///
     /// # Parameters
     ///
@@ -4568,18 +4568,18 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred; check the `dinfo` and the `niters` arguments for more details.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed, for example:
     ///
-    /// * `n&lt;0`
-    /// * `ldda&lt;max(1,m)`
-    /// * `lddb&lt;max(1,m)`
-    /// * `lddx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `ldda<max(1,m)`
+    /// * `lddb<max(1,m)`
+    /// * `lddx<max(1,n)`.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_WORKSPACE`]: `lwork_bytes` is smaller than the required workspace.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_OUT_OF_RANGE`]: Numerical error related to niters &lt;0, see niters description for more details.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred; check the `dinfo` and the `niters` arguments for more details.
     pub fn cusolverDnCCgels(
         handle: cusolverDnHandle_t,
         m: cusolver_int_t,
@@ -4613,7 +4613,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// or for all the RHS we have:
     ///
-    /// `RNRM &lt; SQRT(N)`XNRM`ANRM`EPS`BWDMAX`
+    /// `RNRM < SQRT(N)`XNRM`ANRM`EPS`BWDMAX`
     ///
     /// where
     ///
@@ -4629,21 +4629,21 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// We provide a large set of mixed precision functions that include half, bfloat and tensorfloat as a lower precision as well as same precision functions (e.g., main and lowest precision are equal `K` is equal to `C`). The following table specifies which precisions will be used for which interface function:
     ///
-    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn\[DD,ZZ\]gels` for the FP64 case).
+    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn[DD,ZZ]gels` for the FP64 case).
     ///
     /// **Supported combinations of floating point precisions for cusolver CKgels() functions**
     ///
     /// | **Interface function** | **Main precision (matrix, rhs and solution datatype)** | **Lowest precision allowed to be used internally** |
     /// | --- | --- | --- |
-    /// | [`cusolverDnZZgels`] | `cuDoubleComplex` | `double complex` |
-    /// | [`cusolverDnZCgels`] | `cuDoubleComplex` | `single complex` |
-    /// | [`cusolverDnZKgels`] | `cuDoubleComplex` | `half complex` |
-    /// | [`cusolverDnZEgels`] | `cuDoubleComplex` | `bfloat complex` |
-    /// | [`cusolverDnZYgels`] | `cuDoubleComplex` | `tensorfloat complex` |
-    /// | [`cusolverDnCCgels`] | `cuComplex` | `single complex` |
-    /// | [`cusolverDnCKgels`] | `cuComplex` | `half complex` |
-    /// | [`cusolverDnCEgels`] | `cuComplex` | `bfloat complex` |
-    /// | [`cusolverDnCYgels`] | `cuComplex` | `tensorfloat complex` |
+    /// | [`cusolverDnZZgels`] | [`cuDoubleComplex`] | `double complex` |
+    /// | [`cusolverDnZCgels`] | [`cuDoubleComplex`] | `single complex` |
+    /// | [`cusolverDnZKgels`] | [`cuDoubleComplex`] | `half complex` |
+    /// | [`cusolverDnZEgels`] | [`cuDoubleComplex`] | `bfloat complex` |
+    /// | [`cusolverDnZYgels`] | [`cuDoubleComplex`] | `tensorfloat complex` |
+    /// | [`cusolverDnCCgels`] | [`cuComplex`] | `single complex` |
+    /// | [`cusolverDnCKgels`] | [`cuComplex`] | `half complex` |
+    /// | [`cusolverDnCEgels`] | [`cuComplex`] | `bfloat complex` |
+    /// | [`cusolverDnCYgels`] | [`cuComplex`] | `tensorfloat complex` |
     /// | [`cusolverDnDDgels`] | `double` | `double` |
     /// | [`cusolverDnDSgels`] | `double` | `single` |
     /// | [`cusolverDnDHgels`] | `double` | `half` |
@@ -4656,10 +4656,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// [`cusolverDnCKgels_bufferSize`] functions will return workspace buffer size in bytes required for the corresponding [`cusolverDnCKgels`] function.
     ///
-    /// * `n&lt;0`
-    /// * `ldda&lt;max(1,m)`
-    /// * `lddb&lt;max(1,m)`
-    /// * `lddx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `ldda<max(1,m)`
+    /// * `lddb<max(1,m)`
+    /// * `lddx<max(1,n)`.
     ///
     /// # Parameters
     ///
@@ -4678,18 +4678,18 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred; check the `dinfo` and the `niters` arguments for more details.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed, for example:
     ///
-    /// * `n&lt;0`
-    /// * `ldda&lt;max(1,m)`
-    /// * `lddb&lt;max(1,m)`
-    /// * `lddx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `ldda<max(1,m)`
+    /// * `lddb<max(1,m)`
+    /// * `lddx<max(1,n)`.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_WORKSPACE`]: `lwork_bytes` is smaller than the required workspace.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_OUT_OF_RANGE`]: Numerical error related to niters &lt;0, see niters description for more details.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred; check the `dinfo` and the `niters` arguments for more details.
     pub fn cusolverDnCKgels(
         handle: cusolverDnHandle_t,
         m: cusolver_int_t,
@@ -4723,7 +4723,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// or for all the RHS we have:
     ///
-    /// `RNRM &lt; SQRT(N)`XNRM`ANRM`EPS`BWDMAX`
+    /// `RNRM < SQRT(N)`XNRM`ANRM`EPS`BWDMAX`
     ///
     /// where
     ///
@@ -4739,21 +4739,21 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// We provide a large set of mixed precision functions that include half, bfloat and tensorfloat as a lower precision as well as same precision functions (e.g., main and lowest precision are equal `E` is equal to `C`). The following table specifies which precisions will be used for which interface function:
     ///
-    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn\[DD,ZZ\]gels` for the FP64 case).
+    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn[DD,ZZ]gels` for the FP64 case).
     ///
     /// **Supported combinations of floating point precisions for cusolver CEgels() functions**
     ///
     /// | **Interface function** | **Main precision (matrix, rhs and solution datatype)** | **Lowest precision allowed to be used internally** |
     /// | --- | --- | --- |
-    /// | [`cusolverDnZZgels`] | `cuDoubleComplex` | `double complex` |
-    /// | [`cusolverDnZCgels`] | `cuDoubleComplex` | `single complex` |
-    /// | [`cusolverDnZKgels`] | `cuDoubleComplex` | `half complex` |
-    /// | [`cusolverDnZEgels`] | `cuDoubleComplex` | `bfloat complex` |
-    /// | [`cusolverDnZYgels`] | `cuDoubleComplex` | `tensorfloat complex` |
-    /// | [`cusolverDnCCgels`] | `cuComplex` | `single complex` |
-    /// | [`cusolverDnCKgels`] | `cuComplex` | `half complex` |
-    /// | [`cusolverDnCEgels`] | `cuComplex` | `bfloat complex` |
-    /// | [`cusolverDnCYgels`] | `cuComplex` | `tensorfloat complex` |
+    /// | [`cusolverDnZZgels`] | [`cuDoubleComplex`] | `double complex` |
+    /// | [`cusolverDnZCgels`] | [`cuDoubleComplex`] | `single complex` |
+    /// | [`cusolverDnZKgels`] | [`cuDoubleComplex`] | `half complex` |
+    /// | [`cusolverDnZEgels`] | [`cuDoubleComplex`] | `bfloat complex` |
+    /// | [`cusolverDnZYgels`] | [`cuDoubleComplex`] | `tensorfloat complex` |
+    /// | [`cusolverDnCCgels`] | [`cuComplex`] | `single complex` |
+    /// | [`cusolverDnCKgels`] | [`cuComplex`] | `half complex` |
+    /// | [`cusolverDnCEgels`] | [`cuComplex`] | `bfloat complex` |
+    /// | [`cusolverDnCYgels`] | [`cuComplex`] | `tensorfloat complex` |
     /// | [`cusolverDnDDgels`] | `double` | `double` |
     /// | [`cusolverDnDSgels`] | `double` | `single` |
     /// | [`cusolverDnDHgels`] | `double` | `half` |
@@ -4766,10 +4766,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// [`cusolverDnCEgels_bufferSize`] functions will return workspace buffer size in bytes required for the corresponding [`cusolverDnCEgels`] function.
     ///
-    /// * `n&lt;0`
-    /// * `ldda&lt;max(1,m)`
-    /// * `lddb&lt;max(1,m)`
-    /// * `lddx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `ldda<max(1,m)`
+    /// * `lddb<max(1,m)`
+    /// * `lddx<max(1,n)`.
     ///
     /// # Parameters
     ///
@@ -4788,18 +4788,18 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred; check the `dinfo` and the `niters` arguments for more details.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed, for example:
     ///
-    /// * `n&lt;0`
-    /// * `ldda&lt;max(1,m)`
-    /// * `lddb&lt;max(1,m)`
-    /// * `lddx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `ldda<max(1,m)`
+    /// * `lddb<max(1,m)`
+    /// * `lddx<max(1,n)`.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_WORKSPACE`]: `lwork_bytes` is smaller than the required workspace.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_OUT_OF_RANGE`]: Numerical error related to niters &lt;0, see niters description for more details.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred; check the `dinfo` and the `niters` arguments for more details.
     pub fn cusolverDnCEgels(
         handle: cusolverDnHandle_t,
         m: cusolver_int_t,
@@ -4833,7 +4833,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// or for all the RHS we have:
     ///
-    /// `RNRM &lt; SQRT(N)`XNRM`ANRM`EPS`BWDMAX`
+    /// `RNRM < SQRT(N)`XNRM`ANRM`EPS`BWDMAX`
     ///
     /// where
     ///
@@ -4849,21 +4849,21 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// We provide a large set of mixed precision functions that include half, bfloat and tensorfloat as a lower precision as well as same precision functions (e.g., main and lowest precision are equal `Y` is equal to `C`). The following table specifies which precisions will be used for which interface function:
     ///
-    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn\[DD,ZZ\]gels` for the FP64 case).
+    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn[DD,ZZ]gels` for the FP64 case).
     ///
     /// **Supported combinations of floating point precisions for cusolver CYgels() functions**
     ///
     /// | **Interface function** | **Main precision (matrix, rhs and solution datatype)** | **Lowest precision allowed to be used internally** |
     /// | --- | --- | --- |
-    /// | [`cusolverDnZZgels`] | `cuDoubleComplex` | `double complex` |
-    /// | [`cusolverDnZCgels`] | `cuDoubleComplex` | `single complex` |
-    /// | [`cusolverDnZKgels`] | `cuDoubleComplex` | `half complex` |
-    /// | [`cusolverDnZEgels`] | `cuDoubleComplex` | `bfloat complex` |
-    /// | [`cusolverDnZYgels`] | `cuDoubleComplex` | `tensorfloat complex` |
-    /// | [`cusolverDnCCgels`] | `cuComplex` | `single complex` |
-    /// | [`cusolverDnCKgels`] | `cuComplex` | `half complex` |
-    /// | [`cusolverDnCEgels`] | `cuComplex` | `bfloat complex` |
-    /// | [`cusolverDnCYgels`] | `cuComplex` | `tensorfloat complex` |
+    /// | [`cusolverDnZZgels`] | [`cuDoubleComplex`] | `double complex` |
+    /// | [`cusolverDnZCgels`] | [`cuDoubleComplex`] | `single complex` |
+    /// | [`cusolverDnZKgels`] | [`cuDoubleComplex`] | `half complex` |
+    /// | [`cusolverDnZEgels`] | [`cuDoubleComplex`] | `bfloat complex` |
+    /// | [`cusolverDnZYgels`] | [`cuDoubleComplex`] | `tensorfloat complex` |
+    /// | [`cusolverDnCCgels`] | [`cuComplex`] | `single complex` |
+    /// | [`cusolverDnCKgels`] | [`cuComplex`] | `half complex` |
+    /// | [`cusolverDnCEgels`] | [`cuComplex`] | `bfloat complex` |
+    /// | [`cusolverDnCYgels`] | [`cuComplex`] | `tensorfloat complex` |
     /// | [`cusolverDnDDgels`] | `double` | `double` |
     /// | [`cusolverDnDSgels`] | `double` | `single` |
     /// | [`cusolverDnDHgels`] | `double` | `half` |
@@ -4876,10 +4876,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// [`cusolverDnCYgels_bufferSize`] functions will return workspace buffer size in bytes required for the corresponding [`cusolverDnCYgels`] function.
     ///
-    /// * `n&lt;0`
-    /// * `ldda&lt;max(1,m)`
-    /// * `lddb&lt;max(1,m)`
-    /// * `lddx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `ldda<max(1,m)`
+    /// * `lddb<max(1,m)`
+    /// * `lddx<max(1,n)`.
     ///
     /// # Parameters
     ///
@@ -4898,18 +4898,18 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred; check the `dinfo` and the `niters` arguments for more details.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed, for example:
     ///
-    /// * `n&lt;0`
-    /// * `ldda&lt;max(1,m)`
-    /// * `lddb&lt;max(1,m)`
-    /// * `lddx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `ldda<max(1,m)`
+    /// * `lddb<max(1,m)`
+    /// * `lddx<max(1,n)`.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_WORKSPACE`]: `lwork_bytes` is smaller than the required workspace.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_OUT_OF_RANGE`]: Numerical error related to niters &lt;0, see niters description for more details.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred; check the `dinfo` and the `niters` arguments for more details.
     pub fn cusolverDnCYgels(
         handle: cusolverDnHandle_t,
         m: cusolver_int_t,
@@ -4943,7 +4943,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// or for all the RHS we have:
     ///
-    /// `RNRM &lt; SQRT(N)`XNRM`ANRM`EPS`BWDMAX`
+    /// `RNRM < SQRT(N)`XNRM`ANRM`EPS`BWDMAX`
     ///
     /// where
     ///
@@ -4959,21 +4959,21 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// We provide a large set of mixed precision functions that include half, bfloat and tensorfloat as a lower precision as well as same precision functions (e.g., main and lowest precision are equal `D` is equal to `D`). The following table specifies which precisions will be used for which interface function:
     ///
-    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn\[DD,ZZ\]gels` for the FP64 case).
+    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn[DD,ZZ]gels` for the FP64 case).
     ///
     /// **Supported combinations of floating point precisions for cusolver DDgels() functions**
     ///
     /// | **Interface function** | **Main precision (matrix, rhs and solution datatype)** | **Lowest precision allowed to be used internally** |
     /// | --- | --- | --- |
-    /// | [`cusolverDnZZgels`] | `cuDoubleComplex` | `double complex` |
-    /// | [`cusolverDnZCgels`] | `cuDoubleComplex` | `single complex` |
-    /// | [`cusolverDnZKgels`] | `cuDoubleComplex` | `half complex` |
-    /// | [`cusolverDnZEgels`] | `cuDoubleComplex` | `bfloat complex` |
-    /// | [`cusolverDnZYgels`] | `cuDoubleComplex` | `tensorfloat complex` |
-    /// | [`cusolverDnCCgels`] | `cuComplex` | `single complex` |
-    /// | [`cusolverDnCKgels`] | `cuComplex` | `half complex` |
-    /// | [`cusolverDnCEgels`] | `cuComplex` | `bfloat complex` |
-    /// | [`cusolverDnCYgels`] | `cuComplex` | `tensorfloat complex` |
+    /// | [`cusolverDnZZgels`] | [`cuDoubleComplex`] | `double complex` |
+    /// | [`cusolverDnZCgels`] | [`cuDoubleComplex`] | `single complex` |
+    /// | [`cusolverDnZKgels`] | [`cuDoubleComplex`] | `half complex` |
+    /// | [`cusolverDnZEgels`] | [`cuDoubleComplex`] | `bfloat complex` |
+    /// | [`cusolverDnZYgels`] | [`cuDoubleComplex`] | `tensorfloat complex` |
+    /// | [`cusolverDnCCgels`] | [`cuComplex`] | `single complex` |
+    /// | [`cusolverDnCKgels`] | [`cuComplex`] | `half complex` |
+    /// | [`cusolverDnCEgels`] | [`cuComplex`] | `bfloat complex` |
+    /// | [`cusolverDnCYgels`] | [`cuComplex`] | `tensorfloat complex` |
     /// | [`cusolverDnDDgels`] | `double` | `double` |
     /// | [`cusolverDnDSgels`] | `double` | `single` |
     /// | [`cusolverDnDHgels`] | `double` | `half` |
@@ -4986,10 +4986,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// [`cusolverDnDDgels_bufferSize`] functions will return workspace buffer size in bytes required for the corresponding [`cusolverDnDDgels`] function.
     ///
-    /// * `n&lt;0`
-    /// * `ldda&lt;max(1,m)`
-    /// * `lddb&lt;max(1,m)`
-    /// * `lddx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `ldda<max(1,m)`
+    /// * `lddb<max(1,m)`
+    /// * `lddx<max(1,n)`.
     ///
     /// # Parameters
     ///
@@ -5008,18 +5008,18 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred; check the `dinfo` and the `niters` arguments for more details.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed, for example:
     ///
-    /// * `n&lt;0`
-    /// * `ldda&lt;max(1,m)`
-    /// * `lddb&lt;max(1,m)`
-    /// * `lddx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `ldda<max(1,m)`
+    /// * `lddb<max(1,m)`
+    /// * `lddx<max(1,n)`.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_WORKSPACE`]: `lwork_bytes` is smaller than the required workspace.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_OUT_OF_RANGE`]: Numerical error related to niters &lt;0, see niters description for more details.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred; check the `dinfo` and the `niters` arguments for more details.
     pub fn cusolverDnDDgels(
         handle: cusolverDnHandle_t,
         m: cusolver_int_t,
@@ -5053,7 +5053,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// or for all the RHS we have:
     ///
-    /// `RNRM &lt; SQRT(N)`XNRM`ANRM`EPS`BWDMAX`
+    /// `RNRM < SQRT(N)`XNRM`ANRM`EPS`BWDMAX`
     ///
     /// where
     ///
@@ -5069,21 +5069,21 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// We provide a large set of mixed precision functions that include half, bfloat and tensorfloat as a lower precision as well as same precision functions (e.g., main and lowest precision are equal `S` is equal to `D`). The following table specifies which precisions will be used for which interface function:
     ///
-    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn\[DD,ZZ\]gels` for the FP64 case).
+    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn[DD,ZZ]gels` for the FP64 case).
     ///
     /// **Supported combinations of floating point precisions for cusolver DSgels() functions**
     ///
     /// | **Interface function** | **Main precision (matrix, rhs and solution datatype)** | **Lowest precision allowed to be used internally** |
     /// | --- | --- | --- |
-    /// | [`cusolverDnZZgels`] | `cuDoubleComplex` | `double complex` |
-    /// | [`cusolverDnZCgels`] | `cuDoubleComplex` | `single complex` |
-    /// | [`cusolverDnZKgels`] | `cuDoubleComplex` | `half complex` |
-    /// | [`cusolverDnZEgels`] | `cuDoubleComplex` | `bfloat complex` |
-    /// | [`cusolverDnZYgels`] | `cuDoubleComplex` | `tensorfloat complex` |
-    /// | [`cusolverDnCCgels`] | `cuComplex` | `single complex` |
-    /// | [`cusolverDnCKgels`] | `cuComplex` | `half complex` |
-    /// | [`cusolverDnCEgels`] | `cuComplex` | `bfloat complex` |
-    /// | [`cusolverDnCYgels`] | `cuComplex` | `tensorfloat complex` |
+    /// | [`cusolverDnZZgels`] | [`cuDoubleComplex`] | `double complex` |
+    /// | [`cusolverDnZCgels`] | [`cuDoubleComplex`] | `single complex` |
+    /// | [`cusolverDnZKgels`] | [`cuDoubleComplex`] | `half complex` |
+    /// | [`cusolverDnZEgels`] | [`cuDoubleComplex`] | `bfloat complex` |
+    /// | [`cusolverDnZYgels`] | [`cuDoubleComplex`] | `tensorfloat complex` |
+    /// | [`cusolverDnCCgels`] | [`cuComplex`] | `single complex` |
+    /// | [`cusolverDnCKgels`] | [`cuComplex`] | `half complex` |
+    /// | [`cusolverDnCEgels`] | [`cuComplex`] | `bfloat complex` |
+    /// | [`cusolverDnCYgels`] | [`cuComplex`] | `tensorfloat complex` |
     /// | [`cusolverDnDDgels`] | `double` | `double` |
     /// | [`cusolverDnDSgels`] | `double` | `single` |
     /// | [`cusolverDnDHgels`] | `double` | `half` |
@@ -5096,10 +5096,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// [`cusolverDnDSgels_bufferSize`] functions will return workspace buffer size in bytes required for the corresponding [`cusolverDnDSgels`] function.
     ///
-    /// * `n&lt;0`
-    /// * `ldda&lt;max(1,m)`
-    /// * `lddb&lt;max(1,m)`
-    /// * `lddx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `ldda<max(1,m)`
+    /// * `lddb<max(1,m)`
+    /// * `lddx<max(1,n)`.
     ///
     /// # Parameters
     ///
@@ -5118,18 +5118,18 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred; check the `dinfo` and the `niters` arguments for more details.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed, for example:
     ///
-    /// * `n&lt;0`
-    /// * `ldda&lt;max(1,m)`
-    /// * `lddb&lt;max(1,m)`
-    /// * `lddx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `ldda<max(1,m)`
+    /// * `lddb<max(1,m)`
+    /// * `lddx<max(1,n)`.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_WORKSPACE`]: `lwork_bytes` is smaller than the required workspace.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_OUT_OF_RANGE`]: Numerical error related to niters &lt;0, see niters description for more details.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred; check the `dinfo` and the `niters` arguments for more details.
     pub fn cusolverDnDSgels(
         handle: cusolverDnHandle_t,
         m: cusolver_int_t,
@@ -5163,7 +5163,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// or for all the RHS we have:
     ///
-    /// `RNRM &lt; SQRT(N)`XNRM`ANRM`EPS`BWDMAX`
+    /// `RNRM < SQRT(N)`XNRM`ANRM`EPS`BWDMAX`
     ///
     /// where
     ///
@@ -5179,21 +5179,21 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// We provide a large set of mixed precision functions that include half, bfloat and tensorfloat as a lower precision as well as same precision functions (e.g., main and lowest precision are equal `H` is equal to `D`). The following table specifies which precisions will be used for which interface function:
     ///
-    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn\[DD,ZZ\]gels` for the FP64 case).
+    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn[DD,ZZ]gels` for the FP64 case).
     ///
     /// **Supported combinations of floating point precisions for cusolver DHgels() functions**
     ///
     /// | **Interface function** | **Main precision (matrix, rhs and solution datatype)** | **Lowest precision allowed to be used internally** |
     /// | --- | --- | --- |
-    /// | [`cusolverDnZZgels`] | `cuDoubleComplex` | `double complex` |
-    /// | [`cusolverDnZCgels`] | `cuDoubleComplex` | `single complex` |
-    /// | [`cusolverDnZKgels`] | `cuDoubleComplex` | `half complex` |
-    /// | [`cusolverDnZEgels`] | `cuDoubleComplex` | `bfloat complex` |
-    /// | [`cusolverDnZYgels`] | `cuDoubleComplex` | `tensorfloat complex` |
-    /// | [`cusolverDnCCgels`] | `cuComplex` | `single complex` |
-    /// | [`cusolverDnCKgels`] | `cuComplex` | `half complex` |
-    /// | [`cusolverDnCEgels`] | `cuComplex` | `bfloat complex` |
-    /// | [`cusolverDnCYgels`] | `cuComplex` | `tensorfloat complex` |
+    /// | [`cusolverDnZZgels`] | [`cuDoubleComplex`] | `double complex` |
+    /// | [`cusolverDnZCgels`] | [`cuDoubleComplex`] | `single complex` |
+    /// | [`cusolverDnZKgels`] | [`cuDoubleComplex`] | `half complex` |
+    /// | [`cusolverDnZEgels`] | [`cuDoubleComplex`] | `bfloat complex` |
+    /// | [`cusolverDnZYgels`] | [`cuDoubleComplex`] | `tensorfloat complex` |
+    /// | [`cusolverDnCCgels`] | [`cuComplex`] | `single complex` |
+    /// | [`cusolverDnCKgels`] | [`cuComplex`] | `half complex` |
+    /// | [`cusolverDnCEgels`] | [`cuComplex`] | `bfloat complex` |
+    /// | [`cusolverDnCYgels`] | [`cuComplex`] | `tensorfloat complex` |
     /// | [`cusolverDnDDgels`] | `double` | `double` |
     /// | [`cusolverDnDSgels`] | `double` | `single` |
     /// | [`cusolverDnDHgels`] | `double` | `half` |
@@ -5206,10 +5206,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// [`cusolverDnDHgels_bufferSize`] functions will return workspace buffer size in bytes required for the corresponding [`cusolverDnDHgels`] function.
     ///
-    /// * `n&lt;0`
-    /// * `ldda&lt;max(1,m)`
-    /// * `lddb&lt;max(1,m)`
-    /// * `lddx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `ldda<max(1,m)`
+    /// * `lddb<max(1,m)`
+    /// * `lddx<max(1,n)`.
     ///
     /// # Parameters
     ///
@@ -5228,18 +5228,18 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred; check the `dinfo` and the `niters` arguments for more details.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed, for example:
     ///
-    /// * `n&lt;0`
-    /// * `ldda&lt;max(1,m)`
-    /// * `lddb&lt;max(1,m)`
-    /// * `lddx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `ldda<max(1,m)`
+    /// * `lddb<max(1,m)`
+    /// * `lddx<max(1,n)`.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_WORKSPACE`]: `lwork_bytes` is smaller than the required workspace.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_OUT_OF_RANGE`]: Numerical error related to niters &lt;0, see niters description for more details.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred; check the `dinfo` and the `niters` arguments for more details.
     pub fn cusolverDnDHgels(
         handle: cusolverDnHandle_t,
         m: cusolver_int_t,
@@ -5273,7 +5273,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// or for all the RHS we have:
     ///
-    /// `RNRM &lt; SQRT(N)`XNRM`ANRM`EPS`BWDMAX`
+    /// `RNRM < SQRT(N)`XNRM`ANRM`EPS`BWDMAX`
     ///
     /// where
     ///
@@ -5289,21 +5289,21 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// We provide a large set of mixed precision functions that include half, bfloat and tensorfloat as a lower precision as well as same precision functions (e.g., main and lowest precision are equal `B` is equal to `D`). The following table specifies which precisions will be used for which interface function:
     ///
-    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn\[DD,ZZ\]gels` for the FP64 case).
+    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn[DD,ZZ]gels` for the FP64 case).
     ///
     /// **Supported combinations of floating point precisions for cusolver DBgels() functions**
     ///
     /// | **Interface function** | **Main precision (matrix, rhs and solution datatype)** | **Lowest precision allowed to be used internally** |
     /// | --- | --- | --- |
-    /// | [`cusolverDnZZgels`] | `cuDoubleComplex` | `double complex` |
-    /// | [`cusolverDnZCgels`] | `cuDoubleComplex` | `single complex` |
-    /// | [`cusolverDnZKgels`] | `cuDoubleComplex` | `half complex` |
-    /// | [`cusolverDnZEgels`] | `cuDoubleComplex` | `bfloat complex` |
-    /// | [`cusolverDnZYgels`] | `cuDoubleComplex` | `tensorfloat complex` |
-    /// | [`cusolverDnCCgels`] | `cuComplex` | `single complex` |
-    /// | [`cusolverDnCKgels`] | `cuComplex` | `half complex` |
-    /// | [`cusolverDnCEgels`] | `cuComplex` | `bfloat complex` |
-    /// | [`cusolverDnCYgels`] | `cuComplex` | `tensorfloat complex` |
+    /// | [`cusolverDnZZgels`] | [`cuDoubleComplex`] | `double complex` |
+    /// | [`cusolverDnZCgels`] | [`cuDoubleComplex`] | `single complex` |
+    /// | [`cusolverDnZKgels`] | [`cuDoubleComplex`] | `half complex` |
+    /// | [`cusolverDnZEgels`] | [`cuDoubleComplex`] | `bfloat complex` |
+    /// | [`cusolverDnZYgels`] | [`cuDoubleComplex`] | `tensorfloat complex` |
+    /// | [`cusolverDnCCgels`] | [`cuComplex`] | `single complex` |
+    /// | [`cusolverDnCKgels`] | [`cuComplex`] | `half complex` |
+    /// | [`cusolverDnCEgels`] | [`cuComplex`] | `bfloat complex` |
+    /// | [`cusolverDnCYgels`] | [`cuComplex`] | `tensorfloat complex` |
     /// | [`cusolverDnDDgels`] | `double` | `double` |
     /// | [`cusolverDnDSgels`] | `double` | `single` |
     /// | [`cusolverDnDHgels`] | `double` | `half` |
@@ -5316,10 +5316,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// [`cusolverDnDBgels_bufferSize`] functions will return workspace buffer size in bytes required for the corresponding [`cusolverDnDBgels`] function.
     ///
-    /// * `n&lt;0`
-    /// * `ldda&lt;max(1,m)`
-    /// * `lddb&lt;max(1,m)`
-    /// * `lddx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `ldda<max(1,m)`
+    /// * `lddb<max(1,m)`
+    /// * `lddx<max(1,n)`.
     ///
     /// # Parameters
     ///
@@ -5338,18 +5338,18 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred; check the `dinfo` and the `niters` arguments for more details.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed, for example:
     ///
-    /// * `n&lt;0`
-    /// * `ldda&lt;max(1,m)`
-    /// * `lddb&lt;max(1,m)`
-    /// * `lddx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `ldda<max(1,m)`
+    /// * `lddb<max(1,m)`
+    /// * `lddx<max(1,n)`.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_WORKSPACE`]: `lwork_bytes` is smaller than the required workspace.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_OUT_OF_RANGE`]: Numerical error related to niters &lt;0, see niters description for more details.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred; check the `dinfo` and the `niters` arguments for more details.
     pub fn cusolverDnDBgels(
         handle: cusolverDnHandle_t,
         m: cusolver_int_t,
@@ -5383,7 +5383,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// or for all the RHS we have:
     ///
-    /// `RNRM &lt; SQRT(N)`XNRM`ANRM`EPS`BWDMAX`
+    /// `RNRM < SQRT(N)`XNRM`ANRM`EPS`BWDMAX`
     ///
     /// where
     ///
@@ -5399,21 +5399,21 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// We provide a large set of mixed precision functions that include half, bfloat and tensorfloat as a lower precision as well as same precision functions (e.g., main and lowest precision are equal `X` is equal to `D`). The following table specifies which precisions will be used for which interface function:
     ///
-    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn\[DD,ZZ\]gels` for the FP64 case).
+    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn[DD,ZZ]gels` for the FP64 case).
     ///
     /// **Supported combinations of floating point precisions for cusolver DXgels() functions**
     ///
     /// | **Interface function** | **Main precision (matrix, rhs and solution datatype)** | **Lowest precision allowed to be used internally** |
     /// | --- | --- | --- |
-    /// | [`cusolverDnZZgels`] | `cuDoubleComplex` | `double complex` |
-    /// | [`cusolverDnZCgels`] | `cuDoubleComplex` | `single complex` |
-    /// | [`cusolverDnZKgels`] | `cuDoubleComplex` | `half complex` |
-    /// | [`cusolverDnZEgels`] | `cuDoubleComplex` | `bfloat complex` |
-    /// | [`cusolverDnZYgels`] | `cuDoubleComplex` | `tensorfloat complex` |
-    /// | [`cusolverDnCCgels`] | `cuComplex` | `single complex` |
-    /// | [`cusolverDnCKgels`] | `cuComplex` | `half complex` |
-    /// | [`cusolverDnCEgels`] | `cuComplex` | `bfloat complex` |
-    /// | [`cusolverDnCYgels`] | `cuComplex` | `tensorfloat complex` |
+    /// | [`cusolverDnZZgels`] | [`cuDoubleComplex`] | `double complex` |
+    /// | [`cusolverDnZCgels`] | [`cuDoubleComplex`] | `single complex` |
+    /// | [`cusolverDnZKgels`] | [`cuDoubleComplex`] | `half complex` |
+    /// | [`cusolverDnZEgels`] | [`cuDoubleComplex`] | `bfloat complex` |
+    /// | [`cusolverDnZYgels`] | [`cuDoubleComplex`] | `tensorfloat complex` |
+    /// | [`cusolverDnCCgels`] | [`cuComplex`] | `single complex` |
+    /// | [`cusolverDnCKgels`] | [`cuComplex`] | `half complex` |
+    /// | [`cusolverDnCEgels`] | [`cuComplex`] | `bfloat complex` |
+    /// | [`cusolverDnCYgels`] | [`cuComplex`] | `tensorfloat complex` |
     /// | [`cusolverDnDDgels`] | `double` | `double` |
     /// | [`cusolverDnDSgels`] | `double` | `single` |
     /// | [`cusolverDnDHgels`] | `double` | `half` |
@@ -5426,10 +5426,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// [`cusolverDnDXgels_bufferSize`] functions will return workspace buffer size in bytes required for the corresponding [`cusolverDnDXgels`] function.
     ///
-    /// * `n&lt;0`
-    /// * `ldda&lt;max(1,m)`
-    /// * `lddb&lt;max(1,m)`
-    /// * `lddx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `ldda<max(1,m)`
+    /// * `lddb<max(1,m)`
+    /// * `lddx<max(1,n)`.
     ///
     /// # Parameters
     ///
@@ -5448,18 +5448,18 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred; check the `dinfo` and the `niters` arguments for more details.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed, for example:
     ///
-    /// * `n&lt;0`
-    /// * `ldda&lt;max(1,m)`
-    /// * `lddb&lt;max(1,m)`
-    /// * `lddx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `ldda<max(1,m)`
+    /// * `lddb<max(1,m)`
+    /// * `lddx<max(1,n)`.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_WORKSPACE`]: `lwork_bytes` is smaller than the required workspace.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_OUT_OF_RANGE`]: Numerical error related to niters &lt;0, see niters description for more details.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred; check the `dinfo` and the `niters` arguments for more details.
     pub fn cusolverDnDXgels(
         handle: cusolverDnHandle_t,
         m: cusolver_int_t,
@@ -5493,7 +5493,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// or for all the RHS we have:
     ///
-    /// `RNRM &lt; SQRT(N)`XNRM`ANRM`EPS`BWDMAX`
+    /// `RNRM < SQRT(N)`XNRM`ANRM`EPS`BWDMAX`
     ///
     /// where
     ///
@@ -5509,21 +5509,21 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// We provide a large set of mixed precision functions that include half, bfloat and tensorfloat as a lower precision as well as same precision functions (e.g., main and lowest precision are equal `S` is equal to `S`). The following table specifies which precisions will be used for which interface function:
     ///
-    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn\[DD,ZZ\]gels` for the FP64 case).
+    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn[DD,ZZ]gels` for the FP64 case).
     ///
     /// **Supported combinations of floating point precisions for cusolver SSgels() functions**
     ///
     /// | **Interface function** | **Main precision (matrix, rhs and solution datatype)** | **Lowest precision allowed to be used internally** |
     /// | --- | --- | --- |
-    /// | [`cusolverDnZZgels`] | `cuDoubleComplex` | `double complex` |
-    /// | [`cusolverDnZCgels`] | `cuDoubleComplex` | `single complex` |
-    /// | [`cusolverDnZKgels`] | `cuDoubleComplex` | `half complex` |
-    /// | [`cusolverDnZEgels`] | `cuDoubleComplex` | `bfloat complex` |
-    /// | [`cusolverDnZYgels`] | `cuDoubleComplex` | `tensorfloat complex` |
-    /// | [`cusolverDnCCgels`] | `cuComplex` | `single complex` |
-    /// | [`cusolverDnCKgels`] | `cuComplex` | `half complex` |
-    /// | [`cusolverDnCEgels`] | `cuComplex` | `bfloat complex` |
-    /// | [`cusolverDnCYgels`] | `cuComplex` | `tensorfloat complex` |
+    /// | [`cusolverDnZZgels`] | [`cuDoubleComplex`] | `double complex` |
+    /// | [`cusolverDnZCgels`] | [`cuDoubleComplex`] | `single complex` |
+    /// | [`cusolverDnZKgels`] | [`cuDoubleComplex`] | `half complex` |
+    /// | [`cusolverDnZEgels`] | [`cuDoubleComplex`] | `bfloat complex` |
+    /// | [`cusolverDnZYgels`] | [`cuDoubleComplex`] | `tensorfloat complex` |
+    /// | [`cusolverDnCCgels`] | [`cuComplex`] | `single complex` |
+    /// | [`cusolverDnCKgels`] | [`cuComplex`] | `half complex` |
+    /// | [`cusolverDnCEgels`] | [`cuComplex`] | `bfloat complex` |
+    /// | [`cusolverDnCYgels`] | [`cuComplex`] | `tensorfloat complex` |
     /// | [`cusolverDnDDgels`] | `double` | `double` |
     /// | [`cusolverDnDSgels`] | `double` | `single` |
     /// | [`cusolverDnDHgels`] | `double` | `half` |
@@ -5536,10 +5536,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// [`cusolverDnSSgels_bufferSize`] functions will return workspace buffer size in bytes required for the corresponding [`cusolverDnSSgels`] function.
     ///
-    /// * `n&lt;0`
-    /// * `ldda&lt;max(1,m)`
-    /// * `lddb&lt;max(1,m)`
-    /// * `lddx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `ldda<max(1,m)`
+    /// * `lddb<max(1,m)`
+    /// * `lddx<max(1,n)`.
     ///
     /// # Parameters
     ///
@@ -5558,18 +5558,18 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred; check the `dinfo` and the `niters` arguments for more details.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed, for example:
     ///
-    /// * `n&lt;0`
-    /// * `ldda&lt;max(1,m)`
-    /// * `lddb&lt;max(1,m)`
-    /// * `lddx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `ldda<max(1,m)`
+    /// * `lddb<max(1,m)`
+    /// * `lddx<max(1,n)`.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_WORKSPACE`]: `lwork_bytes` is smaller than the required workspace.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_OUT_OF_RANGE`]: Numerical error related to niters &lt;0, see niters description for more details.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred; check the `dinfo` and the `niters` arguments for more details.
     pub fn cusolverDnSSgels(
         handle: cusolverDnHandle_t,
         m: cusolver_int_t,
@@ -5603,7 +5603,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// or for all the RHS we have:
     ///
-    /// `RNRM &lt; SQRT(N)`XNRM`ANRM`EPS`BWDMAX`
+    /// `RNRM < SQRT(N)`XNRM`ANRM`EPS`BWDMAX`
     ///
     /// where
     ///
@@ -5619,21 +5619,21 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// We provide a large set of mixed precision functions that include half, bfloat and tensorfloat as a lower precision as well as same precision functions (e.g., main and lowest precision are equal `H` is equal to `S`). The following table specifies which precisions will be used for which interface function:
     ///
-    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn\[DD,ZZ\]gels` for the FP64 case).
+    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn[DD,ZZ]gels` for the FP64 case).
     ///
     /// **Supported combinations of floating point precisions for cusolver SHgels() functions**
     ///
     /// | **Interface function** | **Main precision (matrix, rhs and solution datatype)** | **Lowest precision allowed to be used internally** |
     /// | --- | --- | --- |
-    /// | [`cusolverDnZZgels`] | `cuDoubleComplex` | `double complex` |
-    /// | [`cusolverDnZCgels`] | `cuDoubleComplex` | `single complex` |
-    /// | [`cusolverDnZKgels`] | `cuDoubleComplex` | `half complex` |
-    /// | [`cusolverDnZEgels`] | `cuDoubleComplex` | `bfloat complex` |
-    /// | [`cusolverDnZYgels`] | `cuDoubleComplex` | `tensorfloat complex` |
-    /// | [`cusolverDnCCgels`] | `cuComplex` | `single complex` |
-    /// | [`cusolverDnCKgels`] | `cuComplex` | `half complex` |
-    /// | [`cusolverDnCEgels`] | `cuComplex` | `bfloat complex` |
-    /// | [`cusolverDnCYgels`] | `cuComplex` | `tensorfloat complex` |
+    /// | [`cusolverDnZZgels`] | [`cuDoubleComplex`] | `double complex` |
+    /// | [`cusolverDnZCgels`] | [`cuDoubleComplex`] | `single complex` |
+    /// | [`cusolverDnZKgels`] | [`cuDoubleComplex`] | `half complex` |
+    /// | [`cusolverDnZEgels`] | [`cuDoubleComplex`] | `bfloat complex` |
+    /// | [`cusolverDnZYgels`] | [`cuDoubleComplex`] | `tensorfloat complex` |
+    /// | [`cusolverDnCCgels`] | [`cuComplex`] | `single complex` |
+    /// | [`cusolverDnCKgels`] | [`cuComplex`] | `half complex` |
+    /// | [`cusolverDnCEgels`] | [`cuComplex`] | `bfloat complex` |
+    /// | [`cusolverDnCYgels`] | [`cuComplex`] | `tensorfloat complex` |
     /// | [`cusolverDnDDgels`] | `double` | `double` |
     /// | [`cusolverDnDSgels`] | `double` | `single` |
     /// | [`cusolverDnDHgels`] | `double` | `half` |
@@ -5646,10 +5646,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// [`cusolverDnSHgels_bufferSize`] functions will return workspace buffer size in bytes required for the corresponding [`cusolverDnSHgels`] function.
     ///
-    /// * `n&lt;0`
-    /// * `ldda&lt;max(1,m)`
-    /// * `lddb&lt;max(1,m)`
-    /// * `lddx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `ldda<max(1,m)`
+    /// * `lddb<max(1,m)`
+    /// * `lddx<max(1,n)`.
     ///
     /// # Parameters
     ///
@@ -5668,18 +5668,18 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred; check the `dinfo` and the `niters` arguments for more details.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed, for example:
     ///
-    /// * `n&lt;0`
-    /// * `ldda&lt;max(1,m)`
-    /// * `lddb&lt;max(1,m)`
-    /// * `lddx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `ldda<max(1,m)`
+    /// * `lddb<max(1,m)`
+    /// * `lddx<max(1,n)`.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_WORKSPACE`]: `lwork_bytes` is smaller than the required workspace.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_OUT_OF_RANGE`]: Numerical error related to niters &lt;0, see niters description for more details.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred; check the `dinfo` and the `niters` arguments for more details.
     pub fn cusolverDnSHgels(
         handle: cusolverDnHandle_t,
         m: cusolver_int_t,
@@ -5713,7 +5713,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// or for all the RHS we have:
     ///
-    /// `RNRM &lt; SQRT(N)`XNRM`ANRM`EPS`BWDMAX`
+    /// `RNRM < SQRT(N)`XNRM`ANRM`EPS`BWDMAX`
     ///
     /// where
     ///
@@ -5729,21 +5729,21 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// We provide a large set of mixed precision functions that include half, bfloat and tensorfloat as a lower precision as well as same precision functions (e.g., main and lowest precision are equal `B` is equal to `S`). The following table specifies which precisions will be used for which interface function:
     ///
-    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn\[DD,ZZ\]gels` for the FP64 case).
+    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn[DD,ZZ]gels` for the FP64 case).
     ///
     /// **Supported combinations of floating point precisions for cusolver SBgels() functions**
     ///
     /// | **Interface function** | **Main precision (matrix, rhs and solution datatype)** | **Lowest precision allowed to be used internally** |
     /// | --- | --- | --- |
-    /// | [`cusolverDnZZgels`] | `cuDoubleComplex` | `double complex` |
-    /// | [`cusolverDnZCgels`] | `cuDoubleComplex` | `single complex` |
-    /// | [`cusolverDnZKgels`] | `cuDoubleComplex` | `half complex` |
-    /// | [`cusolverDnZEgels`] | `cuDoubleComplex` | `bfloat complex` |
-    /// | [`cusolverDnZYgels`] | `cuDoubleComplex` | `tensorfloat complex` |
-    /// | [`cusolverDnCCgels`] | `cuComplex` | `single complex` |
-    /// | [`cusolverDnCKgels`] | `cuComplex` | `half complex` |
-    /// | [`cusolverDnCEgels`] | `cuComplex` | `bfloat complex` |
-    /// | [`cusolverDnCYgels`] | `cuComplex` | `tensorfloat complex` |
+    /// | [`cusolverDnZZgels`] | [`cuDoubleComplex`] | `double complex` |
+    /// | [`cusolverDnZCgels`] | [`cuDoubleComplex`] | `single complex` |
+    /// | [`cusolverDnZKgels`] | [`cuDoubleComplex`] | `half complex` |
+    /// | [`cusolverDnZEgels`] | [`cuDoubleComplex`] | `bfloat complex` |
+    /// | [`cusolverDnZYgels`] | [`cuDoubleComplex`] | `tensorfloat complex` |
+    /// | [`cusolverDnCCgels`] | [`cuComplex`] | `single complex` |
+    /// | [`cusolverDnCKgels`] | [`cuComplex`] | `half complex` |
+    /// | [`cusolverDnCEgels`] | [`cuComplex`] | `bfloat complex` |
+    /// | [`cusolverDnCYgels`] | [`cuComplex`] | `tensorfloat complex` |
     /// | [`cusolverDnDDgels`] | `double` | `double` |
     /// | [`cusolverDnDSgels`] | `double` | `single` |
     /// | [`cusolverDnDHgels`] | `double` | `half` |
@@ -5756,10 +5756,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// [`cusolverDnSBgels_bufferSize`] functions will return workspace buffer size in bytes required for the corresponding [`cusolverDnSBgels`] function.
     ///
-    /// * `n&lt;0`
-    /// * `ldda&lt;max(1,m)`
-    /// * `lddb&lt;max(1,m)`
-    /// * `lddx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `ldda<max(1,m)`
+    /// * `lddb<max(1,m)`
+    /// * `lddx<max(1,n)`.
     ///
     /// # Parameters
     ///
@@ -5778,18 +5778,18 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred; check the `dinfo` and the `niters` arguments for more details.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed, for example:
     ///
-    /// * `n&lt;0`
-    /// * `ldda&lt;max(1,m)`
-    /// * `lddb&lt;max(1,m)`
-    /// * `lddx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `ldda<max(1,m)`
+    /// * `lddb<max(1,m)`
+    /// * `lddx<max(1,n)`.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_WORKSPACE`]: `lwork_bytes` is smaller than the required workspace.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_OUT_OF_RANGE`]: Numerical error related to niters &lt;0, see niters description for more details.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred; check the `dinfo` and the `niters` arguments for more details.
     pub fn cusolverDnSBgels(
         handle: cusolverDnHandle_t,
         m: cusolver_int_t,
@@ -5823,7 +5823,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// or for all the RHS we have:
     ///
-    /// `RNRM &lt; SQRT(N)`XNRM`ANRM`EPS`BWDMAX`
+    /// `RNRM < SQRT(N)`XNRM`ANRM`EPS`BWDMAX`
     ///
     /// where
     ///
@@ -5839,21 +5839,21 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// We provide a large set of mixed precision functions that include half, bfloat and tensorfloat as a lower precision as well as same precision functions (e.g., main and lowest precision are equal `X` is equal to `S`). The following table specifies which precisions will be used for which interface function:
     ///
-    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn\[DD,ZZ\]gels` for the FP64 case).
+    /// Tensor Float (TF32), introduced with NVIDIA Ampere Architecture GPUs, is the most robust tensor core accelerated compute mode for the iterative refinement solver. It is able to solve the widest range of problems in HPC arising from different applications and provides up to 4X and 5X speedup for real and complex systems, respectively. On Volta and Turing architecture GPUs, half precision tensor core acceleration is recommended. In cases where the iterative refinement solver fails to converge to the desired accuracy (main precision, INOUT data precision), it is recommended to use main precision as internal lowest precision (i.e., `cusolverDn[DD,ZZ]gels` for the FP64 case).
     ///
     /// **Supported combinations of floating point precisions for cusolver SXgels() functions**
     ///
     /// | **Interface function** | **Main precision (matrix, rhs and solution datatype)** | **Lowest precision allowed to be used internally** |
     /// | --- | --- | --- |
-    /// | [`cusolverDnZZgels`] | `cuDoubleComplex` | `double complex` |
-    /// | [`cusolverDnZCgels`] | `cuDoubleComplex` | `single complex` |
-    /// | [`cusolverDnZKgels`] | `cuDoubleComplex` | `half complex` |
-    /// | [`cusolverDnZEgels`] | `cuDoubleComplex` | `bfloat complex` |
-    /// | [`cusolverDnZYgels`] | `cuDoubleComplex` | `tensorfloat complex` |
-    /// | [`cusolverDnCCgels`] | `cuComplex` | `single complex` |
-    /// | [`cusolverDnCKgels`] | `cuComplex` | `half complex` |
-    /// | [`cusolverDnCEgels`] | `cuComplex` | `bfloat complex` |
-    /// | [`cusolverDnCYgels`] | `cuComplex` | `tensorfloat complex` |
+    /// | [`cusolverDnZZgels`] | [`cuDoubleComplex`] | `double complex` |
+    /// | [`cusolverDnZCgels`] | [`cuDoubleComplex`] | `single complex` |
+    /// | [`cusolverDnZKgels`] | [`cuDoubleComplex`] | `half complex` |
+    /// | [`cusolverDnZEgels`] | [`cuDoubleComplex`] | `bfloat complex` |
+    /// | [`cusolverDnZYgels`] | [`cuDoubleComplex`] | `tensorfloat complex` |
+    /// | [`cusolverDnCCgels`] | [`cuComplex`] | `single complex` |
+    /// | [`cusolverDnCKgels`] | [`cuComplex`] | `half complex` |
+    /// | [`cusolverDnCEgels`] | [`cuComplex`] | `bfloat complex` |
+    /// | [`cusolverDnCYgels`] | [`cuComplex`] | `tensorfloat complex` |
     /// | [`cusolverDnDDgels`] | `double` | `double` |
     /// | [`cusolverDnDSgels`] | `double` | `single` |
     /// | [`cusolverDnDHgels`] | `double` | `half` |
@@ -5866,10 +5866,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// [`cusolverDnSXgels_bufferSize`] functions will return workspace buffer size in bytes required for the corresponding [`cusolverDnSXgels`] function.
     ///
-    /// * `n&lt;0`
-    /// * `ldda&lt;max(1,m)`
-    /// * `lddb&lt;max(1,m)`
-    /// * `lddx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `ldda<max(1,m)`
+    /// * `lddb<max(1,m)`
+    /// * `lddx<max(1,n)`.
     ///
     /// # Parameters
     ///
@@ -5888,18 +5888,18 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred; check the `dinfo` and the `niters` arguments for more details.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed, for example:
     ///
-    /// * `n&lt;0`
-    /// * `ldda&lt;max(1,m)`
-    /// * `lddb&lt;max(1,m)`
-    /// * `lddx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `ldda<max(1,m)`
+    /// * `lddb<max(1,m)`
+    /// * `lddx<max(1,n)`.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_WORKSPACE`]: `lwork_bytes` is smaller than the required workspace.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_OUT_OF_RANGE`]: Numerical error related to niters &lt;0, see niters description for more details.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred; check the `dinfo` and the `niters` arguments for more details.
     pub fn cusolverDnSXgels(
         handle: cusolverDnHandle_t,
         m: cusolver_int_t,
@@ -6292,7 +6292,7 @@ singe_loader::functions! { crate::LIBRARY;
     ) -> cusolverStatus_t;
 }
 singe_loader::functions! { crate::LIBRARY;
-    /// This function is designed to perform same functionality as `cusolverDn&lt;T1>&lt;T2>gesv()` functions, but wrapped in a more generic and expert interface that gives user more control to parametrize the function as well as it provides more information on output. [`cusolverDnIRSXgesv`] allows additional control of the solver parameters such as setting:
+    /// This function is designed to perform same functionality as `cusolverDn<T1><T2>gesv()` functions, but wrapped in a more generic and expert interface that gives user more control to parametrize the function as well as it provides more information on output. [`cusolverDnIRSXgesv`] allows additional control of the solver parameters such as setting:
     ///
     /// * the main precision (Inputs/Outputs precision) of the solver
     /// * the lowest precision to be used internally by the solver
@@ -6321,10 +6321,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// The [`cusolverDnIRSXgesv_bufferSize`] function returns the required workspace buffer size in bytes for the corresponding `cusolverDnXgesv()` call with the given `gesv_irs_params` configuration.
     ///
-    /// * `n&lt;0`
-    /// * `lda&lt;max(1,n)`
-    /// * `ldb&lt;max(1,n)`
-    /// * `ldx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `lda<max(1,n)`
+    /// * `ldb<max(1,n)`
+    /// * `ldx<max(1,n)`.
     ///
     /// # Parameters
     ///
@@ -6345,26 +6345,26 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ALLOC_FAILED`]: CPU memory allocation failed, most likely during the allocation of the residual array that store the residual norms.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred, check the `dinfo` and the `niters` arguments for more details.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed, for example:
     ///
-    /// * `n&lt;0`
-    /// * `lda&lt;max(1,n)`
-    /// * `ldb&lt;max(1,n)`
-    /// * `ldx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `lda<max(1,n)`
+    /// * `ldb<max(1,n)`
+    /// * `ldx<max(1,n)`.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_WORKSPACE`]: `lwork_bytes` is smaller than the required workspace. Could happen if the users called [`cusolverDnIRSXgesv_bufferSize`] function, then changed some of the configurations setting such as the lowest precision.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_INFOS_NOT_INITIALIZED`]: The information structure `gesv_irs_infos` was not created.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_NOT_SUPPORTED`]: One of the configuration parameter in the `gesv_irs_params` structure is not supported. For example if nrhs >1, and refinement solver was set to [`cusolverIRSRefinement_t::CUSOLVER_IRS_REFINE_GMRES`].
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_OUT_OF_RANGE`]: Numerical error related to niters &lt;0, see niters description for more details.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_PARAMS_INVALID`]: One of the configuration parameter in the `gesv_irs_params` structure is not valid.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_PARAMS_INVALID_MAXITER`]: The maxiter configuration parameter in the `gesv_irs_params` structure is not valid.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_PARAMS_INVALID_PREC`]: The main and/or the lowest precision configuration parameter in the `gesv_irs_params` structure is not valid, check the table above for the supported combinations.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_PARAMS_INVALID_REFINE`]: The refinement solver configuration parameter in the `gesv_irs_params` structure is not valid.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred, check the `dinfo` and the `niters` arguments for more details.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_PARAMS_NOT_INITIALIZED`]: The configuration parameter `gesv_irs_params` structure was not created.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_PARAMS_INVALID`]: One of the configuration parameter in the `gesv_irs_params` structure is not valid.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_PARAMS_INVALID_PREC`]: The main and/or the lowest precision configuration parameter in the `gesv_irs_params` structure is not valid, check the table above for the supported combinations.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_PARAMS_INVALID_MAXITER`]: The maxiter configuration parameter in the `gesv_irs_params` structure is not valid.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_PARAMS_INVALID_REFINE`]: The refinement solver configuration parameter in the `gesv_irs_params` structure is not valid.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_NOT_SUPPORTED`]: One of the configuration parameter in the `gesv_irs_params` structure is not supported. For example if nrhs >1, and refinement solver was set to [`cusolverIRSRefinement_t::CUSOLVER_IRS_REFINE_GMRES`].
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_INFOS_NOT_INITIALIZED`]: The information structure `gesv_irs_infos` was not created.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ALLOC_FAILED`]: CPU memory allocation failed, most likely during the allocation of the residual array that store the residual norms.
     pub fn cusolverDnIRSXgesv(
         handle: cusolverDnHandle_t,
         gesv_irs_params: cusolverDnIRSParams_t,
@@ -6398,7 +6398,7 @@ singe_loader::functions! { crate::LIBRARY;
     ) -> cusolverStatus_t;
 }
 singe_loader::functions! { crate::LIBRARY;
-    /// This function is designed to perform same functionality as `cusolverDn&lt;T1>&lt;T2>gels()` functions, but wrapped in a more generic and expert interface that gives user more control to parametrize the function as well as it provides more information on output. [`cusolverDnIRSXgels`] allows additional control of the solver parameters such as setting:
+    /// This function is designed to perform same functionality as `cusolverDn<T1><T2>gels()` functions, but wrapped in a more generic and expert interface that gives user more control to parametrize the function as well as it provides more information on output. [`cusolverDnIRSXgels`] allows additional control of the solver parameters such as setting:
     ///
     /// * the main precision (Inputs/Outputs precision) of the solver,
     /// * the lowest precision to be used internally by the solver,
@@ -6427,10 +6427,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// The [`cusolverDnIRSXgels_bufferSize`] function return the required workspace buffer size in bytes for the corresponding `cusolverDnXgels()` call with given `gels_irs_params` configuration.
     ///
-    /// * `n&lt;0`
-    /// * `ldda&lt;max(1,m)`
-    /// * `lddb&lt;max(1,m)`
-    /// * `lddx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `ldda<max(1,m)`
+    /// * `lddb<max(1,m)`
+    /// * `lddx<max(1,n)`.
     ///
     /// # Parameters
     ///
@@ -6452,26 +6452,26 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ALLOC_FAILED`]: CPU memory allocation failed, most likely during the allocation of the residual array that store the residual norms.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred, check the `dinfo` and the `niters` arguments for more details.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed, for example:
     ///
-    /// * `n&lt;0`
-    /// * `ldda&lt;max(1,m)`
-    /// * `lddb&lt;max(1,m)`
-    /// * `lddx&lt;max(1,n)`.
+    /// * `n<0`
+    /// * `ldda<max(1,m)`
+    /// * `lddb<max(1,m)`
+    /// * `lddx<max(1,n)`.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The IRS solver supports compute capability 7.0 and above. The lowest precision options CUSOLVER_\[CR\]_16BF and CUSOLVER_\[CR\]_TF32 are only available on compute capability 8.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_WORKSPACE`]: `lwork_bytes` is smaller than the required workspace. Could happen if the users called [`cusolverDnIRSXgels_bufferSize`] function, then changed some of the configurations setting such as the lowest precision.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_INFOS_NOT_INITIALIZED`]: The information structure `gels_irs_infos` was not created.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_NOT_SUPPORTED`]: One of the configuration parameter in the `gels_irs_params` structure is not supported. For example if nrhs >1, and refinement solver was set to [`cusolverIRSRefinement_t::CUSOLVER_IRS_REFINE_GMRES`].
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_OUT_OF_RANGE`]: Numerical error related to `niters` &lt;0; see `niters` description for more details.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_PARAMS_INVALID`]: One of the configuration parameter in the `gels_irs_params` structure is not valid.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_PARAMS_INVALID_MAXITER`]: The maxiter configuration parameter in the `gels_irs_params` structure is not valid.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_PARAMS_INVALID_PREC`]: The main and/or the lowest precision configuration parameter in the `gels_irs_params` structure is not valid, check the table above for the supported combinations.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_PARAMS_INVALID_REFINE`]: The refinement solver configuration parameter in the `gels_irs_params` structure is not valid.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal error occurred, check the `dinfo` and the `niters` arguments for more details.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_PARAMS_NOT_INITIALIZED`]: The configuration parameter `gels_irs_params` structure was not created.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_PARAMS_INVALID`]: One of the configuration parameter in the `gels_irs_params` structure is not valid.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_PARAMS_INVALID_PREC`]: The main and/or the lowest precision configuration parameter in the `gels_irs_params` structure is not valid, check the table above for the supported combinations.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_PARAMS_INVALID_MAXITER`]: The maxiter configuration parameter in the `gels_irs_params` structure is not valid.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_PARAMS_INVALID_REFINE`]: The refinement solver configuration parameter in the `gels_irs_params` structure is not valid.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_NOT_SUPPORTED`]: One of the configuration parameter in the `gels_irs_params` structure is not supported. For example if nrhs >1, and refinement solver was set to [`cusolverIRSRefinement_t::CUSOLVER_IRS_REFINE_GMRES`].
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_IRS_INFOS_NOT_INITIALIZED`]: The information structure `gels_irs_infos` was not created.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ALLOC_FAILED`]: CPU memory allocation failed, most likely during the allocation of the residual array that store the residual norms.
     pub fn cusolverDnIRSXgels(
         handle: cusolverDnHandle_t,
         gels_irs_params: cusolverDnIRSParams_t,
@@ -6575,12 +6575,12 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], only the lower triangular part of `A` is processed, and replaced by the lower triangular Cholesky factor `L`.
     /// $$
-    /// A = L\\*L^{H}
+    /// A = L\*L^{H}
     /// $$
     ///
     /// If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], only upper triangular part of `A` is processed, and replaced by upper triangular Cholesky factor `U`.
     /// $$
-    /// A = U^{H}\\*U
+    /// A = U^{H}\*U
     /// $$
     ///
     /// The user has to provide working space which is pointed by input parameter `Workspace`. The input parameter `Lwork` is size of the working space, and it is returned by `potrf_bufferSize()`.
@@ -6602,11 +6602,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0` or `lda<max(1,n)`).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0` or `lda&lt;max(1,n)`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnSpotrf(
         handle: cusolverDnHandle_t,
         uplo: cublasFillMode_t,
@@ -6631,12 +6631,12 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], only the lower triangular part of `A` is processed, and replaced by the lower triangular Cholesky factor `L`.
     /// $$
-    /// A = L\\*L^{H}
+    /// A = L\*L^{H}
     /// $$
     ///
     /// If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], only upper triangular part of `A` is processed, and replaced by upper triangular Cholesky factor `U`.
     /// $$
-    /// A = U^{H}\\*U
+    /// A = U^{H}\*U
     /// $$
     ///
     /// The user has to provide working space which is pointed by input parameter `Workspace`. The input parameter `Lwork` is size of the working space, and it is returned by `potrf_bufferSize()`.
@@ -6658,11 +6658,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0` or `lda<max(1,n)`).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0` or `lda&lt;max(1,n)`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnDpotrf(
         handle: cusolverDnHandle_t,
         uplo: cublasFillMode_t,
@@ -6687,12 +6687,12 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], only the lower triangular part of `A` is processed, and replaced by the lower triangular Cholesky factor `L`.
     /// $$
-    /// A = L\\*L^{H}
+    /// A = L\*L^{H}
     /// $$
     ///
     /// If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], only upper triangular part of `A` is processed, and replaced by upper triangular Cholesky factor `U`.
     /// $$
-    /// A = U^{H}\\*U
+    /// A = U^{H}\*U
     /// $$
     ///
     /// The user has to provide working space which is pointed by input parameter `Workspace`. The input parameter `Lwork` is size of the working space, and it is returned by `potrf_bufferSize()`.
@@ -6714,11 +6714,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0` or `lda<max(1,n)`).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0` or `lda&lt;max(1,n)`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnCpotrf(
         handle: cusolverDnHandle_t,
         uplo: cublasFillMode_t,
@@ -6743,12 +6743,12 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], only the lower triangular part of `A` is processed, and replaced by the lower triangular Cholesky factor `L`.
     /// $$
-    /// A = L\\*L^{H}
+    /// A = L\*L^{H}
     /// $$
     ///
     /// If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], only upper triangular part of `A` is processed, and replaced by upper triangular Cholesky factor `U`.
     /// $$
-    /// A = U^{H}\\*U
+    /// A = U^{H}\*U
     /// $$
     ///
     /// The user has to provide working space which is pointed by input parameter `Workspace`. The input parameter `Lwork` is size of the working space, and it is returned by `potrf_bufferSize()`.
@@ -6770,11 +6770,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0` or `lda<max(1,n)`).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0` or `lda&lt;max(1,n)`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnZpotrf(
         handle: cusolverDnHandle_t,
         uplo: cublasFillMode_t,
@@ -6789,12 +6789,12 @@ singe_loader::functions! { crate::LIBRARY;
 singe_loader::functions! { crate::LIBRARY;
     /// This function solves a system of linear equations:
     /// $$
-    /// A\\*X = B
+    /// A\*X = B
     /// $$
     ///
     /// where `A` is an $n \times n$ Hermitian matrix, only lower or upper part is meaningful. The input parameter `uplo` indicates which part of the matrix is used. The function will leave the other part untouched.
     ///
-    /// The user has to call `potrf` first to factorize matrix `A`. If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], `A` is lower triangular Cholesky factor `L` corresponding to $A = L\\*L^H$. If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], `A` is upper triangular Cholesky factor `U` corresponding to $A = U^{H}\\*U$.
+    /// The user has to call `potrf` first to factorize matrix `A`. If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], `A` is lower triangular Cholesky factor `L` corresponding to $A = L\*L^H$. If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], `A` is upper triangular Cholesky factor `U` corresponding to $A = U^{H}\*U$.
     ///
     /// The operation is in-place, i.e. matrix `X` overwrites matrix `B` with the same leading dimension `ldb`.
     ///
@@ -6813,11 +6813,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0`, `nrhs<0`, `lda<max(1,n)` or `ldb<max(1,n)`).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0`, `nrhs&lt;0`, `lda&lt;max(1,n)` or `ldb&lt;max(1,n)`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnSpotrs(
         handle: cusolverDnHandle_t,
         uplo: cublasFillMode_t,
@@ -6833,12 +6833,12 @@ singe_loader::functions! { crate::LIBRARY;
 singe_loader::functions! { crate::LIBRARY;
     /// This function solves a system of linear equations:
     /// $$
-    /// A\\*X = B
+    /// A\*X = B
     /// $$
     ///
     /// where `A` is an $n \times n$ Hermitian matrix, only lower or upper part is meaningful. The input parameter `uplo` indicates which part of the matrix is used. The function will leave the other part untouched.
     ///
-    /// The user has to call `potrf` first to factorize matrix `A`. If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], `A` is lower triangular Cholesky factor `L` corresponding to $A = L\\*L^H$. If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], `A` is upper triangular Cholesky factor `U` corresponding to $A = U^{H}\\*U$.
+    /// The user has to call `potrf` first to factorize matrix `A`. If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], `A` is lower triangular Cholesky factor `L` corresponding to $A = L\*L^H$. If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], `A` is upper triangular Cholesky factor `U` corresponding to $A = U^{H}\*U$.
     ///
     /// The operation is in-place, i.e. matrix `X` overwrites matrix `B` with the same leading dimension `ldb`.
     ///
@@ -6857,11 +6857,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0`, `nrhs<0`, `lda<max(1,n)` or `ldb<max(1,n)`).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0`, `nrhs&lt;0`, `lda&lt;max(1,n)` or `ldb&lt;max(1,n)`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnDpotrs(
         handle: cusolverDnHandle_t,
         uplo: cublasFillMode_t,
@@ -6877,12 +6877,12 @@ singe_loader::functions! { crate::LIBRARY;
 singe_loader::functions! { crate::LIBRARY;
     /// This function solves a system of linear equations:
     /// $$
-    /// A\\*X = B
+    /// A\*X = B
     /// $$
     ///
     /// where `A` is an $n \times n$ Hermitian matrix, only lower or upper part is meaningful. The input parameter `uplo` indicates which part of the matrix is used. The function will leave the other part untouched.
     ///
-    /// The user has to call `potrf` first to factorize matrix `A`. If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], `A` is lower triangular Cholesky factor `L` corresponding to $A = L\\*L^H$. If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], `A` is upper triangular Cholesky factor `U` corresponding to $A = U^{H}\\*U$.
+    /// The user has to call `potrf` first to factorize matrix `A`. If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], `A` is lower triangular Cholesky factor `L` corresponding to $A = L\*L^H$. If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], `A` is upper triangular Cholesky factor `U` corresponding to $A = U^{H}\*U$.
     ///
     /// The operation is in-place, i.e. matrix `X` overwrites matrix `B` with the same leading dimension `ldb`.
     ///
@@ -6901,11 +6901,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0`, `nrhs<0`, `lda<max(1,n)` or `ldb<max(1,n)`).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0`, `nrhs&lt;0`, `lda&lt;max(1,n)` or `ldb&lt;max(1,n)`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnCpotrs(
         handle: cusolverDnHandle_t,
         uplo: cublasFillMode_t,
@@ -6921,12 +6921,12 @@ singe_loader::functions! { crate::LIBRARY;
 singe_loader::functions! { crate::LIBRARY;
     /// This function solves a system of linear equations:
     /// $$
-    /// A\\*X = B
+    /// A\*X = B
     /// $$
     ///
     /// where `A` is an $n \times n$ Hermitian matrix, only lower or upper part is meaningful. The input parameter `uplo` indicates which part of the matrix is used. The function will leave the other part untouched.
     ///
-    /// The user has to call `potrf` first to factorize matrix `A`. If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], `A` is lower triangular Cholesky factor `L` corresponding to $A = L\\*L^H$. If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], `A` is upper triangular Cholesky factor `U` corresponding to $A = U^{H}\\*U$.
+    /// The user has to call `potrf` first to factorize matrix `A`. If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], `A` is lower triangular Cholesky factor `L` corresponding to $A = L\*L^H$. If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], `A` is upper triangular Cholesky factor `U` corresponding to $A = U^{H}\*U$.
     ///
     /// The operation is in-place, i.e. matrix `X` overwrites matrix `B` with the same leading dimension `ldb`.
     ///
@@ -6945,11 +6945,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0`, `nrhs<0`, `lda<max(1,n)` or `ldb<max(1,n)`).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0`, `nrhs&lt;0`, `lda&lt;max(1,n)` or `ldb&lt;max(1,n)`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnZpotrs(
         handle: cusolverDnHandle_t,
         uplo: cublasFillMode_t,
@@ -6969,21 +6969,21 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function computes the Cholesky factorization of a sequence of Hermitian positive-definite matrices.
     ///
-    /// Each `Aarray\[i\] for i=0,1,..., batchSize-1` is a $n \times n$ Hermitian matrix, only lower or upper part is meaningful. The input parameter `uplo` indicates which part of the matrix is used.
+    /// Each `Aarray[i] for i=0,1,..., batchSize-1` is a $n \times n$ Hermitian matrix, only lower or upper part is meaningful. The input parameter `uplo` indicates which part of the matrix is used.
     ///
     /// If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], only lower triangular part of `A` is processed, and replaced by lower triangular Cholesky factor `L`.
     /// $$
-    /// A = L\\*L^{H}
+    /// A = L\*L^{H}
     /// $$
     ///
     /// If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], only upper triangular part of `A` is processed, and replaced by upper triangular Cholesky factor `U`.
     /// $$
-    /// A = U^{H}\\*U
+    /// A = U^{H}\*U
     /// $$
     ///
     /// If Cholesky factorization failed, i.e. some leading minor of `A` is not positive definite, or equivalently some diagonal elements of `L` or `U` is not a real number. The output parameter `infoArray` would indicate smallest leading minor of `A` which is not positive definite.
     ///
-    /// `infoArray` is an integer array of size `batchsize`. If `potrfBatched` returns [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`], `infoArray\[0\] = -i` (less than zero), meaning that the `i-th` parameter is wrong (not counting handle). If `potrfBatched` returns [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`] but `infoArray\[i\] = k` is positive, then `i-th` matrix is not positive definite and the Cholesky factorization failed at row `k`.
+    /// `infoArray` is an integer array of size `batchsize`. If `potrfBatched` returns [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`], `infoArray[0] = -i` (less than zero), meaning that the `i-th` parameter is wrong (not counting handle). If `potrfBatched` returns [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`] but `infoArray[i] = k` is positive, then `i-th` matrix is not positive definite and the Cholesky factorization failed at row `k`.
     ///
     /// Remark: the other part of `A` is used as a workspace. For example, if `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], upper triangle of `A` contains Cholesky factor `U` and lower triangle of `A` is destroyed after `potrfBatched`.
     ///
@@ -6993,16 +6993,16 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `uplo`: Indicates if lower or upper part is stored; the other part is used as a workspace.
     /// - `n`: Number of rows and columns of matrix `A`.
     /// - `Aarray`: Array of pointers to &lt;type> array of dimension `lda * n` with `lda` is not less than `max(1,n)`.
-    /// - `lda`: Leading dimension of two-dimensional array used to store each matrix `Aarray\[i\]`.
-    /// - `infoArray`: Array of size `batchSize`. `infoArray\[i\]` contains information of factorization of `Aarray\[i\]`. if `potrfBatched` returns [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`], `infoArray\[0\] = -i` (less than zero) means the `i-th` parameter is wrong (not counting handle). if `potrfBatched` returns [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`], `infoArray\[i\] = 0` means the Cholesky factorization of `i-th` matrix is successful, and `infoArray\[i\] = k` means the leading submatrix of order k of `i-th` matrix is not positive definite.
+    /// - `lda`: Leading dimension of two-dimensional array used to store each matrix `Aarray[i]`.
+    /// - `infoArray`: Array of size `batchSize`. `infoArray[i]` contains information of factorization of `Aarray[i]`. if `potrfBatched` returns [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`], `infoArray[0] = -i` (less than zero) means the `i-th` parameter is wrong (not counting handle). if `potrfBatched` returns [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`], `infoArray[i] = 0` means the Cholesky factorization of `i-th` matrix is successful, and `infoArray[i] = k` means the leading submatrix of order k of `i-th` matrix is not positive definite.
     /// - `batchSize`: Number of pointers in `Aarray`.
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0` or `lda&lt;max(1,n)` or `batchSize&lt;1`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0` or `lda<max(1,n)` or `batchSize<1`).
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
     pub fn cusolverDnSpotrfBatched(
         handle: cusolverDnHandle_t,
         uplo: cublasFillMode_t,
@@ -7020,21 +7020,21 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function computes the Cholesky factorization of a sequence of Hermitian positive-definite matrices.
     ///
-    /// Each `Aarray\[i\] for i=0,1,..., batchSize-1` is a $n \times n$ Hermitian matrix, only lower or upper part is meaningful. The input parameter `uplo` indicates which part of the matrix is used.
+    /// Each `Aarray[i] for i=0,1,..., batchSize-1` is a $n \times n$ Hermitian matrix, only lower or upper part is meaningful. The input parameter `uplo` indicates which part of the matrix is used.
     ///
     /// If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], only lower triangular part of `A` is processed, and replaced by lower triangular Cholesky factor `L`.
     /// $$
-    /// A = L\\*L^{H}
+    /// A = L\*L^{H}
     /// $$
     ///
     /// If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], only upper triangular part of `A` is processed, and replaced by upper triangular Cholesky factor `U`.
     /// $$
-    /// A = U^{H}\\*U
+    /// A = U^{H}\*U
     /// $$
     ///
     /// If Cholesky factorization failed, i.e. some leading minor of `A` is not positive definite, or equivalently some diagonal elements of `L` or `U` is not a real number. The output parameter `infoArray` would indicate smallest leading minor of `A` which is not positive definite.
     ///
-    /// `infoArray` is an integer array of size `batchsize`. If `potrfBatched` returns [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`], `infoArray\[0\] = -i` (less than zero), meaning that the `i-th` parameter is wrong (not counting handle). If `potrfBatched` returns [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`] but `infoArray\[i\] = k` is positive, then `i-th` matrix is not positive definite and the Cholesky factorization failed at row `k`.
+    /// `infoArray` is an integer array of size `batchsize`. If `potrfBatched` returns [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`], `infoArray[0] = -i` (less than zero), meaning that the `i-th` parameter is wrong (not counting handle). If `potrfBatched` returns [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`] but `infoArray[i] = k` is positive, then `i-th` matrix is not positive definite and the Cholesky factorization failed at row `k`.
     ///
     /// Remark: the other part of `A` is used as a workspace. For example, if `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], upper triangle of `A` contains Cholesky factor `U` and lower triangle of `A` is destroyed after `potrfBatched`.
     ///
@@ -7044,16 +7044,16 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `uplo`: Indicates if lower or upper part is stored; the other part is used as a workspace.
     /// - `n`: Number of rows and columns of matrix `A`.
     /// - `Aarray`: Array of pointers to &lt;type> array of dimension `lda * n` with `lda` is not less than `max(1,n)`.
-    /// - `lda`: Leading dimension of two-dimensional array used to store each matrix `Aarray\[i\]`.
-    /// - `infoArray`: Array of size `batchSize`. `infoArray\[i\]` contains information of factorization of `Aarray\[i\]`. if `potrfBatched` returns [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`], `infoArray\[0\] = -i` (less than zero) means the `i-th` parameter is wrong (not counting handle). if `potrfBatched` returns [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`], `infoArray\[i\] = 0` means the Cholesky factorization of `i-th` matrix is successful, and `infoArray\[i\] = k` means the leading submatrix of order k of `i-th` matrix is not positive definite.
+    /// - `lda`: Leading dimension of two-dimensional array used to store each matrix `Aarray[i]`.
+    /// - `infoArray`: Array of size `batchSize`. `infoArray[i]` contains information of factorization of `Aarray[i]`. if `potrfBatched` returns [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`], `infoArray[0] = -i` (less than zero) means the `i-th` parameter is wrong (not counting handle). if `potrfBatched` returns [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`], `infoArray[i] = 0` means the Cholesky factorization of `i-th` matrix is successful, and `infoArray[i] = k` means the leading submatrix of order k of `i-th` matrix is not positive definite.
     /// - `batchSize`: Number of pointers in `Aarray`.
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0` or `lda&lt;max(1,n)` or `batchSize&lt;1`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0` or `lda<max(1,n)` or `batchSize<1`).
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
     pub fn cusolverDnDpotrfBatched(
         handle: cusolverDnHandle_t,
         uplo: cublasFillMode_t,
@@ -7071,21 +7071,21 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function computes the Cholesky factorization of a sequence of Hermitian positive-definite matrices.
     ///
-    /// Each `Aarray\[i\] for i=0,1,..., batchSize-1` is a $n \times n$ Hermitian matrix, only lower or upper part is meaningful. The input parameter `uplo` indicates which part of the matrix is used.
+    /// Each `Aarray[i] for i=0,1,..., batchSize-1` is a $n \times n$ Hermitian matrix, only lower or upper part is meaningful. The input parameter `uplo` indicates which part of the matrix is used.
     ///
     /// If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], only lower triangular part of `A` is processed, and replaced by lower triangular Cholesky factor `L`.
     /// $$
-    /// A = L\\*L^{H}
+    /// A = L\*L^{H}
     /// $$
     ///
     /// If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], only upper triangular part of `A` is processed, and replaced by upper triangular Cholesky factor `U`.
     /// $$
-    /// A = U^{H}\\*U
+    /// A = U^{H}\*U
     /// $$
     ///
     /// If Cholesky factorization failed, i.e. some leading minor of `A` is not positive definite, or equivalently some diagonal elements of `L` or `U` is not a real number. The output parameter `infoArray` would indicate smallest leading minor of `A` which is not positive definite.
     ///
-    /// `infoArray` is an integer array of size `batchsize`. If `potrfBatched` returns [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`], `infoArray\[0\] = -i` (less than zero), meaning that the `i-th` parameter is wrong (not counting handle). If `potrfBatched` returns [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`] but `infoArray\[i\] = k` is positive, then `i-th` matrix is not positive definite and the Cholesky factorization failed at row `k`.
+    /// `infoArray` is an integer array of size `batchsize`. If `potrfBatched` returns [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`], `infoArray[0] = -i` (less than zero), meaning that the `i-th` parameter is wrong (not counting handle). If `potrfBatched` returns [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`] but `infoArray[i] = k` is positive, then `i-th` matrix is not positive definite and the Cholesky factorization failed at row `k`.
     ///
     /// Remark: the other part of `A` is used as a workspace. For example, if `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], upper triangle of `A` contains Cholesky factor `U` and lower triangle of `A` is destroyed after `potrfBatched`.
     ///
@@ -7095,16 +7095,16 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `uplo`: Indicates if lower or upper part is stored; the other part is used as a workspace.
     /// - `n`: Number of rows and columns of matrix `A`.
     /// - `Aarray`: Array of pointers to &lt;type> array of dimension `lda * n` with `lda` is not less than `max(1,n)`.
-    /// - `lda`: Leading dimension of two-dimensional array used to store each matrix `Aarray\[i\]`.
-    /// - `infoArray`: Array of size `batchSize`. `infoArray\[i\]` contains information of factorization of `Aarray\[i\]`. if `potrfBatched` returns [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`], `infoArray\[0\] = -i` (less than zero) means the `i-th` parameter is wrong (not counting handle). if `potrfBatched` returns [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`], `infoArray\[i\] = 0` means the Cholesky factorization of `i-th` matrix is successful, and `infoArray\[i\] = k` means the leading submatrix of order k of `i-th` matrix is not positive definite.
+    /// - `lda`: Leading dimension of two-dimensional array used to store each matrix `Aarray[i]`.
+    /// - `infoArray`: Array of size `batchSize`. `infoArray[i]` contains information of factorization of `Aarray[i]`. if `potrfBatched` returns [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`], `infoArray[0] = -i` (less than zero) means the `i-th` parameter is wrong (not counting handle). if `potrfBatched` returns [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`], `infoArray[i] = 0` means the Cholesky factorization of `i-th` matrix is successful, and `infoArray[i] = k` means the leading submatrix of order k of `i-th` matrix is not positive definite.
     /// - `batchSize`: Number of pointers in `Aarray`.
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0` or `lda&lt;max(1,n)` or `batchSize&lt;1`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0` or `lda<max(1,n)` or `batchSize<1`).
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
     pub fn cusolverDnCpotrfBatched(
         handle: cusolverDnHandle_t,
         uplo: cublasFillMode_t,
@@ -7122,21 +7122,21 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function computes the Cholesky factorization of a sequence of Hermitian positive-definite matrices.
     ///
-    /// Each `Aarray\[i\] for i=0,1,..., batchSize-1` is a $n \times n$ Hermitian matrix, only lower or upper part is meaningful. The input parameter `uplo` indicates which part of the matrix is used.
+    /// Each `Aarray[i] for i=0,1,..., batchSize-1` is a $n \times n$ Hermitian matrix, only lower or upper part is meaningful. The input parameter `uplo` indicates which part of the matrix is used.
     ///
     /// If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], only lower triangular part of `A` is processed, and replaced by lower triangular Cholesky factor `L`.
     /// $$
-    /// A = L\\*L^{H}
+    /// A = L\*L^{H}
     /// $$
     ///
     /// If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], only upper triangular part of `A` is processed, and replaced by upper triangular Cholesky factor `U`.
     /// $$
-    /// A = U^{H}\\*U
+    /// A = U^{H}\*U
     /// $$
     ///
     /// If Cholesky factorization failed, i.e. some leading minor of `A` is not positive definite, or equivalently some diagonal elements of `L` or `U` is not a real number. The output parameter `infoArray` would indicate smallest leading minor of `A` which is not positive definite.
     ///
-    /// `infoArray` is an integer array of size `batchsize`. If `potrfBatched` returns [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`], `infoArray\[0\] = -i` (less than zero), meaning that the `i-th` parameter is wrong (not counting handle). If `potrfBatched` returns [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`] but `infoArray\[i\] = k` is positive, then `i-th` matrix is not positive definite and the Cholesky factorization failed at row `k`.
+    /// `infoArray` is an integer array of size `batchsize`. If `potrfBatched` returns [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`], `infoArray[0] = -i` (less than zero), meaning that the `i-th` parameter is wrong (not counting handle). If `potrfBatched` returns [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`] but `infoArray[i] = k` is positive, then `i-th` matrix is not positive definite and the Cholesky factorization failed at row `k`.
     ///
     /// Remark: the other part of `A` is used as a workspace. For example, if `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], upper triangle of `A` contains Cholesky factor `U` and lower triangle of `A` is destroyed after `potrfBatched`.
     ///
@@ -7146,16 +7146,16 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `uplo`: Indicates if lower or upper part is stored; the other part is used as a workspace.
     /// - `n`: Number of rows and columns of matrix `A`.
     /// - `Aarray`: Array of pointers to &lt;type> array of dimension `lda * n` with `lda` is not less than `max(1,n)`.
-    /// - `lda`: Leading dimension of two-dimensional array used to store each matrix `Aarray\[i\]`.
-    /// - `infoArray`: Array of size `batchSize`. `infoArray\[i\]` contains information of factorization of `Aarray\[i\]`. if `potrfBatched` returns [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`], `infoArray\[0\] = -i` (less than zero) means the `i-th` parameter is wrong (not counting handle). if `potrfBatched` returns [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`], `infoArray\[i\] = 0` means the Cholesky factorization of `i-th` matrix is successful, and `infoArray\[i\] = k` means the leading submatrix of order k of `i-th` matrix is not positive definite.
+    /// - `lda`: Leading dimension of two-dimensional array used to store each matrix `Aarray[i]`.
+    /// - `infoArray`: Array of size `batchSize`. `infoArray[i]` contains information of factorization of `Aarray[i]`. if `potrfBatched` returns [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`], `infoArray[0] = -i` (less than zero) means the `i-th` parameter is wrong (not counting handle). if `potrfBatched` returns [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`], `infoArray[i] = 0` means the Cholesky factorization of `i-th` matrix is successful, and `infoArray[i] = k` means the leading submatrix of order k of `i-th` matrix is not positive definite.
     /// - `batchSize`: Number of pointers in `Aarray`.
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0` or `lda&lt;max(1,n)` or `batchSize&lt;1`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0` or `lda<max(1,n)` or `batchSize<1`).
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
     pub fn cusolverDnZpotrfBatched(
         handle: cusolverDnHandle_t,
         uplo: cublasFillMode_t,
@@ -7169,12 +7169,12 @@ singe_loader::functions! { crate::LIBRARY;
 singe_loader::functions! { crate::LIBRARY;
     /// This function solves a sequence of linear systems:
     /// $$
-    /// {A\lbrack i\rbrack}\\*{X\lbrack i\rbrack} = {B\lbrack i\rbrack}
+    /// {A\lbrack i\rbrack}\*{X\lbrack i\rbrack} = {B\lbrack i\rbrack}
     /// $$
     ///
-    /// where each `Aarray\[i\] for i=0,1,..., batchSize-1` is a $n \times n$ Hermitian matrix, only lower or upper part is meaningful. The input parameter `uplo` indicates which part of the matrix is used.
+    /// where each `Aarray[i] for i=0,1,..., batchSize-1` is a $n \times n$ Hermitian matrix, only lower or upper part is meaningful. The input parameter `uplo` indicates which part of the matrix is used.
     ///
-    /// The user has to call `potrfBatched` first to factorize matrix `Aarray\[i\]`. If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], `A` is lower triangular Cholesky factor `L` corresponding to $A = L\\*L^{H}$. If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], `A` is upper triangular Cholesky factor `U` corresponding to $A = U^{H}\\*U$.
+    /// The user has to call `potrfBatched` first to factorize matrix `Aarray[i]`. If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], `A` is lower triangular Cholesky factor `L` corresponding to $A = L\*L^{H}$. If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], `A` is upper triangular Cholesky factor `U` corresponding to $A = U^{H}\*U$.
     ///
     /// The operation is in-place, i.e. matrix `X` overwrites matrix `B` with the same leading dimension `ldb`.
     ///
@@ -7194,16 +7194,16 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `uplo`: Indicates if matrix `A` lower or upper part is stored.
     /// - `n`: Number of rows and columns of matrix `A`.
     /// - `nrhs`: Number of columns of matrix `X` and `B`.
-    /// - `lda`: Leading dimension of two-dimensional array used to store each matrix `Aarray\[i\]`.
-    /// - `ldb`: Leading dimension of two-dimensional array used to store each matrix `Barray\[i\]`.
+    /// - `lda`: Leading dimension of two-dimensional array used to store each matrix `Aarray[i]`.
+    /// - `ldb`: Leading dimension of two-dimensional array used to store each matrix `Barray[i]`.
     /// - `batchSize`: Number of pointers in `Aarray`.
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0`, `nrhs&lt;0`, `lda&lt;max(1,n)`, `ldb&lt;max(1,n)` or `batchSize&lt;0`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0`, `nrhs<0`, `lda<max(1,n)`, `ldb<max(1,n)` or `batchSize<0`).
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
     pub fn cusolverDnSpotrsBatched(
         handle: cusolverDnHandle_t,
         uplo: cublasFillMode_t,
@@ -7220,12 +7220,12 @@ singe_loader::functions! { crate::LIBRARY;
 singe_loader::functions! { crate::LIBRARY;
     /// This function solves a sequence of linear systems:
     /// $$
-    /// {A\lbrack i\rbrack}\\*{X\lbrack i\rbrack} = {B\lbrack i\rbrack}
+    /// {A\lbrack i\rbrack}\*{X\lbrack i\rbrack} = {B\lbrack i\rbrack}
     /// $$
     ///
-    /// where each `Aarray\[i\] for i=0,1,..., batchSize-1` is a $n \times n$ Hermitian matrix, only lower or upper part is meaningful. The input parameter `uplo` indicates which part of the matrix is used.
+    /// where each `Aarray[i] for i=0,1,..., batchSize-1` is a $n \times n$ Hermitian matrix, only lower or upper part is meaningful. The input parameter `uplo` indicates which part of the matrix is used.
     ///
-    /// The user has to call `potrfBatched` first to factorize matrix `Aarray\[i\]`. If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], `A` is lower triangular Cholesky factor `L` corresponding to $A = L\\*L^{H}$. If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], `A` is upper triangular Cholesky factor `U` corresponding to $A = U^{H}\\*U$.
+    /// The user has to call `potrfBatched` first to factorize matrix `Aarray[i]`. If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], `A` is lower triangular Cholesky factor `L` corresponding to $A = L\*L^{H}$. If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], `A` is upper triangular Cholesky factor `U` corresponding to $A = U^{H}\*U$.
     ///
     /// The operation is in-place, i.e. matrix `X` overwrites matrix `B` with the same leading dimension `ldb`.
     ///
@@ -7245,16 +7245,16 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `uplo`: Indicates if matrix `A` lower or upper part is stored.
     /// - `n`: Number of rows and columns of matrix `A`.
     /// - `nrhs`: Number of columns of matrix `X` and `B`.
-    /// - `lda`: Leading dimension of two-dimensional array used to store each matrix `Aarray\[i\]`.
-    /// - `ldb`: Leading dimension of two-dimensional array used to store each matrix `Barray\[i\]`.
+    /// - `lda`: Leading dimension of two-dimensional array used to store each matrix `Aarray[i]`.
+    /// - `ldb`: Leading dimension of two-dimensional array used to store each matrix `Barray[i]`.
     /// - `batchSize`: Number of pointers in `Aarray`.
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0`, `nrhs&lt;0`, `lda&lt;max(1,n)`, `ldb&lt;max(1,n)` or `batchSize&lt;0`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0`, `nrhs<0`, `lda<max(1,n)`, `ldb<max(1,n)` or `batchSize<0`).
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
     pub fn cusolverDnDpotrsBatched(
         handle: cusolverDnHandle_t,
         uplo: cublasFillMode_t,
@@ -7271,12 +7271,12 @@ singe_loader::functions! { crate::LIBRARY;
 singe_loader::functions! { crate::LIBRARY;
     /// This function solves a sequence of linear systems:
     /// $$
-    /// {A\lbrack i\rbrack}\\*{X\lbrack i\rbrack} = {B\lbrack i\rbrack}
+    /// {A\lbrack i\rbrack}\*{X\lbrack i\rbrack} = {B\lbrack i\rbrack}
     /// $$
     ///
-    /// where each `Aarray\[i\] for i=0,1,..., batchSize-1` is a $n \times n$ Hermitian matrix, only lower or upper part is meaningful. The input parameter `uplo` indicates which part of the matrix is used.
+    /// where each `Aarray[i] for i=0,1,..., batchSize-1` is a $n \times n$ Hermitian matrix, only lower or upper part is meaningful. The input parameter `uplo` indicates which part of the matrix is used.
     ///
-    /// The user has to call `potrfBatched` first to factorize matrix `Aarray\[i\]`. If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], `A` is lower triangular Cholesky factor `L` corresponding to $A = L\\*L^{H}$. If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], `A` is upper triangular Cholesky factor `U` corresponding to $A = U^{H}\\*U$.
+    /// The user has to call `potrfBatched` first to factorize matrix `Aarray[i]`. If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], `A` is lower triangular Cholesky factor `L` corresponding to $A = L\*L^{H}$. If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], `A` is upper triangular Cholesky factor `U` corresponding to $A = U^{H}\*U$.
     ///
     /// The operation is in-place, i.e. matrix `X` overwrites matrix `B` with the same leading dimension `ldb`.
     ///
@@ -7296,16 +7296,16 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `uplo`: Indicates if matrix `A` lower or upper part is stored.
     /// - `n`: Number of rows and columns of matrix `A`.
     /// - `nrhs`: Number of columns of matrix `X` and `B`.
-    /// - `lda`: Leading dimension of two-dimensional array used to store each matrix `Aarray\[i\]`.
-    /// - `ldb`: Leading dimension of two-dimensional array used to store each matrix `Barray\[i\]`.
+    /// - `lda`: Leading dimension of two-dimensional array used to store each matrix `Aarray[i]`.
+    /// - `ldb`: Leading dimension of two-dimensional array used to store each matrix `Barray[i]`.
     /// - `batchSize`: Number of pointers in `Aarray`.
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0`, `nrhs&lt;0`, `lda&lt;max(1,n)`, `ldb&lt;max(1,n)` or `batchSize&lt;0`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0`, `nrhs<0`, `lda<max(1,n)`, `ldb<max(1,n)` or `batchSize<0`).
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
     pub fn cusolverDnCpotrsBatched(
         handle: cusolverDnHandle_t,
         uplo: cublasFillMode_t,
@@ -7322,12 +7322,12 @@ singe_loader::functions! { crate::LIBRARY;
 singe_loader::functions! { crate::LIBRARY;
     /// This function solves a sequence of linear systems:
     /// $$
-    /// {A\lbrack i\rbrack}\\*{X\lbrack i\rbrack} = {B\lbrack i\rbrack}
+    /// {A\lbrack i\rbrack}\*{X\lbrack i\rbrack} = {B\lbrack i\rbrack}
     /// $$
     ///
-    /// where each `Aarray\[i\] for i=0,1,..., batchSize-1` is a $n \times n$ Hermitian matrix, only lower or upper part is meaningful. The input parameter `uplo` indicates which part of the matrix is used.
+    /// where each `Aarray[i] for i=0,1,..., batchSize-1` is a $n \times n$ Hermitian matrix, only lower or upper part is meaningful. The input parameter `uplo` indicates which part of the matrix is used.
     ///
-    /// The user has to call `potrfBatched` first to factorize matrix `Aarray\[i\]`. If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], `A` is lower triangular Cholesky factor `L` corresponding to $A = L\\*L^{H}$. If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], `A` is upper triangular Cholesky factor `U` corresponding to $A = U^{H}\\*U$.
+    /// The user has to call `potrfBatched` first to factorize matrix `Aarray[i]`. If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], `A` is lower triangular Cholesky factor `L` corresponding to $A = L\*L^{H}$. If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], `A` is upper triangular Cholesky factor `U` corresponding to $A = U^{H}\*U$.
     ///
     /// The operation is in-place, i.e. matrix `X` overwrites matrix `B` with the same leading dimension `ldb`.
     ///
@@ -7347,16 +7347,16 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `uplo`: Indicates if matrix `A` lower or upper part is stored.
     /// - `n`: Number of rows and columns of matrix `A`.
     /// - `nrhs`: Number of columns of matrix `X` and `B`.
-    /// - `lda`: Leading dimension of two-dimensional array used to store each matrix `Aarray\[i\]`.
-    /// - `ldb`: Leading dimension of two-dimensional array used to store each matrix `Barray\[i\]`.
+    /// - `lda`: Leading dimension of two-dimensional array used to store each matrix `Aarray[i]`.
+    /// - `ldb`: Leading dimension of two-dimensional array used to store each matrix `Barray[i]`.
     /// - `batchSize`: Number of pointers in `Aarray`.
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0`, `nrhs&lt;0`, `lda&lt;max(1,n)`, `ldb&lt;max(1,n)` or `batchSize&lt;0`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0`, `nrhs<0`, `lda<max(1,n)`, `ldb<max(1,n)` or `batchSize<0`).
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
     pub fn cusolverDnZpotrsBatched(
         handle: cusolverDnHandle_t,
         uplo: cublasFillMode_t,
@@ -7435,7 +7435,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function computes the inverse of a positive-definite matrix `A` using the Cholesky factorization:
     /// $$
-    /// A = L\\*L^H = U^{H}\\*U
+    /// A = L\*L^H = U^{H}\*U
     /// $$
     ///
     /// computed by `potrf()`.
@@ -7463,11 +7463,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0` or `lda<max(1,n)`).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0` or `lda&lt;max(1,n)`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnSpotri(
         handle: cusolverDnHandle_t,
         uplo: cublasFillMode_t,
@@ -7488,7 +7488,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function computes the inverse of a positive-definite matrix `A` using the Cholesky factorization:
     /// $$
-    /// A = L\\*L^H = U^{H}\\*U
+    /// A = L\*L^H = U^{H}\*U
     /// $$
     ///
     /// computed by `potrf()`.
@@ -7516,11 +7516,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0` or `lda<max(1,n)`).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0` or `lda&lt;max(1,n)`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnDpotri(
         handle: cusolverDnHandle_t,
         uplo: cublasFillMode_t,
@@ -7541,7 +7541,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function computes the inverse of a positive-definite matrix `A` using the Cholesky factorization:
     /// $$
-    /// A = L\\*L^H = U^{H}\\*U
+    /// A = L\*L^H = U^{H}\*U
     /// $$
     ///
     /// computed by `potrf()`.
@@ -7569,11 +7569,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0` or `lda<max(1,n)`).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0` or `lda&lt;max(1,n)`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnCpotri(
         handle: cusolverDnHandle_t,
         uplo: cublasFillMode_t,
@@ -7594,7 +7594,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function computes the inverse of a positive-definite matrix `A` using the Cholesky factorization:
     /// $$
-    /// A = L\\*L^H = U^{H}\\*U
+    /// A = L\*L^H = U^{H}\*U
     /// $$
     ///
     /// computed by `potrf()`.
@@ -7622,11 +7622,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0` or `lda<max(1,n)`).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0` or `lda&lt;max(1,n)`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnZpotri(
         handle: cusolverDnHandle_t,
         uplo: cublasFillMode_t,
@@ -7706,11 +7706,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0` or `lda&lt;max(1,n)`).
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_SUPPORTED`]: Data type is not supported.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0` or `lda<max(1,n)`).
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
     pub fn cusolverDnXtrtri(
         handle: cusolverDnHandle_t,
         uplo: cublasFillMode_t,
@@ -7901,7 +7901,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function computes the LU factorization of an $m \times n$ matrix:
     /// $$
-    /// P\\*A = L\\*U
+    /// P\*A = L\*U
     /// $$
     ///
     /// where `A` is an $m \times n$ matrix, `P` is a permutation matrix, `L` is a lower triangular matrix with unit diagonal, and `U` is an upper triangular matrix.
@@ -7933,11 +7933,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n<0` or `lda<max(1,m)`).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n&lt;0` or `lda&lt;max(1,m)`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnSgetrf(
         handle: cusolverDnHandle_t,
         m: ::core::ffi::c_int,
@@ -7960,7 +7960,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function computes the LU factorization of an $m \times n$ matrix:
     /// $$
-    /// P\\*A = L\\*U
+    /// P\*A = L\*U
     /// $$
     ///
     /// where `A` is an $m \times n$ matrix, `P` is a permutation matrix, `L` is a lower triangular matrix with unit diagonal, and `U` is an upper triangular matrix.
@@ -7992,11 +7992,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n<0` or `lda<max(1,m)`).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n&lt;0` or `lda&lt;max(1,m)`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnDgetrf(
         handle: cusolverDnHandle_t,
         m: ::core::ffi::c_int,
@@ -8019,7 +8019,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function computes the LU factorization of an $m \times n$ matrix:
     /// $$
-    /// P\\*A = L\\*U
+    /// P\*A = L\*U
     /// $$
     ///
     /// where `A` is an $m \times n$ matrix, `P` is a permutation matrix, `L` is a lower triangular matrix with unit diagonal, and `U` is an upper triangular matrix.
@@ -8051,11 +8051,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n<0` or `lda<max(1,m)`).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n&lt;0` or `lda&lt;max(1,m)`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnCgetrf(
         handle: cusolverDnHandle_t,
         m: ::core::ffi::c_int,
@@ -8078,7 +8078,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function computes the LU factorization of an $m \times n$ matrix:
     /// $$
-    /// P\\*A = L\\*U
+    /// P\*A = L\*U
     /// $$
     ///
     /// where `A` is an $m \times n$ matrix, `P` is a permutation matrix, `L` is a lower triangular matrix with unit diagonal, and `U` is an upper triangular matrix.
@@ -8110,11 +8110,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n<0` or `lda<max(1,m)`).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n&lt;0` or `lda&lt;max(1,m)`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnZgetrf(
         handle: cusolverDnHandle_t,
         m: ::core::ffi::c_int,
@@ -8183,7 +8183,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function solves a linear system of multiple right-hand sides:
     /// $$
-    /// op(A)\\*X = B
+    /// op(A)\*X = B
     /// $$
     ///
     /// where `A` is an $n \times n$ matrix, and was LU-factored by `getrf`, that is, lower triangular part of A is `L`, and upper triangular part (including diagonal elements) of `A` is `U`. `B` is an $n\times {nrhs}$ right-hand side matrix.
@@ -8192,9 +8192,9 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{op}(A) =
     /// \begin{cases}
-    /// A & \text{if } trans = \text{CUBLAS_OP_N} \\
-    /// A^T & \text{if } trans = \text{CUBLAS_OP_T} \\
-    /// A^H & \text{if } trans = \text{CUBLAS_OP_C}
+    /// A & \text{if } trans = \text{CUBLAS\\\_OP\\\_N} \\\\
+    /// A^T & \text{if } trans = \text{CUBLAS\\\_OP\\\_T} \\\\
+    /// A^H & \text{if } trans = \text{CUBLAS\\\_OP\\\_C}
     /// \end{cases}
     /// $$
     ///
@@ -8219,11 +8219,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0` or `lda<max(1,n)` or `ldb<max(1,n)`).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0` or `lda&lt;max(1,n)` or `ldb&lt;max(1,n)`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnSgetrs(
         handle: cusolverDnHandle_t,
         trans: cublasOperation_t,
@@ -8242,7 +8242,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function solves a linear system of multiple right-hand sides:
     /// $$
-    /// op(A)\\*X = B
+    /// op(A)\*X = B
     /// $$
     ///
     /// where `A` is an $n \times n$ matrix, and was LU-factored by `getrf`, that is, lower triangular part of A is `L`, and upper triangular part (including diagonal elements) of `A` is `U`. `B` is an $n\times {nrhs}$ right-hand side matrix.
@@ -8251,9 +8251,9 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{op}(A) =
     /// \begin{cases}
-    /// A & \text{if } trans = \text{CUBLAS_OP_N} \\
-    /// A^T & \text{if } trans = \text{CUBLAS_OP_T} \\
-    /// A^H & \text{if } trans = \text{CUBLAS_OP_C}
+    /// A & \text{if } trans = \text{CUBLAS\\\_OP\\\_N} \\\\
+    /// A^T & \text{if } trans = \text{CUBLAS\\\_OP\\\_T} \\\\
+    /// A^H & \text{if } trans = \text{CUBLAS\\\_OP\\\_C}
     /// \end{cases}
     /// $$
     ///
@@ -8278,11 +8278,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0` or `lda<max(1,n)` or `ldb<max(1,n)`).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0` or `lda&lt;max(1,n)` or `ldb&lt;max(1,n)`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnDgetrs(
         handle: cusolverDnHandle_t,
         trans: cublasOperation_t,
@@ -8301,7 +8301,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function solves a linear system of multiple right-hand sides:
     /// $$
-    /// op(A)\\*X = B
+    /// op(A)\*X = B
     /// $$
     ///
     /// where `A` is an $n \times n$ matrix, and was LU-factored by `getrf`, that is, lower triangular part of A is `L`, and upper triangular part (including diagonal elements) of `A` is `U`. `B` is an $n\times {nrhs}$ right-hand side matrix.
@@ -8310,9 +8310,9 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{op}(A) =
     /// \begin{cases}
-    /// A & \text{if } trans = \text{CUBLAS_OP_N} \\
-    /// A^T & \text{if } trans = \text{CUBLAS_OP_T} \\
-    /// A^H & \text{if } trans = \text{CUBLAS_OP_C}
+    /// A & \text{if } trans = \text{CUBLAS\\\_OP\\\_N} \\\\
+    /// A^T & \text{if } trans = \text{CUBLAS\\\_OP\\\_T} \\\\
+    /// A^H & \text{if } trans = \text{CUBLAS\\\_OP\\\_C}
     /// \end{cases}
     /// $$
     ///
@@ -8337,11 +8337,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0` or `lda<max(1,n)` or `ldb<max(1,n)`).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0` or `lda&lt;max(1,n)` or `ldb&lt;max(1,n)`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnCgetrs(
         handle: cusolverDnHandle_t,
         trans: cublasOperation_t,
@@ -8360,7 +8360,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function solves a linear system of multiple right-hand sides:
     /// $$
-    /// op(A)\\*X = B
+    /// op(A)\*X = B
     /// $$
     ///
     /// where `A` is an $n \times n$ matrix, and was LU-factored by `getrf`, that is, lower triangular part of A is `L`, and upper triangular part (including diagonal elements) of `A` is `U`. `B` is an $n\times {nrhs}$ right-hand side matrix.
@@ -8369,9 +8369,9 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{op}(A) =
     /// \begin{cases}
-    /// A & \text{if } trans = \text{CUBLAS_OP_N} \\
-    /// A^T & \text{if } trans = \text{CUBLAS_OP_T} \\
-    /// A^H & \text{if } trans = \text{CUBLAS_OP_C}
+    /// A & \text{if } trans = \text{CUBLAS\\\_OP\\\_N} \\\\
+    /// A^T & \text{if } trans = \text{CUBLAS\\\_OP\\\_T} \\\\
+    /// A^H & \text{if } trans = \text{CUBLAS\\\_OP\\\_C}
     /// \end{cases}
     /// $$
     ///
@@ -8396,11 +8396,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0` or `lda<max(1,n)` or `ldb<max(1,n)`).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0` or `lda&lt;max(1,n)` or `ldb&lt;max(1,n)`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnZgetrs(
         handle: cusolverDnHandle_t,
         trans: cublasOperation_t,
@@ -8479,7 +8479,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function computes the QR factorization of an $m \times n$ matrix:
     /// $$
-    /// A = Q\\*R
+    /// A = Q\*R
     /// $$
     ///
     /// where `A` is an $m \times n$ matrix, `Q` is an $m \times n$ matrix, and `R` is a $n \times n$ upper triangular matrix.
@@ -8490,7 +8490,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// The matrix `Q` is not formed explicitly, instead, a sequence of householder vectors are stored in lower triangular part of `A`. The leading nonzero element of householder vector is assumed to be 1 such that output parameter `TAU` contains the scaling factor `τ`. If `v` is original householder vector, `q` is the new householder vector corresponding to `τ`, satisfying the following relation:
     /// $$
-    /// I - 2\\*v\\*v^{H} = I - \tau\\*q\\*q^{H}
+    /// I - 2\*v\*v^{H} = I - \tau\*q\*q^{H}
     /// $$
     ///
     /// If output parameter `devInfo = -i` (less than zero), the `i-th` parameter is wrong (not counting handle).
@@ -8509,11 +8509,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n<0` or `lda<max(1,m)`).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n&lt;0` or `lda&lt;max(1,m)`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnSgeqrf(
         handle: cusolverDnHandle_t,
         m: ::core::ffi::c_int,
@@ -8535,7 +8535,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function computes the QR factorization of an $m \times n$ matrix:
     /// $$
-    /// A = Q\\*R
+    /// A = Q\*R
     /// $$
     ///
     /// where `A` is an $m \times n$ matrix, `Q` is an $m \times n$ matrix, and `R` is a $n \times n$ upper triangular matrix.
@@ -8546,7 +8546,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// The matrix `Q` is not formed explicitly, instead, a sequence of householder vectors are stored in lower triangular part of `A`. The leading nonzero element of householder vector is assumed to be 1 such that output parameter `TAU` contains the scaling factor `τ`. If `v` is original householder vector, `q` is the new householder vector corresponding to `τ`, satisfying the following relation:
     /// $$
-    /// I - 2\\*v\\*v^{H} = I - \tau\\*q\\*q^{H}
+    /// I - 2\*v\*v^{H} = I - \tau\*q\*q^{H}
     /// $$
     ///
     /// If output parameter `devInfo = -i` (less than zero), the `i-th` parameter is wrong (not counting handle).
@@ -8565,11 +8565,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n<0` or `lda<max(1,m)`).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n&lt;0` or `lda&lt;max(1,m)`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnDgeqrf(
         handle: cusolverDnHandle_t,
         m: ::core::ffi::c_int,
@@ -8591,7 +8591,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function computes the QR factorization of an $m \times n$ matrix:
     /// $$
-    /// A = Q\\*R
+    /// A = Q\*R
     /// $$
     ///
     /// where `A` is an $m \times n$ matrix, `Q` is an $m \times n$ matrix, and `R` is a $n \times n$ upper triangular matrix.
@@ -8602,7 +8602,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// The matrix `Q` is not formed explicitly, instead, a sequence of householder vectors are stored in lower triangular part of `A`. The leading nonzero element of householder vector is assumed to be 1 such that output parameter `TAU` contains the scaling factor `τ`. If `v` is original householder vector, `q` is the new householder vector corresponding to `τ`, satisfying the following relation:
     /// $$
-    /// I - 2\\*v\\*v^{H} = I - \tau\\*q\\*q^{H}
+    /// I - 2\*v\*v^{H} = I - \tau\*q\*q^{H}
     /// $$
     ///
     /// If output parameter `devInfo = -i` (less than zero), the `i-th` parameter is wrong (not counting handle).
@@ -8621,11 +8621,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n<0` or `lda<max(1,m)`).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n&lt;0` or `lda&lt;max(1,m)`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnCgeqrf(
         handle: cusolverDnHandle_t,
         m: ::core::ffi::c_int,
@@ -8647,7 +8647,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function computes the QR factorization of an $m \times n$ matrix:
     /// $$
-    /// A = Q\\*R
+    /// A = Q\*R
     /// $$
     ///
     /// where `A` is an $m \times n$ matrix, `Q` is an $m \times n$ matrix, and `R` is a $n \times n$ upper triangular matrix.
@@ -8658,7 +8658,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// The matrix `Q` is not formed explicitly, instead, a sequence of householder vectors are stored in lower triangular part of `A`. The leading nonzero element of householder vector is assumed to be 1 such that output parameter `TAU` contains the scaling factor `τ`. If `v` is original householder vector, `q` is the new householder vector corresponding to `τ`, satisfying the following relation:
     /// $$
-    /// I - 2\\*v\\*v^{H} = I - \tau\\*q\\*q^{H}
+    /// I - 2\*v\*v^{H} = I - \tau\*q\*q^{H}
     /// $$
     ///
     /// If output parameter `devInfo = -i` (less than zero), the `i-th` parameter is wrong (not counting handle).
@@ -8677,11 +8677,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n<0` or `lda<max(1,m)`).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n&lt;0` or `lda&lt;max(1,m)`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnZgeqrf(
         handle: cusolverDnHandle_t,
         m: ::core::ffi::c_int,
@@ -8767,12 +8767,12 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function overwrites $m \times n$ matrix `A` by:
     /// $$
-    /// Q = {H(1)}\\*{H(2)}\\*{...}\\*{H(k)}
+    /// Q = {H(1)}\*{H(2)}\*{...}\*{H(k)}
     /// $$
     ///
     /// where `Q` is a unitary matrix formed by a sequence of elementary reflection vectors stored in `A`.
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `orgqr_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `orgqr_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
     /// If output parameter `devInfo = -i` (less than zero), the `i-th` parameter is wrong (not counting handle).
     ///
@@ -8792,11 +8792,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n,k<0`, `n>m`, `k>n` or `lda<m`).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n,k&lt;0`, `n>m`, `k>n` or `lda&lt;m`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnSorgqr(
         handle: cusolverDnHandle_t,
         m: ::core::ffi::c_int,
@@ -8819,12 +8819,12 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function overwrites $m \times n$ matrix `A` by:
     /// $$
-    /// Q = {H(1)}\\*{H(2)}\\*{...}\\*{H(k)}
+    /// Q = {H(1)}\*{H(2)}\*{...}\*{H(k)}
     /// $$
     ///
     /// where `Q` is a unitary matrix formed by a sequence of elementary reflection vectors stored in `A`.
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `orgqr_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `orgqr_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
     /// If output parameter `devInfo = -i` (less than zero), the `i-th` parameter is wrong (not counting handle).
     ///
@@ -8844,11 +8844,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n,k<0`, `n>m`, `k>n` or `lda<m`).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n,k&lt;0`, `n>m`, `k>n` or `lda&lt;m`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnDorgqr(
         handle: cusolverDnHandle_t,
         m: ::core::ffi::c_int,
@@ -8871,12 +8871,12 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function overwrites $m \times n$ matrix `A` by:
     /// $$
-    /// Q = {H(1)}\\*{H(2)}\\*{...}\\*{H(k)}
+    /// Q = {H(1)}\*{H(2)}\*{...}\*{H(k)}
     /// $$
     ///
     /// where `Q` is a unitary matrix formed by a sequence of elementary reflection vectors stored in `A`.
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `orgqr_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `orgqr_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
     /// If output parameter `devInfo = -i` (less than zero), the `i-th` parameter is wrong (not counting handle).
     ///
@@ -8896,11 +8896,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n,k<0`, `n>m`, `k>n` or `lda<m`).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n,k&lt;0`, `n>m`, `k>n` or `lda&lt;m`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnCungqr(
         handle: cusolverDnHandle_t,
         m: ::core::ffi::c_int,
@@ -8923,12 +8923,12 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function overwrites $m \times n$ matrix `A` by:
     /// $$
-    /// Q = {H(1)}\\*{H(2)}\\*{...}\\*{H(k)}
+    /// Q = {H(1)}\*{H(2)}\*{...}\*{H(k)}
     /// $$
     ///
     /// where `Q` is a unitary matrix formed by a sequence of elementary reflection vectors stored in `A`.
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `orgqr_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `orgqr_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
     /// If output parameter `devInfo = -i` (less than zero), the `i-th` parameter is wrong (not counting handle).
     ///
@@ -8948,11 +8948,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n,k<0`, `n>m`, `k>n` or `lda<m`).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n,k&lt;0`, `n>m`, `k>n` or `lda&lt;m`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnZungqr(
         handle: cusolverDnHandle_t,
         m: ::core::ffi::c_int,
@@ -9057,8 +9057,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// C =
     /// \begin{cases}
-    /// \operatorname{op}(Q) * C & \text{if } side = \text{CUBLAS_SIDE_LEFT} \\
-    /// C * \operatorname{op}(Q) & \text{if } side = \text{CUBLAS_SIDE_RIGHT}
+    /// \operatorname{op}(Q) \* C & \text{if } side = \text{CUBLAS\\\_SIDE\\\_LEFT} \\\\
+    /// C \* \operatorname{op}(Q) & \text{if } side = \text{CUBLAS\\\_SIDE\\\_RIGHT}
     /// \end{cases}
     /// $$
     ///
@@ -9066,9 +9066,9 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{op}(Q) =
     /// \begin{cases}
-    /// Q & \text{if } transa = \text{CUBLAS_OP_N} \\
-    /// Q^T & \text{if } transa = \text{CUBLAS_OP_T} \\
-    /// Q^H & \text{if } transa = \text{CUBLAS_OP_C}
+    /// Q & \text{if } transa = \text{CUBLAS\\\_OP\\\_N} \\\\
+    /// Q^T & \text{if } transa = \text{CUBLAS\\\_OP\\\_T} \\\\
+    /// Q^H & \text{if } transa = \text{CUBLAS\\\_OP\\\_C}
     /// \end{cases}
     /// $$
     ///
@@ -9078,7 +9078,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// `Q` is of order `m` if `side` = [`cublasSideMode_t::CUBLAS_SIDE_LEFT`] and of order `n` if `side` = [`cublasSideMode_t::CUBLAS_SIDE_RIGHT`].
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `geqrf_bufferSize()` or `ormqr_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `geqrf_bufferSize()` or `ormqr_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
     /// If output parameter `devInfo = -i` (less than zero), the `i-th` parameter is wrong (not counting handle).
     ///
@@ -9103,11 +9103,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n,k<0`, `k > m` if [`cublasSideMode_t::CUBLAS_SIDE_LEFT`], `k > n` if [`cublasSideMode_t::CUBLAS_SIDE_RIGHT`], wrong `lda` or `ldc` or invalid `trans`).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n,k&lt;0`, `k > m` if [`cublasSideMode_t::CUBLAS_SIDE_LEFT`], `k > n` if [`cublasSideMode_t::CUBLAS_SIDE_RIGHT`], wrong `lda` or `ldc` or invalid `trans`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnSormqr(
         handle: cusolverDnHandle_t,
         side: cublasSideMode_t,
@@ -9136,8 +9136,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// C =
     /// \begin{cases}
-    /// \operatorname{op}(Q) * C & \text{if } side = \text{CUBLAS_SIDE_LEFT} \\
-    /// C * \operatorname{op}(Q) & \text{if } side = \text{CUBLAS_SIDE_RIGHT}
+    /// \operatorname{op}(Q) \* C & \text{if } side = \text{CUBLAS\\\_SIDE\\\_LEFT} \\\\
+    /// C \* \operatorname{op}(Q) & \text{if } side = \text{CUBLAS\\\_SIDE\\\_RIGHT}
     /// \end{cases}
     /// $$
     ///
@@ -9145,9 +9145,9 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{op}(Q) =
     /// \begin{cases}
-    /// Q & \text{if } transa = \text{CUBLAS_OP_N} \\
-    /// Q^T & \text{if } transa = \text{CUBLAS_OP_T} \\
-    /// Q^H & \text{if } transa = \text{CUBLAS_OP_C}
+    /// Q & \text{if } transa = \text{CUBLAS\\\_OP\\\_N} \\\\
+    /// Q^T & \text{if } transa = \text{CUBLAS\\\_OP\\\_T} \\\\
+    /// Q^H & \text{if } transa = \text{CUBLAS\\\_OP\\\_C}
     /// \end{cases}
     /// $$
     ///
@@ -9157,7 +9157,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// `Q` is of order `m` if `side` = [`cublasSideMode_t::CUBLAS_SIDE_LEFT`] and of order `n` if `side` = [`cublasSideMode_t::CUBLAS_SIDE_RIGHT`].
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `geqrf_bufferSize()` or `ormqr_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `geqrf_bufferSize()` or `ormqr_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
     /// If output parameter `devInfo = -i` (less than zero), the `i-th` parameter is wrong (not counting handle).
     ///
@@ -9182,11 +9182,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n,k<0`, `k > m` if [`cublasSideMode_t::CUBLAS_SIDE_LEFT`], `k > n` if [`cublasSideMode_t::CUBLAS_SIDE_RIGHT`], wrong `lda` or `ldc` or invalid `trans`).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n,k&lt;0`, `k > m` if [`cublasSideMode_t::CUBLAS_SIDE_LEFT`], `k > n` if [`cublasSideMode_t::CUBLAS_SIDE_RIGHT`], wrong `lda` or `ldc` or invalid `trans`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnDormqr(
         handle: cusolverDnHandle_t,
         side: cublasSideMode_t,
@@ -9215,8 +9215,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// C =
     /// \begin{cases}
-    /// \operatorname{op}(Q) * C & \text{if } side = \text{CUBLAS_SIDE_LEFT} \\
-    /// C * \operatorname{op}(Q) & \text{if } side = \text{CUBLAS_SIDE_RIGHT}
+    /// \operatorname{op}(Q) \* C & \text{if } side = \text{CUBLAS\\\_SIDE\\\_LEFT} \\\\
+    /// C \* \operatorname{op}(Q) & \text{if } side = \text{CUBLAS\\\_SIDE\\\_RIGHT}
     /// \end{cases}
     /// $$
     ///
@@ -9224,9 +9224,9 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{op}(Q) =
     /// \begin{cases}
-    /// Q & \text{if } transa = \text{CUBLAS_OP_N} \\
-    /// Q^T & \text{if } transa = \text{CUBLAS_OP_T} \\
-    /// Q^H & \text{if } transa = \text{CUBLAS_OP_C}
+    /// Q & \text{if } transa = \text{CUBLAS\\\_OP\\\_N} \\\\
+    /// Q^T & \text{if } transa = \text{CUBLAS\\\_OP\\\_T} \\\\
+    /// Q^H & \text{if } transa = \text{CUBLAS\\\_OP\\\_C}
     /// \end{cases}
     /// $$
     ///
@@ -9236,7 +9236,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// `Q` is of order `m` if `side` = [`cublasSideMode_t::CUBLAS_SIDE_LEFT`] and of order `n` if `side` = [`cublasSideMode_t::CUBLAS_SIDE_RIGHT`].
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `geqrf_bufferSize()` or `ormqr_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `geqrf_bufferSize()` or `ormqr_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
     /// If output parameter `devInfo = -i` (less than zero), the `i-th` parameter is wrong (not counting handle).
     ///
@@ -9261,11 +9261,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n,k<0`, `k > m` if [`cublasSideMode_t::CUBLAS_SIDE_LEFT`], `k > n` if [`cublasSideMode_t::CUBLAS_SIDE_RIGHT`], wrong `lda` or `ldc` or invalid `trans`).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n,k&lt;0`, `k > m` if [`cublasSideMode_t::CUBLAS_SIDE_LEFT`], `k > n` if [`cublasSideMode_t::CUBLAS_SIDE_RIGHT`], wrong `lda` or `ldc` or invalid `trans`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnCunmqr(
         handle: cusolverDnHandle_t,
         side: cublasSideMode_t,
@@ -9294,8 +9294,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// C =
     /// \begin{cases}
-    /// \operatorname{op}(Q) * C & \text{if } side = \text{CUBLAS_SIDE_LEFT} \\
-    /// C * \operatorname{op}(Q) & \text{if } side = \text{CUBLAS_SIDE_RIGHT}
+    /// \operatorname{op}(Q) \* C & \text{if } side = \text{CUBLAS\\\_SIDE\\\_LEFT} \\\\
+    /// C \* \operatorname{op}(Q) & \text{if } side = \text{CUBLAS\\\_SIDE\\\_RIGHT}
     /// \end{cases}
     /// $$
     ///
@@ -9303,9 +9303,9 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{op}(Q) =
     /// \begin{cases}
-    /// Q & \text{if } transa = \text{CUBLAS_OP_N} \\
-    /// Q^T & \text{if } transa = \text{CUBLAS_OP_T} \\
-    /// Q^H & \text{if } transa = \text{CUBLAS_OP_C}
+    /// Q & \text{if } transa = \text{CUBLAS\\\_OP\\\_N} \\\\
+    /// Q^T & \text{if } transa = \text{CUBLAS\\\_OP\\\_T} \\\\
+    /// Q^H & \text{if } transa = \text{CUBLAS\\\_OP\\\_C}
     /// \end{cases}
     /// $$
     ///
@@ -9315,7 +9315,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// `Q` is of order `m` if `side` = [`cublasSideMode_t::CUBLAS_SIDE_LEFT`] and of order `n` if `side` = [`cublasSideMode_t::CUBLAS_SIDE_RIGHT`].
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `geqrf_bufferSize()` or `ormqr_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `geqrf_bufferSize()` or `ormqr_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
     /// If output parameter `devInfo = -i` (less than zero), the `i-th` parameter is wrong (not counting handle).
     ///
@@ -9340,11 +9340,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n,k<0`, `k > m` if [`cublasSideMode_t::CUBLAS_SIDE_LEFT`], `k > n` if [`cublasSideMode_t::CUBLAS_SIDE_RIGHT`], wrong `lda` or `ldc` or invalid `trans`).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n,k&lt;0`, `k > m` if [`cublasSideMode_t::CUBLAS_SIDE_LEFT`], `k > n` if [`cublasSideMode_t::CUBLAS_SIDE_RIGHT`], wrong `lda` or `ldc` or invalid `trans`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnZunmqr(
         handle: cusolverDnHandle_t,
         side: cublasSideMode_t,
@@ -9427,21 +9427,21 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], only lower triangular part of `A` is processed, and replaced by lower triangular factor `L` and block diagonal matrix `D`. Each block of `D` is either 1x1 or 2x2 block, depending on pivoting.
     /// $$
-    /// P\\*A\\*P^{T} = L\\*D\\*L^{T}
+    /// P\*A\*P^{T} = L\*D\*L^{T}
     /// $$
     ///
     /// If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], only upper triangular part of `A` is processed, and replaced by upper triangular factor `U` and block diagonal matrix `D`.
     /// $$
-    /// P\\*A\\*P^{T} = U\\*D\\*U^{T}
+    /// P\*A\*P^{T} = U\*D\*U^{T}
     /// $$
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `sytrf_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`. When no pivoting is performed, the other triangular part of the input matrix `A` is used as workspace.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `sytrf_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`. When no pivoting is performed, the other triangular part of the input matrix `A` is used as workspace.
     ///
     /// If Bunch-Kaufman factorization failed, i.e. `A` is singular. The output parameter `devInfo = i` would indicate `D(i,i)=0`.
     ///
     /// If output parameter `devInfo = -i` (less than zero), the `i-th` parameter is wrong (not counting handle).
     ///
-    /// The output parameter `devIpiv` contains pivoting sequence. If `devIpiv(i) = k > 0`, `D(i,i)` is 1x1 block, and `i-th` row/column of `A` is interchanged with `k-th` row/column of `A`. If `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`] and `devIpiv(i-1) = devIpiv(i) = -m &lt; 0`, `D(i-1:i,i-1:i)` is a 2x2 block, and `(i-1)-th` row/column is interchanged with `m-th` row/column. If `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and `devIpiv(i+1) = devIpiv(i) = -m &lt; 0`, `D(i:i+1,i:i+1)` is a 2x2 block, and `(i+1)-th` row/column is interchanged with `m-th` row/column.
+    /// The output parameter `devIpiv` contains pivoting sequence. If `devIpiv(i) = k > 0`, `D(i,i)` is 1x1 block, and `i-th` row/column of `A` is interchanged with `k-th` row/column of `A`. If `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`] and `devIpiv(i-1) = devIpiv(i) = -m < 0`, `D(i-1:i,i-1:i)` is a 2x2 block, and `(i-1)-th` row/column is interchanged with `m-th` row/column. If `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and `devIpiv(i+1) = devIpiv(i) = -m < 0`, `D(i:i+1,i:i+1)` is a 2x2 block, and `(i+1)-th` row/column is interchanged with `m-th` row/column.
     ///
     /// # Parameters
     ///
@@ -9455,11 +9455,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0` or `lda<max(1,n)`).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0` or `lda&lt;max(1,n)`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnSsytrf(
         handle: cusolverDnHandle_t,
         uplo: cublasFillMode_t,
@@ -9485,21 +9485,21 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], only lower triangular part of `A` is processed, and replaced by lower triangular factor `L` and block diagonal matrix `D`. Each block of `D` is either 1x1 or 2x2 block, depending on pivoting.
     /// $$
-    /// P\\*A\\*P^{T} = L\\*D\\*L^{T}
+    /// P\*A\*P^{T} = L\*D\*L^{T}
     /// $$
     ///
     /// If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], only upper triangular part of `A` is processed, and replaced by upper triangular factor `U` and block diagonal matrix `D`.
     /// $$
-    /// P\\*A\\*P^{T} = U\\*D\\*U^{T}
+    /// P\*A\*P^{T} = U\*D\*U^{T}
     /// $$
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `sytrf_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`. When no pivoting is performed, the other triangular part of the input matrix `A` is used as workspace.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `sytrf_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`. When no pivoting is performed, the other triangular part of the input matrix `A` is used as workspace.
     ///
     /// If Bunch-Kaufman factorization failed, i.e. `A` is singular. The output parameter `devInfo = i` would indicate `D(i,i)=0`.
     ///
     /// If output parameter `devInfo = -i` (less than zero), the `i-th` parameter is wrong (not counting handle).
     ///
-    /// The output parameter `devIpiv` contains pivoting sequence. If `devIpiv(i) = k > 0`, `D(i,i)` is 1x1 block, and `i-th` row/column of `A` is interchanged with `k-th` row/column of `A`. If `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`] and `devIpiv(i-1) = devIpiv(i) = -m &lt; 0`, `D(i-1:i,i-1:i)` is a 2x2 block, and `(i-1)-th` row/column is interchanged with `m-th` row/column. If `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and `devIpiv(i+1) = devIpiv(i) = -m &lt; 0`, `D(i:i+1,i:i+1)` is a 2x2 block, and `(i+1)-th` row/column is interchanged with `m-th` row/column.
+    /// The output parameter `devIpiv` contains pivoting sequence. If `devIpiv(i) = k > 0`, `D(i,i)` is 1x1 block, and `i-th` row/column of `A` is interchanged with `k-th` row/column of `A`. If `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`] and `devIpiv(i-1) = devIpiv(i) = -m < 0`, `D(i-1:i,i-1:i)` is a 2x2 block, and `(i-1)-th` row/column is interchanged with `m-th` row/column. If `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and `devIpiv(i+1) = devIpiv(i) = -m < 0`, `D(i:i+1,i:i+1)` is a 2x2 block, and `(i+1)-th` row/column is interchanged with `m-th` row/column.
     ///
     /// # Parameters
     ///
@@ -9513,11 +9513,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0` or `lda<max(1,n)`).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0` or `lda&lt;max(1,n)`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnDsytrf(
         handle: cusolverDnHandle_t,
         uplo: cublasFillMode_t,
@@ -9543,21 +9543,21 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], only lower triangular part of `A` is processed, and replaced by lower triangular factor `L` and block diagonal matrix `D`. Each block of `D` is either 1x1 or 2x2 block, depending on pivoting.
     /// $$
-    /// P\\*A\\*P^{T} = L\\*D\\*L^{T}
+    /// P\*A\*P^{T} = L\*D\*L^{T}
     /// $$
     ///
     /// If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], only upper triangular part of `A` is processed, and replaced by upper triangular factor `U` and block diagonal matrix `D`.
     /// $$
-    /// P\\*A\\*P^{T} = U\\*D\\*U^{T}
+    /// P\*A\*P^{T} = U\*D\*U^{T}
     /// $$
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `sytrf_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`. When no pivoting is performed, the other triangular part of the input matrix `A` is used as workspace.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `sytrf_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`. When no pivoting is performed, the other triangular part of the input matrix `A` is used as workspace.
     ///
     /// If Bunch-Kaufman factorization failed, i.e. `A` is singular. The output parameter `devInfo = i` would indicate `D(i,i)=0`.
     ///
     /// If output parameter `devInfo = -i` (less than zero), the `i-th` parameter is wrong (not counting handle).
     ///
-    /// The output parameter `devIpiv` contains pivoting sequence. If `devIpiv(i) = k > 0`, `D(i,i)` is 1x1 block, and `i-th` row/column of `A` is interchanged with `k-th` row/column of `A`. If `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`] and `devIpiv(i-1) = devIpiv(i) = -m &lt; 0`, `D(i-1:i,i-1:i)` is a 2x2 block, and `(i-1)-th` row/column is interchanged with `m-th` row/column. If `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and `devIpiv(i+1) = devIpiv(i) = -m &lt; 0`, `D(i:i+1,i:i+1)` is a 2x2 block, and `(i+1)-th` row/column is interchanged with `m-th` row/column.
+    /// The output parameter `devIpiv` contains pivoting sequence. If `devIpiv(i) = k > 0`, `D(i,i)` is 1x1 block, and `i-th` row/column of `A` is interchanged with `k-th` row/column of `A`. If `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`] and `devIpiv(i-1) = devIpiv(i) = -m < 0`, `D(i-1:i,i-1:i)` is a 2x2 block, and `(i-1)-th` row/column is interchanged with `m-th` row/column. If `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and `devIpiv(i+1) = devIpiv(i) = -m < 0`, `D(i:i+1,i:i+1)` is a 2x2 block, and `(i+1)-th` row/column is interchanged with `m-th` row/column.
     ///
     /// # Parameters
     ///
@@ -9571,11 +9571,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0` or `lda<max(1,n)`).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0` or `lda&lt;max(1,n)`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnCsytrf(
         handle: cusolverDnHandle_t,
         uplo: cublasFillMode_t,
@@ -9601,21 +9601,21 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], only lower triangular part of `A` is processed, and replaced by lower triangular factor `L` and block diagonal matrix `D`. Each block of `D` is either 1x1 or 2x2 block, depending on pivoting.
     /// $$
-    /// P\\*A\\*P^{T} = L\\*D\\*L^{T}
+    /// P\*A\*P^{T} = L\*D\*L^{T}
     /// $$
     ///
     /// If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], only upper triangular part of `A` is processed, and replaced by upper triangular factor `U` and block diagonal matrix `D`.
     /// $$
-    /// P\\*A\\*P^{T} = U\\*D\\*U^{T}
+    /// P\*A\*P^{T} = U\*D\*U^{T}
     /// $$
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `sytrf_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`. When no pivoting is performed, the other triangular part of the input matrix `A` is used as workspace.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `sytrf_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`. When no pivoting is performed, the other triangular part of the input matrix `A` is used as workspace.
     ///
     /// If Bunch-Kaufman factorization failed, i.e. `A` is singular. The output parameter `devInfo = i` would indicate `D(i,i)=0`.
     ///
     /// If output parameter `devInfo = -i` (less than zero), the `i-th` parameter is wrong (not counting handle).
     ///
-    /// The output parameter `devIpiv` contains pivoting sequence. If `devIpiv(i) = k > 0`, `D(i,i)` is 1x1 block, and `i-th` row/column of `A` is interchanged with `k-th` row/column of `A`. If `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`] and `devIpiv(i-1) = devIpiv(i) = -m &lt; 0`, `D(i-1:i,i-1:i)` is a 2x2 block, and `(i-1)-th` row/column is interchanged with `m-th` row/column. If `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and `devIpiv(i+1) = devIpiv(i) = -m &lt; 0`, `D(i:i+1,i:i+1)` is a 2x2 block, and `(i+1)-th` row/column is interchanged with `m-th` row/column.
+    /// The output parameter `devIpiv` contains pivoting sequence. If `devIpiv(i) = k > 0`, `D(i,i)` is 1x1 block, and `i-th` row/column of `A` is interchanged with `k-th` row/column of `A`. If `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`] and `devIpiv(i-1) = devIpiv(i) = -m < 0`, `D(i-1:i,i-1:i)` is a 2x2 block, and `(i-1)-th` row/column is interchanged with `m-th` row/column. If `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and `devIpiv(i+1) = devIpiv(i) = -m < 0`, `D(i:i+1,i:i+1)` is a 2x2 block, and `(i+1)-th` row/column is interchanged with `m-th` row/column.
     ///
     /// # Parameters
     ///
@@ -9629,11 +9629,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0` or `lda<max(1,n)`).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0` or `lda&lt;max(1,n)`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnZsytrf(
         handle: cusolverDnHandle_t,
         uplo: cublasFillMode_t,
@@ -9673,12 +9673,12 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], only lower triangular part of `A` is processed, and replaced by lower triangular factor `L` and block diagonal matrix `D`. Each block of `D` is either a 1x1 or 2x2 block, depending on pivoting.
     /// $$
-    /// P\\*A\\*P^{T} = L\\*D\\*L^{T}
+    /// P\*A\*P^{T} = L\*D\*L^{T}
     /// $$
     ///
     /// If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], only upper triangular part of `A` is processed, and replaced by upper triangular factor `U` and block diagonal matrix `D`.
     /// $$
-    /// P\\*A\\*P^{T} = U\\*D\\*U^{T}
+    /// P\*A\*P^{T} = U\*D\*U^{T}
     /// $$
     ///
     /// where `P` is a permutation matrix determined by the pivoting sequence (returned in `ipiv`).
@@ -9689,7 +9689,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// If output parameter `info = -i` (less than zero), the `i-th` parameter is wrong (not counting handle).
     ///
-    /// The output parameter `ipiv` contains the pivoting sequence. If `ipiv(i) = k > 0`, `D(i,i)` is a 1x1 block, and the `i-th` row/column of `A` is interchanged with the `k-th` row/column of `A`. If `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`] and `ipiv(i-1) = ipiv(i) = -m &lt; 0`, `D(i-1:i,i-1:i)` is a 2x2 block, and the `(i-1)-th` row/column is interchanged with the `m-th` row/column. If `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and `ipiv(i+1) = ipiv(i) = -m &lt; 0`, `D(i:i+1,i:i+1)` is a 2x2 block, and the `(i+1)-th` row/column is interchanged with the `m-th` row/column.
+    /// The output parameter `ipiv` contains the pivoting sequence. If `ipiv(i) = k > 0`, `D(i,i)` is a 1x1 block, and the `i-th` row/column of `A` is interchanged with the `k-th` row/column of `A`. If `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`] and `ipiv(i-1) = ipiv(i) = -m < 0`, `D(i-1:i,i-1:i)` is a 2x2 block, and the `(i-1)-th` row/column is interchanged with the `m-th` row/column. If `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and `ipiv(i+1) = ipiv(i) = -m < 0`, `D(i:i+1,i:i+1)` is a 2x2 block, and the `(i+1)-th` row/column is interchanged with the `m-th` row/column.
     ///
     /// The user can combine [`cusolverDnXsytrf`] and [`cusolverDnXsytrs`] to complete a linear solver for a symmetric indefinite system.
     ///
@@ -9725,11 +9725,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0` or `lda&lt;max(1,n)`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_MATRIX_TYPE_NOT_SUPPORTED`]: Data type is not supported.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0` or `lda<max(1,n)`).
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_MATRIX_TYPE_NOT_SUPPORTED`]: Data type is not supported.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
     pub fn cusolverDnXsytrf(
         handle: cusolverDnHandle_t,
         params: cusolverDnParams_t,
@@ -9779,12 +9779,12 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], only lower triangular part of `A` is processed, and replaced by lower triangular factor `L` and block diagonal matrix `D`. Each block of `D` is either a 1x1 or 2x2 block, depending on pivoting.
     /// $$
-    /// P\\*A\\*P^{H} = L\\*D\\*L^{H}
+    /// P\*A\*P^{H} = L\*D\*L^{H}
     /// $$
     ///
     /// If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], only upper triangular part of `A` is processed, and replaced by upper triangular factor `U` and block diagonal matrix `D`.
     /// $$
-    /// P\\*A\\*P^{H} = U\\*D\\*U^{H}
+    /// P\*A\*P^{H} = U\*D\*U^{H}
     /// $$
     ///
     /// where `P` is a permutation matrix determined by the pivoting sequence (returned in `ipiv`).
@@ -9795,7 +9795,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// If output parameter `info = -i` (less than zero), the `i-th` parameter is wrong (not counting handle).
     ///
-    /// The output parameter `ipiv` contains the pivoting sequence. If `ipiv(i) = k > 0`, `D(i,i)` is a 1x1 block, and the `i-th` row/column of `A` is interchanged with the `k-th` row/column of `A`. If `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`] and `ipiv(i-1) = ipiv(i) = -m &lt; 0`, `D(i-1:i,i-1:i)` is a 2x2 block, and the `(i-1)-th` row/column is interchanged with the `m-th` row/column. If `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and `ipiv(i+1) = ipiv(i) = -m &lt; 0`, `D(i:i+1,i:i+1)` is a 2x2 block, and the `(i+1)-th` row/column is interchanged with the `m-th` row/column.
+    /// The output parameter `ipiv` contains the pivoting sequence. If `ipiv(i) = k > 0`, `D(i,i)` is a 1x1 block, and the `i-th` row/column of `A` is interchanged with the `k-th` row/column of `A`. If `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`] and `ipiv(i-1) = ipiv(i) = -m < 0`, `D(i-1:i,i-1:i)` is a 2x2 block, and the `(i-1)-th` row/column is interchanged with the `m-th` row/column. If `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and `ipiv(i+1) = ipiv(i) = -m < 0`, `D(i:i+1,i:i+1)` is a 2x2 block, and the `(i+1)-th` row/column is interchanged with the `m-th` row/column.
     ///
     /// The user can combine [`cusolverDnXhetrf`] and [`cusolverDnXhetrs`] to complete a linear solver for a Hermitian indefinite system.
     ///
@@ -9829,11 +9829,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0` or `lda&lt;max(1,n)`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_MATRIX_TYPE_NOT_SUPPORTED`]: Data type is not supported.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0` or `lda<max(1,n)`).
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_MATRIX_TYPE_NOT_SUPPORTED`]: Data type is not supported.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
     pub fn cusolverDnXhetrf(
         handle: cusolverDnHandle_t,
         params: cusolverDnParams_t,
@@ -9876,20 +9876,20 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// solves a system of linear equations using the generic API interface.
     ///
-    /// `A` contains the factorization from `cusolverDn&lt;t>sytrf()`, only lower or upper part is meaningful, the other part is not touched.
+    /// `A` contains the factorization from `cusolverDn<t>sytrf()`, only lower or upper part is meaningful, the other part is not touched.
     ///
     /// If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], the details of the factorization are stores as:
     /// $$
-    /// A = L\\*D\\*L^{T}
+    /// A = L\*D\*L^{T}
     /// $$
     ///
     /// If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], the details of the factorization are stores as:
     /// $$
-    /// A = U\\*D\\*U^{T}
+    /// A = U\*D\*U^{T}
     /// $$
     ///
-    /// The user has to provide the pivot indices that can be obtained by `cusolverDn&lt;t>sytrf()` as well as device and host work spaces which are pointed by input parameters `bufferOnDevice` and `bufferOnHost`. The input parameters `workspaceInBytesOnDevice` and `workspaceInBytesOnHost` are sizes in bytes of the device and host work spaces, and they are returned by [`cusolverDnXsytrs_bufferSize`].
-    /// To factorize and solve the symmetric system without pivoting, the user should set `devIpiv = NULL` when calling `cusolverDn&lt;t>sytrf` and [`cusolverDnXsytrs`].
+    /// The user has to provide the pivot indices that can be obtained by `cusolverDn<t>sytrf()` as well as device and host work spaces which are pointed by input parameters `bufferOnDevice` and `bufferOnHost`. The input parameters `workspaceInBytesOnDevice` and `workspaceInBytesOnHost` are sizes in bytes of the device and host work spaces, and they are returned by [`cusolverDnXsytrs_bufferSize`].
+    /// To factorize and solve the symmetric system without pivoting, the user should set `devIpiv = NULL` when calling `cusolverDn<t>sytrf` and [`cusolverDnXsytrs`].
     ///
     /// If output parameter `devInfo = -i` (less than zero), the `i-th` parameter is wrong (not counting handle).
     ///
@@ -9925,11 +9925,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0` or `lda&lt;max(1,n)`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_MATRIX_TYPE_NOT_SUPPORTED`]: Data type is not supported.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0` or `lda<max(1,n)`).
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_MATRIX_TYPE_NOT_SUPPORTED`]: Data type is not supported.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
     pub fn cusolverDnXsytrs(
         handle: cusolverDnHandle_t,
         uplo: cublasFillMode_t,
@@ -9979,12 +9979,12 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], the details of the factorization are stored as:
     /// $$
-    /// A = L\\*D\\*L^{H}
+    /// A = L\*D\*L^{H}
     /// $$
     ///
     /// If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], the details of the factorization are stored as:
     /// $$
-    /// A = U\\*D\\*U^{H}
+    /// A = U\*D\*U^{H}
     /// $$
     ///
     /// The user has to provide the pivot indices that can be obtained by [`cusolverDnXhetrf`] as well as device and host work spaces which are pointed by input parameters `bufferOnDevice` and `bufferOnHost`. The input parameters `workspaceInBytesOnDevice` and `workspaceInBytesOnHost` are sizes in bytes of the device and host work spaces, and they are returned by [`cusolverDnXhetrs_bufferSize`].
@@ -10025,11 +10025,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0` or `lda&lt;max(1,n)`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_MATRIX_TYPE_NOT_SUPPORTED`]: Data type is not supported.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0` or `lda<max(1,n)`).
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_MATRIX_TYPE_NOT_SUPPORTED`]: Data type is not supported.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
     pub fn cusolverDnXhetrs(
         handle: cusolverDnHandle_t,
         params: cusolverDnParams_t,
@@ -10221,14 +10221,14 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// The C and Z data types are complex valued single and double precision, respectively.
     ///
-    /// This function reduces a general $m \times n$ matrix `A` to a real upper or lower bidiagonal form `B` by an orthogonal transformation: $Q^{H}\\*A\\*P = B$
+    /// This function reduces a general $m \times n$ matrix `A` to a real upper or lower bidiagonal form `B` by an orthogonal transformation: $Q^{H}\*A\*P = B$
     ///
-    /// If `m>=n`, `B` is upper bidiagonal; if `m&lt;n`, `B` is lower bidiagonal.
+    /// If `m>=n`, `B` is upper bidiagonal; if `m<n`, `B` is lower bidiagonal.
     ///
     /// The matrix `Q` and `P` are overwritten into matrix `A` in the following sense:
     ///
     /// * if `m>=n`, the diagonal and the first superdiagonal are overwritten with the upper bidiagonal matrix `B`; the elements below the diagonal, with the array `TAUQ`, represent the orthogonal matrix `Q` as a product of elementary reflectors, and the elements above the first superdiagonal, with the array `TAUP`, represent the orthogonal matrix `P` as a product of elementary reflectors.
-    /// * if `m&lt;n`, the diagonal and the first subdiagonal are overwritten with the lower bidiagonal matrix `B`; the elements below the first subdiagonal, with the array `TAUQ`, represent the orthogonal matrix `Q` as a product of elementary reflectors, and the elements above the diagonal, with the array `TAUP`, represent the orthogonal matrix `P` as a product of elementary reflectors.
+    /// * if `m<n`, the diagonal and the first subdiagonal are overwritten with the lower bidiagonal matrix `B`; the elements below the first subdiagonal, with the array `TAUQ`, represent the orthogonal matrix `Q` as a product of elementary reflectors, and the elements above the diagonal, with the array `TAUP`, represent the orthogonal matrix `P` as a product of elementary reflectors.
     ///
     /// The user has to provide working space which is pointed by input parameter `Work`. The input parameter `Lwork` is size of the working space, and it is returned by `gebrd_bufferSize()`.
     ///
@@ -10244,7 +10244,7 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `A`: &lt;type> array of dimension `lda * n` with `lda` is not less than `max(1,n)`.
     /// - `lda`: Leading dimension of two-dimensional array used to store matrix `A`.
     /// - `D`: Real array of dimension `min(m,n)`. The diagonal elements of the bidiagonal matrix `B`: `D(i) = A(i,i)`.
-    /// - `E`: Real array of dimension `min(m,n)`. The off-diagonal elements of the bidiagonal matrix `B`: if `m>=n`, `E(i) = A(i,i+1)` for `i = 1,2,...,n-1`; if `m&lt;n`, `E(i) = A(i+1,i)` for `i = 1,2,...,m-1`.
+    /// - `E`: Real array of dimension `min(m,n)`. The off-diagonal elements of the bidiagonal matrix `B`: if `m>=n`, `E(i) = A(i,i+1)` for `i = 1,2,...,n-1`; if `m<n`, `E(i) = A(i+1,i)` for `i = 1,2,...,m-1`.
     /// - `TAUQ`: &lt;type> array of dimension `min(m,n)`. The scalar factors of the elementary reflectors which represent the orthogonal matrix `Q`.
     /// - `TAUP`: &lt;type> array of dimension `min(m,n)`. The scalar factors of the elementary reflectors which represent the orthogonal matrix `P`.
     /// - `Work`: Working space, &lt;type> array of size `Lwork`.
@@ -10253,11 +10253,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n<0`, or `lda<max(1,m)`).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n&lt;0`, or `lda&lt;max(1,m)`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnSgebrd(
         handle: cusolverDnHandle_t,
         m: ::core::ffi::c_int,
@@ -10280,14 +10280,14 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// The C and Z data types are complex valued single and double precision, respectively.
     ///
-    /// This function reduces a general $m \times n$ matrix `A` to a real upper or lower bidiagonal form `B` by an orthogonal transformation: $Q^{H}\\*A\\*P = B$
+    /// This function reduces a general $m \times n$ matrix `A` to a real upper or lower bidiagonal form `B` by an orthogonal transformation: $Q^{H}\*A\*P = B$
     ///
-    /// If `m>=n`, `B` is upper bidiagonal; if `m&lt;n`, `B` is lower bidiagonal.
+    /// If `m>=n`, `B` is upper bidiagonal; if `m<n`, `B` is lower bidiagonal.
     ///
     /// The matrix `Q` and `P` are overwritten into matrix `A` in the following sense:
     ///
     /// * if `m>=n`, the diagonal and the first superdiagonal are overwritten with the upper bidiagonal matrix `B`; the elements below the diagonal, with the array `TAUQ`, represent the orthogonal matrix `Q` as a product of elementary reflectors, and the elements above the first superdiagonal, with the array `TAUP`, represent the orthogonal matrix `P` as a product of elementary reflectors.
-    /// * if `m&lt;n`, the diagonal and the first subdiagonal are overwritten with the lower bidiagonal matrix `B`; the elements below the first subdiagonal, with the array `TAUQ`, represent the orthogonal matrix `Q` as a product of elementary reflectors, and the elements above the diagonal, with the array `TAUP`, represent the orthogonal matrix `P` as a product of elementary reflectors.
+    /// * if `m<n`, the diagonal and the first subdiagonal are overwritten with the lower bidiagonal matrix `B`; the elements below the first subdiagonal, with the array `TAUQ`, represent the orthogonal matrix `Q` as a product of elementary reflectors, and the elements above the diagonal, with the array `TAUP`, represent the orthogonal matrix `P` as a product of elementary reflectors.
     ///
     /// The user has to provide working space which is pointed by input parameter `Work`. The input parameter `Lwork` is size of the working space, and it is returned by `gebrd_bufferSize()`.
     ///
@@ -10303,7 +10303,7 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `A`: &lt;type> array of dimension `lda * n` with `lda` is not less than `max(1,n)`.
     /// - `lda`: Leading dimension of two-dimensional array used to store matrix `A`.
     /// - `D`: Real array of dimension `min(m,n)`. The diagonal elements of the bidiagonal matrix `B`: `D(i) = A(i,i)`.
-    /// - `E`: Real array of dimension `min(m,n)`. The off-diagonal elements of the bidiagonal matrix `B`: if `m>=n`, `E(i) = A(i,i+1)` for `i = 1,2,...,n-1`; if `m&lt;n`, `E(i) = A(i+1,i)` for `i = 1,2,...,m-1`.
+    /// - `E`: Real array of dimension `min(m,n)`. The off-diagonal elements of the bidiagonal matrix `B`: if `m>=n`, `E(i) = A(i,i+1)` for `i = 1,2,...,n-1`; if `m<n`, `E(i) = A(i+1,i)` for `i = 1,2,...,m-1`.
     /// - `TAUQ`: &lt;type> array of dimension `min(m,n)`. The scalar factors of the elementary reflectors which represent the orthogonal matrix `Q`.
     /// - `TAUP`: &lt;type> array of dimension `min(m,n)`. The scalar factors of the elementary reflectors which represent the orthogonal matrix `P`.
     /// - `Work`: Working space, &lt;type> array of size `Lwork`.
@@ -10312,11 +10312,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n<0`, or `lda<max(1,m)`).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n&lt;0`, or `lda&lt;max(1,m)`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnDgebrd(
         handle: cusolverDnHandle_t,
         m: ::core::ffi::c_int,
@@ -10339,14 +10339,14 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// The C and Z data types are complex valued single and double precision, respectively.
     ///
-    /// This function reduces a general $m \times n$ matrix `A` to a real upper or lower bidiagonal form `B` by an orthogonal transformation: $Q^{H}\\*A\\*P = B$
+    /// This function reduces a general $m \times n$ matrix `A` to a real upper or lower bidiagonal form `B` by an orthogonal transformation: $Q^{H}\*A\*P = B$
     ///
-    /// If `m>=n`, `B` is upper bidiagonal; if `m&lt;n`, `B` is lower bidiagonal.
+    /// If `m>=n`, `B` is upper bidiagonal; if `m<n`, `B` is lower bidiagonal.
     ///
     /// The matrix `Q` and `P` are overwritten into matrix `A` in the following sense:
     ///
     /// * if `m>=n`, the diagonal and the first superdiagonal are overwritten with the upper bidiagonal matrix `B`; the elements below the diagonal, with the array `TAUQ`, represent the orthogonal matrix `Q` as a product of elementary reflectors, and the elements above the first superdiagonal, with the array `TAUP`, represent the orthogonal matrix `P` as a product of elementary reflectors.
-    /// * if `m&lt;n`, the diagonal and the first subdiagonal are overwritten with the lower bidiagonal matrix `B`; the elements below the first subdiagonal, with the array `TAUQ`, represent the orthogonal matrix `Q` as a product of elementary reflectors, and the elements above the diagonal, with the array `TAUP`, represent the orthogonal matrix `P` as a product of elementary reflectors.
+    /// * if `m<n`, the diagonal and the first subdiagonal are overwritten with the lower bidiagonal matrix `B`; the elements below the first subdiagonal, with the array `TAUQ`, represent the orthogonal matrix `Q` as a product of elementary reflectors, and the elements above the diagonal, with the array `TAUP`, represent the orthogonal matrix `P` as a product of elementary reflectors.
     ///
     /// The user has to provide working space which is pointed by input parameter `Work`. The input parameter `Lwork` is size of the working space, and it is returned by `gebrd_bufferSize()`.
     ///
@@ -10362,7 +10362,7 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `A`: &lt;type> array of dimension `lda * n` with `lda` is not less than `max(1,n)`.
     /// - `lda`: Leading dimension of two-dimensional array used to store matrix `A`.
     /// - `D`: Real array of dimension `min(m,n)`. The diagonal elements of the bidiagonal matrix `B`: `D(i) = A(i,i)`.
-    /// - `E`: Real array of dimension `min(m,n)`. The off-diagonal elements of the bidiagonal matrix `B`: if `m>=n`, `E(i) = A(i,i+1)` for `i = 1,2,...,n-1`; if `m&lt;n`, `E(i) = A(i+1,i)` for `i = 1,2,...,m-1`.
+    /// - `E`: Real array of dimension `min(m,n)`. The off-diagonal elements of the bidiagonal matrix `B`: if `m>=n`, `E(i) = A(i,i+1)` for `i = 1,2,...,n-1`; if `m<n`, `E(i) = A(i+1,i)` for `i = 1,2,...,m-1`.
     /// - `TAUQ`: &lt;type> array of dimension `min(m,n)`. The scalar factors of the elementary reflectors which represent the orthogonal matrix `Q`.
     /// - `TAUP`: &lt;type> array of dimension `min(m,n)`. The scalar factors of the elementary reflectors which represent the orthogonal matrix `P`.
     /// - `Work`: Working space, &lt;type> array of size `Lwork`.
@@ -10371,11 +10371,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n<0`, or `lda<max(1,m)`).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n&lt;0`, or `lda&lt;max(1,m)`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnCgebrd(
         handle: cusolverDnHandle_t,
         m: ::core::ffi::c_int,
@@ -10398,14 +10398,14 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// The C and Z data types are complex valued single and double precision, respectively.
     ///
-    /// This function reduces a general $m \times n$ matrix `A` to a real upper or lower bidiagonal form `B` by an orthogonal transformation: $Q^{H}\\*A\\*P = B$
+    /// This function reduces a general $m \times n$ matrix `A` to a real upper or lower bidiagonal form `B` by an orthogonal transformation: $Q^{H}\*A\*P = B$
     ///
-    /// If `m>=n`, `B` is upper bidiagonal; if `m&lt;n`, `B` is lower bidiagonal.
+    /// If `m>=n`, `B` is upper bidiagonal; if `m<n`, `B` is lower bidiagonal.
     ///
     /// The matrix `Q` and `P` are overwritten into matrix `A` in the following sense:
     ///
     /// * if `m>=n`, the diagonal and the first superdiagonal are overwritten with the upper bidiagonal matrix `B`; the elements below the diagonal, with the array `TAUQ`, represent the orthogonal matrix `Q` as a product of elementary reflectors, and the elements above the first superdiagonal, with the array `TAUP`, represent the orthogonal matrix `P` as a product of elementary reflectors.
-    /// * if `m&lt;n`, the diagonal and the first subdiagonal are overwritten with the lower bidiagonal matrix `B`; the elements below the first subdiagonal, with the array `TAUQ`, represent the orthogonal matrix `Q` as a product of elementary reflectors, and the elements above the diagonal, with the array `TAUP`, represent the orthogonal matrix `P` as a product of elementary reflectors.
+    /// * if `m<n`, the diagonal and the first subdiagonal are overwritten with the lower bidiagonal matrix `B`; the elements below the first subdiagonal, with the array `TAUQ`, represent the orthogonal matrix `Q` as a product of elementary reflectors, and the elements above the diagonal, with the array `TAUP`, represent the orthogonal matrix `P` as a product of elementary reflectors.
     ///
     /// The user has to provide working space which is pointed by input parameter `Work`. The input parameter `Lwork` is size of the working space, and it is returned by `gebrd_bufferSize()`.
     ///
@@ -10421,7 +10421,7 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `A`: &lt;type> array of dimension `lda * n` with `lda` is not less than `max(1,n)`.
     /// - `lda`: Leading dimension of two-dimensional array used to store matrix `A`.
     /// - `D`: Real array of dimension `min(m,n)`. The diagonal elements of the bidiagonal matrix `B`: `D(i) = A(i,i)`.
-    /// - `E`: Real array of dimension `min(m,n)`. The off-diagonal elements of the bidiagonal matrix `B`: if `m>=n`, `E(i) = A(i,i+1)` for `i = 1,2,...,n-1`; if `m&lt;n`, `E(i) = A(i+1,i)` for `i = 1,2,...,m-1`.
+    /// - `E`: Real array of dimension `min(m,n)`. The off-diagonal elements of the bidiagonal matrix `B`: if `m>=n`, `E(i) = A(i,i+1)` for `i = 1,2,...,n-1`; if `m<n`, `E(i) = A(i+1,i)` for `i = 1,2,...,m-1`.
     /// - `TAUQ`: &lt;type> array of dimension `min(m,n)`. The scalar factors of the elementary reflectors which represent the orthogonal matrix `Q`.
     /// - `TAUP`: &lt;type> array of dimension `min(m,n)`. The scalar factors of the elementary reflectors which represent the orthogonal matrix `P`.
     /// - `Work`: Working space, &lt;type> array of size `Lwork`.
@@ -10430,11 +10430,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n<0`, or `lda<max(1,m)`).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n&lt;0`, or `lda&lt;max(1,m)`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnZgebrd(
         handle: cusolverDnHandle_t,
         m: ::core::ffi::c_int,
@@ -10525,11 +10525,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// The C and Z data types are complex valued single and double precision, respectively.
     ///
-    /// This function generates one of the unitary matrices `Q` or `P**H` determined by `gebrd` when reducing a matrix A to bidiagonal form: $Q^{H}\\*A\\*P = B$
+    /// This function generates one of the unitary matrices `Q` or `P**H` determined by `gebrd` when reducing a matrix A to bidiagonal form: $Q^{H}\*A\*P = B$
     ///
     /// `Q` and `P**H` are defined as products of elementary reflectors H(i) or G(i) respectively.
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `orgbr_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `orgbr_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
     /// If output parameter `devInfo = -i` (less than zero), the `i-th` parameter is wrong (not counting handle).
     ///
@@ -10548,11 +10548,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n<0` or wrong `lda` ).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n&lt;0` or wrong `lda` ).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnSorgbr(
         handle: cusolverDnHandle_t,
         side: cublasSideMode_t,
@@ -10574,11 +10574,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// The C and Z data types are complex valued single and double precision, respectively.
     ///
-    /// This function generates one of the unitary matrices `Q` or `P**H` determined by `gebrd` when reducing a matrix A to bidiagonal form: $Q^{H}\\*A\\*P = B$
+    /// This function generates one of the unitary matrices `Q` or `P**H` determined by `gebrd` when reducing a matrix A to bidiagonal form: $Q^{H}\*A\*P = B$
     ///
     /// `Q` and `P**H` are defined as products of elementary reflectors H(i) or G(i) respectively.
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `orgbr_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `orgbr_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
     /// If output parameter `devInfo = -i` (less than zero), the `i-th` parameter is wrong (not counting handle).
     ///
@@ -10597,11 +10597,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n<0` or wrong `lda` ).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n&lt;0` or wrong `lda` ).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnDorgbr(
         handle: cusolverDnHandle_t,
         side: cublasSideMode_t,
@@ -10623,11 +10623,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// The C and Z data types are complex valued single and double precision, respectively.
     ///
-    /// This function generates one of the unitary matrices `Q` or `P**H` determined by `gebrd` when reducing a matrix A to bidiagonal form: $Q^{H}\\*A\\*P = B$
+    /// This function generates one of the unitary matrices `Q` or `P**H` determined by `gebrd` when reducing a matrix A to bidiagonal form: $Q^{H}\*A\*P = B$
     ///
     /// `Q` and `P**H` are defined as products of elementary reflectors H(i) or G(i) respectively.
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `orgbr_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `orgbr_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
     /// If output parameter `devInfo = -i` (less than zero), the `i-th` parameter is wrong (not counting handle).
     ///
@@ -10646,11 +10646,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n<0` or wrong `lda` ).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n&lt;0` or wrong `lda` ).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnCungbr(
         handle: cusolverDnHandle_t,
         side: cublasSideMode_t,
@@ -10672,11 +10672,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// The C and Z data types are complex valued single and double precision, respectively.
     ///
-    /// This function generates one of the unitary matrices `Q` or `P**H` determined by `gebrd` when reducing a matrix A to bidiagonal form: $Q^{H}\\*A\\*P = B$
+    /// This function generates one of the unitary matrices `Q` or `P**H` determined by `gebrd` when reducing a matrix A to bidiagonal form: $Q^{H}\*A\*P = B$
     ///
     /// `Q` and `P**H` are defined as products of elementary reflectors H(i) or G(i) respectively.
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `orgbr_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `orgbr_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
     /// If output parameter `devInfo = -i` (less than zero), the `i-th` parameter is wrong (not counting handle).
     ///
@@ -10695,11 +10695,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n<0` or wrong `lda` ).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n&lt;0` or wrong `lda` ).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnZungbr(
         handle: cusolverDnHandle_t,
         side: cublasSideMode_t,
@@ -10789,13 +10789,13 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// The C and Z data types are complex valued single and double precision, respectively.
     ///
-    /// This function reduces a general symmetric (Hermitian) $n \times n$ matrix `A` to real symmetric tridiagonal form `T` by an orthogonal transformation: $Q^{H}\\*A\\*Q = T$
+    /// This function reduces a general symmetric (Hermitian) $n \times n$ matrix `A` to real symmetric tridiagonal form `T` by an orthogonal transformation: $Q^{H}\*A\*Q = T$
     ///
     /// As an output, `A` contains `T` and householder reflection vectors. If `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], the diagonal and first superdiagonal of `A` are overwritten by the corresponding elements of the tridiagonal matrix `T`, and the elements above the first superdiagonal, with the array `tau`, represent the orthogonal matrix `Q` as a product of elementary reflectors; If `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], the diagonal and first subdiagonal of `A` are overwritten by the corresponding elements of the tridiagonal matrix `T`, and the elements below the first subdiagonal, with the array `tau`, represent the orthogonal matrix `Q` as a product of elementary reflectors.
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `sytrd_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `sytrd_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
-    /// If output parameter `devInfo = -i` (less than zero), the `i-th` parameter is wrong (not counting handle). Note that the problem size `n` is limited by a condition `n*lda &lt; INT32_MAX` primarily due to the current implementation constraints.
+    /// If output parameter `devInfo = -i` (less than zero), the `i-th` parameter is wrong (not counting handle). Note that the problem size `n` is limited by a condition `n*lda < INT32_MAX` primarily due to the current implementation constraints.
     ///
     /// # Parameters
     ///
@@ -10810,11 +10810,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0`, or `lda<max(1,n)`, or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0`, or `lda&lt;max(1,n)`, or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnSsytrd(
         handle: cusolverDnHandle_t,
         uplo: cublasFillMode_t,
@@ -10836,13 +10836,13 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// The C and Z data types are complex valued single and double precision, respectively.
     ///
-    /// This function reduces a general symmetric (Hermitian) $n \times n$ matrix `A` to real symmetric tridiagonal form `T` by an orthogonal transformation: $Q^{H}\\*A\\*Q = T$
+    /// This function reduces a general symmetric (Hermitian) $n \times n$ matrix `A` to real symmetric tridiagonal form `T` by an orthogonal transformation: $Q^{H}\*A\*Q = T$
     ///
     /// As an output, `A` contains `T` and householder reflection vectors. If `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], the diagonal and first superdiagonal of `A` are overwritten by the corresponding elements of the tridiagonal matrix `T`, and the elements above the first superdiagonal, with the array `tau`, represent the orthogonal matrix `Q` as a product of elementary reflectors; If `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], the diagonal and first subdiagonal of `A` are overwritten by the corresponding elements of the tridiagonal matrix `T`, and the elements below the first subdiagonal, with the array `tau`, represent the orthogonal matrix `Q` as a product of elementary reflectors.
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `sytrd_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `sytrd_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
-    /// If output parameter `devInfo = -i` (less than zero), the `i-th` parameter is wrong (not counting handle). Note that the problem size `n` is limited by a condition `n*lda &lt; INT32_MAX` primarily due to the current implementation constraints.
+    /// If output parameter `devInfo = -i` (less than zero), the `i-th` parameter is wrong (not counting handle). Note that the problem size `n` is limited by a condition `n*lda < INT32_MAX` primarily due to the current implementation constraints.
     ///
     /// # Parameters
     ///
@@ -10857,11 +10857,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0`, or `lda<max(1,n)`, or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0`, or `lda&lt;max(1,n)`, or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnDsytrd(
         handle: cusolverDnHandle_t,
         uplo: cublasFillMode_t,
@@ -10883,13 +10883,13 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// The C and Z data types are complex valued single and double precision, respectively.
     ///
-    /// This function reduces a general symmetric (Hermitian) $n \times n$ matrix `A` to real symmetric tridiagonal form `T` by an orthogonal transformation: $Q^{H}\\*A\\*Q = T$
+    /// This function reduces a general symmetric (Hermitian) $n \times n$ matrix `A` to real symmetric tridiagonal form `T` by an orthogonal transformation: $Q^{H}\*A\*Q = T$
     ///
     /// As an output, `A` contains `T` and householder reflection vectors. If `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], the diagonal and first superdiagonal of `A` are overwritten by the corresponding elements of the tridiagonal matrix `T`, and the elements above the first superdiagonal, with the array `tau`, represent the orthogonal matrix `Q` as a product of elementary reflectors; If `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], the diagonal and first subdiagonal of `A` are overwritten by the corresponding elements of the tridiagonal matrix `T`, and the elements below the first subdiagonal, with the array `tau`, represent the orthogonal matrix `Q` as a product of elementary reflectors.
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `sytrd_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `sytrd_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
-    /// If output parameter `devInfo = -i` (less than zero), the `i-th` parameter is wrong (not counting handle). Note that the problem size `n` is limited by a condition `n*lda &lt; INT32_MAX` primarily due to the current implementation constraints.
+    /// If output parameter `devInfo = -i` (less than zero), the `i-th` parameter is wrong (not counting handle). Note that the problem size `n` is limited by a condition `n*lda < INT32_MAX` primarily due to the current implementation constraints.
     ///
     /// # Parameters
     ///
@@ -10904,11 +10904,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0`, or `lda<max(1,n)`, or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0`, or `lda&lt;max(1,n)`, or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnChetrd(
         handle: cusolverDnHandle_t,
         uplo: cublasFillMode_t,
@@ -10930,13 +10930,13 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// The C and Z data types are complex valued single and double precision, respectively.
     ///
-    /// This function reduces a general symmetric (Hermitian) $n \times n$ matrix `A` to real symmetric tridiagonal form `T` by an orthogonal transformation: $Q^{H}\\*A\\*Q = T$
+    /// This function reduces a general symmetric (Hermitian) $n \times n$ matrix `A` to real symmetric tridiagonal form `T` by an orthogonal transformation: $Q^{H}\*A\*Q = T$
     ///
     /// As an output, `A` contains `T` and householder reflection vectors. If `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], the diagonal and first superdiagonal of `A` are overwritten by the corresponding elements of the tridiagonal matrix `T`, and the elements above the first superdiagonal, with the array `tau`, represent the orthogonal matrix `Q` as a product of elementary reflectors; If `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], the diagonal and first subdiagonal of `A` are overwritten by the corresponding elements of the tridiagonal matrix `T`, and the elements below the first subdiagonal, with the array `tau`, represent the orthogonal matrix `Q` as a product of elementary reflectors.
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `sytrd_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `sytrd_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
-    /// If output parameter `devInfo = -i` (less than zero), the `i-th` parameter is wrong (not counting handle). Note that the problem size `n` is limited by a condition `n*lda &lt; INT32_MAX` primarily due to the current implementation constraints.
+    /// If output parameter `devInfo = -i` (less than zero), the `i-th` parameter is wrong (not counting handle). Note that the problem size `n` is limited by a condition `n*lda < INT32_MAX` primarily due to the current implementation constraints.
     ///
     /// # Parameters
     ///
@@ -10951,11 +10951,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0`, or `lda<max(1,n)`, or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0`, or `lda&lt;max(1,n)`, or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnZhetrd(
         handle: cusolverDnHandle_t,
         uplo: cublasFillMode_t,
@@ -11039,7 +11039,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function generates a unitary matrix `Q` which is defined as the product of n-1 elementary reflectors of order n, as returned by `sytrd`:
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `orgtr_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `orgtr_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
     /// If output parameter `devInfo = -i` (less than zero), the `i-th` parameter is wrong (not counting handle).
     ///
@@ -11056,11 +11056,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0` or wrong `lda`).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0` or wrong `lda`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnSorgtr(
         handle: cusolverDnHandle_t,
         uplo: cublasFillMode_t,
@@ -11082,7 +11082,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function generates a unitary matrix `Q` which is defined as the product of n-1 elementary reflectors of order n, as returned by `sytrd`:
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `orgtr_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `orgtr_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
     /// If output parameter `devInfo = -i` (less than zero), the `i-th` parameter is wrong (not counting handle).
     ///
@@ -11099,11 +11099,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0` or wrong `lda`).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0` or wrong `lda`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnDorgtr(
         handle: cusolverDnHandle_t,
         uplo: cublasFillMode_t,
@@ -11125,7 +11125,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function generates a unitary matrix `Q` which is defined as the product of n-1 elementary reflectors of order n, as returned by `sytrd`:
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `orgtr_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `orgtr_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
     /// If output parameter `devInfo = -i` (less than zero), the `i-th` parameter is wrong (not counting handle).
     ///
@@ -11142,11 +11142,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0` or wrong `lda`).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0` or wrong `lda`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnCungtr(
         handle: cusolverDnHandle_t,
         uplo: cublasFillMode_t,
@@ -11168,7 +11168,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function generates a unitary matrix `Q` which is defined as the product of n-1 elementary reflectors of order n, as returned by `sytrd`:
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `orgtr_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `orgtr_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
     /// If output parameter `devInfo = -i` (less than zero), the `i-th` parameter is wrong (not counting handle).
     ///
@@ -11185,11 +11185,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0` or wrong `lda`).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0` or wrong `lda`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnZungtr(
         handle: cusolverDnHandle_t,
         uplo: cublasFillMode_t,
@@ -11293,8 +11293,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// C =
     /// \begin{cases}
-    /// \operatorname{op}(Q) * C & \text{if } side = \text{CUBLAS_SIDE_LEFT} \\
-    /// C * \operatorname{op}(Q) & \text{if } side = \text{CUBLAS_SIDE_RIGHT}
+    /// \operatorname{op}(Q) \* C & \text{if } side = \text{CUBLAS\\\_SIDE\\\_LEFT} \\\\
+    /// C \* \operatorname{op}(Q) & \text{if } side = \text{CUBLAS\\\_SIDE\\\_RIGHT}
     /// \end{cases}
     /// $$
     ///
@@ -11304,13 +11304,13 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{op}(Q) =
     /// \begin{cases}
-    /// Q & \text{if } transa = \text{CUBLAS_OP_N} \\
-    /// Q^T & \text{if } transa = \text{CUBLAS_OP_T} \\
-    /// Q^H & \text{if } transa = \text{CUBLAS_OP_C}
+    /// Q & \text{if } transa = \text{CUBLAS\\\_OP\\\_N} \\\\
+    /// Q^T & \text{if } transa = \text{CUBLAS\\\_OP\\\_T} \\\\
+    /// Q^H & \text{if } transa = \text{CUBLAS\\\_OP\\\_C}
     /// \end{cases}
     /// $$
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `ormtr_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `ormtr_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
     /// If output parameter `devInfo = -i` (less than zero), the `i-th` parameter is wrong (not counting handle).
     ///
@@ -11332,11 +11332,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n<0` or wrong `lda` or `ldc`).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n&lt;0` or wrong `lda` or `ldc`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnSormtr(
         handle: cusolverDnHandle_t,
         side: cublasSideMode_t,
@@ -11365,8 +11365,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// C =
     /// \begin{cases}
-    /// \operatorname{op}(Q) * C & \text{if } side = \text{CUBLAS_SIDE_LEFT} \\
-    /// C * \operatorname{op}(Q) & \text{if } side = \text{CUBLAS_SIDE_RIGHT}
+    /// \operatorname{op}(Q) \* C & \text{if } side = \text{CUBLAS\\\_SIDE\\\_LEFT} \\\\
+    /// C \* \operatorname{op}(Q) & \text{if } side = \text{CUBLAS\\\_SIDE\\\_RIGHT}
     /// \end{cases}
     /// $$
     ///
@@ -11376,13 +11376,13 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{op}(Q) =
     /// \begin{cases}
-    /// Q & \text{if } transa = \text{CUBLAS_OP_N} \\
-    /// Q^T & \text{if } transa = \text{CUBLAS_OP_T} \\
-    /// Q^H & \text{if } transa = \text{CUBLAS_OP_C}
+    /// Q & \text{if } transa = \text{CUBLAS\\\_OP\\\_N} \\\\
+    /// Q^T & \text{if } transa = \text{CUBLAS\\\_OP\\\_T} \\\\
+    /// Q^H & \text{if } transa = \text{CUBLAS\\\_OP\\\_C}
     /// \end{cases}
     /// $$
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `ormtr_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `ormtr_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
     /// If output parameter `devInfo = -i` (less than zero), the `i-th` parameter is wrong (not counting handle).
     ///
@@ -11404,11 +11404,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n<0` or wrong `lda` or `ldc`).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n&lt;0` or wrong `lda` or `ldc`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnDormtr(
         handle: cusolverDnHandle_t,
         side: cublasSideMode_t,
@@ -11437,8 +11437,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// C =
     /// \begin{cases}
-    /// \operatorname{op}(Q) * C & \text{if } side = \text{CUBLAS_SIDE_LEFT} \\
-    /// C * \operatorname{op}(Q) & \text{if } side = \text{CUBLAS_SIDE_RIGHT}
+    /// \operatorname{op}(Q) \* C & \text{if } side = \text{CUBLAS\\\_SIDE\\\_LEFT} \\\\
+    /// C \* \operatorname{op}(Q) & \text{if } side = \text{CUBLAS\\\_SIDE\\\_RIGHT}
     /// \end{cases}
     /// $$
     ///
@@ -11448,13 +11448,13 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{op}(Q) =
     /// \begin{cases}
-    /// Q & \text{if } transa = \text{CUBLAS_OP_N} \\
-    /// Q^T & \text{if } transa = \text{CUBLAS_OP_T} \\
-    /// Q^H & \text{if } transa = \text{CUBLAS_OP_C}
+    /// Q & \text{if } transa = \text{CUBLAS\\\_OP\\\_N} \\\\
+    /// Q^T & \text{if } transa = \text{CUBLAS\\\_OP\\\_T} \\\\
+    /// Q^H & \text{if } transa = \text{CUBLAS\\\_OP\\\_C}
     /// \end{cases}
     /// $$
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `ormtr_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `ormtr_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
     /// If output parameter `devInfo = -i` (less than zero), the `i-th` parameter is wrong (not counting handle).
     ///
@@ -11476,11 +11476,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n<0` or wrong `lda` or `ldc`).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n&lt;0` or wrong `lda` or `ldc`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnCunmtr(
         handle: cusolverDnHandle_t,
         side: cublasSideMode_t,
@@ -11509,8 +11509,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// C =
     /// \begin{cases}
-    /// \operatorname{op}(Q) * C & \text{if } side = \text{CUBLAS_SIDE_LEFT} \\
-    /// C * \operatorname{op}(Q) & \text{if } side = \text{CUBLAS_SIDE_RIGHT}
+    /// \operatorname{op}(Q) \* C & \text{if } side = \text{CUBLAS\\\_SIDE\\\_LEFT} \\\\
+    /// C \* \operatorname{op}(Q) & \text{if } side = \text{CUBLAS\\\_SIDE\\\_RIGHT}
     /// \end{cases}
     /// $$
     ///
@@ -11520,13 +11520,13 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{op}(Q) =
     /// \begin{cases}
-    /// Q & \text{if } transa = \text{CUBLAS_OP_N} \\
-    /// Q^T & \text{if } transa = \text{CUBLAS_OP_T} \\
-    /// Q^H & \text{if } transa = \text{CUBLAS_OP_C}
+    /// Q & \text{if } transa = \text{CUBLAS\\\_OP\\\_N} \\\\
+    /// Q^T & \text{if } transa = \text{CUBLAS\\\_OP\\\_T} \\\\
+    /// Q^H & \text{if } transa = \text{CUBLAS\\\_OP\\\_C}
     /// \end{cases}
     /// $$
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `ormtr_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `ormtr_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
     /// If output parameter `devInfo = -i` (less than zero), the `i-th` parameter is wrong (not counting handle).
     ///
@@ -11548,11 +11548,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n<0` or wrong `lda` or `ldc`).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n&lt;0` or wrong `lda` or `ldc`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnZunmtr(
         handle: cusolverDnHandle_t,
         side: cublasSideMode_t,
@@ -11627,12 +11627,12 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function computes the singular value decomposition (SVD) of an $m \times n$ matrix `A` and corresponding the left and/or right singular vectors. The SVD is written:
     /// $$
-    /// A = U\\*\Sigma\\*V^{H}
+    /// A = U\*\Sigma\*V^{H}
     /// $$
     ///
     /// where $\Sigma$ is an $m \times n$ matrix which is zero except for its `min(m,n)` diagonal elements, `U` is an $m \times m$ unitary matrix, and `V` is an $n \times n$ unitary matrix. The diagonal elements of $\Sigma$ are the singular values of `A`; they are real and non-negative, and are returned in descending order. The first `min(m,n)` columns of `U` and `V` are the left and right singular vectors of `A`.
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `gesvd_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `gesvd_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
     /// If output parameter `devInfo = -i` (less than zero), the `i-th` parameter is wrong (not counting handle). if `bdsqr` did not converge, `devInfo` specifies how many superdiagonals of an intermediate bidiagonal form did not converge to zero.
     ///
@@ -11664,11 +11664,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n<0` or `lda<max(1,m)` or `ldu<max(1,m)` or `ldvt<max(1,n)`).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n&lt;0` or `lda&lt;max(1,m)` or `ldu&lt;max(1,m)` or `ldvt&lt;max(1,n)`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnSgesvd(
         handle: cusolverDnHandle_t,
         jobu: ::core::ffi::c_schar,
@@ -11697,12 +11697,12 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function computes the singular value decomposition (SVD) of an $m \times n$ matrix `A` and corresponding the left and/or right singular vectors. The SVD is written:
     /// $$
-    /// A = U\\*\Sigma\\*V^{H}
+    /// A = U\*\Sigma\*V^{H}
     /// $$
     ///
     /// where $\Sigma$ is an $m \times n$ matrix which is zero except for its `min(m,n)` diagonal elements, `U` is an $m \times m$ unitary matrix, and `V` is an $n \times n$ unitary matrix. The diagonal elements of $\Sigma$ are the singular values of `A`; they are real and non-negative, and are returned in descending order. The first `min(m,n)` columns of `U` and `V` are the left and right singular vectors of `A`.
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `gesvd_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `gesvd_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
     /// If output parameter `devInfo = -i` (less than zero), the `i-th` parameter is wrong (not counting handle). if `bdsqr` did not converge, `devInfo` specifies how many superdiagonals of an intermediate bidiagonal form did not converge to zero.
     ///
@@ -11734,11 +11734,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n<0` or `lda<max(1,m)` or `ldu<max(1,m)` or `ldvt<max(1,n)`).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n&lt;0` or `lda&lt;max(1,m)` or `ldu&lt;max(1,m)` or `ldvt&lt;max(1,n)`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnDgesvd(
         handle: cusolverDnHandle_t,
         jobu: ::core::ffi::c_schar,
@@ -11767,12 +11767,12 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function computes the singular value decomposition (SVD) of an $m \times n$ matrix `A` and corresponding the left and/or right singular vectors. The SVD is written:
     /// $$
-    /// A = U\\*\Sigma\\*V^{H}
+    /// A = U\*\Sigma\*V^{H}
     /// $$
     ///
     /// where $\Sigma$ is an $m \times n$ matrix which is zero except for its `min(m,n)` diagonal elements, `U` is an $m \times m$ unitary matrix, and `V` is an $n \times n$ unitary matrix. The diagonal elements of $\Sigma$ are the singular values of `A`; they are real and non-negative, and are returned in descending order. The first `min(m,n)` columns of `U` and `V` are the left and right singular vectors of `A`.
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `gesvd_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `gesvd_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
     /// If output parameter `devInfo = -i` (less than zero), the `i-th` parameter is wrong (not counting handle). if `bdsqr` did not converge, `devInfo` specifies how many superdiagonals of an intermediate bidiagonal form did not converge to zero.
     ///
@@ -11804,11 +11804,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n<0` or `lda<max(1,m)` or `ldu<max(1,m)` or `ldvt<max(1,n)`).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n&lt;0` or `lda&lt;max(1,m)` or `ldu&lt;max(1,m)` or `ldvt&lt;max(1,n)`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnCgesvd(
         handle: cusolverDnHandle_t,
         jobu: ::core::ffi::c_schar,
@@ -11837,12 +11837,12 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function computes the singular value decomposition (SVD) of an $m \times n$ matrix `A` and corresponding the left and/or right singular vectors. The SVD is written:
     /// $$
-    /// A = U\\*\Sigma\\*V^{H}
+    /// A = U\*\Sigma\*V^{H}
     /// $$
     ///
     /// where $\Sigma$ is an $m \times n$ matrix which is zero except for its `min(m,n)` diagonal elements, `U` is an $m \times m$ unitary matrix, and `V` is an $n \times n$ unitary matrix. The diagonal elements of $\Sigma$ are the singular values of `A`; they are real and non-negative, and are returned in descending order. The first `min(m,n)` columns of `U` and `V` are the left and right singular vectors of `A`.
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `gesvd_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `gesvd_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
     /// If output parameter `devInfo = -i` (less than zero), the `i-th` parameter is wrong (not counting handle). if `bdsqr` did not converge, `devInfo` specifies how many superdiagonals of an intermediate bidiagonal form did not converge to zero.
     ///
@@ -11874,11 +11874,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n<0` or `lda<max(1,m)` or `ldu<max(1,m)` or `ldvt<max(1,n)`).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n&lt;0` or `lda&lt;max(1,m)` or `ldu&lt;max(1,m)` or `ldvt&lt;max(1,n)`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnZgesvd(
         handle: cusolverDnHandle_t,
         jobu: ::core::ffi::c_schar,
@@ -11971,12 +11971,12 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function computes eigenvalues and eigenvectors of a symmetric (Hermitian) $n \times n$ matrix `A`. The standard symmetric eigenvalue problem is:
     /// $$
-    /// A\\*V = V\\*\Lambda
+    /// A\*V = V\*\Lambda
     /// $$
     ///
     /// where `Λ` is a real $n \times n$ diagonal matrix. `V` is an $n \times n$ unitary matrix. The diagonal elements of `Λ` are the eigenvalues of `A` in ascending order.
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `syevd_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `syevd_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
     /// If output parameter `devInfo = -i` (less than zero), the `i-th` parameter is wrong (not counting handle). If `devInfo = i` (greater than zero), `i` off-diagonal elements of an intermediate tridiagonal form did not converge to zero.
     ///
@@ -11992,16 +11992,16 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `n`: Number of rows (or columns) of matrix `A`.
     /// - `A`: &lt;type> array of dimension `lda * n` with `lda` is not less than `max(1,n)`. If `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], the leading n-by-n upper triangular part of `A` contains the upper triangular part of the matrix `A`. If `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], the leading n-by-n lower triangular part of `A` contains the lower triangular part of the matrix `A`. On exit, if `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], and `devInfo` = 0, `A` contains the orthonormal eigenvectors of the matrix `A`. If `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`], the contents of `A` are destroyed.
     /// - `lda`: Leading dimension of two-dimensional array used to store matrix `A`.
-    /// - `W`: A real array of dimension `n`. The eigenvalue values of `A`, in ascending order ie, sorted so that `W(i) &lt;= W(i+1)`.
+    /// - `W`: A real array of dimension `n`. The eigenvalue values of `A`, in ascending order ie, sorted so that `W(i) <= W(i+1)`.
     /// - `work`: Working space, &lt;type> array of size `lwork`.
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0`, or `lda<max(1,n)`, or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0`, or `lda&lt;max(1,n)`, or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnSsyevd(
         handle: cusolverDnHandle_t,
         jobz: cusolverEigMode_t,
@@ -12024,12 +12024,12 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function computes eigenvalues and eigenvectors of a symmetric (Hermitian) $n \times n$ matrix `A`. The standard symmetric eigenvalue problem is:
     /// $$
-    /// A\\*V = V\\*\Lambda
+    /// A\*V = V\*\Lambda
     /// $$
     ///
     /// where `Λ` is a real $n \times n$ diagonal matrix. `V` is an $n \times n$ unitary matrix. The diagonal elements of `Λ` are the eigenvalues of `A` in ascending order.
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `syevd_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `syevd_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
     /// If output parameter `devInfo = -i` (less than zero), the `i-th` parameter is wrong (not counting handle). If `devInfo = i` (greater than zero), `i` off-diagonal elements of an intermediate tridiagonal form did not converge to zero.
     ///
@@ -12045,16 +12045,16 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `n`: Number of rows (or columns) of matrix `A`.
     /// - `A`: &lt;type> array of dimension `lda * n` with `lda` is not less than `max(1,n)`. If `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], the leading n-by-n upper triangular part of `A` contains the upper triangular part of the matrix `A`. If `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], the leading n-by-n lower triangular part of `A` contains the lower triangular part of the matrix `A`. On exit, if `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], and `devInfo` = 0, `A` contains the orthonormal eigenvectors of the matrix `A`. If `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`], the contents of `A` are destroyed.
     /// - `lda`: Leading dimension of two-dimensional array used to store matrix `A`.
-    /// - `W`: A real array of dimension `n`. The eigenvalue values of `A`, in ascending order ie, sorted so that `W(i) &lt;= W(i+1)`.
+    /// - `W`: A real array of dimension `n`. The eigenvalue values of `A`, in ascending order ie, sorted so that `W(i) <= W(i+1)`.
     /// - `work`: Working space, &lt;type> array of size `lwork`.
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0`, or `lda<max(1,n)`, or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0`, or `lda&lt;max(1,n)`, or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnDsyevd(
         handle: cusolverDnHandle_t,
         jobz: cusolverEigMode_t,
@@ -12077,12 +12077,12 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function computes eigenvalues and eigenvectors of a symmetric (Hermitian) $n \times n$ matrix `A`. The standard symmetric eigenvalue problem is:
     /// $$
-    /// A\\*V = V\\*\Lambda
+    /// A\*V = V\*\Lambda
     /// $$
     ///
     /// where `Λ` is a real $n \times n$ diagonal matrix. `V` is an $n \times n$ unitary matrix. The diagonal elements of `Λ` are the eigenvalues of `A` in ascending order.
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `syevd_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `syevd_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
     /// If output parameter `devInfo = -i` (less than zero), the `i-th` parameter is wrong (not counting handle). If `devInfo = i` (greater than zero), `i` off-diagonal elements of an intermediate tridiagonal form did not converge to zero.
     ///
@@ -12098,16 +12098,16 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `n`: Number of rows (or columns) of matrix `A`.
     /// - `A`: &lt;type> array of dimension `lda * n` with `lda` is not less than `max(1,n)`. If `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], the leading n-by-n upper triangular part of `A` contains the upper triangular part of the matrix `A`. If `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], the leading n-by-n lower triangular part of `A` contains the lower triangular part of the matrix `A`. On exit, if `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], and `devInfo` = 0, `A` contains the orthonormal eigenvectors of the matrix `A`. If `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`], the contents of `A` are destroyed.
     /// - `lda`: Leading dimension of two-dimensional array used to store matrix `A`.
-    /// - `W`: A real array of dimension `n`. The eigenvalue values of `A`, in ascending order ie, sorted so that `W(i) &lt;= W(i+1)`.
+    /// - `W`: A real array of dimension `n`. The eigenvalue values of `A`, in ascending order ie, sorted so that `W(i) <= W(i+1)`.
     /// - `work`: Working space, &lt;type> array of size `lwork`.
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0`, or `lda<max(1,n)`, or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0`, or `lda&lt;max(1,n)`, or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnCheevd(
         handle: cusolverDnHandle_t,
         jobz: cusolverEigMode_t,
@@ -12130,12 +12130,12 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function computes eigenvalues and eigenvectors of a symmetric (Hermitian) $n \times n$ matrix `A`. The standard symmetric eigenvalue problem is:
     /// $$
-    /// A\\*V = V\\*\Lambda
+    /// A\*V = V\*\Lambda
     /// $$
     ///
     /// where `Λ` is a real $n \times n$ diagonal matrix. `V` is an $n \times n$ unitary matrix. The diagonal elements of `Λ` are the eigenvalues of `A` in ascending order.
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `syevd_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `syevd_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
     /// If output parameter `devInfo = -i` (less than zero), the `i-th` parameter is wrong (not counting handle). If `devInfo = i` (greater than zero), `i` off-diagonal elements of an intermediate tridiagonal form did not converge to zero.
     ///
@@ -12151,16 +12151,16 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `n`: Number of rows (or columns) of matrix `A`.
     /// - `A`: &lt;type> array of dimension `lda * n` with `lda` is not less than `max(1,n)`. If `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], the leading n-by-n upper triangular part of `A` contains the upper triangular part of the matrix `A`. If `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], the leading n-by-n lower triangular part of `A` contains the lower triangular part of the matrix `A`. On exit, if `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], and `devInfo` = 0, `A` contains the orthonormal eigenvectors of the matrix `A`. If `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`], the contents of `A` are destroyed.
     /// - `lda`: Leading dimension of two-dimensional array used to store matrix `A`.
-    /// - `W`: A real array of dimension `n`. The eigenvalue values of `A`, in ascending order ie, sorted so that `W(i) &lt;= W(i+1)`.
+    /// - `W`: A real array of dimension `n`. The eigenvalue values of `A`, in ascending order ie, sorted so that `W(i) <= W(i+1)`.
     /// - `work`: Working space, &lt;type> array of size `lwork`.
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0`, or `lda<max(1,n)`, or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0`, or `lda&lt;max(1,n)`, or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnZheevd(
         handle: cusolverDnHandle_t,
         jobz: cusolverEigMode_t,
@@ -12271,12 +12271,12 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function computes all or selection of the eigenvalues and optionally eigenvectors of a symmetric (Hermitian) $n \times n$ matrix `A`. The standard symmetric eigenvalue problem is:
     /// $$
-    /// A\\*V = V\\*\Lambda
+    /// A\*V = V\*\Lambda
     /// $$
     ///
     /// where `Λ` is a real `n×h_meig` diagonal matrix. `V` is an `n×h_meig` unitary matrix. `h_meig` is the number of eigenvalues/eigenvectors computed by the routine, `h_meig` is equal to `n` when the whole spectrum (e.g., `range` = [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_ALL`]) is requested. The diagonal elements of `Λ` are the eigenvalues of `A` in ascending order.
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `syevdx_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `syevdx_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
     /// If output parameter `devInfo = -i` (less than zero), the `i-th` parameter is wrong (not counting handle). If `devInfo = i` (greater than zero), `i` off-diagonal elements of an intermediate tridiagonal form did not converge to zero.
     ///
@@ -12293,17 +12293,17 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `n`: Number of rows (or columns) of matrix `A`.
     /// - `A`: &lt;type> array of dimension `lda * n` with `lda` is not less than `max(1,n)`. If `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], the leading n-by-n upper triangular part of `A` contains the upper triangular part of the matrix `A`. If `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], the leading n-by-n lower triangular part of `A` contains the lower triangular part of the matrix `A`. On exit, if `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], and `devInfo` = 0, `A` contains the orthonormal eigenvectors of the matrix `A`. If `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`], the contents of `A` are destroyed.
     /// - `lda`: Leading dimension of two-dimensional array used to store matrix `A`.`lda` is not less than `max(1,n)`.
-    /// - `W`: A real array of dimension `n`. The eigenvalue values of `A`, in ascending order ie, sorted so that `W(i) &lt;= W(i+1)`.
+    /// - `W`: A real array of dimension `n`. The eigenvalue values of `A`, in ascending order ie, sorted so that `W(i) <= W(i+1)`.
     /// - `work`: Working space, &lt;type> array of size `lwork`.
     /// - `lwork`: Size of `work`, returned by `syevdx_bufferSize`.
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0`, or `lda<max(1,n)`, or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `range` is not [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_ALL`] or [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_V`] or [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_I`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0`, or `lda&lt;max(1,n)`, or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `range` is not [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_ALL`] or [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_V`] or [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_I`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnSsyevdx(
         handle: cusolverDnHandle_t,
         jobz: cusolverEigMode_t,
@@ -12332,12 +12332,12 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function computes all or selection of the eigenvalues and optionally eigenvectors of a symmetric (Hermitian) $n \times n$ matrix `A`. The standard symmetric eigenvalue problem is:
     /// $$
-    /// A\\*V = V\\*\Lambda
+    /// A\*V = V\*\Lambda
     /// $$
     ///
     /// where `Λ` is a real `n×h_meig` diagonal matrix. `V` is an `n×h_meig` unitary matrix. `h_meig` is the number of eigenvalues/eigenvectors computed by the routine, `h_meig` is equal to `n` when the whole spectrum (e.g., `range` = [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_ALL`]) is requested. The diagonal elements of `Λ` are the eigenvalues of `A` in ascending order.
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `syevdx_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `syevdx_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
     /// If output parameter `devInfo = -i` (less than zero), the `i-th` parameter is wrong (not counting handle). If `devInfo = i` (greater than zero), `i` off-diagonal elements of an intermediate tridiagonal form did not converge to zero.
     ///
@@ -12354,17 +12354,17 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `n`: Number of rows (or columns) of matrix `A`.
     /// - `A`: &lt;type> array of dimension `lda * n` with `lda` is not less than `max(1,n)`. If `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], the leading n-by-n upper triangular part of `A` contains the upper triangular part of the matrix `A`. If `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], the leading n-by-n lower triangular part of `A` contains the lower triangular part of the matrix `A`. On exit, if `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], and `devInfo` = 0, `A` contains the orthonormal eigenvectors of the matrix `A`. If `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`], the contents of `A` are destroyed.
     /// - `lda`: Leading dimension of two-dimensional array used to store matrix `A`.`lda` is not less than `max(1,n)`.
-    /// - `W`: A real array of dimension `n`. The eigenvalue values of `A`, in ascending order ie, sorted so that `W(i) &lt;= W(i+1)`.
+    /// - `W`: A real array of dimension `n`. The eigenvalue values of `A`, in ascending order ie, sorted so that `W(i) <= W(i+1)`.
     /// - `work`: Working space, &lt;type> array of size `lwork`.
     /// - `lwork`: Size of `work`, returned by `syevdx_bufferSize`.
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0`, or `lda<max(1,n)`, or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `range` is not [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_ALL`] or [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_V`] or [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_I`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0`, or `lda&lt;max(1,n)`, or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `range` is not [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_ALL`] or [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_V`] or [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_I`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnDsyevdx(
         handle: cusolverDnHandle_t,
         jobz: cusolverEigMode_t,
@@ -12393,12 +12393,12 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function computes all or selection of the eigenvalues and optionally eigenvectors of a symmetric (Hermitian) $n \times n$ matrix `A`. The standard symmetric eigenvalue problem is:
     /// $$
-    /// A\\*V = V\\*\Lambda
+    /// A\*V = V\*\Lambda
     /// $$
     ///
     /// where `Λ` is a real `n×h_meig` diagonal matrix. `V` is an `n×h_meig` unitary matrix. `h_meig` is the number of eigenvalues/eigenvectors computed by the routine, `h_meig` is equal to `n` when the whole spectrum (e.g., `range` = [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_ALL`]) is requested. The diagonal elements of `Λ` are the eigenvalues of `A` in ascending order.
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `syevdx_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `syevdx_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
     /// If output parameter `devInfo = -i` (less than zero), the `i-th` parameter is wrong (not counting handle). If `devInfo = i` (greater than zero), `i` off-diagonal elements of an intermediate tridiagonal form did not converge to zero.
     ///
@@ -12415,17 +12415,17 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `n`: Number of rows (or columns) of matrix `A`.
     /// - `A`: &lt;type> array of dimension `lda * n` with `lda` is not less than `max(1,n)`. If `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], the leading n-by-n upper triangular part of `A` contains the upper triangular part of the matrix `A`. If `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], the leading n-by-n lower triangular part of `A` contains the lower triangular part of the matrix `A`. On exit, if `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], and `devInfo` = 0, `A` contains the orthonormal eigenvectors of the matrix `A`. If `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`], the contents of `A` are destroyed.
     /// - `lda`: Leading dimension of two-dimensional array used to store matrix `A`.`lda` is not less than `max(1,n)`.
-    /// - `W`: A real array of dimension `n`. The eigenvalue values of `A`, in ascending order ie, sorted so that `W(i) &lt;= W(i+1)`.
+    /// - `W`: A real array of dimension `n`. The eigenvalue values of `A`, in ascending order ie, sorted so that `W(i) <= W(i+1)`.
     /// - `work`: Working space, &lt;type> array of size `lwork`.
     /// - `lwork`: Size of `work`, returned by `syevdx_bufferSize`.
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0`, or `lda<max(1,n)`, or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `range` is not [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_ALL`] or [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_V`] or [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_I`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0`, or `lda&lt;max(1,n)`, or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `range` is not [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_ALL`] or [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_V`] or [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_I`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnCheevdx(
         handle: cusolverDnHandle_t,
         jobz: cusolverEigMode_t,
@@ -12454,12 +12454,12 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function computes all or selection of the eigenvalues and optionally eigenvectors of a symmetric (Hermitian) $n \times n$ matrix `A`. The standard symmetric eigenvalue problem is:
     /// $$
-    /// A\\*V = V\\*\Lambda
+    /// A\*V = V\*\Lambda
     /// $$
     ///
     /// where `Λ` is a real `n×h_meig` diagonal matrix. `V` is an `n×h_meig` unitary matrix. `h_meig` is the number of eigenvalues/eigenvectors computed by the routine, `h_meig` is equal to `n` when the whole spectrum (e.g., `range` = [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_ALL`]) is requested. The diagonal elements of `Λ` are the eigenvalues of `A` in ascending order.
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `syevdx_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `syevdx_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
     /// If output parameter `devInfo = -i` (less than zero), the `i-th` parameter is wrong (not counting handle). If `devInfo = i` (greater than zero), `i` off-diagonal elements of an intermediate tridiagonal form did not converge to zero.
     ///
@@ -12476,17 +12476,17 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `n`: Number of rows (or columns) of matrix `A`.
     /// - `A`: &lt;type> array of dimension `lda * n` with `lda` is not less than `max(1,n)`. If `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], the leading n-by-n upper triangular part of `A` contains the upper triangular part of the matrix `A`. If `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], the leading n-by-n lower triangular part of `A` contains the lower triangular part of the matrix `A`. On exit, if `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], and `devInfo` = 0, `A` contains the orthonormal eigenvectors of the matrix `A`. If `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`], the contents of `A` are destroyed.
     /// - `lda`: Leading dimension of two-dimensional array used to store matrix `A`.`lda` is not less than `max(1,n)`.
-    /// - `W`: A real array of dimension `n`. The eigenvalue values of `A`, in ascending order ie, sorted so that `W(i) &lt;= W(i+1)`.
+    /// - `W`: A real array of dimension `n`. The eigenvalue values of `A`, in ascending order ie, sorted so that `W(i) <= W(i+1)`.
     /// - `work`: Working space, &lt;type> array of size `lwork`.
     /// - `lwork`: Size of `work`, returned by `syevdx_bufferSize`.
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0`, or `lda<max(1,n)`, or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `range` is not [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_ALL`] or [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_V`] or [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_I`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0`, or `lda&lt;max(1,n)`, or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `range` is not [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_ALL`] or [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_V`] or [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_I`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnZheevdx(
         handle: cusolverDnHandle_t,
         jobz: cusolverEigMode_t,
@@ -12617,21 +12617,21 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{eig}(A,B) =
     /// \begin{cases}
-    /// A * V = B * V * \Lambda & \text{if } itype = \text{CUSOLVER_EIG_TYPE_1} \\
-    /// A * B * V = V * \Lambda & \text{if } itype = \text{CUSOLVER_EIG_TYPE_2} \\
-    /// B * A * V = V * \Lambda & \text{if } itype = \text{CUSOLVER_EIG_TYPE_3}
+    /// A \* V = B \* V \* \Lambda & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_1} \\\\
+    /// A \* B \* V = V \* \Lambda & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_2} \\\\
+    /// B \* A \* V = V \* \Lambda & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_3}
     /// \end{cases}
     /// $$
     ///
-    /// where the matrix `B` is positive definite. `Λ` is a real $n \times {h_meig}$ diagonal matrix. The diagonal elements of `Λ` are the eigenvalues of (`A`, `B`) in ascending order. `V` is an $n \times {h_meig}$ orthogonal matrix. `h_meig` is the number of eigenvalues/eigenvectors computed by the routine, `h_meig` is equal to `n` when the whole spectrum (for example, `range` = [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_ALL`]) is requested. The eigenvectors are normalized as follows:
+    /// where the matrix `B` is positive definite. `Λ` is a real $n \times {h\\\_meig}$ diagonal matrix. The diagonal elements of `Λ` are the eigenvalues of (`A`, `B`) in ascending order. `V` is an $n \times {h\\\_meig}$ orthogonal matrix. `h_meig` is the number of eigenvalues/eigenvectors computed by the routine, `h_meig` is equal to `n` when the whole spectrum (for example, `range` = [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_ALL`]) is requested. The eigenvectors are normalized as follows:
     /// $$
     /// \begin{cases}
-    /// V^H * B * V = I & \text{if } itype = \text{CUSOLVER_EIG_TYPE_1 or CUSOLVER_EIG_TYPE_2} \\
-    /// V^H * \operatorname{inv}(B) * V = I & \text{if } itype = \text{CUSOLVER_EIG_TYPE_3}
+    /// V^H \* B \* V = I & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_1 or CUSOLVER\\\_EIG\\\_TYPE\\\_2} \\\\
+    /// V^H \* \operatorname{inv}(B) \* V = I & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_3}
     /// \end{cases}
     /// $$
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `sygvdx_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `sygvdx_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
     /// If output parameter `devInfo = -i` (less than zero), the `i-th` parameter is wrong (not counting handle). If `devInfo = i` (i > 0 and i&lt;=n) and `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`], `i` off-diagonal elements of an intermediate tridiagonal form did not converge to zero. If `devInfo = n + i` (i > 0), then the leading minor of order `i` of `B` is not positive definite. The factorization of `B` could not be completed and no eigenvalues or eigenvectors were computed.
     ///
@@ -12657,11 +12657,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0`, or `lda<max(1,n)`, or `ldb<max(1,n)`, or `itype` is not [`cusolverEigType_t::CUSOLVER_EIG_TYPE_1`] or [`cusolverEigType_t::CUSOLVER_EIG_TYPE_2`] or [`cusolverEigType_t::CUSOLVER_EIG_TYPE_3`] or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or `CUSOLVER_EIG_MODE_VECTORL`, or `range` is not [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_ALL`] or [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_V`] or [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_I`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0`, or `lda&lt;max(1,n)`, or `ldb&lt;max(1,n)`, or `itype` is not [`cusolverEigType_t::CUSOLVER_EIG_TYPE_1`] or [`cusolverEigType_t::CUSOLVER_EIG_TYPE_2`] or [`cusolverEigType_t::CUSOLVER_EIG_TYPE_3`] or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or `CUSOLVER_EIG_MODE_VECTORL`, or `range` is not [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_ALL`] or [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_V`] or [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_I`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnSsygvdx(
         handle: cusolverDnHandle_t,
         itype: cusolverEigType_t,
@@ -12695,21 +12695,21 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{eig}(A,B) =
     /// \begin{cases}
-    /// A * V = B * V * \Lambda & \text{if } itype = \text{CUSOLVER_EIG_TYPE_1} \\
-    /// A * B * V = V * \Lambda & \text{if } itype = \text{CUSOLVER_EIG_TYPE_2} \\
-    /// B * A * V = V * \Lambda & \text{if } itype = \text{CUSOLVER_EIG_TYPE_3}
+    /// A \* V = B \* V \* \Lambda & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_1} \\\\
+    /// A \* B \* V = V \* \Lambda & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_2} \\\\
+    /// B \* A \* V = V \* \Lambda & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_3}
     /// \end{cases}
     /// $$
     ///
-    /// where the matrix `B` is positive definite. `Λ` is a real $n \times {h_meig}$ diagonal matrix. The diagonal elements of `Λ` are the eigenvalues of (`A`, `B`) in ascending order. `V` is an $n \times {h_meig}$ orthogonal matrix. `h_meig` is the number of eigenvalues/eigenvectors computed by the routine, `h_meig` is equal to `n` when the whole spectrum (for example, `range` = [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_ALL`]) is requested. The eigenvectors are normalized as follows:
+    /// where the matrix `B` is positive definite. `Λ` is a real $n \times {h\\\_meig}$ diagonal matrix. The diagonal elements of `Λ` are the eigenvalues of (`A`, `B`) in ascending order. `V` is an $n \times {h\\\_meig}$ orthogonal matrix. `h_meig` is the number of eigenvalues/eigenvectors computed by the routine, `h_meig` is equal to `n` when the whole spectrum (for example, `range` = [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_ALL`]) is requested. The eigenvectors are normalized as follows:
     /// $$
     /// \begin{cases}
-    /// V^H * B * V = I & \text{if } itype = \text{CUSOLVER_EIG_TYPE_1 or CUSOLVER_EIG_TYPE_2} \\
-    /// V^H * \operatorname{inv}(B) * V = I & \text{if } itype = \text{CUSOLVER_EIG_TYPE_3}
+    /// V^H \* B \* V = I & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_1 or CUSOLVER\\\_EIG\\\_TYPE\\\_2} \\\\
+    /// V^H \* \operatorname{inv}(B) \* V = I & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_3}
     /// \end{cases}
     /// $$
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `sygvdx_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `sygvdx_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
     /// If output parameter `devInfo = -i` (less than zero), the `i-th` parameter is wrong (not counting handle). If `devInfo = i` (i > 0 and i&lt;=n) and `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`], `i` off-diagonal elements of an intermediate tridiagonal form did not converge to zero. If `devInfo = n + i` (i > 0), then the leading minor of order `i` of `B` is not positive definite. The factorization of `B` could not be completed and no eigenvalues or eigenvectors were computed.
     ///
@@ -12735,11 +12735,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0`, or `lda<max(1,n)`, or `ldb<max(1,n)`, or `itype` is not [`cusolverEigType_t::CUSOLVER_EIG_TYPE_1`] or [`cusolverEigType_t::CUSOLVER_EIG_TYPE_2`] or [`cusolverEigType_t::CUSOLVER_EIG_TYPE_3`] or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or `CUSOLVER_EIG_MODE_VECTORL`, or `range` is not [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_ALL`] or [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_V`] or [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_I`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0`, or `lda&lt;max(1,n)`, or `ldb&lt;max(1,n)`, or `itype` is not [`cusolverEigType_t::CUSOLVER_EIG_TYPE_1`] or [`cusolverEigType_t::CUSOLVER_EIG_TYPE_2`] or [`cusolverEigType_t::CUSOLVER_EIG_TYPE_3`] or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or `CUSOLVER_EIG_MODE_VECTORL`, or `range` is not [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_ALL`] or [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_V`] or [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_I`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnDsygvdx(
         handle: cusolverDnHandle_t,
         itype: cusolverEigType_t,
@@ -12773,21 +12773,21 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{eig}(A,B) =
     /// \begin{cases}
-    /// A * V = B * V * \Lambda & \text{if } itype = \text{CUSOLVER_EIG_TYPE_1} \\
-    /// A * B * V = V * \Lambda & \text{if } itype = \text{CUSOLVER_EIG_TYPE_2} \\
-    /// B * A * V = V * \Lambda & \text{if } itype = \text{CUSOLVER_EIG_TYPE_3}
+    /// A \* V = B \* V \* \Lambda & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_1} \\\\
+    /// A \* B \* V = V \* \Lambda & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_2} \\\\
+    /// B \* A \* V = V \* \Lambda & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_3}
     /// \end{cases}
     /// $$
     ///
-    /// where the matrix `B` is positive definite. `Λ` is a real $n \times {h_meig}$ diagonal matrix. The diagonal elements of `Λ` are the eigenvalues of (`A`, `B`) in ascending order. `V` is an $n \times {h_meig}$ orthogonal matrix. `h_meig` is the number of eigenvalues/eigenvectors computed by the routine, `h_meig` is equal to `n` when the whole spectrum (for example, `range` = [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_ALL`]) is requested. The eigenvectors are normalized as follows:
+    /// where the matrix `B` is positive definite. `Λ` is a real $n \times {h\\\_meig}$ diagonal matrix. The diagonal elements of `Λ` are the eigenvalues of (`A`, `B`) in ascending order. `V` is an $n \times {h\\\_meig}$ orthogonal matrix. `h_meig` is the number of eigenvalues/eigenvectors computed by the routine, `h_meig` is equal to `n` when the whole spectrum (for example, `range` = [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_ALL`]) is requested. The eigenvectors are normalized as follows:
     /// $$
     /// \begin{cases}
-    /// V^H * B * V = I & \text{if } itype = \text{CUSOLVER_EIG_TYPE_1 or CUSOLVER_EIG_TYPE_2} \\
-    /// V^H * \operatorname{inv}(B) * V = I & \text{if } itype = \text{CUSOLVER_EIG_TYPE_3}
+    /// V^H \* B \* V = I & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_1 or CUSOLVER\\\_EIG\\\_TYPE\\\_2} \\\\
+    /// V^H \* \operatorname{inv}(B) \* V = I & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_3}
     /// \end{cases}
     /// $$
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `sygvdx_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `sygvdx_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
     /// If output parameter `devInfo = -i` (less than zero), the `i-th` parameter is wrong (not counting handle). If `devInfo = i` (i > 0 and i&lt;=n) and `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`], `i` off-diagonal elements of an intermediate tridiagonal form did not converge to zero. If `devInfo = n + i` (i > 0), then the leading minor of order `i` of `B` is not positive definite. The factorization of `B` could not be completed and no eigenvalues or eigenvectors were computed.
     ///
@@ -12813,11 +12813,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0`, or `lda<max(1,n)`, or `ldb<max(1,n)`, or `itype` is not [`cusolverEigType_t::CUSOLVER_EIG_TYPE_1`] or [`cusolverEigType_t::CUSOLVER_EIG_TYPE_2`] or [`cusolverEigType_t::CUSOLVER_EIG_TYPE_3`] or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or `CUSOLVER_EIG_MODE_VECTORL`, or `range` is not [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_ALL`] or [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_V`] or [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_I`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0`, or `lda&lt;max(1,n)`, or `ldb&lt;max(1,n)`, or `itype` is not [`cusolverEigType_t::CUSOLVER_EIG_TYPE_1`] or [`cusolverEigType_t::CUSOLVER_EIG_TYPE_2`] or [`cusolverEigType_t::CUSOLVER_EIG_TYPE_3`] or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or `CUSOLVER_EIG_MODE_VECTORL`, or `range` is not [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_ALL`] or [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_V`] or [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_I`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnChegvdx(
         handle: cusolverDnHandle_t,
         itype: cusolverEigType_t,
@@ -12851,21 +12851,21 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{eig}(A,B) =
     /// \begin{cases}
-    /// A * V = B * V * \Lambda & \text{if } itype = \text{CUSOLVER_EIG_TYPE_1} \\
-    /// A * B * V = V * \Lambda & \text{if } itype = \text{CUSOLVER_EIG_TYPE_2} \\
-    /// B * A * V = V * \Lambda & \text{if } itype = \text{CUSOLVER_EIG_TYPE_3}
+    /// A \* V = B \* V \* \Lambda & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_1} \\\\
+    /// A \* B \* V = V \* \Lambda & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_2} \\\\
+    /// B \* A \* V = V \* \Lambda & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_3}
     /// \end{cases}
     /// $$
     ///
-    /// where the matrix `B` is positive definite. `Λ` is a real $n \times {h_meig}$ diagonal matrix. The diagonal elements of `Λ` are the eigenvalues of (`A`, `B`) in ascending order. `V` is an $n \times {h_meig}$ orthogonal matrix. `h_meig` is the number of eigenvalues/eigenvectors computed by the routine, `h_meig` is equal to `n` when the whole spectrum (for example, `range` = [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_ALL`]) is requested. The eigenvectors are normalized as follows:
+    /// where the matrix `B` is positive definite. `Λ` is a real $n \times {h\\\_meig}$ diagonal matrix. The diagonal elements of `Λ` are the eigenvalues of (`A`, `B`) in ascending order. `V` is an $n \times {h\\\_meig}$ orthogonal matrix. `h_meig` is the number of eigenvalues/eigenvectors computed by the routine, `h_meig` is equal to `n` when the whole spectrum (for example, `range` = [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_ALL`]) is requested. The eigenvectors are normalized as follows:
     /// $$
     /// \begin{cases}
-    /// V^H * B * V = I & \text{if } itype = \text{CUSOLVER_EIG_TYPE_1 or CUSOLVER_EIG_TYPE_2} \\
-    /// V^H * \operatorname{inv}(B) * V = I & \text{if } itype = \text{CUSOLVER_EIG_TYPE_3}
+    /// V^H \* B \* V = I & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_1 or CUSOLVER\\\_EIG\\\_TYPE\\\_2} \\\\
+    /// V^H \* \operatorname{inv}(B) \* V = I & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_3}
     /// \end{cases}
     /// $$
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `sygvdx_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `sygvdx_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
     /// If output parameter `devInfo = -i` (less than zero), the `i-th` parameter is wrong (not counting handle). If `devInfo = i` (i > 0 and i&lt;=n) and `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`], `i` off-diagonal elements of an intermediate tridiagonal form did not converge to zero. If `devInfo = n + i` (i > 0), then the leading minor of order `i` of `B` is not positive definite. The factorization of `B` could not be completed and no eigenvalues or eigenvectors were computed.
     ///
@@ -12891,11 +12891,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0`, or `lda<max(1,n)`, or `ldb<max(1,n)`, or `itype` is not [`cusolverEigType_t::CUSOLVER_EIG_TYPE_1`] or [`cusolverEigType_t::CUSOLVER_EIG_TYPE_2`] or [`cusolverEigType_t::CUSOLVER_EIG_TYPE_3`] or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or `CUSOLVER_EIG_MODE_VECTORL`, or `range` is not [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_ALL`] or [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_V`] or [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_I`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0`, or `lda&lt;max(1,n)`, or `ldb&lt;max(1,n)`, or `itype` is not [`cusolverEigType_t::CUSOLVER_EIG_TYPE_1`] or [`cusolverEigType_t::CUSOLVER_EIG_TYPE_2`] or [`cusolverEigType_t::CUSOLVER_EIG_TYPE_3`] or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or `CUSOLVER_EIG_MODE_VECTORL`, or `range` is not [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_ALL`] or [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_V`] or [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_I`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnZhegvdx(
         handle: cusolverDnHandle_t,
         itype: cusolverEigType_t,
@@ -13005,21 +13005,21 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{eig}(A,B) =
     /// \begin{cases}
-    /// A * V = B * V * \Lambda & \text{if } itype = \text{CUSOLVER_EIG_TYPE_1} \\
-    /// A * B * V = V * \Lambda & \text{if } itype = \text{CUSOLVER_EIG_TYPE_2} \\
-    /// B * A * V = V * \Lambda & \text{if } itype = \text{CUSOLVER_EIG_TYPE_3}
+    /// A \* V = B \* V \* \Lambda & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_1} \\\\
+    /// A \* B \* V = V \* \Lambda & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_2} \\\\
+    /// B \* A \* V = V \* \Lambda & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_3}
     /// \end{cases}
     /// $$
     ///
     /// where the matrix `B` is positive definite. `Λ` is a real $n \times n$ diagonal matrix. The diagonal elements of `Λ` are the eigenvalues of (`A`, `B`) in ascending order. `V` is an $n \times n$ orthogonal matrix. The eigenvectors are normalized as follows:
     /// $$
     /// \begin{cases}
-    /// V^H * B * V = I & \text{if } itype = \text{CUSOLVER_EIG_TYPE_1 or CUSOLVER_EIG_TYPE_2} \\
-    /// V^H * \operatorname{inv}(B) * V = I & \text{if } itype = \text{CUSOLVER_EIG_TYPE_3}
+    /// V^H \* B \* V = I & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_1 or CUSOLVER\\\_EIG\\\_TYPE\\\_2} \\\\
+    /// V^H \* \operatorname{inv}(B) \* V = I & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_3}
     /// \end{cases}
     /// $$
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `sygvd_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `sygvd_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
     /// If output parameter `devInfo = -i` (less than zero), the `i-th` parameter is wrong (not counting handle). If `devInfo = i` (i > 0 and i&lt;=n) and `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`], `i` off-diagonal elements of an intermediate tridiagonal form did not converge to zero. If `devInfo = N + i` (i > 0), then the leading minor of order `i` of `B` is not positive definite. The factorization of `B` could not be completed and no eigenvalues or eigenvectors were computed.
     ///
@@ -13043,11 +13043,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0`, or `lda<max(1,n)`, or `ldb<max(1,n)`, or `itype` is not 1, 2 or 3, or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0`, or `lda&lt;max(1,n)`, or `ldb&lt;max(1,n)`, or `itype` is not 1, 2 or 3, or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnSsygvd(
         handle: cusolverDnHandle_t,
         itype: cusolverEigType_t,
@@ -13075,21 +13075,21 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{eig}(A,B) =
     /// \begin{cases}
-    /// A * V = B * V * \Lambda & \text{if } itype = \text{CUSOLVER_EIG_TYPE_1} \\
-    /// A * B * V = V * \Lambda & \text{if } itype = \text{CUSOLVER_EIG_TYPE_2} \\
-    /// B * A * V = V * \Lambda & \text{if } itype = \text{CUSOLVER_EIG_TYPE_3}
+    /// A \* V = B \* V \* \Lambda & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_1} \\\\
+    /// A \* B \* V = V \* \Lambda & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_2} \\\\
+    /// B \* A \* V = V \* \Lambda & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_3}
     /// \end{cases}
     /// $$
     ///
     /// where the matrix `B` is positive definite. `Λ` is a real $n \times n$ diagonal matrix. The diagonal elements of `Λ` are the eigenvalues of (`A`, `B`) in ascending order. `V` is an $n \times n$ orthogonal matrix. The eigenvectors are normalized as follows:
     /// $$
     /// \begin{cases}
-    /// V^H * B * V = I & \text{if } itype = \text{CUSOLVER_EIG_TYPE_1 or CUSOLVER_EIG_TYPE_2} \\
-    /// V^H * \operatorname{inv}(B) * V = I & \text{if } itype = \text{CUSOLVER_EIG_TYPE_3}
+    /// V^H \* B \* V = I & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_1 or CUSOLVER\\\_EIG\\\_TYPE\\\_2} \\\\
+    /// V^H \* \operatorname{inv}(B) \* V = I & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_3}
     /// \end{cases}
     /// $$
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `sygvd_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `sygvd_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
     /// If output parameter `devInfo = -i` (less than zero), the `i-th` parameter is wrong (not counting handle). If `devInfo = i` (i > 0 and i&lt;=n) and `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`], `i` off-diagonal elements of an intermediate tridiagonal form did not converge to zero. If `devInfo = N + i` (i > 0), then the leading minor of order `i` of `B` is not positive definite. The factorization of `B` could not be completed and no eigenvalues or eigenvectors were computed.
     ///
@@ -13113,11 +13113,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0`, or `lda<max(1,n)`, or `ldb<max(1,n)`, or `itype` is not 1, 2 or 3, or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0`, or `lda&lt;max(1,n)`, or `ldb&lt;max(1,n)`, or `itype` is not 1, 2 or 3, or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnDsygvd(
         handle: cusolverDnHandle_t,
         itype: cusolverEigType_t,
@@ -13145,21 +13145,21 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{eig}(A,B) =
     /// \begin{cases}
-    /// A * V = B * V * \Lambda & \text{if } itype = \text{CUSOLVER_EIG_TYPE_1} \\
-    /// A * B * V = V * \Lambda & \text{if } itype = \text{CUSOLVER_EIG_TYPE_2} \\
-    /// B * A * V = V * \Lambda & \text{if } itype = \text{CUSOLVER_EIG_TYPE_3}
+    /// A \* V = B \* V \* \Lambda & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_1} \\\\
+    /// A \* B \* V = V \* \Lambda & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_2} \\\\
+    /// B \* A \* V = V \* \Lambda & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_3}
     /// \end{cases}
     /// $$
     ///
     /// where the matrix `B` is positive definite. `Λ` is a real $n \times n$ diagonal matrix. The diagonal elements of `Λ` are the eigenvalues of (`A`, `B`) in ascending order. `V` is an $n \times n$ orthogonal matrix. The eigenvectors are normalized as follows:
     /// $$
     /// \begin{cases}
-    /// V^H * B * V = I & \text{if } itype = \text{CUSOLVER_EIG_TYPE_1 or CUSOLVER_EIG_TYPE_2} \\
-    /// V^H * \operatorname{inv}(B) * V = I & \text{if } itype = \text{CUSOLVER_EIG_TYPE_3}
+    /// V^H \* B \* V = I & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_1 or CUSOLVER\\\_EIG\\\_TYPE\\\_2} \\\\
+    /// V^H \* \operatorname{inv}(B) \* V = I & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_3}
     /// \end{cases}
     /// $$
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `sygvd_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `sygvd_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
     /// If output parameter `devInfo = -i` (less than zero), the `i-th` parameter is wrong (not counting handle). If `devInfo = i` (i > 0 and i&lt;=n) and `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`], `i` off-diagonal elements of an intermediate tridiagonal form did not converge to zero. If `devInfo = N + i` (i > 0), then the leading minor of order `i` of `B` is not positive definite. The factorization of `B` could not be completed and no eigenvalues or eigenvectors were computed.
     ///
@@ -13183,11 +13183,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0`, or `lda<max(1,n)`, or `ldb<max(1,n)`, or `itype` is not 1, 2 or 3, or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0`, or `lda&lt;max(1,n)`, or `ldb&lt;max(1,n)`, or `itype` is not 1, 2 or 3, or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnChegvd(
         handle: cusolverDnHandle_t,
         itype: cusolverEigType_t,
@@ -13215,21 +13215,21 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{eig}(A,B) =
     /// \begin{cases}
-    /// A * V = B * V * \Lambda & \text{if } itype = \text{CUSOLVER_EIG_TYPE_1} \\
-    /// A * B * V = V * \Lambda & \text{if } itype = \text{CUSOLVER_EIG_TYPE_2} \\
-    /// B * A * V = V * \Lambda & \text{if } itype = \text{CUSOLVER_EIG_TYPE_3}
+    /// A \* V = B \* V \* \Lambda & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_1} \\\\
+    /// A \* B \* V = V \* \Lambda & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_2} \\\\
+    /// B \* A \* V = V \* \Lambda & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_3}
     /// \end{cases}
     /// $$
     ///
     /// where the matrix `B` is positive definite. `Λ` is a real $n \times n$ diagonal matrix. The diagonal elements of `Λ` are the eigenvalues of (`A`, `B`) in ascending order. `V` is an $n \times n$ orthogonal matrix. The eigenvectors are normalized as follows:
     /// $$
     /// \begin{cases}
-    /// V^H * B * V = I & \text{if } itype = \text{CUSOLVER_EIG_TYPE_1 or CUSOLVER_EIG_TYPE_2} \\
-    /// V^H * \operatorname{inv}(B) * V = I & \text{if } itype = \text{CUSOLVER_EIG_TYPE_3}
+    /// V^H \* B \* V = I & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_1 or CUSOLVER\\\_EIG\\\_TYPE\\\_2} \\\\
+    /// V^H \* \operatorname{inv}(B) \* V = I & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_3}
     /// \end{cases}
     /// $$
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `sygvd_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is size of the working space, and it is returned by `sygvd_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
     /// If output parameter `devInfo = -i` (less than zero), the `i-th` parameter is wrong (not counting handle). If `devInfo = i` (i > 0 and i&lt;=n) and `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`], `i` off-diagonal elements of an intermediate tridiagonal form did not converge to zero. If `devInfo = N + i` (i > 0), then the leading minor of order `i` of `B` is not positive definite. The factorization of `B` could not be completed and no eigenvalues or eigenvectors were computed.
     ///
@@ -13253,11 +13253,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0`, or `lda<max(1,n)`, or `ldb<max(1,n)`, or `itype` is not 1, 2 or 3, or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_ARCH_MISMATCH`]: The device only supports compute capability 5.0 and above.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0`, or `lda&lt;max(1,n)`, or `ldb&lt;max(1,n)`, or `itype` is not 1, 2 or 3, or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cusolverDnZhegvd(
         handle: cusolverDnHandle_t,
         itype: cusolverEigType_t,
@@ -13310,17 +13310,17 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{eig}(A,B) =
     /// \begin{cases}
-    /// A * V = B * V * \Lambda & \text{if } itype = \text{CUSOLVER_EIG_TYPE_1} \\
-    /// A * B * V = V * \Lambda & \text{if } itype = \text{CUSOLVER_EIG_TYPE_2} \\
-    /// B * A * V = V * \Lambda & \text{if } itype = \text{CUSOLVER_EIG_TYPE_3}
+    /// A \* V = B \* V \* \Lambda & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_1} \\\\
+    /// A \* B \* V = V \* \Lambda & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_2} \\\\
+    /// B \* A \* V = V \* \Lambda & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_3}
     /// \end{cases}
     /// $$
     ///
     /// where the matrix `A` and `B` are $n \times n$; A is symmetric/Hermitian and B is symmetric/Hermitian positive definite. The eigenvalues of (`A`, `B`) are computed and stored in the `W` vector in ascending order. `V` is an $n \times n$ orthogonal matrix. The eigenvectors are normalized as follows:v:
     /// $$
     /// \begin{cases}
-    /// V^H * B * V = I & \text{if } itype = \text{CUSOLVER_EIG_TYPE_1 or CUSOLVER_EIG_TYPE_2} \\
-    /// V^H * \operatorname{inv}(B) * V = I & \text{if } itype = \text{CUSOLVER_EIG_TYPE_3}
+    /// V^H \* B \* V = I & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_1 or CUSOLVER\\\_EIG\\\_TYPE\\\_2} \\\\
+    /// V^H \* \operatorname{inv}(B) \* V = I & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_3}
     /// \end{cases}
     /// $$
     ///
@@ -13372,10 +13372,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0`, or `lda&lt;max(1,n)`, or `ldb&lt;max(1,n)`, or `itype` is not 1, 2 or 3, or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]), or the combination of `dataType{A,B,C}` and `computeType` are not supported.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0`, or `lda<max(1,n)`, or `ldb<max(1,n)`, or `itype` is not 1, 2 or 3, or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]), or the combination of `dataType{A,B,C}` and `computeType` are not supported.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
     pub fn cusolverDnXsygvd(
         handle: cusolverDnHandle_t,
         params: cusolverDnParams_t,
@@ -13440,17 +13440,17 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{eig}(A,B) =
     /// \begin{cases}
-    /// A * V = B * V * \Lambda & \text{if } itype = \text{CUSOLVER_EIG_TYPE_1} \\
-    /// A * B * V = V * \Lambda & \text{if } itype = \text{CUSOLVER_EIG_TYPE_2} \\
-    /// B * A * V = V * \Lambda & \text{if } itype = \text{CUSOLVER_EIG_TYPE_3}
+    /// A \* V = B \* V \* \Lambda & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_1} \\\\
+    /// A \* B \* V = V \* \Lambda & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_2} \\\\
+    /// B \* A \* V = V \* \Lambda & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_3}
     /// \end{cases}
     /// $$
     ///
     /// where the matrix `A` and `B` are $n \times n$; A is symmetric/Hermitian and B is symmetric/Hermitian positive definite. The eigenvalues of (`A`, `B`) are computed and stored in the `W` vector in ascending order. `h_meig` represents the number of eigenvalues/eigenvectors computed by the routine, `h_meig` is equal to `n` when the whole spectrum (for example, `range` = [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_ALL`]) is requested. `V` is an $n \times n$ orthogonal matrix. The eigenvectors are normalized as follows:
     /// $$
     /// \begin{cases}
-    /// V^H * B * V = I & \text{if } itype = \text{CUSOLVER_EIG_TYPE_1 or CUSOLVER_EIG_TYPE_2} \\
-    /// V^H * \operatorname{inv}(B) * V = I & \text{if } itype = \text{CUSOLVER_EIG_TYPE_3}
+    /// V^H \* B \* V = I & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_1 or CUSOLVER\\\_EIG\\\_TYPE\\\_2} \\\\
+    /// V^H \* \operatorname{inv}(B) \* V = I & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_3}
     /// \end{cases}
     /// $$
     ///
@@ -13501,10 +13501,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0`, or `lda&lt;max(1,n)`, or `ldb&lt;max(1,n)`, or `itype` is not 1, 2 or 3, or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `range` is not [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_ALL`] or [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_V`] or [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_I`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]), or the combination of `dataType{A,B,C}` and `computeType` are not supported.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0`, or `lda<max(1,n)`, or `ldb<max(1,n)`, or `itype` is not 1, 2 or 3, or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `range` is not [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_ALL`] or [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_V`] or [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_I`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]), or the combination of `dataType{A,B,C}` and `computeType` are not supported.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
     pub fn cusolverDnXsygvdx(
         handle: cusolverDnHandle_t,
         params: cusolverDnParams_t,
@@ -13543,8 +13543,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ALLOC_FAILED`]: The resources could not be allocated.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The structure was initialized successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ALLOC_FAILED`]: The resources could not be allocated.
     pub fn cusolverDnCreateSyevjInfo(info: *mut syevjInfo_t) -> cusolverStatus_t;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -13618,8 +13618,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_SUPPORTED`]: Does not support batched version.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_SUPPORTED`]: Does not support batched version.
     pub fn cusolverDnXsyevjGetResidual(
         handle: cusolverDnHandle_t,
         info: syevjInfo_t,
@@ -13637,8 +13637,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_SUPPORTED`]: Does not support batched version.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_SUPPORTED`]: Does not support batched version.
     pub fn cusolverDnXsyevjGetSweeps(
         handle: cusolverDnHandle_t,
         info: syevjInfo_t,
@@ -13730,38 +13730,38 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function computes eigenvalues and eigenvectors of a sequence of symmetric (Hermitian) $n \times n$ matrices:
     /// $$
-    /// A_{j}\\*Q_{j} = Q_{j}\\*\Lambda_{j}
+    /// A\_{j}\*Q\_{j} = Q\_{j}\*\Lambda\_{j}
     /// $$
     ///
-    /// where $\Lambda_{j}$ is a real $n \times n$ diagonal matrix. $Q_j$ is an $n \times n$ unitary matrix. The diagonal elements of $\Lambda_j$ are the eigenvalues of $A_j$ in either ascending order or non-sorting order.
+    /// where $\Lambda\_{j}$ is a real $n \times n$ diagonal matrix. $Q\_j$ is an $n \times n$ unitary matrix. The diagonal elements of $\Lambda\_j$ are the eigenvalues of $A\_j$ in either ascending order or non-sorting order.
     ///
     /// `syevjBatched` performs `syevj` on each matrix. It requires that all matrices are of the same size `n` and are packed in contiguous way,
     /// $$
     /// \begin{split}A = \begin{pmatrix}
-    /// {A0} & {A1} & \cdots \\\\
+    ///  {A0} & {A1} & \cdots \\\\
     /// \end{pmatrix}\end{split}
     /// $$
     ///
-    /// Each matrix is column-major with leading dimension `lda`, so the formula for random access is $A_{k}\operatorname{(i,j)} = {A\lbrack\ i\ +\ lda\\*j\ +\ lda\\*n\\*k\rbrack}$.
+    /// Each matrix is column-major with leading dimension `lda`, so the formula for random access is $A\_{k}\operatorname{(i,j)} = {A\lbrack\ i\ +\ lda\*j\ +\ lda\*n\*k\rbrack}$.
     ///
     /// The parameter `W` also contains eigenvalues of each matrix in contiguous way,
     /// $$
     /// \begin{split}W = \begin{pmatrix}
-    /// {W0} & {W1} & \cdots \\\\
+    ///  {W0} & {W1} & \cdots \\\\
     /// \end{pmatrix}\end{split}
     /// $$
     ///
-    /// The formula for random access of `W` is $W_{k}\operatorname{(j)} = {W\lbrack\ j\ +\ n\\*k\rbrack}$.
+    /// The formula for random access of `W` is $W\_{k}\operatorname{(j)} = {W\lbrack\ j\ +\ n\*k\rbrack}$.
     ///
     /// Except for tolerance and maximum sweeps, `syevjBatched` can either sort the eigenvalues in ascending order (default) or chose as-is (without sorting) by the function [`cusolverDnXsyevjSetSortEig`]. If the user packs several tiny matrices into diagonal blocks of one matrix, non-sorting option can separate spectrum of those tiny matrices.
     ///
     /// `syevjBatched` cannot report residual and executed sweeps by function [`cusolverDnXsyevjGetResidual`] and [`cusolverDnXsyevjGetSweeps`]. Any call of the above two returns [`cusolverStatus_t::CUSOLVER_STATUS_NOT_SUPPORTED`]. The user needs to compute residual explicitly.
     ///
-    /// The user has to provide working space pointed by input parameter `work`. The input parameter `lwork` is the size of the working space, and it is returned by `syevjBatched_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space pointed by input parameter `work`. The input parameter `lwork` is the size of the working space, and it is returned by `syevjBatched_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
-    /// The output parameter `info` is an integer array of size `batchSize`. If the function returns [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`], the first element `info\[0\] = -i` (less than zero) indicates `i-th` parameter is wrong (not counting handle). Otherwise, if `info\[i\] = n+1`, `syevjBatched` does not converge on `i-th` matrix under given tolerance and maximum sweeps.
+    /// The output parameter `info` is an integer array of size `batchSize`. If the function returns [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`], the first element `info[0] = -i` (less than zero) indicates `i-th` parameter is wrong (not counting handle). Otherwise, if `info[i] = n+1`, `syevjBatched` does not converge on `i-th` matrix under given tolerance and maximum sweeps.
     ///
-    /// If `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], $A_j$ contains the orthonormal eigenvectors $V_j$.
+    /// If `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], $A\_j$ contains the orthonormal eigenvectors $V\_j$.
     ///
     /// Please visit [cuSOLVER Library Samples - syevjBatched](https://github.com/NVIDIA/CUDALibrarySamples/tree/main/cuSOLVER/syevjBatched) for a code example.
     ///
@@ -13771,21 +13771,21 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `jobz`: Specifies options to either compute eigenvalue only or compute eigen-pair: `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`]: Compute eigenvalues only; `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`]: Compute eigenvalues and eigenvectors.
     /// - `uplo`: Specifies which part of `Aj` is stored. `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`]: Lower triangle of `Aj` is stored. `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]: Upper triangle of `Aj` is stored.
     /// - `n`: Number of rows (or columns) of matrix each `Aj`.
-    /// - `A`: &lt;type> array of dimension `lda * n * batchSize` with `lda` is not less than `max(1,n)`. If `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], the leading n-by-n upper triangular part of `Aj` contains the upper triangular part of the matrix `Aj`. If `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], the leading n-by-n lower triangular part of `Aj` contains the lower triangular part of the matrix `Aj`. On exit, if `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], and `info\[j\]` = 0, `Aj` contains the orthonormal eigenvectors of the matrix `Aj`. If `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`], the contents of `Aj` are destroyed.
+    /// - `A`: &lt;type> array of dimension `lda * n * batchSize` with `lda` is not less than `max(1,n)`. If `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], the leading n-by-n upper triangular part of `Aj` contains the upper triangular part of the matrix `Aj`. If `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], the leading n-by-n lower triangular part of `Aj` contains the lower triangular part of the matrix `Aj`. On exit, if `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], and `info[j]` = 0, `Aj` contains the orthonormal eigenvectors of the matrix `Aj`. If `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`], the contents of `Aj` are destroyed.
     /// - `lda`: Leading dimension of two-dimensional array used to store matrix `Aj`.
     /// - `W`: A real array of dimension `n*batchSize`. It stores the eigenvalues of `Aj` in ascending order or non-sorting order.
     /// - `work`: &lt;type> array of size `lwork`, workspace.
     /// - `lwork`: Size of `work`, returned by `syevjBatched_bufferSize`.
-    /// - `info`: An integer array of dimension `batchSize`. If [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`] is returned, `info\[0\] = -i` (less than zero) indicates `i-th` parameter is wrong (not counting handle). Otherwise, if `info\[i\] = 0`, the operation is successful. If `info\[i\] = n+1`, `syevjBatched` does not converge on `i-th` matrix under given tolerance and maximum sweeps.
+    /// - `info`: An integer array of dimension `batchSize`. If [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`] is returned, `info[0] = -i` (less than zero) indicates `i-th` parameter is wrong (not counting handle). Otherwise, if `info[i] = 0`, the operation is successful. If `info[i] = n+1`, `syevjBatched` does not converge on `i-th` matrix under given tolerance and maximum sweeps.
     /// - `params`: Structure filled with parameters of Jacobi algorithm.
     /// - `batchSize`: Number of matrices.
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0`, or `lda&lt;max(1,n)`, or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]), or `batchSize&lt;0`.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0`, or `lda<max(1,n)`, or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]), or `batchSize<0`.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
     pub fn cusolverDnSsyevjBatched(
         handle: cusolverDnHandle_t,
         jobz: cusolverEigMode_t,
@@ -13810,38 +13810,38 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function computes eigenvalues and eigenvectors of a sequence of symmetric (Hermitian) $n \times n$ matrices:
     /// $$
-    /// A_{j}\\*Q_{j} = Q_{j}\\*\Lambda_{j}
+    /// A\_{j}\*Q\_{j} = Q\_{j}\*\Lambda\_{j}
     /// $$
     ///
-    /// where $\Lambda_{j}$ is a real $n \times n$ diagonal matrix. $Q_j$ is an $n \times n$ unitary matrix. The diagonal elements of $\Lambda_j$ are the eigenvalues of $A_j$ in either ascending order or non-sorting order.
+    /// where $\Lambda\_{j}$ is a real $n \times n$ diagonal matrix. $Q\_j$ is an $n \times n$ unitary matrix. The diagonal elements of $\Lambda\_j$ are the eigenvalues of $A\_j$ in either ascending order or non-sorting order.
     ///
     /// `syevjBatched` performs `syevj` on each matrix. It requires that all matrices are of the same size `n` and are packed in contiguous way,
     /// $$
     /// \begin{split}A = \begin{pmatrix}
-    /// {A0} & {A1} & \cdots \\\\
+    ///  {A0} & {A1} & \cdots \\\\
     /// \end{pmatrix}\end{split}
     /// $$
     ///
-    /// Each matrix is column-major with leading dimension `lda`, so the formula for random access is $A_{k}\operatorname{(i,j)} = {A\lbrack\ i\ +\ lda\\*j\ +\ lda\\*n\\*k\rbrack}$.
+    /// Each matrix is column-major with leading dimension `lda`, so the formula for random access is $A\_{k}\operatorname{(i,j)} = {A\lbrack\ i\ +\ lda\*j\ +\ lda\*n\*k\rbrack}$.
     ///
     /// The parameter `W` also contains eigenvalues of each matrix in contiguous way,
     /// $$
     /// \begin{split}W = \begin{pmatrix}
-    /// {W0} & {W1} & \cdots \\\\
+    ///  {W0} & {W1} & \cdots \\\\
     /// \end{pmatrix}\end{split}
     /// $$
     ///
-    /// The formula for random access of `W` is $W_{k}\operatorname{(j)} = {W\lbrack\ j\ +\ n\\*k\rbrack}$.
+    /// The formula for random access of `W` is $W\_{k}\operatorname{(j)} = {W\lbrack\ j\ +\ n\*k\rbrack}$.
     ///
     /// Except for tolerance and maximum sweeps, `syevjBatched` can either sort the eigenvalues in ascending order (default) or chose as-is (without sorting) by the function [`cusolverDnXsyevjSetSortEig`]. If the user packs several tiny matrices into diagonal blocks of one matrix, non-sorting option can separate spectrum of those tiny matrices.
     ///
     /// `syevjBatched` cannot report residual and executed sweeps by function [`cusolverDnXsyevjGetResidual`] and [`cusolverDnXsyevjGetSweeps`]. Any call of the above two returns [`cusolverStatus_t::CUSOLVER_STATUS_NOT_SUPPORTED`]. The user needs to compute residual explicitly.
     ///
-    /// The user has to provide working space pointed by input parameter `work`. The input parameter `lwork` is the size of the working space, and it is returned by `syevjBatched_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space pointed by input parameter `work`. The input parameter `lwork` is the size of the working space, and it is returned by `syevjBatched_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
-    /// The output parameter `info` is an integer array of size `batchSize`. If the function returns [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`], the first element `info\[0\] = -i` (less than zero) indicates `i-th` parameter is wrong (not counting handle). Otherwise, if `info\[i\] = n+1`, `syevjBatched` does not converge on `i-th` matrix under given tolerance and maximum sweeps.
+    /// The output parameter `info` is an integer array of size `batchSize`. If the function returns [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`], the first element `info[0] = -i` (less than zero) indicates `i-th` parameter is wrong (not counting handle). Otherwise, if `info[i] = n+1`, `syevjBatched` does not converge on `i-th` matrix under given tolerance and maximum sweeps.
     ///
-    /// If `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], $A_j$ contains the orthonormal eigenvectors $V_j$.
+    /// If `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], $A\_j$ contains the orthonormal eigenvectors $V\_j$.
     ///
     /// Please visit [cuSOLVER Library Samples - syevjBatched](https://github.com/NVIDIA/CUDALibrarySamples/tree/main/cuSOLVER/syevjBatched) for a code example.
     ///
@@ -13851,21 +13851,21 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `jobz`: Specifies options to either compute eigenvalue only or compute eigen-pair: `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`]: Compute eigenvalues only; `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`]: Compute eigenvalues and eigenvectors.
     /// - `uplo`: Specifies which part of `Aj` is stored. `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`]: Lower triangle of `Aj` is stored. `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]: Upper triangle of `Aj` is stored.
     /// - `n`: Number of rows (or columns) of matrix each `Aj`.
-    /// - `A`: &lt;type> array of dimension `lda * n * batchSize` with `lda` is not less than `max(1,n)`. If `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], the leading n-by-n upper triangular part of `Aj` contains the upper triangular part of the matrix `Aj`. If `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], the leading n-by-n lower triangular part of `Aj` contains the lower triangular part of the matrix `Aj`. On exit, if `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], and `info\[j\]` = 0, `Aj` contains the orthonormal eigenvectors of the matrix `Aj`. If `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`], the contents of `Aj` are destroyed.
+    /// - `A`: &lt;type> array of dimension `lda * n * batchSize` with `lda` is not less than `max(1,n)`. If `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], the leading n-by-n upper triangular part of `Aj` contains the upper triangular part of the matrix `Aj`. If `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], the leading n-by-n lower triangular part of `Aj` contains the lower triangular part of the matrix `Aj`. On exit, if `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], and `info[j]` = 0, `Aj` contains the orthonormal eigenvectors of the matrix `Aj`. If `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`], the contents of `Aj` are destroyed.
     /// - `lda`: Leading dimension of two-dimensional array used to store matrix `Aj`.
     /// - `W`: A real array of dimension `n*batchSize`. It stores the eigenvalues of `Aj` in ascending order or non-sorting order.
     /// - `work`: &lt;type> array of size `lwork`, workspace.
     /// - `lwork`: Size of `work`, returned by `syevjBatched_bufferSize`.
-    /// - `info`: An integer array of dimension `batchSize`. If [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`] is returned, `info\[0\] = -i` (less than zero) indicates `i-th` parameter is wrong (not counting handle). Otherwise, if `info\[i\] = 0`, the operation is successful. If `info\[i\] = n+1`, `syevjBatched` does not converge on `i-th` matrix under given tolerance and maximum sweeps.
+    /// - `info`: An integer array of dimension `batchSize`. If [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`] is returned, `info[0] = -i` (less than zero) indicates `i-th` parameter is wrong (not counting handle). Otherwise, if `info[i] = 0`, the operation is successful. If `info[i] = n+1`, `syevjBatched` does not converge on `i-th` matrix under given tolerance and maximum sweeps.
     /// - `params`: Structure filled with parameters of Jacobi algorithm.
     /// - `batchSize`: Number of matrices.
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0`, or `lda&lt;max(1,n)`, or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]), or `batchSize&lt;0`.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0`, or `lda<max(1,n)`, or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]), or `batchSize<0`.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
     pub fn cusolverDnDsyevjBatched(
         handle: cusolverDnHandle_t,
         jobz: cusolverEigMode_t,
@@ -13890,38 +13890,38 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function computes eigenvalues and eigenvectors of a sequence of symmetric (Hermitian) $n \times n$ matrices:
     /// $$
-    /// A_{j}\\*Q_{j} = Q_{j}\\*\Lambda_{j}
+    /// A\_{j}\*Q\_{j} = Q\_{j}\*\Lambda\_{j}
     /// $$
     ///
-    /// where $\Lambda_{j}$ is a real $n \times n$ diagonal matrix. $Q_j$ is an $n \times n$ unitary matrix. The diagonal elements of $\Lambda_j$ are the eigenvalues of $A_j$ in either ascending order or non-sorting order.
+    /// where $\Lambda\_{j}$ is a real $n \times n$ diagonal matrix. $Q\_j$ is an $n \times n$ unitary matrix. The diagonal elements of $\Lambda\_j$ are the eigenvalues of $A\_j$ in either ascending order or non-sorting order.
     ///
     /// `syevjBatched` performs `syevj` on each matrix. It requires that all matrices are of the same size `n` and are packed in contiguous way,
     /// $$
     /// \begin{split}A = \begin{pmatrix}
-    /// {A0} & {A1} & \cdots \\\\
+    ///  {A0} & {A1} & \cdots \\\\
     /// \end{pmatrix}\end{split}
     /// $$
     ///
-    /// Each matrix is column-major with leading dimension `lda`, so the formula for random access is $A_{k}\operatorname{(i,j)} = {A\lbrack\ i\ +\ lda\\*j\ +\ lda\\*n\\*k\rbrack}$.
+    /// Each matrix is column-major with leading dimension `lda`, so the formula for random access is $A\_{k}\operatorname{(i,j)} = {A\lbrack\ i\ +\ lda\*j\ +\ lda\*n\*k\rbrack}$.
     ///
     /// The parameter `W` also contains eigenvalues of each matrix in contiguous way,
     /// $$
     /// \begin{split}W = \begin{pmatrix}
-    /// {W0} & {W1} & \cdots \\\\
+    ///  {W0} & {W1} & \cdots \\\\
     /// \end{pmatrix}\end{split}
     /// $$
     ///
-    /// The formula for random access of `W` is $W_{k}\operatorname{(j)} = {W\lbrack\ j\ +\ n\\*k\rbrack}$.
+    /// The formula for random access of `W` is $W\_{k}\operatorname{(j)} = {W\lbrack\ j\ +\ n\*k\rbrack}$.
     ///
     /// Except for tolerance and maximum sweeps, `syevjBatched` can either sort the eigenvalues in ascending order (default) or chose as-is (without sorting) by the function [`cusolverDnXsyevjSetSortEig`]. If the user packs several tiny matrices into diagonal blocks of one matrix, non-sorting option can separate spectrum of those tiny matrices.
     ///
     /// `syevjBatched` cannot report residual and executed sweeps by function [`cusolverDnXsyevjGetResidual`] and [`cusolverDnXsyevjGetSweeps`]. Any call of the above two returns [`cusolverStatus_t::CUSOLVER_STATUS_NOT_SUPPORTED`]. The user needs to compute residual explicitly.
     ///
-    /// The user has to provide working space pointed by input parameter `work`. The input parameter `lwork` is the size of the working space, and it is returned by `syevjBatched_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space pointed by input parameter `work`. The input parameter `lwork` is the size of the working space, and it is returned by `syevjBatched_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
-    /// The output parameter `info` is an integer array of size `batchSize`. If the function returns [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`], the first element `info\[0\] = -i` (less than zero) indicates `i-th` parameter is wrong (not counting handle). Otherwise, if `info\[i\] = n+1`, `syevjBatched` does not converge on `i-th` matrix under given tolerance and maximum sweeps.
+    /// The output parameter `info` is an integer array of size `batchSize`. If the function returns [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`], the first element `info[0] = -i` (less than zero) indicates `i-th` parameter is wrong (not counting handle). Otherwise, if `info[i] = n+1`, `syevjBatched` does not converge on `i-th` matrix under given tolerance and maximum sweeps.
     ///
-    /// If `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], $A_j$ contains the orthonormal eigenvectors $V_j$.
+    /// If `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], $A\_j$ contains the orthonormal eigenvectors $V\_j$.
     ///
     /// Please visit [cuSOLVER Library Samples - syevjBatched](https://github.com/NVIDIA/CUDALibrarySamples/tree/main/cuSOLVER/syevjBatched) for a code example.
     ///
@@ -13931,21 +13931,21 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `jobz`: Specifies options to either compute eigenvalue only or compute eigen-pair: `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`]: Compute eigenvalues only; `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`]: Compute eigenvalues and eigenvectors.
     /// - `uplo`: Specifies which part of `Aj` is stored. `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`]: Lower triangle of `Aj` is stored. `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]: Upper triangle of `Aj` is stored.
     /// - `n`: Number of rows (or columns) of matrix each `Aj`.
-    /// - `A`: &lt;type> array of dimension `lda * n * batchSize` with `lda` is not less than `max(1,n)`. If `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], the leading n-by-n upper triangular part of `Aj` contains the upper triangular part of the matrix `Aj`. If `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], the leading n-by-n lower triangular part of `Aj` contains the lower triangular part of the matrix `Aj`. On exit, if `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], and `info\[j\]` = 0, `Aj` contains the orthonormal eigenvectors of the matrix `Aj`. If `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`], the contents of `Aj` are destroyed.
+    /// - `A`: &lt;type> array of dimension `lda * n * batchSize` with `lda` is not less than `max(1,n)`. If `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], the leading n-by-n upper triangular part of `Aj` contains the upper triangular part of the matrix `Aj`. If `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], the leading n-by-n lower triangular part of `Aj` contains the lower triangular part of the matrix `Aj`. On exit, if `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], and `info[j]` = 0, `Aj` contains the orthonormal eigenvectors of the matrix `Aj`. If `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`], the contents of `Aj` are destroyed.
     /// - `lda`: Leading dimension of two-dimensional array used to store matrix `Aj`.
     /// - `W`: A real array of dimension `n*batchSize`. It stores the eigenvalues of `Aj` in ascending order or non-sorting order.
     /// - `work`: &lt;type> array of size `lwork`, workspace.
     /// - `lwork`: Size of `work`, returned by `syevjBatched_bufferSize`.
-    /// - `info`: An integer array of dimension `batchSize`. If [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`] is returned, `info\[0\] = -i` (less than zero) indicates `i-th` parameter is wrong (not counting handle). Otherwise, if `info\[i\] = 0`, the operation is successful. If `info\[i\] = n+1`, `syevjBatched` does not converge on `i-th` matrix under given tolerance and maximum sweeps.
+    /// - `info`: An integer array of dimension `batchSize`. If [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`] is returned, `info[0] = -i` (less than zero) indicates `i-th` parameter is wrong (not counting handle). Otherwise, if `info[i] = 0`, the operation is successful. If `info[i] = n+1`, `syevjBatched` does not converge on `i-th` matrix under given tolerance and maximum sweeps.
     /// - `params`: Structure filled with parameters of Jacobi algorithm.
     /// - `batchSize`: Number of matrices.
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0`, or `lda&lt;max(1,n)`, or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]), or `batchSize&lt;0`.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0`, or `lda<max(1,n)`, or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]), or `batchSize<0`.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
     pub fn cusolverDnCheevjBatched(
         handle: cusolverDnHandle_t,
         jobz: cusolverEigMode_t,
@@ -13970,38 +13970,38 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function computes eigenvalues and eigenvectors of a sequence of symmetric (Hermitian) $n \times n$ matrices:
     /// $$
-    /// A_{j}\\*Q_{j} = Q_{j}\\*\Lambda_{j}
+    /// A\_{j}\*Q\_{j} = Q\_{j}\*\Lambda\_{j}
     /// $$
     ///
-    /// where $\Lambda_{j}$ is a real $n \times n$ diagonal matrix. $Q_j$ is an $n \times n$ unitary matrix. The diagonal elements of $\Lambda_j$ are the eigenvalues of $A_j$ in either ascending order or non-sorting order.
+    /// where $\Lambda\_{j}$ is a real $n \times n$ diagonal matrix. $Q\_j$ is an $n \times n$ unitary matrix. The diagonal elements of $\Lambda\_j$ are the eigenvalues of $A\_j$ in either ascending order or non-sorting order.
     ///
     /// `syevjBatched` performs `syevj` on each matrix. It requires that all matrices are of the same size `n` and are packed in contiguous way,
     /// $$
     /// \begin{split}A = \begin{pmatrix}
-    /// {A0} & {A1} & \cdots \\\\
+    ///  {A0} & {A1} & \cdots \\\\
     /// \end{pmatrix}\end{split}
     /// $$
     ///
-    /// Each matrix is column-major with leading dimension `lda`, so the formula for random access is $A_{k}\operatorname{(i,j)} = {A\lbrack\ i\ +\ lda\\*j\ +\ lda\\*n\\*k\rbrack}$.
+    /// Each matrix is column-major with leading dimension `lda`, so the formula for random access is $A\_{k}\operatorname{(i,j)} = {A\lbrack\ i\ +\ lda\*j\ +\ lda\*n\*k\rbrack}$.
     ///
     /// The parameter `W` also contains eigenvalues of each matrix in contiguous way,
     /// $$
     /// \begin{split}W = \begin{pmatrix}
-    /// {W0} & {W1} & \cdots \\\\
+    ///  {W0} & {W1} & \cdots \\\\
     /// \end{pmatrix}\end{split}
     /// $$
     ///
-    /// The formula for random access of `W` is $W_{k}\operatorname{(j)} = {W\lbrack\ j\ +\ n\\*k\rbrack}$.
+    /// The formula for random access of `W` is $W\_{k}\operatorname{(j)} = {W\lbrack\ j\ +\ n\*k\rbrack}$.
     ///
     /// Except for tolerance and maximum sweeps, `syevjBatched` can either sort the eigenvalues in ascending order (default) or chose as-is (without sorting) by the function [`cusolverDnXsyevjSetSortEig`]. If the user packs several tiny matrices into diagonal blocks of one matrix, non-sorting option can separate spectrum of those tiny matrices.
     ///
     /// `syevjBatched` cannot report residual and executed sweeps by function [`cusolverDnXsyevjGetResidual`] and [`cusolverDnXsyevjGetSweeps`]. Any call of the above two returns [`cusolverStatus_t::CUSOLVER_STATUS_NOT_SUPPORTED`]. The user needs to compute residual explicitly.
     ///
-    /// The user has to provide working space pointed by input parameter `work`. The input parameter `lwork` is the size of the working space, and it is returned by `syevjBatched_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space pointed by input parameter `work`. The input parameter `lwork` is the size of the working space, and it is returned by `syevjBatched_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
-    /// The output parameter `info` is an integer array of size `batchSize`. If the function returns [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`], the first element `info\[0\] = -i` (less than zero) indicates `i-th` parameter is wrong (not counting handle). Otherwise, if `info\[i\] = n+1`, `syevjBatched` does not converge on `i-th` matrix under given tolerance and maximum sweeps.
+    /// The output parameter `info` is an integer array of size `batchSize`. If the function returns [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`], the first element `info[0] = -i` (less than zero) indicates `i-th` parameter is wrong (not counting handle). Otherwise, if `info[i] = n+1`, `syevjBatched` does not converge on `i-th` matrix under given tolerance and maximum sweeps.
     ///
-    /// If `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], $A_j$ contains the orthonormal eigenvectors $V_j$.
+    /// If `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], $A\_j$ contains the orthonormal eigenvectors $V\_j$.
     ///
     /// Please visit [cuSOLVER Library Samples - syevjBatched](https://github.com/NVIDIA/CUDALibrarySamples/tree/main/cuSOLVER/syevjBatched) for a code example.
     ///
@@ -14011,21 +14011,21 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `jobz`: Specifies options to either compute eigenvalue only or compute eigen-pair: `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`]: Compute eigenvalues only; `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`]: Compute eigenvalues and eigenvectors.
     /// - `uplo`: Specifies which part of `Aj` is stored. `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`]: Lower triangle of `Aj` is stored. `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]: Upper triangle of `Aj` is stored.
     /// - `n`: Number of rows (or columns) of matrix each `Aj`.
-    /// - `A`: &lt;type> array of dimension `lda * n * batchSize` with `lda` is not less than `max(1,n)`. If `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], the leading n-by-n upper triangular part of `Aj` contains the upper triangular part of the matrix `Aj`. If `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], the leading n-by-n lower triangular part of `Aj` contains the lower triangular part of the matrix `Aj`. On exit, if `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], and `info\[j\]` = 0, `Aj` contains the orthonormal eigenvectors of the matrix `Aj`. If `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`], the contents of `Aj` are destroyed.
+    /// - `A`: &lt;type> array of dimension `lda * n * batchSize` with `lda` is not less than `max(1,n)`. If `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], the leading n-by-n upper triangular part of `Aj` contains the upper triangular part of the matrix `Aj`. If `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], the leading n-by-n lower triangular part of `Aj` contains the lower triangular part of the matrix `Aj`. On exit, if `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], and `info[j]` = 0, `Aj` contains the orthonormal eigenvectors of the matrix `Aj`. If `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`], the contents of `Aj` are destroyed.
     /// - `lda`: Leading dimension of two-dimensional array used to store matrix `Aj`.
     /// - `W`: A real array of dimension `n*batchSize`. It stores the eigenvalues of `Aj` in ascending order or non-sorting order.
     /// - `work`: &lt;type> array of size `lwork`, workspace.
     /// - `lwork`: Size of `work`, returned by `syevjBatched_bufferSize`.
-    /// - `info`: An integer array of dimension `batchSize`. If [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`] is returned, `info\[0\] = -i` (less than zero) indicates `i-th` parameter is wrong (not counting handle). Otherwise, if `info\[i\] = 0`, the operation is successful. If `info\[i\] = n+1`, `syevjBatched` does not converge on `i-th` matrix under given tolerance and maximum sweeps.
+    /// - `info`: An integer array of dimension `batchSize`. If [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`] is returned, `info[0] = -i` (less than zero) indicates `i-th` parameter is wrong (not counting handle). Otherwise, if `info[i] = 0`, the operation is successful. If `info[i] = n+1`, `syevjBatched` does not converge on `i-th` matrix under given tolerance and maximum sweeps.
     /// - `params`: Structure filled with parameters of Jacobi algorithm.
     /// - `batchSize`: Number of matrices.
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0`, or `lda&lt;max(1,n)`, or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]), or `batchSize&lt;0`.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0`, or `lda<max(1,n)`, or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]), or `batchSize<0`.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
     pub fn cusolverDnZheevjBatched(
         handle: cusolverDnHandle_t,
         jobz: cusolverEigMode_t,
@@ -14122,7 +14122,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function computes eigenvalues and eigenvectors of a symmetric (Hermitian) $n \times n$ matrix `A`. The standard symmetric eigenvalue problem is:
     /// $$
-    /// A\\*Q = Q\\*\Lambda
+    /// A\*Q = Q\*\Lambda
     /// $$
     ///
     /// where `Λ` is a real $n \times n$ diagonal matrix. `Q` is an $n \times n$ unitary matrix. The diagonal elements of `Λ` are the eigenvalues of `A` in ascending order.
@@ -14133,14 +14133,14 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// `syevj` iteratively generates a sequence of unitary matrices to transform matrix `A` to the following form:
     /// $$
-    /// V^{H}\\*A\\*V = W + E
+    /// V^{H}\*A\*V = W + E
     /// $$
     ///
     /// where `W` is diagonal and `E` is symmetric without diagonal.
     ///
     /// During the iterations, the Frobenius norm of `E` decreases monotonically. As `E` goes down to zero, `W` is the set of eigenvalues. In practice, Jacobi method stops if:
     /// $$
-    /// {\\|E\\|}_{F}\leq\operatorname{eps}\\*{\\|A\\|}_{F}
+    /// {\\|E\\|}\_{F}\leq\operatorname{eps}\*{\\|A\\|}\_{F}
     /// $$
     ///
     /// where `eps` is the given tolerance.
@@ -14151,10 +14151,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// After `syevj`, the user can query residual by function [`cusolverDnXsyevjGetResidual`] and number of executed sweeps by function [`cusolverDnXsyevjGetSweeps`]. However the user needs to be aware that residual is the Frobenius norm of `E`, not accuracy of individual eigenvalue, i.e.
     /// $$
-    /// {residual}={\\|E\\|}_{F} = {{\\|}\Lambda - W{\\|}}_{F}
+    /// {residual}={\\|E\\|}\_{F} = {{\\|}\Lambda - W{\\|}}\_{F}
     /// $$
     ///
-    /// The same as `syevd`, the user has to provide working space pointed by input parameter `work`. The input parameter `lwork` is the size of the working space, and it is returned by `syevj_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The same as `syevd`, the user has to provide working space pointed by input parameter `work`. The input parameter `lwork` is the size of the working space, and it is returned by `syevj_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
     /// If output parameter `info = -i` (less than zero), the `i-th` parameter is wrong (not counting handle). If `info = n+1`, `syevj` does not converge under given tolerance and maximum sweeps.
     ///
@@ -14172,7 +14172,7 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `n`: Number of rows (or columns) of matrix `A`.
     /// - `A`: &lt;type> array of dimension `lda * n` with `lda` is not less than `max(1,n)`. If `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], the leading n-by-n upper triangular part of `A` contains the upper triangular part of the matrix `A`. If `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], the leading n-by-n lower triangular part of `A` contains the lower triangular part of the matrix `A`. On exit, if `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], and `info` = 0, `A` contains the orthonormal eigenvectors of the matrix `A`. If `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`], the contents of `A` are destroyed.
     /// - `lda`: Leading dimension of two-dimensional array used to store matrix `A`.
-    /// - `W`: A real array of dimension `n`. The eigenvalue values of `A`, in ascending order ie, sorted so that `W(i) &lt;= W(i+1)`.
+    /// - `W`: A real array of dimension `n`. The eigenvalue values of `A`, in ascending order ie, sorted so that `W(i) <= W(i+1)`.
     /// - `work`: Working space, &lt;type> array of size `lwork`.
     /// - `lwork`: Size of `work`, returned by `syevj_bufferSize`.
     /// - `info`: If `info = 0`, the operation is successful. If `info = -i`, the `i-th` parameter is wrong (not counting handle). If `info = n+1`, `syevj` does not converge under given tolerance and maximum sweeps.
@@ -14180,10 +14180,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0`, or `lda&lt;max(1,n)`, or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0`, or `lda<max(1,n)`, or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
     pub fn cusolverDnSsyevj(
         handle: cusolverDnHandle_t,
         jobz: cusolverEigMode_t,
@@ -14207,7 +14207,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function computes eigenvalues and eigenvectors of a symmetric (Hermitian) $n \times n$ matrix `A`. The standard symmetric eigenvalue problem is:
     /// $$
-    /// A\\*Q = Q\\*\Lambda
+    /// A\*Q = Q\*\Lambda
     /// $$
     ///
     /// where `Λ` is a real $n \times n$ diagonal matrix. `Q` is an $n \times n$ unitary matrix. The diagonal elements of `Λ` are the eigenvalues of `A` in ascending order.
@@ -14218,14 +14218,14 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// `syevj` iteratively generates a sequence of unitary matrices to transform matrix `A` to the following form:
     /// $$
-    /// V^{H}\\*A\\*V = W + E
+    /// V^{H}\*A\*V = W + E
     /// $$
     ///
     /// where `W` is diagonal and `E` is symmetric without diagonal.
     ///
     /// During the iterations, the Frobenius norm of `E` decreases monotonically. As `E` goes down to zero, `W` is the set of eigenvalues. In practice, Jacobi method stops if:
     /// $$
-    /// {\\|E\\|}_{F}\leq\operatorname{eps}\\*{\\|A\\|}_{F}
+    /// {\\|E\\|}\_{F}\leq\operatorname{eps}\*{\\|A\\|}\_{F}
     /// $$
     ///
     /// where `eps` is the given tolerance.
@@ -14236,10 +14236,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// After `syevj`, the user can query residual by function [`cusolverDnXsyevjGetResidual`] and number of executed sweeps by function [`cusolverDnXsyevjGetSweeps`]. However the user needs to be aware that residual is the Frobenius norm of `E`, not accuracy of individual eigenvalue, i.e.
     /// $$
-    /// {residual}={\\|E\\|}_{F} = {{\\|}\Lambda - W{\\|}}_{F}
+    /// {residual}={\\|E\\|}\_{F} = {{\\|}\Lambda - W{\\|}}\_{F}
     /// $$
     ///
-    /// The same as `syevd`, the user has to provide working space pointed by input parameter `work`. The input parameter `lwork` is the size of the working space, and it is returned by `syevj_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The same as `syevd`, the user has to provide working space pointed by input parameter `work`. The input parameter `lwork` is the size of the working space, and it is returned by `syevj_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
     /// If output parameter `info = -i` (less than zero), the `i-th` parameter is wrong (not counting handle). If `info = n+1`, `syevj` does not converge under given tolerance and maximum sweeps.
     ///
@@ -14257,7 +14257,7 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `n`: Number of rows (or columns) of matrix `A`.
     /// - `A`: &lt;type> array of dimension `lda * n` with `lda` is not less than `max(1,n)`. If `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], the leading n-by-n upper triangular part of `A` contains the upper triangular part of the matrix `A`. If `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], the leading n-by-n lower triangular part of `A` contains the lower triangular part of the matrix `A`. On exit, if `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], and `info` = 0, `A` contains the orthonormal eigenvectors of the matrix `A`. If `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`], the contents of `A` are destroyed.
     /// - `lda`: Leading dimension of two-dimensional array used to store matrix `A`.
-    /// - `W`: A real array of dimension `n`. The eigenvalue values of `A`, in ascending order ie, sorted so that `W(i) &lt;= W(i+1)`.
+    /// - `W`: A real array of dimension `n`. The eigenvalue values of `A`, in ascending order ie, sorted so that `W(i) <= W(i+1)`.
     /// - `work`: Working space, &lt;type> array of size `lwork`.
     /// - `lwork`: Size of `work`, returned by `syevj_bufferSize`.
     /// - `info`: If `info = 0`, the operation is successful. If `info = -i`, the `i-th` parameter is wrong (not counting handle). If `info = n+1`, `syevj` does not converge under given tolerance and maximum sweeps.
@@ -14265,10 +14265,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0`, or `lda&lt;max(1,n)`, or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0`, or `lda<max(1,n)`, or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
     pub fn cusolverDnDsyevj(
         handle: cusolverDnHandle_t,
         jobz: cusolverEigMode_t,
@@ -14292,7 +14292,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function computes eigenvalues and eigenvectors of a symmetric (Hermitian) $n \times n$ matrix `A`. The standard symmetric eigenvalue problem is:
     /// $$
-    /// A\\*Q = Q\\*\Lambda
+    /// A\*Q = Q\*\Lambda
     /// $$
     ///
     /// where `Λ` is a real $n \times n$ diagonal matrix. `Q` is an $n \times n$ unitary matrix. The diagonal elements of `Λ` are the eigenvalues of `A` in ascending order.
@@ -14303,14 +14303,14 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// `syevj` iteratively generates a sequence of unitary matrices to transform matrix `A` to the following form:
     /// $$
-    /// V^{H}\\*A\\*V = W + E
+    /// V^{H}\*A\*V = W + E
     /// $$
     ///
     /// where `W` is diagonal and `E` is symmetric without diagonal.
     ///
     /// During the iterations, the Frobenius norm of `E` decreases monotonically. As `E` goes down to zero, `W` is the set of eigenvalues. In practice, Jacobi method stops if:
     /// $$
-    /// {\\|E\\|}_{F}\leq\operatorname{eps}\\*{\\|A\\|}_{F}
+    /// {\\|E\\|}\_{F}\leq\operatorname{eps}\*{\\|A\\|}\_{F}
     /// $$
     ///
     /// where `eps` is the given tolerance.
@@ -14321,10 +14321,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// After `syevj`, the user can query residual by function [`cusolverDnXsyevjGetResidual`] and number of executed sweeps by function [`cusolverDnXsyevjGetSweeps`]. However the user needs to be aware that residual is the Frobenius norm of `E`, not accuracy of individual eigenvalue, i.e.
     /// $$
-    /// {residual}={\\|E\\|}_{F} = {{\\|}\Lambda - W{\\|}}_{F}
+    /// {residual}={\\|E\\|}\_{F} = {{\\|}\Lambda - W{\\|}}\_{F}
     /// $$
     ///
-    /// The same as `syevd`, the user has to provide working space pointed by input parameter `work`. The input parameter `lwork` is the size of the working space, and it is returned by `syevj_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The same as `syevd`, the user has to provide working space pointed by input parameter `work`. The input parameter `lwork` is the size of the working space, and it is returned by `syevj_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
     /// If output parameter `info = -i` (less than zero), the `i-th` parameter is wrong (not counting handle). If `info = n+1`, `syevj` does not converge under given tolerance and maximum sweeps.
     ///
@@ -14342,7 +14342,7 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `n`: Number of rows (or columns) of matrix `A`.
     /// - `A`: &lt;type> array of dimension `lda * n` with `lda` is not less than `max(1,n)`. If `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], the leading n-by-n upper triangular part of `A` contains the upper triangular part of the matrix `A`. If `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], the leading n-by-n lower triangular part of `A` contains the lower triangular part of the matrix `A`. On exit, if `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], and `info` = 0, `A` contains the orthonormal eigenvectors of the matrix `A`. If `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`], the contents of `A` are destroyed.
     /// - `lda`: Leading dimension of two-dimensional array used to store matrix `A`.
-    /// - `W`: A real array of dimension `n`. The eigenvalue values of `A`, in ascending order ie, sorted so that `W(i) &lt;= W(i+1)`.
+    /// - `W`: A real array of dimension `n`. The eigenvalue values of `A`, in ascending order ie, sorted so that `W(i) <= W(i+1)`.
     /// - `work`: Working space, &lt;type> array of size `lwork`.
     /// - `lwork`: Size of `work`, returned by `syevj_bufferSize`.
     /// - `info`: If `info = 0`, the operation is successful. If `info = -i`, the `i-th` parameter is wrong (not counting handle). If `info = n+1`, `syevj` does not converge under given tolerance and maximum sweeps.
@@ -14350,10 +14350,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0`, or `lda&lt;max(1,n)`, or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0`, or `lda<max(1,n)`, or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
     pub fn cusolverDnCheevj(
         handle: cusolverDnHandle_t,
         jobz: cusolverEigMode_t,
@@ -14377,7 +14377,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function computes eigenvalues and eigenvectors of a symmetric (Hermitian) $n \times n$ matrix `A`. The standard symmetric eigenvalue problem is:
     /// $$
-    /// A\\*Q = Q\\*\Lambda
+    /// A\*Q = Q\*\Lambda
     /// $$
     ///
     /// where `Λ` is a real $n \times n$ diagonal matrix. `Q` is an $n \times n$ unitary matrix. The diagonal elements of `Λ` are the eigenvalues of `A` in ascending order.
@@ -14388,14 +14388,14 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// `syevj` iteratively generates a sequence of unitary matrices to transform matrix `A` to the following form:
     /// $$
-    /// V^{H}\\*A\\*V = W + E
+    /// V^{H}\*A\*V = W + E
     /// $$
     ///
     /// where `W` is diagonal and `E` is symmetric without diagonal.
     ///
     /// During the iterations, the Frobenius norm of `E` decreases monotonically. As `E` goes down to zero, `W` is the set of eigenvalues. In practice, Jacobi method stops if:
     /// $$
-    /// {\\|E\\|}_{F}\leq\operatorname{eps}\\*{\\|A\\|}_{F}
+    /// {\\|E\\|}\_{F}\leq\operatorname{eps}\*{\\|A\\|}\_{F}
     /// $$
     ///
     /// where `eps` is the given tolerance.
@@ -14406,10 +14406,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// After `syevj`, the user can query residual by function [`cusolverDnXsyevjGetResidual`] and number of executed sweeps by function [`cusolverDnXsyevjGetSweeps`]. However the user needs to be aware that residual is the Frobenius norm of `E`, not accuracy of individual eigenvalue, i.e.
     /// $$
-    /// {residual}={\\|E\\|}_{F} = {{\\|}\Lambda - W{\\|}}_{F}
+    /// {residual}={\\|E\\|}\_{F} = {{\\|}\Lambda - W{\\|}}\_{F}
     /// $$
     ///
-    /// The same as `syevd`, the user has to provide working space pointed by input parameter `work`. The input parameter `lwork` is the size of the working space, and it is returned by `syevj_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The same as `syevd`, the user has to provide working space pointed by input parameter `work`. The input parameter `lwork` is the size of the working space, and it is returned by `syevj_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
     /// If output parameter `info = -i` (less than zero), the `i-th` parameter is wrong (not counting handle). If `info = n+1`, `syevj` does not converge under given tolerance and maximum sweeps.
     ///
@@ -14427,7 +14427,7 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `n`: Number of rows (or columns) of matrix `A`.
     /// - `A`: &lt;type> array of dimension `lda * n` with `lda` is not less than `max(1,n)`. If `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], the leading n-by-n upper triangular part of `A` contains the upper triangular part of the matrix `A`. If `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], the leading n-by-n lower triangular part of `A` contains the lower triangular part of the matrix `A`. On exit, if `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], and `info` = 0, `A` contains the orthonormal eigenvectors of the matrix `A`. If `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`], the contents of `A` are destroyed.
     /// - `lda`: Leading dimension of two-dimensional array used to store matrix `A`.
-    /// - `W`: A real array of dimension `n`. The eigenvalue values of `A`, in ascending order ie, sorted so that `W(i) &lt;= W(i+1)`.
+    /// - `W`: A real array of dimension `n`. The eigenvalue values of `A`, in ascending order ie, sorted so that `W(i) <= W(i+1)`.
     /// - `work`: Working space, &lt;type> array of size `lwork`.
     /// - `lwork`: Size of `work`, returned by `syevj_bufferSize`.
     /// - `info`: If `info = 0`, the operation is successful. If `info = -i`, the `i-th` parameter is wrong (not counting handle). If `info = n+1`, `syevj` does not converge under given tolerance and maximum sweeps.
@@ -14435,10 +14435,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0`, or `lda&lt;max(1,n)`, or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0`, or `lda<max(1,n)`, or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
     pub fn cusolverDnZheevj(
         handle: cusolverDnHandle_t,
         jobz: cusolverEigMode_t,
@@ -14548,17 +14548,17 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{eig}(A,B) =
     /// \begin{cases}
-    /// A * V = B * V * \Lambda & \text{if } itype = \text{CUSOLVER_EIG_TYPE_1} \\
-    /// A * B * V = V * \Lambda & \text{if } itype = \text{CUSOLVER_EIG_TYPE_2} \\
-    /// B * A * V = V * \Lambda & \text{if } itype = \text{CUSOLVER_EIG_TYPE_3}
+    /// A \* V = B \* V \* \Lambda & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_1} \\\\
+    /// A \* B \* V = V \* \Lambda & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_2} \\\\
+    /// B \* A \* V = V \* \Lambda & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_3}
     /// \end{cases}
     /// $$
     ///
     /// where the matrix `B` is positive definite. `Λ` is a real $n \times n$ diagonal matrix. The diagonal elements of `Λ` are the eigenvalues of (`A`, `B`) in ascending order. `V` is an $n \times n$ orthogonal matrix. The eigenvectors are normalized as follows:
     /// $$
     /// \begin{cases}
-    /// V^H * B * V = I & \text{if } itype = \text{CUSOLVER_EIG_TYPE_1 or CUSOLVER_EIG_TYPE_2} \\
-    /// V^H * \operatorname{inv}(B) * V = I & \text{if } itype = \text{CUSOLVER_EIG_TYPE_3}
+    /// V^H \* B \* V = I & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_1 or CUSOLVER\\\_EIG\\\_TYPE\\\_2} \\\\
+    /// V^H \* \operatorname{inv}(B) \* V = I & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_3}
     /// \end{cases}
     /// $$
     ///
@@ -14566,24 +14566,24 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// However the meaning of residual is different from `syevj`. `sygvj` first computes Cholesky factorization of matrix `B`,
     /// $$
-    /// B = L\\*L^{H}
+    /// B = L\*L^{H}
     /// $$
     ///
     /// transform the problem to standard eigenvalue problem, then calls `syevj`.
     ///
     /// For example, the standard eigenvalue problem of type I is:
     /// $$
-    /// M\\*Q = Q\\*\Lambda
+    /// M\*Q = Q\*\Lambda
     /// $$
     ///
     /// where matrix `M` is symmetric:
     /// $$
-    /// M = L^{-1}\\*A\\*L^{-H}
+    /// M = L^{-1}\*A\*L^{-H}
     /// $$
     ///
     /// The residual is the result of `syevj` on matrix `M`, not `A`.
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is the size of the working space, and it is returned by `sygvj_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is the size of the working space, and it is returned by `sygvj_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
     /// If output parameter `info = -i` (less than zero), the `i-th` parameter is wrong (not counting handle). If `info = i` (i > 0 and i&lt;=n), `B` is not positive definite, the factorization of `B` could not be completed and no eigenvalues or eigenvectors were computed. If `info = n+1`, `syevj` does not converge under given tolerance and maximum sweeps. In this case, the eigenvalues and eigenvectors are still computed because non-convergence comes from improper tolerance of maximum sweeps.
     ///
@@ -14609,10 +14609,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0`, or `lda&lt;max(1,n)`, or `ldb&lt;max(1,n)`, or `itype` is not 1, 2 or 3, or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0`, or `lda<max(1,n)`, or `ldb<max(1,n)`, or `itype` is not 1, 2 or 3, or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
     pub fn cusolverDnSsygvj(
         handle: cusolverDnHandle_t,
         itype: cusolverEigType_t,
@@ -14641,17 +14641,17 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{eig}(A,B) =
     /// \begin{cases}
-    /// A * V = B * V * \Lambda & \text{if } itype = \text{CUSOLVER_EIG_TYPE_1} \\
-    /// A * B * V = V * \Lambda & \text{if } itype = \text{CUSOLVER_EIG_TYPE_2} \\
-    /// B * A * V = V * \Lambda & \text{if } itype = \text{CUSOLVER_EIG_TYPE_3}
+    /// A \* V = B \* V \* \Lambda & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_1} \\\\
+    /// A \* B \* V = V \* \Lambda & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_2} \\\\
+    /// B \* A \* V = V \* \Lambda & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_3}
     /// \end{cases}
     /// $$
     ///
     /// where the matrix `B` is positive definite. `Λ` is a real $n \times n$ diagonal matrix. The diagonal elements of `Λ` are the eigenvalues of (`A`, `B`) in ascending order. `V` is an $n \times n$ orthogonal matrix. The eigenvectors are normalized as follows:
     /// $$
     /// \begin{cases}
-    /// V^H * B * V = I & \text{if } itype = \text{CUSOLVER_EIG_TYPE_1 or CUSOLVER_EIG_TYPE_2} \\
-    /// V^H * \operatorname{inv}(B) * V = I & \text{if } itype = \text{CUSOLVER_EIG_TYPE_3}
+    /// V^H \* B \* V = I & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_1 or CUSOLVER\\\_EIG\\\_TYPE\\\_2} \\\\
+    /// V^H \* \operatorname{inv}(B) \* V = I & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_3}
     /// \end{cases}
     /// $$
     ///
@@ -14659,24 +14659,24 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// However the meaning of residual is different from `syevj`. `sygvj` first computes Cholesky factorization of matrix `B`,
     /// $$
-    /// B = L\\*L^{H}
+    /// B = L\*L^{H}
     /// $$
     ///
     /// transform the problem to standard eigenvalue problem, then calls `syevj`.
     ///
     /// For example, the standard eigenvalue problem of type I is:
     /// $$
-    /// M\\*Q = Q\\*\Lambda
+    /// M\*Q = Q\*\Lambda
     /// $$
     ///
     /// where matrix `M` is symmetric:
     /// $$
-    /// M = L^{-1}\\*A\\*L^{-H}
+    /// M = L^{-1}\*A\*L^{-H}
     /// $$
     ///
     /// The residual is the result of `syevj` on matrix `M`, not `A`.
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is the size of the working space, and it is returned by `sygvj_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is the size of the working space, and it is returned by `sygvj_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
     /// If output parameter `info = -i` (less than zero), the `i-th` parameter is wrong (not counting handle). If `info = i` (i > 0 and i&lt;=n), `B` is not positive definite, the factorization of `B` could not be completed and no eigenvalues or eigenvectors were computed. If `info = n+1`, `syevj` does not converge under given tolerance and maximum sweeps. In this case, the eigenvalues and eigenvectors are still computed because non-convergence comes from improper tolerance of maximum sweeps.
     ///
@@ -14702,10 +14702,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0`, or `lda&lt;max(1,n)`, or `ldb&lt;max(1,n)`, or `itype` is not 1, 2 or 3, or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0`, or `lda<max(1,n)`, or `ldb<max(1,n)`, or `itype` is not 1, 2 or 3, or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
     pub fn cusolverDnDsygvj(
         handle: cusolverDnHandle_t,
         itype: cusolverEigType_t,
@@ -14734,17 +14734,17 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{eig}(A,B) =
     /// \begin{cases}
-    /// A * V = B * V * \Lambda & \text{if } itype = \text{CUSOLVER_EIG_TYPE_1} \\
-    /// A * B * V = V * \Lambda & \text{if } itype = \text{CUSOLVER_EIG_TYPE_2} \\
-    /// B * A * V = V * \Lambda & \text{if } itype = \text{CUSOLVER_EIG_TYPE_3}
+    /// A \* V = B \* V \* \Lambda & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_1} \\\\
+    /// A \* B \* V = V \* \Lambda & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_2} \\\\
+    /// B \* A \* V = V \* \Lambda & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_3}
     /// \end{cases}
     /// $$
     ///
     /// where the matrix `B` is positive definite. `Λ` is a real $n \times n$ diagonal matrix. The diagonal elements of `Λ` are the eigenvalues of (`A`, `B`) in ascending order. `V` is an $n \times n$ orthogonal matrix. The eigenvectors are normalized as follows:
     /// $$
     /// \begin{cases}
-    /// V^H * B * V = I & \text{if } itype = \text{CUSOLVER_EIG_TYPE_1 or CUSOLVER_EIG_TYPE_2} \\
-    /// V^H * \operatorname{inv}(B) * V = I & \text{if } itype = \text{CUSOLVER_EIG_TYPE_3}
+    /// V^H \* B \* V = I & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_1 or CUSOLVER\\\_EIG\\\_TYPE\\\_2} \\\\
+    /// V^H \* \operatorname{inv}(B) \* V = I & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_3}
     /// \end{cases}
     /// $$
     ///
@@ -14752,24 +14752,24 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// However the meaning of residual is different from `syevj`. `sygvj` first computes Cholesky factorization of matrix `B`,
     /// $$
-    /// B = L\\*L^{H}
+    /// B = L\*L^{H}
     /// $$
     ///
     /// transform the problem to standard eigenvalue problem, then calls `syevj`.
     ///
     /// For example, the standard eigenvalue problem of type I is:
     /// $$
-    /// M\\*Q = Q\\*\Lambda
+    /// M\*Q = Q\*\Lambda
     /// $$
     ///
     /// where matrix `M` is symmetric:
     /// $$
-    /// M = L^{-1}\\*A\\*L^{-H}
+    /// M = L^{-1}\*A\*L^{-H}
     /// $$
     ///
     /// The residual is the result of `syevj` on matrix `M`, not `A`.
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is the size of the working space, and it is returned by `sygvj_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is the size of the working space, and it is returned by `sygvj_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
     /// If output parameter `info = -i` (less than zero), the `i-th` parameter is wrong (not counting handle). If `info = i` (i > 0 and i&lt;=n), `B` is not positive definite, the factorization of `B` could not be completed and no eigenvalues or eigenvectors were computed. If `info = n+1`, `syevj` does not converge under given tolerance and maximum sweeps. In this case, the eigenvalues and eigenvectors are still computed because non-convergence comes from improper tolerance of maximum sweeps.
     ///
@@ -14795,10 +14795,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0`, or `lda&lt;max(1,n)`, or `ldb&lt;max(1,n)`, or `itype` is not 1, 2 or 3, or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0`, or `lda<max(1,n)`, or `ldb<max(1,n)`, or `itype` is not 1, 2 or 3, or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
     pub fn cusolverDnChegvj(
         handle: cusolverDnHandle_t,
         itype: cusolverEigType_t,
@@ -14827,17 +14827,17 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{eig}(A,B) =
     /// \begin{cases}
-    /// A * V = B * V * \Lambda & \text{if } itype = \text{CUSOLVER_EIG_TYPE_1} \\
-    /// A * B * V = V * \Lambda & \text{if } itype = \text{CUSOLVER_EIG_TYPE_2} \\
-    /// B * A * V = V * \Lambda & \text{if } itype = \text{CUSOLVER_EIG_TYPE_3}
+    /// A \* V = B \* V \* \Lambda & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_1} \\\\
+    /// A \* B \* V = V \* \Lambda & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_2} \\\\
+    /// B \* A \* V = V \* \Lambda & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_3}
     /// \end{cases}
     /// $$
     ///
     /// where the matrix `B` is positive definite. `Λ` is a real $n \times n$ diagonal matrix. The diagonal elements of `Λ` are the eigenvalues of (`A`, `B`) in ascending order. `V` is an $n \times n$ orthogonal matrix. The eigenvectors are normalized as follows:
     /// $$
     /// \begin{cases}
-    /// V^H * B * V = I & \text{if } itype = \text{CUSOLVER_EIG_TYPE_1 or CUSOLVER_EIG_TYPE_2} \\
-    /// V^H * \operatorname{inv}(B) * V = I & \text{if } itype = \text{CUSOLVER_EIG_TYPE_3}
+    /// V^H \* B \* V = I & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_1 or CUSOLVER\\\_EIG\\\_TYPE\\\_2} \\\\
+    /// V^H \* \operatorname{inv}(B) \* V = I & \text{if } itype = \text{CUSOLVER\\\_EIG\\\_TYPE\\\_3}
     /// \end{cases}
     /// $$
     ///
@@ -14845,24 +14845,24 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// However the meaning of residual is different from `syevj`. `sygvj` first computes Cholesky factorization of matrix `B`,
     /// $$
-    /// B = L\\*L^{H}
+    /// B = L\*L^{H}
     /// $$
     ///
     /// transform the problem to standard eigenvalue problem, then calls `syevj`.
     ///
     /// For example, the standard eigenvalue problem of type I is:
     /// $$
-    /// M\\*Q = Q\\*\Lambda
+    /// M\*Q = Q\*\Lambda
     /// $$
     ///
     /// where matrix `M` is symmetric:
     /// $$
-    /// M = L^{-1}\\*A\\*L^{-H}
+    /// M = L^{-1}\*A\*L^{-H}
     /// $$
     ///
     /// The residual is the result of `syevj` on matrix `M`, not `A`.
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is the size of the working space, and it is returned by `sygvj_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is the size of the working space, and it is returned by `sygvj_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
     /// If output parameter `info = -i` (less than zero), the `i-th` parameter is wrong (not counting handle). If `info = i` (i > 0 and i&lt;=n), `B` is not positive definite, the factorization of `B` could not be completed and no eigenvalues or eigenvectors were computed. If `info = n+1`, `syevj` does not converge under given tolerance and maximum sweeps. In this case, the eigenvalues and eigenvectors are still computed because non-convergence comes from improper tolerance of maximum sweeps.
     ///
@@ -14888,10 +14888,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0`, or `lda&lt;max(1,n)`, or `ldb&lt;max(1,n)`, or `itype` is not 1, 2 or 3, or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0`, or `lda<max(1,n)`, or `ldb<max(1,n)`, or `itype` is not 1, 2 or 3, or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
     pub fn cusolverDnZhegvj(
         handle: cusolverDnHandle_t,
         itype: cusolverEigType_t,
@@ -14918,8 +14918,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ALLOC_FAILED`]: The resources could not be allocated.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The structure was initialized successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ALLOC_FAILED`]: The resources could not be allocated.
     pub fn cusolverDnCreateGesvdjInfo(info: *mut gesvdjInfo_t) -> cusolverStatus_t;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -14985,7 +14985,7 @@ singe_loader::functions! { crate::LIBRARY;
 singe_loader::functions! { crate::LIBRARY;
     /// This function reports the Frobenius norm of the internal residual returned by `gesvdj`. Note that this is `not` the Frobenious norm of the exact residual calculated as:
     /// $$
-    /// {\\|{S} - {U}^{H}\\*{A}\\*{V}\\|}_{F}
+    /// {\\|{S} - {U}^{H}\*{A}\*{V}\\|}\_{F}
     /// $$
     ///
     /// This function does not support `gesvdjBatched`. If the user calls this function after `gesvdjBatched`, the error [`cusolverStatus_t::CUSOLVER_STATUS_NOT_SUPPORTED`] is returned.
@@ -14998,8 +14998,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_SUPPORTED`]: Does not support batched version.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_SUPPORTED`]: Does not support batched version.
     pub fn cusolverDnXgesvdjGetResidual(
         handle: cusolverDnHandle_t,
         info: gesvdjInfo_t,
@@ -15017,8 +15017,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_SUPPORTED`]: Does not support batched version.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_SUPPORTED`]: Does not support batched version.
     pub fn cusolverDnXgesvdjGetSweeps(
         handle: cusolverDnHandle_t,
         info: gesvdjInfo_t,
@@ -15126,36 +15126,36 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function computes singular values and singular vectors of a sequence of general $m \times n$ matrices:
     /// $$
-    /// A_{j} = U_{j}\\*\Sigma_{j}\\*V_{j}^{H}
+    /// A\_{j} = U\_{j}\*\Sigma\_{j}\*V\_{j}^{H}
     /// $$
     ///
-    /// where $\Sigma_{j}$ is a real $m \times n$ diagonal matrix which is zero except for its `min(m,n)` diagonal elements. $U_{j}$ (left singular vectors) is an $m \times m$ unitary matrix and $V_{j}$ (right singular vectors) is a $n \times n$ unitary matrix. The diagonal elements of $\Sigma_{j}$ are the singular values of $A_{j}$ in either descending order or non-sorting order.
+    /// where $\Sigma\_{j}$ is a real $m \times n$ diagonal matrix which is zero except for its `min(m,n)` diagonal elements. $U\_{j}$ (left singular vectors) is an $m \times m$ unitary matrix and $V\_{j}$ (right singular vectors) is a $n \times n$ unitary matrix. The diagonal elements of $\Sigma\_{j}$ are the singular values of $A\_{j}$ in either descending order or non-sorting order.
     ///
     /// `gesvdjBatched` performs `gesvdj` on each matrix. It requires that all matrices are of the same size `m,n` no greater than 32 and are packed in contiguous way,
     /// $$
     /// \begin{split}A = \begin{pmatrix}
-    /// {A0} & {A1} & \cdots \\\\
+    ///  {A0} & {A1} & \cdots \\\\
     /// \end{pmatrix}\end{split}
     /// $$
     ///
-    /// Each matrix is column-major with leading dimension `lda`, so the formula for random access is $A_{k}\operatorname{(i,j)} = {A\lbrack\ i\ +\ lda\\*j\ +\ lda\\*n\\*k\rbrack}$.
+    /// Each matrix is column-major with leading dimension `lda`, so the formula for random access is $A\_{k}\operatorname{(i,j)} = {A\lbrack\ i\ +\ lda\*j\ +\ lda\*n\*k\rbrack}$.
     ///
     /// The parameter `S` also contains singular values of each matrix in contiguous way,
     /// $$
     /// \begin{split}S = \begin{pmatrix}
-    /// {S0} & {S1} & \cdots \\\\
+    ///  {S0} & {S1} & \cdots \\\\
     /// \end{pmatrix}\end{split}
     /// $$
     ///
-    /// The formula for random access of `S` is $S_{k}\operatorname{(j)} = {S\lbrack\ j\ +\ min(m,n)\\*k\rbrack}$.
+    /// The formula for random access of `S` is $S\_{k}\operatorname{(j)} = {S\lbrack\ j\ +\ min(m,n)\*k\rbrack}$.
     ///
     /// Except for tolerance and maximum sweeps, `gesvdjBatched` can either sort the singular values in descending order (default) or chose as-is (without sorting) by the function [`cusolverDnXgesvdjSetSortEig`]. If the user packs several tiny matrices into diagonal blocks of one matrix, non-sorting option can separate singular values of those tiny matrices.
     ///
     /// `gesvdjBatched` cannot report residual and executed sweeps by function [`cusolverDnXgesvdjGetResidual`] and [`cusolverDnXgesvdjGetSweeps`]. Any call of the above two returns [`cusolverStatus_t::CUSOLVER_STATUS_NOT_SUPPORTED`]. The user needs to compute residual explicitly.
     ///
-    /// The user has to provide working space pointed by input parameter `work`. The input parameter `lwork` is the size of the working space, and it is returned by `gesvdjBatched_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space pointed by input parameter `work`. The input parameter `lwork` is the size of the working space, and it is returned by `gesvdjBatched_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
-    /// The output parameter `info` is an integer array of size `batchSize`. If the function returns [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`], the first element `info\[0\] = -i` (less than zero) indicates `i-th` parameter is wrong (not counting handle). Otherwise, if `info\[i\] = min(m,n)+1`, `gesvdjBatched` does not converge on `i-th` matrix under given tolerance and maximum sweeps.
+    /// The output parameter `info` is an integer array of size `batchSize`. If the function returns [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`], the first element `info[0] = -i` (less than zero) indicates `i-th` parameter is wrong (not counting handle). Otherwise, if `info[i] = min(m,n)+1`, `gesvdjBatched` does not converge on `i-th` matrix under given tolerance and maximum sweeps.
     ///
     /// Please visit [cuSOLVER Library Samples - gesvdjBatched](https://github.com/NVIDIA/CUDALibrarySamples/tree/main/cuSOLVER/gesvdjBatched) for a code example.
     ///
@@ -15174,16 +15174,16 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `ldv`: Leading dimension of two-dimensional array used to store matrix `Vj`. `ldv` is not less than `max(1,n)`.
     /// - `work`: &lt;type> array of size `lwork`, working space.
     /// - `lwork`: Size of `work`, returned by `gesvdjBatched_bufferSize`.
-    /// - `info`: An integer array of dimension `batchSize`. If [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`] is returned, `info\[0\] = -i` (less than zero) indicates `i-th` parameter is wrong (not counting handle). Otherwise, if `info\[i\] = 0`, the operation is successful. if `info\[i\] = min(m,n)+1`, `gesvdjBatched` dose not converge on `i-th` matrix under given tolerance and maximum sweeps.
+    /// - `info`: An integer array of dimension `batchSize`. If [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`] is returned, `info[0] = -i` (less than zero) indicates `i-th` parameter is wrong (not counting handle). Otherwise, if `info[i] = 0`, the operation is successful. if `info[i] = min(m,n)+1`, `gesvdjBatched` dose not converge on `i-th` matrix under given tolerance and maximum sweeps.
     /// - `params`: Structure filled with parameters of Jacobi algorithm. `params` can be destroyed after the host thread exits the routine.
     /// - `batchSize`: Number of matrices.
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n&lt;0` or `lda&lt;max(1,m)` or `ldu&lt;max(1,m)` or `ldv&lt;max(1,n)` or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `batchSize&lt;0`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n<0` or `lda<max(1,m)` or `ldu<max(1,m)` or `ldv<max(1,n)` or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `batchSize<0`).
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
     pub fn cusolverDnSgesvdjBatched(
         handle: cusolverDnHandle_t,
         jobz: cusolverEigMode_t,
@@ -15212,36 +15212,36 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function computes singular values and singular vectors of a sequence of general $m \times n$ matrices:
     /// $$
-    /// A_{j} = U_{j}\\*\Sigma_{j}\\*V_{j}^{H}
+    /// A\_{j} = U\_{j}\*\Sigma\_{j}\*V\_{j}^{H}
     /// $$
     ///
-    /// where $\Sigma_{j}$ is a real $m \times n$ diagonal matrix which is zero except for its `min(m,n)` diagonal elements. $U_{j}$ (left singular vectors) is an $m \times m$ unitary matrix and $V_{j}$ (right singular vectors) is a $n \times n$ unitary matrix. The diagonal elements of $\Sigma_{j}$ are the singular values of $A_{j}$ in either descending order or non-sorting order.
+    /// where $\Sigma\_{j}$ is a real $m \times n$ diagonal matrix which is zero except for its `min(m,n)` diagonal elements. $U\_{j}$ (left singular vectors) is an $m \times m$ unitary matrix and $V\_{j}$ (right singular vectors) is a $n \times n$ unitary matrix. The diagonal elements of $\Sigma\_{j}$ are the singular values of $A\_{j}$ in either descending order or non-sorting order.
     ///
     /// `gesvdjBatched` performs `gesvdj` on each matrix. It requires that all matrices are of the same size `m,n` no greater than 32 and are packed in contiguous way,
     /// $$
     /// \begin{split}A = \begin{pmatrix}
-    /// {A0} & {A1} & \cdots \\\\
+    ///  {A0} & {A1} & \cdots \\\\
     /// \end{pmatrix}\end{split}
     /// $$
     ///
-    /// Each matrix is column-major with leading dimension `lda`, so the formula for random access is $A_{k}\operatorname{(i,j)} = {A\lbrack\ i\ +\ lda\\*j\ +\ lda\\*n\\*k\rbrack}$.
+    /// Each matrix is column-major with leading dimension `lda`, so the formula for random access is $A\_{k}\operatorname{(i,j)} = {A\lbrack\ i\ +\ lda\*j\ +\ lda\*n\*k\rbrack}$.
     ///
     /// The parameter `S` also contains singular values of each matrix in contiguous way,
     /// $$
     /// \begin{split}S = \begin{pmatrix}
-    /// {S0} & {S1} & \cdots \\\\
+    ///  {S0} & {S1} & \cdots \\\\
     /// \end{pmatrix}\end{split}
     /// $$
     ///
-    /// The formula for random access of `S` is $S_{k}\operatorname{(j)} = {S\lbrack\ j\ +\ min(m,n)\\*k\rbrack}$.
+    /// The formula for random access of `S` is $S\_{k}\operatorname{(j)} = {S\lbrack\ j\ +\ min(m,n)\*k\rbrack}$.
     ///
     /// Except for tolerance and maximum sweeps, `gesvdjBatched` can either sort the singular values in descending order (default) or chose as-is (without sorting) by the function [`cusolverDnXgesvdjSetSortEig`]. If the user packs several tiny matrices into diagonal blocks of one matrix, non-sorting option can separate singular values of those tiny matrices.
     ///
     /// `gesvdjBatched` cannot report residual and executed sweeps by function [`cusolverDnXgesvdjGetResidual`] and [`cusolverDnXgesvdjGetSweeps`]. Any call of the above two returns [`cusolverStatus_t::CUSOLVER_STATUS_NOT_SUPPORTED`]. The user needs to compute residual explicitly.
     ///
-    /// The user has to provide working space pointed by input parameter `work`. The input parameter `lwork` is the size of the working space, and it is returned by `gesvdjBatched_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space pointed by input parameter `work`. The input parameter `lwork` is the size of the working space, and it is returned by `gesvdjBatched_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
-    /// The output parameter `info` is an integer array of size `batchSize`. If the function returns [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`], the first element `info\[0\] = -i` (less than zero) indicates `i-th` parameter is wrong (not counting handle). Otherwise, if `info\[i\] = min(m,n)+1`, `gesvdjBatched` does not converge on `i-th` matrix under given tolerance and maximum sweeps.
+    /// The output parameter `info` is an integer array of size `batchSize`. If the function returns [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`], the first element `info[0] = -i` (less than zero) indicates `i-th` parameter is wrong (not counting handle). Otherwise, if `info[i] = min(m,n)+1`, `gesvdjBatched` does not converge on `i-th` matrix under given tolerance and maximum sweeps.
     ///
     /// Please visit [cuSOLVER Library Samples - gesvdjBatched](https://github.com/NVIDIA/CUDALibrarySamples/tree/main/cuSOLVER/gesvdjBatched) for a code example.
     ///
@@ -15260,16 +15260,16 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `ldv`: Leading dimension of two-dimensional array used to store matrix `Vj`. `ldv` is not less than `max(1,n)`.
     /// - `work`: &lt;type> array of size `lwork`, working space.
     /// - `lwork`: Size of `work`, returned by `gesvdjBatched_bufferSize`.
-    /// - `info`: An integer array of dimension `batchSize`. If [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`] is returned, `info\[0\] = -i` (less than zero) indicates `i-th` parameter is wrong (not counting handle). Otherwise, if `info\[i\] = 0`, the operation is successful. if `info\[i\] = min(m,n)+1`, `gesvdjBatched` dose not converge on `i-th` matrix under given tolerance and maximum sweeps.
+    /// - `info`: An integer array of dimension `batchSize`. If [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`] is returned, `info[0] = -i` (less than zero) indicates `i-th` parameter is wrong (not counting handle). Otherwise, if `info[i] = 0`, the operation is successful. if `info[i] = min(m,n)+1`, `gesvdjBatched` dose not converge on `i-th` matrix under given tolerance and maximum sweeps.
     /// - `params`: Structure filled with parameters of Jacobi algorithm. `params` can be destroyed after the host thread exits the routine.
     /// - `batchSize`: Number of matrices.
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n&lt;0` or `lda&lt;max(1,m)` or `ldu&lt;max(1,m)` or `ldv&lt;max(1,n)` or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `batchSize&lt;0`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n<0` or `lda<max(1,m)` or `ldu<max(1,m)` or `ldv<max(1,n)` or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `batchSize<0`).
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
     pub fn cusolverDnDgesvdjBatched(
         handle: cusolverDnHandle_t,
         jobz: cusolverEigMode_t,
@@ -15298,36 +15298,36 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function computes singular values and singular vectors of a sequence of general $m \times n$ matrices:
     /// $$
-    /// A_{j} = U_{j}\\*\Sigma_{j}\\*V_{j}^{H}
+    /// A\_{j} = U\_{j}\*\Sigma\_{j}\*V\_{j}^{H}
     /// $$
     ///
-    /// where $\Sigma_{j}$ is a real $m \times n$ diagonal matrix which is zero except for its `min(m,n)` diagonal elements. $U_{j}$ (left singular vectors) is an $m \times m$ unitary matrix and $V_{j}$ (right singular vectors) is a $n \times n$ unitary matrix. The diagonal elements of $\Sigma_{j}$ are the singular values of $A_{j}$ in either descending order or non-sorting order.
+    /// where $\Sigma\_{j}$ is a real $m \times n$ diagonal matrix which is zero except for its `min(m,n)` diagonal elements. $U\_{j}$ (left singular vectors) is an $m \times m$ unitary matrix and $V\_{j}$ (right singular vectors) is a $n \times n$ unitary matrix. The diagonal elements of $\Sigma\_{j}$ are the singular values of $A\_{j}$ in either descending order or non-sorting order.
     ///
     /// `gesvdjBatched` performs `gesvdj` on each matrix. It requires that all matrices are of the same size `m,n` no greater than 32 and are packed in contiguous way,
     /// $$
     /// \begin{split}A = \begin{pmatrix}
-    /// {A0} & {A1} & \cdots \\\\
+    ///  {A0} & {A1} & \cdots \\\\
     /// \end{pmatrix}\end{split}
     /// $$
     ///
-    /// Each matrix is column-major with leading dimension `lda`, so the formula for random access is $A_{k}\operatorname{(i,j)} = {A\lbrack\ i\ +\ lda\\*j\ +\ lda\\*n\\*k\rbrack}$.
+    /// Each matrix is column-major with leading dimension `lda`, so the formula for random access is $A\_{k}\operatorname{(i,j)} = {A\lbrack\ i\ +\ lda\*j\ +\ lda\*n\*k\rbrack}$.
     ///
     /// The parameter `S` also contains singular values of each matrix in contiguous way,
     /// $$
     /// \begin{split}S = \begin{pmatrix}
-    /// {S0} & {S1} & \cdots \\\\
+    ///  {S0} & {S1} & \cdots \\\\
     /// \end{pmatrix}\end{split}
     /// $$
     ///
-    /// The formula for random access of `S` is $S_{k}\operatorname{(j)} = {S\lbrack\ j\ +\ min(m,n)\\*k\rbrack}$.
+    /// The formula for random access of `S` is $S\_{k}\operatorname{(j)} = {S\lbrack\ j\ +\ min(m,n)\*k\rbrack}$.
     ///
     /// Except for tolerance and maximum sweeps, `gesvdjBatched` can either sort the singular values in descending order (default) or chose as-is (without sorting) by the function [`cusolverDnXgesvdjSetSortEig`]. If the user packs several tiny matrices into diagonal blocks of one matrix, non-sorting option can separate singular values of those tiny matrices.
     ///
     /// `gesvdjBatched` cannot report residual and executed sweeps by function [`cusolverDnXgesvdjGetResidual`] and [`cusolverDnXgesvdjGetSweeps`]. Any call of the above two returns [`cusolverStatus_t::CUSOLVER_STATUS_NOT_SUPPORTED`]. The user needs to compute residual explicitly.
     ///
-    /// The user has to provide working space pointed by input parameter `work`. The input parameter `lwork` is the size of the working space, and it is returned by `gesvdjBatched_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space pointed by input parameter `work`. The input parameter `lwork` is the size of the working space, and it is returned by `gesvdjBatched_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
-    /// The output parameter `info` is an integer array of size `batchSize`. If the function returns [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`], the first element `info\[0\] = -i` (less than zero) indicates `i-th` parameter is wrong (not counting handle). Otherwise, if `info\[i\] = min(m,n)+1`, `gesvdjBatched` does not converge on `i-th` matrix under given tolerance and maximum sweeps.
+    /// The output parameter `info` is an integer array of size `batchSize`. If the function returns [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`], the first element `info[0] = -i` (less than zero) indicates `i-th` parameter is wrong (not counting handle). Otherwise, if `info[i] = min(m,n)+1`, `gesvdjBatched` does not converge on `i-th` matrix under given tolerance and maximum sweeps.
     ///
     /// Please visit [cuSOLVER Library Samples - gesvdjBatched](https://github.com/NVIDIA/CUDALibrarySamples/tree/main/cuSOLVER/gesvdjBatched) for a code example.
     ///
@@ -15346,16 +15346,16 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `ldv`: Leading dimension of two-dimensional array used to store matrix `Vj`. `ldv` is not less than `max(1,n)`.
     /// - `work`: &lt;type> array of size `lwork`, working space.
     /// - `lwork`: Size of `work`, returned by `gesvdjBatched_bufferSize`.
-    /// - `info`: An integer array of dimension `batchSize`. If [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`] is returned, `info\[0\] = -i` (less than zero) indicates `i-th` parameter is wrong (not counting handle). Otherwise, if `info\[i\] = 0`, the operation is successful. if `info\[i\] = min(m,n)+1`, `gesvdjBatched` dose not converge on `i-th` matrix under given tolerance and maximum sweeps.
+    /// - `info`: An integer array of dimension `batchSize`. If [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`] is returned, `info[0] = -i` (less than zero) indicates `i-th` parameter is wrong (not counting handle). Otherwise, if `info[i] = 0`, the operation is successful. if `info[i] = min(m,n)+1`, `gesvdjBatched` dose not converge on `i-th` matrix under given tolerance and maximum sweeps.
     /// - `params`: Structure filled with parameters of Jacobi algorithm. `params` can be destroyed after the host thread exits the routine.
     /// - `batchSize`: Number of matrices.
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n&lt;0` or `lda&lt;max(1,m)` or `ldu&lt;max(1,m)` or `ldv&lt;max(1,n)` or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `batchSize&lt;0`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n<0` or `lda<max(1,m)` or `ldu<max(1,m)` or `ldv<max(1,n)` or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `batchSize<0`).
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
     pub fn cusolverDnCgesvdjBatched(
         handle: cusolverDnHandle_t,
         jobz: cusolverEigMode_t,
@@ -15384,36 +15384,36 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function computes singular values and singular vectors of a sequence of general $m \times n$ matrices:
     /// $$
-    /// A_{j} = U_{j}\\*\Sigma_{j}\\*V_{j}^{H}
+    /// A\_{j} = U\_{j}\*\Sigma\_{j}\*V\_{j}^{H}
     /// $$
     ///
-    /// where $\Sigma_{j}$ is a real $m \times n$ diagonal matrix which is zero except for its `min(m,n)` diagonal elements. $U_{j}$ (left singular vectors) is an $m \times m$ unitary matrix and $V_{j}$ (right singular vectors) is a $n \times n$ unitary matrix. The diagonal elements of $\Sigma_{j}$ are the singular values of $A_{j}$ in either descending order or non-sorting order.
+    /// where $\Sigma\_{j}$ is a real $m \times n$ diagonal matrix which is zero except for its `min(m,n)` diagonal elements. $U\_{j}$ (left singular vectors) is an $m \times m$ unitary matrix and $V\_{j}$ (right singular vectors) is a $n \times n$ unitary matrix. The diagonal elements of $\Sigma\_{j}$ are the singular values of $A\_{j}$ in either descending order or non-sorting order.
     ///
     /// `gesvdjBatched` performs `gesvdj` on each matrix. It requires that all matrices are of the same size `m,n` no greater than 32 and are packed in contiguous way,
     /// $$
     /// \begin{split}A = \begin{pmatrix}
-    /// {A0} & {A1} & \cdots \\\\
+    ///  {A0} & {A1} & \cdots \\\\
     /// \end{pmatrix}\end{split}
     /// $$
     ///
-    /// Each matrix is column-major with leading dimension `lda`, so the formula for random access is $A_{k}\operatorname{(i,j)} = {A\lbrack\ i\ +\ lda\\*j\ +\ lda\\*n\\*k\rbrack}$.
+    /// Each matrix is column-major with leading dimension `lda`, so the formula for random access is $A\_{k}\operatorname{(i,j)} = {A\lbrack\ i\ +\ lda\*j\ +\ lda\*n\*k\rbrack}$.
     ///
     /// The parameter `S` also contains singular values of each matrix in contiguous way,
     /// $$
     /// \begin{split}S = \begin{pmatrix}
-    /// {S0} & {S1} & \cdots \\\\
+    ///  {S0} & {S1} & \cdots \\\\
     /// \end{pmatrix}\end{split}
     /// $$
     ///
-    /// The formula for random access of `S` is $S_{k}\operatorname{(j)} = {S\lbrack\ j\ +\ min(m,n)\\*k\rbrack}$.
+    /// The formula for random access of `S` is $S\_{k}\operatorname{(j)} = {S\lbrack\ j\ +\ min(m,n)\*k\rbrack}$.
     ///
     /// Except for tolerance and maximum sweeps, `gesvdjBatched` can either sort the singular values in descending order (default) or chose as-is (without sorting) by the function [`cusolverDnXgesvdjSetSortEig`]. If the user packs several tiny matrices into diagonal blocks of one matrix, non-sorting option can separate singular values of those tiny matrices.
     ///
     /// `gesvdjBatched` cannot report residual and executed sweeps by function [`cusolverDnXgesvdjGetResidual`] and [`cusolverDnXgesvdjGetSweeps`]. Any call of the above two returns [`cusolverStatus_t::CUSOLVER_STATUS_NOT_SUPPORTED`]. The user needs to compute residual explicitly.
     ///
-    /// The user has to provide working space pointed by input parameter `work`. The input parameter `lwork` is the size of the working space, and it is returned by `gesvdjBatched_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space pointed by input parameter `work`. The input parameter `lwork` is the size of the working space, and it is returned by `gesvdjBatched_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
-    /// The output parameter `info` is an integer array of size `batchSize`. If the function returns [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`], the first element `info\[0\] = -i` (less than zero) indicates `i-th` parameter is wrong (not counting handle). Otherwise, if `info\[i\] = min(m,n)+1`, `gesvdjBatched` does not converge on `i-th` matrix under given tolerance and maximum sweeps.
+    /// The output parameter `info` is an integer array of size `batchSize`. If the function returns [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`], the first element `info[0] = -i` (less than zero) indicates `i-th` parameter is wrong (not counting handle). Otherwise, if `info[i] = min(m,n)+1`, `gesvdjBatched` does not converge on `i-th` matrix under given tolerance and maximum sweeps.
     ///
     /// Please visit [cuSOLVER Library Samples - gesvdjBatched](https://github.com/NVIDIA/CUDALibrarySamples/tree/main/cuSOLVER/gesvdjBatched) for a code example.
     ///
@@ -15432,16 +15432,16 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `ldv`: Leading dimension of two-dimensional array used to store matrix `Vj`. `ldv` is not less than `max(1,n)`.
     /// - `work`: &lt;type> array of size `lwork`, working space.
     /// - `lwork`: Size of `work`, returned by `gesvdjBatched_bufferSize`.
-    /// - `info`: An integer array of dimension `batchSize`. If [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`] is returned, `info\[0\] = -i` (less than zero) indicates `i-th` parameter is wrong (not counting handle). Otherwise, if `info\[i\] = 0`, the operation is successful. if `info\[i\] = min(m,n)+1`, `gesvdjBatched` dose not converge on `i-th` matrix under given tolerance and maximum sweeps.
+    /// - `info`: An integer array of dimension `batchSize`. If [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`] is returned, `info[0] = -i` (less than zero) indicates `i-th` parameter is wrong (not counting handle). Otherwise, if `info[i] = 0`, the operation is successful. if `info[i] = min(m,n)+1`, `gesvdjBatched` dose not converge on `i-th` matrix under given tolerance and maximum sweeps.
     /// - `params`: Structure filled with parameters of Jacobi algorithm. `params` can be destroyed after the host thread exits the routine.
     /// - `batchSize`: Number of matrices.
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n&lt;0` or `lda&lt;max(1,m)` or `ldu&lt;max(1,m)` or `ldv&lt;max(1,n)` or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `batchSize&lt;0`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n<0` or `lda<max(1,m)` or `ldu<max(1,m)` or `ldv<max(1,n)` or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `batchSize<0`).
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
     pub fn cusolverDnZgesvdjBatched(
         handle: cusolverDnHandle_t,
         jobz: cusolverEigMode_t,
@@ -15562,7 +15562,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function computes the singular value decomposition (SVD) of an $m \times n$ matrix `A` and corresponding the left and/or right singular vectors. The SVD is written:
     /// $$
-    /// A = U\\*\Sigma\\*V^{H}
+    /// A = U\*\Sigma\*V^{H}
     /// $$
     ///
     /// where $\Sigma$ is an $m \times n$ matrix which is zero except for its `min(m,n)` diagonal elements, `U` is an $m \times m$ unitary matrix, and `V` is an $n \times n$ unitary matrix. The diagonal elements of $\Sigma$ are the singular values of `A`; they are real and non-negative, and are returned in descending order. The first `min(m,n)` columns of `U` and `V` are the left and right singular vectors of `A`.
@@ -15571,33 +15571,33 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// `gesvdj` iteratively generates a sequence of unitary matrices to transform matrix `A` to the following form:
     /// $$
-    /// U^{H}\\*A\\*V = S + E
+    /// U^{H}\*A\*V = S + E
     /// $$
     ///
     /// where `S` is diagonal and diagonal of `E` is zero.
     ///
     /// During the iterations, the Frobenius norm of `E` decreases monotonically. As `E` goes down to zero, `S` is the set of singular values. In practice, Jacobi method stops if:
     /// $$
-    /// {\\|E\\|}_{F}\leq\operatorname{eps}\\*{\\|A\\|}_{F}
+    /// {\\|E\\|}\_{F}\leq\operatorname{eps}\*{\\|A\\|}\_{F}
     /// $$
     ///
     /// where `eps` is given tolerance. Note that if the real residual norm:
     /// $$
-    /// {\\|{S} - {U}^{H}\\*{A}\\*{V}\\|}_{F}
+    /// {\\|{S} - {U}^{H}\*{A}\*{V}\\|}\_{F}
     /// $$
     ///
-    /// is computed, it will differ from ${\\|{E}\\|}_{F}$ up to roundoff errors of order $N = max(m, n)$, to still have the standard SVD accuracy expectation:
+    /// is computed, it will differ from ${\\|{E}\\|}\_{F}$ up to roundoff errors of order $N = max(m, n)$, to still have the standard SVD accuracy expectation:
     /// $$
-    /// \frac{\\|S - U^{H} \\* A \\* V\\|_F}{O(N) \\* \\|A\\|_F} \leq \frac{\\|E\\|_F}{\\|A\\|_F} \leq \operatorname{eps}
+    /// \frac{\\|S - U^{H} \* A \* V\\|\_F}{O(N) \* \\|A\\|\_F} \leq \frac{\\|E\\|\_F}{\\|A\\|\_F} \leq \operatorname{eps}
     /// $$
     ///
-    /// $O(N)$ is typically $N$, but the constant depends on the number of sweeps, which gives an upper roundoff error bound of $sweeps \\* N$.
+    /// $O(N)$ is typically $N$, but the constant depends on the number of sweeps, which gives an upper roundoff error bound of $sweeps \* N$.
     ///
     /// `gesvdj` has two parameters to control the accuracy. First parameter is tolerance (`eps`). The default value is machine accuracy but The user can use function [`cusolverDnXgesvdjSetTolerance`] to set a priori tolerance. The second parameter is maximum number of sweeps which controls number of iterations of Jacobi method. The default value is 100 but the user can use function [`cusolverDnXgesvdjSetMaxSweeps`] to set a proper bound. The experiments show 15 sweeps are good enough to converge to machine accuracy. `gesvdj` stops either tolerance is met or maximum number of sweeps is met.
     ///
     /// Jacobi method has quadratic convergence, so the accuracy is not proportional to number of sweeps. To guarantee certain accuracy, the user should configure tolerance only.
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is the size of the working space, and it is returned by `gesvdj_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is the size of the working space, and it is returned by `gesvdj_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
     /// If output parameter `info = -i` (less than zero), the `i-th` parameter is wrong (not counting handle). If `info = min(m,n)+1`, `gesvdj` does not converge under given tolerance and maximum sweeps.
     ///
@@ -15630,10 +15630,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n&lt;0` or `lda&lt;max(1,m)` or `ldu&lt;max(1,m)` or `ldv&lt;max(1,n)` or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`] ).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n<0` or `lda<max(1,m)` or `ldu<max(1,m)` or `ldv<max(1,n)` or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`] ).
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
     pub fn cusolverDnSgesvdj(
         handle: cusolverDnHandle_t,
         jobz: cusolverEigMode_t,
@@ -15662,7 +15662,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function computes the singular value decomposition (SVD) of an $m \times n$ matrix `A` and corresponding the left and/or right singular vectors. The SVD is written:
     /// $$
-    /// A = U\\*\Sigma\\*V^{H}
+    /// A = U\*\Sigma\*V^{H}
     /// $$
     ///
     /// where $\Sigma$ is an $m \times n$ matrix which is zero except for its `min(m,n)` diagonal elements, `U` is an $m \times m$ unitary matrix, and `V` is an $n \times n$ unitary matrix. The diagonal elements of $\Sigma$ are the singular values of `A`; they are real and non-negative, and are returned in descending order. The first `min(m,n)` columns of `U` and `V` are the left and right singular vectors of `A`.
@@ -15671,33 +15671,33 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// `gesvdj` iteratively generates a sequence of unitary matrices to transform matrix `A` to the following form:
     /// $$
-    /// U^{H}\\*A\\*V = S + E
+    /// U^{H}\*A\*V = S + E
     /// $$
     ///
     /// where `S` is diagonal and diagonal of `E` is zero.
     ///
     /// During the iterations, the Frobenius norm of `E` decreases monotonically. As `E` goes down to zero, `S` is the set of singular values. In practice, Jacobi method stops if:
     /// $$
-    /// {\\|E\\|}_{F}\leq\operatorname{eps}\\*{\\|A\\|}_{F}
+    /// {\\|E\\|}\_{F}\leq\operatorname{eps}\*{\\|A\\|}\_{F}
     /// $$
     ///
     /// where `eps` is given tolerance. Note that if the real residual norm:
     /// $$
-    /// {\\|{S} - {U}^{H}\\*{A}\\*{V}\\|}_{F}
+    /// {\\|{S} - {U}^{H}\*{A}\*{V}\\|}\_{F}
     /// $$
     ///
-    /// is computed, it will differ from ${\\|{E}\\|}_{F}$ up to roundoff errors of order $N = max(m, n)$, to still have the standard SVD accuracy expectation:
+    /// is computed, it will differ from ${\\|{E}\\|}\_{F}$ up to roundoff errors of order $N = max(m, n)$, to still have the standard SVD accuracy expectation:
     /// $$
-    /// \frac{\\|S - U^{H} \\* A \\* V\\|_F}{O(N) \\* \\|A\\|_F} \leq \frac{\\|E\\|_F}{\\|A\\|_F} \leq \operatorname{eps}
+    /// \frac{\\|S - U^{H} \* A \* V\\|\_F}{O(N) \* \\|A\\|\_F} \leq \frac{\\|E\\|\_F}{\\|A\\|\_F} \leq \operatorname{eps}
     /// $$
     ///
-    /// $O(N)$ is typically $N$, but the constant depends on the number of sweeps, which gives an upper roundoff error bound of $sweeps \\* N$.
+    /// $O(N)$ is typically $N$, but the constant depends on the number of sweeps, which gives an upper roundoff error bound of $sweeps \* N$.
     ///
     /// `gesvdj` has two parameters to control the accuracy. First parameter is tolerance (`eps`). The default value is machine accuracy but The user can use function [`cusolverDnXgesvdjSetTolerance`] to set a priori tolerance. The second parameter is maximum number of sweeps which controls number of iterations of Jacobi method. The default value is 100 but the user can use function [`cusolverDnXgesvdjSetMaxSweeps`] to set a proper bound. The experiments show 15 sweeps are good enough to converge to machine accuracy. `gesvdj` stops either tolerance is met or maximum number of sweeps is met.
     ///
     /// Jacobi method has quadratic convergence, so the accuracy is not proportional to number of sweeps. To guarantee certain accuracy, the user should configure tolerance only.
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is the size of the working space, and it is returned by `gesvdj_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is the size of the working space, and it is returned by `gesvdj_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
     /// If output parameter `info = -i` (less than zero), the `i-th` parameter is wrong (not counting handle). If `info = min(m,n)+1`, `gesvdj` does not converge under given tolerance and maximum sweeps.
     ///
@@ -15730,10 +15730,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n&lt;0` or `lda&lt;max(1,m)` or `ldu&lt;max(1,m)` or `ldv&lt;max(1,n)` or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`] ).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n<0` or `lda<max(1,m)` or `ldu<max(1,m)` or `ldv<max(1,n)` or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`] ).
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
     pub fn cusolverDnDgesvdj(
         handle: cusolverDnHandle_t,
         jobz: cusolverEigMode_t,
@@ -15762,7 +15762,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function computes the singular value decomposition (SVD) of an $m \times n$ matrix `A` and corresponding the left and/or right singular vectors. The SVD is written:
     /// $$
-    /// A = U\\*\Sigma\\*V^{H}
+    /// A = U\*\Sigma\*V^{H}
     /// $$
     ///
     /// where $\Sigma$ is an $m \times n$ matrix which is zero except for its `min(m,n)` diagonal elements, `U` is an $m \times m$ unitary matrix, and `V` is an $n \times n$ unitary matrix. The diagonal elements of $\Sigma$ are the singular values of `A`; they are real and non-negative, and are returned in descending order. The first `min(m,n)` columns of `U` and `V` are the left and right singular vectors of `A`.
@@ -15771,33 +15771,33 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// `gesvdj` iteratively generates a sequence of unitary matrices to transform matrix `A` to the following form:
     /// $$
-    /// U^{H}\\*A\\*V = S + E
+    /// U^{H}\*A\*V = S + E
     /// $$
     ///
     /// where `S` is diagonal and diagonal of `E` is zero.
     ///
     /// During the iterations, the Frobenius norm of `E` decreases monotonically. As `E` goes down to zero, `S` is the set of singular values. In practice, Jacobi method stops if:
     /// $$
-    /// {\\|E\\|}_{F}\leq\operatorname{eps}\\*{\\|A\\|}_{F}
+    /// {\\|E\\|}\_{F}\leq\operatorname{eps}\*{\\|A\\|}\_{F}
     /// $$
     ///
     /// where `eps` is given tolerance. Note that if the real residual norm:
     /// $$
-    /// {\\|{S} - {U}^{H}\\*{A}\\*{V}\\|}_{F}
+    /// {\\|{S} - {U}^{H}\*{A}\*{V}\\|}\_{F}
     /// $$
     ///
-    /// is computed, it will differ from ${\\|{E}\\|}_{F}$ up to roundoff errors of order $N = max(m, n)$, to still have the standard SVD accuracy expectation:
+    /// is computed, it will differ from ${\\|{E}\\|}\_{F}$ up to roundoff errors of order $N = max(m, n)$, to still have the standard SVD accuracy expectation:
     /// $$
-    /// \frac{\\|S - U^{H} \\* A \\* V\\|_F}{O(N) \\* \\|A\\|_F} \leq \frac{\\|E\\|_F}{\\|A\\|_F} \leq \operatorname{eps}
+    /// \frac{\\|S - U^{H} \* A \* V\\|\_F}{O(N) \* \\|A\\|\_F} \leq \frac{\\|E\\|\_F}{\\|A\\|\_F} \leq \operatorname{eps}
     /// $$
     ///
-    /// $O(N)$ is typically $N$, but the constant depends on the number of sweeps, which gives an upper roundoff error bound of $sweeps \\* N$.
+    /// $O(N)$ is typically $N$, but the constant depends on the number of sweeps, which gives an upper roundoff error bound of $sweeps \* N$.
     ///
     /// `gesvdj` has two parameters to control the accuracy. First parameter is tolerance (`eps`). The default value is machine accuracy but The user can use function [`cusolverDnXgesvdjSetTolerance`] to set a priori tolerance. The second parameter is maximum number of sweeps which controls number of iterations of Jacobi method. The default value is 100 but the user can use function [`cusolverDnXgesvdjSetMaxSweeps`] to set a proper bound. The experiments show 15 sweeps are good enough to converge to machine accuracy. `gesvdj` stops either tolerance is met or maximum number of sweeps is met.
     ///
     /// Jacobi method has quadratic convergence, so the accuracy is not proportional to number of sweeps. To guarantee certain accuracy, the user should configure tolerance only.
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is the size of the working space, and it is returned by `gesvdj_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is the size of the working space, and it is returned by `gesvdj_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
     /// If output parameter `info = -i` (less than zero), the `i-th` parameter is wrong (not counting handle). If `info = min(m,n)+1`, `gesvdj` does not converge under given tolerance and maximum sweeps.
     ///
@@ -15830,10 +15830,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n&lt;0` or `lda&lt;max(1,m)` or `ldu&lt;max(1,m)` or `ldv&lt;max(1,n)` or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`] ).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n<0` or `lda<max(1,m)` or `ldu<max(1,m)` or `ldv<max(1,n)` or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`] ).
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
     pub fn cusolverDnCgesvdj(
         handle: cusolverDnHandle_t,
         jobz: cusolverEigMode_t,
@@ -15862,7 +15862,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function computes the singular value decomposition (SVD) of an $m \times n$ matrix `A` and corresponding the left and/or right singular vectors. The SVD is written:
     /// $$
-    /// A = U\\*\Sigma\\*V^{H}
+    /// A = U\*\Sigma\*V^{H}
     /// $$
     ///
     /// where $\Sigma$ is an $m \times n$ matrix which is zero except for its `min(m,n)` diagonal elements, `U` is an $m \times m$ unitary matrix, and `V` is an $n \times n$ unitary matrix. The diagonal elements of $\Sigma$ are the singular values of `A`; they are real and non-negative, and are returned in descending order. The first `min(m,n)` columns of `U` and `V` are the left and right singular vectors of `A`.
@@ -15871,33 +15871,33 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// `gesvdj` iteratively generates a sequence of unitary matrices to transform matrix `A` to the following form:
     /// $$
-    /// U^{H}\\*A\\*V = S + E
+    /// U^{H}\*A\*V = S + E
     /// $$
     ///
     /// where `S` is diagonal and diagonal of `E` is zero.
     ///
     /// During the iterations, the Frobenius norm of `E` decreases monotonically. As `E` goes down to zero, `S` is the set of singular values. In practice, Jacobi method stops if:
     /// $$
-    /// {\\|E\\|}_{F}\leq\operatorname{eps}\\*{\\|A\\|}_{F}
+    /// {\\|E\\|}\_{F}\leq\operatorname{eps}\*{\\|A\\|}\_{F}
     /// $$
     ///
     /// where `eps` is given tolerance. Note that if the real residual norm:
     /// $$
-    /// {\\|{S} - {U}^{H}\\*{A}\\*{V}\\|}_{F}
+    /// {\\|{S} - {U}^{H}\*{A}\*{V}\\|}\_{F}
     /// $$
     ///
-    /// is computed, it will differ from ${\\|{E}\\|}_{F}$ up to roundoff errors of order $N = max(m, n)$, to still have the standard SVD accuracy expectation:
+    /// is computed, it will differ from ${\\|{E}\\|}\_{F}$ up to roundoff errors of order $N = max(m, n)$, to still have the standard SVD accuracy expectation:
     /// $$
-    /// \frac{\\|S - U^{H} \\* A \\* V\\|_F}{O(N) \\* \\|A\\|_F} \leq \frac{\\|E\\|_F}{\\|A\\|_F} \leq \operatorname{eps}
+    /// \frac{\\|S - U^{H} \* A \* V\\|\_F}{O(N) \* \\|A\\|\_F} \leq \frac{\\|E\\|\_F}{\\|A\\|\_F} \leq \operatorname{eps}
     /// $$
     ///
-    /// $O(N)$ is typically $N$, but the constant depends on the number of sweeps, which gives an upper roundoff error bound of $sweeps \\* N$.
+    /// $O(N)$ is typically $N$, but the constant depends on the number of sweeps, which gives an upper roundoff error bound of $sweeps \* N$.
     ///
     /// `gesvdj` has two parameters to control the accuracy. First parameter is tolerance (`eps`). The default value is machine accuracy but The user can use function [`cusolverDnXgesvdjSetTolerance`] to set a priori tolerance. The second parameter is maximum number of sweeps which controls number of iterations of Jacobi method. The default value is 100 but the user can use function [`cusolverDnXgesvdjSetMaxSweeps`] to set a proper bound. The experiments show 15 sweeps are good enough to converge to machine accuracy. `gesvdj` stops either tolerance is met or maximum number of sweeps is met.
     ///
     /// Jacobi method has quadratic convergence, so the accuracy is not proportional to number of sweeps. To guarantee certain accuracy, the user should configure tolerance only.
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is the size of the working space, and it is returned by `gesvdj_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is the size of the working space, and it is returned by `gesvdj_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
     /// If output parameter `info = -i` (less than zero), the `i-th` parameter is wrong (not counting handle). If `info = min(m,n)+1`, `gesvdj` does not converge under given tolerance and maximum sweeps.
     ///
@@ -15930,10 +15930,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n&lt;0` or `lda&lt;max(1,m)` or `ldu&lt;max(1,m)` or `ldv&lt;max(1,n)` or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`] ).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n<0` or `lda<max(1,m)` or `ldu<max(1,m)` or `ldv<max(1,n)` or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`] ).
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
     pub fn cusolverDnZgesvdj(
         handle: cusolverDnHandle_t,
         jobz: cusolverEigMode_t,
@@ -16066,14 +16066,14 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function `gesvda` (`a` stands for approximate) approximates the singular value decomposition of a tall skinny $m \times n$ matrix `A` and corresponding the left and right singular vectors. The economy form of SVD is written by:
     /// $$
-    /// A = U\\*\Sigma\\*V^{H}
+    /// A = U\*\Sigma\*V^{H}
     /// $$
     ///
     /// where $\Sigma$ is an $n \times n$ matrix. `U` is an $m \times n$ unitary matrix, and `V` is an $n \times n$ unitary matrix. The diagonal elements of $\Sigma$ are the singular values of `A`; they are real and non-negative, and are returned in descending order. `U` and `V` are the left and right singular vectors of `A`.
     ///
     /// `gesvda` computes eigenvalues of `A**T*A`, or `A**H*A` (if `A` is complex), to approximate singular values and singular vectors. It generates matrices `U` and `V` and transforms the matrix `A` to the following form:
     /// $$
-    /// U^{H}\\*A\\*V = S + E
+    /// U^{H}\*A\*V = S + E
     /// $$
     ///
     /// where `S` is diagonal and `E` depends on rounding errors. To certain conditions, `U`, `V` and `S` approximate singular values and singular vectors up to machine zero of single precision. In general, `V` is unitary, `S` is more accurate than `U`. If singular value is far from zero, then left singular vector `U` is accurate. In other words, the accuracy of singular values and left singular vectors depend on the distance between singular value and zero. Since the computation of `A**T*A`, or `A**H*A` can greatly amplify errors, it is recommended to use `gesvda` only with well-conditioned data.
@@ -16082,12 +16082,12 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// The output parameter `h_RnrmF` computes Frobenius norm of residual. To compute `h_RnrmF`, `info != NULL` is required.
     /// $$
-    /// A - U\\*S\\*V^{H}
+    /// A - U\*S\*V^{H}
     /// $$
     ///
     /// if the parameter `rank` is equal `n`. Otherwise, `h_RnrmF` reports:
     /// $$
-    /// {\\|}U\\*S\\*V^{H}{\\|} - {\\|S\\|}
+    /// {\\|}U\*S\*V^{H}{\\|} - {\\|S\\|}
     /// $$
     ///
     /// in Frobenius norm sense, that is, how far `U` is from unitary.
@@ -16095,17 +16095,17 @@ singe_loader::functions! { crate::LIBRARY;
     /// `gesvdaStridedBatched` performs `gesvda` on each matrix. It requires that all matrices are of the same size `m,n` and are packed in a contiguous way,
     /// $$
     /// \begin{split}A = \begin{pmatrix}
-    /// {A0} & {A1} & \cdots \\\\
+    ///  {A0} & {A1} & \cdots \\\\
     /// \end{pmatrix}\end{split}
     /// $$
     ///
-    /// Each matrix is column-major with leading dimension `lda`, so the formula for random access is $A_{k}\operatorname{(i,j)} = {A\lbrack\ i\ +\ lda\\*j\ +\ strideA\\*k\rbrack}$. Similarly, the formula for random access of `S` is $S_{k}\operatorname{(j)} = {S\lbrack\ j\ +\ StrideS\\*k\rbrack}$, the formula for random access of `U` is $U_{k}\operatorname{(i,j)} = {U\lbrack\ i\ +\ ldu\\*j\ +\ strideU\\*k\rbrack}$ and the formula for random access of `V` is $V_{k}\operatorname{(i,j)} = {V\lbrack\ i\ +\ ldv\\*j\ +\ strideV\\*k\rbrack}$.
+    /// Each matrix is column-major with leading dimension `lda`, so the formula for random access is $A\_{k}\operatorname{(i,j)} = {A\lbrack\ i\ +\ lda\*j\ +\ strideA\*k\rbrack}$. Similarly, the formula for random access of `S` is $S\_{k}\operatorname{(j)} = {S\lbrack\ j\ +\ StrideS\*k\rbrack}$, the formula for random access of `U` is $U\_{k}\operatorname{(i,j)} = {U\lbrack\ i\ +\ ldu\*j\ +\ strideU\*k\rbrack}$ and the formula for random access of `V` is $V\_{k}\operatorname{(i,j)} = {V\lbrack\ i\ +\ ldv\*j\ +\ strideV\*k\rbrack}$.
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is the size of the working space, and it is returned by `gesvdaStridedBatched_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is the size of the working space, and it is returned by `gesvdaStridedBatched_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
-    /// The output parameter `info` is an integer array of size `batchSize`. If the function returns [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`], the first element `info\[0\] = -i` (less than zero) indicates `i-th` parameter is wrong (not counting handle). Otherwise, if `info\[i\] = min(m,n)+1`, `gesvdaStridedBatched` did not converge on the `i-th` matrix. If `0 &lt; info\[i\] &lt; min(m,n)+1`, `gesvdaStridedBatched` could not compute an SVD of the `i-th` matrix fully; the leading singular values `Si\[k\]`, `0 &lt;= k &lt;= info\[i\]-1`, and corresponding singular vectors may still be useful. In this case, if `h_RnrmF` is requested, `h_RnrmF` reports the residual as if `rank` was set to `info\[i\]-1`.
+    /// The output parameter `info` is an integer array of size `batchSize`. If the function returns [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`], the first element `info[0] = -i` (less than zero) indicates `i-th` parameter is wrong (not counting handle). Otherwise, if `info[i] = min(m,n)+1`, `gesvdaStridedBatched` did not converge on the `i-th` matrix. If `0 < info[i] < min(m,n)+1`, `gesvdaStridedBatched` could not compute an SVD of the `i-th` matrix fully; the leading singular values `Si[k]`, `0 <= k <= info[i]-1`, and corresponding singular vectors may still be useful. In this case, if `h_RnrmF` is requested, `h_RnrmF` reports the residual as if `rank` was set to `info[i]-1`.
     ///
-    /// Note that the problem size is limited by the condition `batchSize*stride{A/S/U/V}&lt;=INT32_MAX` primarily due to the current implementation constraints.
+    /// Note that the problem size is limited by the condition `batchSize*stride{A/S/U/V}<=INT32_MAX` primarily due to the current implementation constraints.
     ///
     /// Please visit [cuSOLVER Library Samples - gesvdaStridedBatched](https://github.com/NVIDIA/CUDALibrarySamples/tree/main/cuSOLVER/gesvdaStridedBatched) for a code example.
     ///
@@ -16125,21 +16125,21 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `m`: Number of rows of matrix `Aj`.
     /// - `n`: Number of columns of matrix `Aj`.
     /// - `lda`: Leading dimension of two-dimensional array used to store matrix `Aj`.
-    /// - `strideA`: Value of type long long int that gives the address offset between `A\[i\]` and `A\[i+1\]`. `strideA` is not less than `lda*n`.
-    /// - `strideS`: Value of type long long int that gives the address offset between `S\[i\]` and `S\[i+1\]`. `strideS` is not less than `rank`.
+    /// - `strideA`: Value of type long long int that gives the address offset between `A[i]` and `A[i+1]`. `strideA` is not less than `lda*n`.
+    /// - `strideS`: Value of type long long int that gives the address offset between `S[i]` and `S[i+1]`. `strideS` is not less than `rank`.
     /// - `ldu`: Leading dimension of two-dimensional array used to store matrix `Uj`. `ldu` is not less than `max(1,m)`.
-    /// - `strideU`: Value of type long long int that gives the address offset between `U\[i\]` and `U\[i+1\]`. `strideU` is not less than `ldu*rank`.
+    /// - `strideU`: Value of type long long int that gives the address offset between `U[i]` and `U[i+1]`. `strideU` is not less than `ldu*rank`.
     /// - `ldv`: Leading dimension of two-dimensional array used to store matrix `Vj`. `ldv` is not less than `max(1,n)`.
-    /// - `strideV`: Value of type long long int that gives the address offset between `V\[i\]` and `V\[i+1\]`. `strideV` is not less than `ldv*rank`.
+    /// - `strideV`: Value of type long long int that gives the address offset between `V[i]` and `V[i+1]`. `strideV` is not less than `ldv*rank`.
     /// - `lwork`: Size of `work`, returned by `gesvdaStridedBatched_bufferSize`.
     /// - `batchSize`: Number of matrices. `batchSize` is not less than 1.
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n&lt;0` or `batchSize*stride{A/S/U/V}>INT32_MAX` or `lda&lt;max(1,m)` or `ldu&lt;max(1,m)` or `ldv&lt;max(1,n)` or `strideA&lt;lda*n` or `strideS&lt;rank` or `strideU&lt;ldu*rank` or `strideV&lt;ldv*rank` or `batchSize&lt;1` or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`]).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n<0` or `batchSize*stride{A/S/U/V}>INT32_MAX` or `lda<max(1,m)` or `ldu<max(1,m)` or `ldv<max(1,n)` or `strideA<lda*n` or `strideS<rank` or `strideU<ldu*rank` or `strideV<ldv*rank` or `batchSize<1` or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`]).
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
     pub fn cusolverDnSgesvdaStridedBatched(
         handle: cusolverDnHandle_t,
         jobz: cusolverEigMode_t,
@@ -16173,14 +16173,14 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function `gesvda` (`a` stands for approximate) approximates the singular value decomposition of a tall skinny $m \times n$ matrix `A` and corresponding the left and right singular vectors. The economy form of SVD is written by:
     /// $$
-    /// A = U\\*\Sigma\\*V^{H}
+    /// A = U\*\Sigma\*V^{H}
     /// $$
     ///
     /// where $\Sigma$ is an $n \times n$ matrix. `U` is an $m \times n$ unitary matrix, and `V` is an $n \times n$ unitary matrix. The diagonal elements of $\Sigma$ are the singular values of `A`; they are real and non-negative, and are returned in descending order. `U` and `V` are the left and right singular vectors of `A`.
     ///
     /// `gesvda` computes eigenvalues of `A**T*A`, or `A**H*A` (if `A` is complex), to approximate singular values and singular vectors. It generates matrices `U` and `V` and transforms the matrix `A` to the following form:
     /// $$
-    /// U^{H}\\*A\\*V = S + E
+    /// U^{H}\*A\*V = S + E
     /// $$
     ///
     /// where `S` is diagonal and `E` depends on rounding errors. To certain conditions, `U`, `V` and `S` approximate singular values and singular vectors up to machine zero of single precision. In general, `V` is unitary, `S` is more accurate than `U`. If singular value is far from zero, then left singular vector `U` is accurate. In other words, the accuracy of singular values and left singular vectors depend on the distance between singular value and zero. Since the computation of `A**T*A`, or `A**H*A` can greatly amplify errors, it is recommended to use `gesvda` only with well-conditioned data.
@@ -16189,12 +16189,12 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// The output parameter `h_RnrmF` computes Frobenius norm of residual. To compute `h_RnrmF`, `info != NULL` is required.
     /// $$
-    /// A - U\\*S\\*V^{H}
+    /// A - U\*S\*V^{H}
     /// $$
     ///
     /// if the parameter `rank` is equal `n`. Otherwise, `h_RnrmF` reports:
     /// $$
-    /// {\\|}U\\*S\\*V^{H}{\\|} - {\\|S\\|}
+    /// {\\|}U\*S\*V^{H}{\\|} - {\\|S\\|}
     /// $$
     ///
     /// in Frobenius norm sense, that is, how far `U` is from unitary.
@@ -16202,17 +16202,17 @@ singe_loader::functions! { crate::LIBRARY;
     /// `gesvdaStridedBatched` performs `gesvda` on each matrix. It requires that all matrices are of the same size `m,n` and are packed in a contiguous way,
     /// $$
     /// \begin{split}A = \begin{pmatrix}
-    /// {A0} & {A1} & \cdots \\\\
+    ///  {A0} & {A1} & \cdots \\\\
     /// \end{pmatrix}\end{split}
     /// $$
     ///
-    /// Each matrix is column-major with leading dimension `lda`, so the formula for random access is $A_{k}\operatorname{(i,j)} = {A\lbrack\ i\ +\ lda\\*j\ +\ strideA\\*k\rbrack}$. Similarly, the formula for random access of `S` is $S_{k}\operatorname{(j)} = {S\lbrack\ j\ +\ StrideS\\*k\rbrack}$, the formula for random access of `U` is $U_{k}\operatorname{(i,j)} = {U\lbrack\ i\ +\ ldu\\*j\ +\ strideU\\*k\rbrack}$ and the formula for random access of `V` is $V_{k}\operatorname{(i,j)} = {V\lbrack\ i\ +\ ldv\\*j\ +\ strideV\\*k\rbrack}$.
+    /// Each matrix is column-major with leading dimension `lda`, so the formula for random access is $A\_{k}\operatorname{(i,j)} = {A\lbrack\ i\ +\ lda\*j\ +\ strideA\*k\rbrack}$. Similarly, the formula for random access of `S` is $S\_{k}\operatorname{(j)} = {S\lbrack\ j\ +\ StrideS\*k\rbrack}$, the formula for random access of `U` is $U\_{k}\operatorname{(i,j)} = {U\lbrack\ i\ +\ ldu\*j\ +\ strideU\*k\rbrack}$ and the formula for random access of `V` is $V\_{k}\operatorname{(i,j)} = {V\lbrack\ i\ +\ ldv\*j\ +\ strideV\*k\rbrack}$.
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is the size of the working space, and it is returned by `gesvdaStridedBatched_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is the size of the working space, and it is returned by `gesvdaStridedBatched_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
-    /// The output parameter `info` is an integer array of size `batchSize`. If the function returns [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`], the first element `info\[0\] = -i` (less than zero) indicates `i-th` parameter is wrong (not counting handle). Otherwise, if `info\[i\] = min(m,n)+1`, `gesvdaStridedBatched` did not converge on the `i-th` matrix. If `0 &lt; info\[i\] &lt; min(m,n)+1`, `gesvdaStridedBatched` could not compute an SVD of the `i-th` matrix fully; the leading singular values `Si\[k\]`, `0 &lt;= k &lt;= info\[i\]-1`, and corresponding singular vectors may still be useful. In this case, if `h_RnrmF` is requested, `h_RnrmF` reports the residual as if `rank` was set to `info\[i\]-1`.
+    /// The output parameter `info` is an integer array of size `batchSize`. If the function returns [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`], the first element `info[0] = -i` (less than zero) indicates `i-th` parameter is wrong (not counting handle). Otherwise, if `info[i] = min(m,n)+1`, `gesvdaStridedBatched` did not converge on the `i-th` matrix. If `0 < info[i] < min(m,n)+1`, `gesvdaStridedBatched` could not compute an SVD of the `i-th` matrix fully; the leading singular values `Si[k]`, `0 <= k <= info[i]-1`, and corresponding singular vectors may still be useful. In this case, if `h_RnrmF` is requested, `h_RnrmF` reports the residual as if `rank` was set to `info[i]-1`.
     ///
-    /// Note that the problem size is limited by the condition `batchSize*stride{A/S/U/V}&lt;=INT32_MAX` primarily due to the current implementation constraints.
+    /// Note that the problem size is limited by the condition `batchSize*stride{A/S/U/V}<=INT32_MAX` primarily due to the current implementation constraints.
     ///
     /// Please visit [cuSOLVER Library Samples - gesvdaStridedBatched](https://github.com/NVIDIA/CUDALibrarySamples/tree/main/cuSOLVER/gesvdaStridedBatched) for a code example.
     ///
@@ -16232,21 +16232,21 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `m`: Number of rows of matrix `Aj`.
     /// - `n`: Number of columns of matrix `Aj`.
     /// - `lda`: Leading dimension of two-dimensional array used to store matrix `Aj`.
-    /// - `strideA`: Value of type long long int that gives the address offset between `A\[i\]` and `A\[i+1\]`. `strideA` is not less than `lda*n`.
-    /// - `strideS`: Value of type long long int that gives the address offset between `S\[i\]` and `S\[i+1\]`. `strideS` is not less than `rank`.
+    /// - `strideA`: Value of type long long int that gives the address offset between `A[i]` and `A[i+1]`. `strideA` is not less than `lda*n`.
+    /// - `strideS`: Value of type long long int that gives the address offset between `S[i]` and `S[i+1]`. `strideS` is not less than `rank`.
     /// - `ldu`: Leading dimension of two-dimensional array used to store matrix `Uj`. `ldu` is not less than `max(1,m)`.
-    /// - `strideU`: Value of type long long int that gives the address offset between `U\[i\]` and `U\[i+1\]`. `strideU` is not less than `ldu*rank`.
+    /// - `strideU`: Value of type long long int that gives the address offset between `U[i]` and `U[i+1]`. `strideU` is not less than `ldu*rank`.
     /// - `ldv`: Leading dimension of two-dimensional array used to store matrix `Vj`. `ldv` is not less than `max(1,n)`.
-    /// - `strideV`: Value of type long long int that gives the address offset between `V\[i\]` and `V\[i+1\]`. `strideV` is not less than `ldv*rank`.
+    /// - `strideV`: Value of type long long int that gives the address offset between `V[i]` and `V[i+1]`. `strideV` is not less than `ldv*rank`.
     /// - `lwork`: Size of `work`, returned by `gesvdaStridedBatched_bufferSize`.
     /// - `batchSize`: Number of matrices. `batchSize` is not less than 1.
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n&lt;0` or `batchSize*stride{A/S/U/V}>INT32_MAX` or `lda&lt;max(1,m)` or `ldu&lt;max(1,m)` or `ldv&lt;max(1,n)` or `strideA&lt;lda*n` or `strideS&lt;rank` or `strideU&lt;ldu*rank` or `strideV&lt;ldv*rank` or `batchSize&lt;1` or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`]).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n<0` or `batchSize*stride{A/S/U/V}>INT32_MAX` or `lda<max(1,m)` or `ldu<max(1,m)` or `ldv<max(1,n)` or `strideA<lda*n` or `strideS<rank` or `strideU<ldu*rank` or `strideV<ldv*rank` or `batchSize<1` or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`]).
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
     pub fn cusolverDnDgesvdaStridedBatched(
         handle: cusolverDnHandle_t,
         jobz: cusolverEigMode_t,
@@ -16280,14 +16280,14 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function `gesvda` (`a` stands for approximate) approximates the singular value decomposition of a tall skinny $m \times n$ matrix `A` and corresponding the left and right singular vectors. The economy form of SVD is written by:
     /// $$
-    /// A = U\\*\Sigma\\*V^{H}
+    /// A = U\*\Sigma\*V^{H}
     /// $$
     ///
     /// where $\Sigma$ is an $n \times n$ matrix. `U` is an $m \times n$ unitary matrix, and `V` is an $n \times n$ unitary matrix. The diagonal elements of $\Sigma$ are the singular values of `A`; they are real and non-negative, and are returned in descending order. `U` and `V` are the left and right singular vectors of `A`.
     ///
     /// `gesvda` computes eigenvalues of `A**T*A`, or `A**H*A` (if `A` is complex), to approximate singular values and singular vectors. It generates matrices `U` and `V` and transforms the matrix `A` to the following form:
     /// $$
-    /// U^{H}\\*A\\*V = S + E
+    /// U^{H}\*A\*V = S + E
     /// $$
     ///
     /// where `S` is diagonal and `E` depends on rounding errors. To certain conditions, `U`, `V` and `S` approximate singular values and singular vectors up to machine zero of single precision. In general, `V` is unitary, `S` is more accurate than `U`. If singular value is far from zero, then left singular vector `U` is accurate. In other words, the accuracy of singular values and left singular vectors depend on the distance between singular value and zero. Since the computation of `A**T*A`, or `A**H*A` can greatly amplify errors, it is recommended to use `gesvda` only with well-conditioned data.
@@ -16296,12 +16296,12 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// The output parameter `h_RnrmF` computes Frobenius norm of residual. To compute `h_RnrmF`, `info != NULL` is required.
     /// $$
-    /// A - U\\*S\\*V^{H}
+    /// A - U\*S\*V^{H}
     /// $$
     ///
     /// if the parameter `rank` is equal `n`. Otherwise, `h_RnrmF` reports:
     /// $$
-    /// {\\|}U\\*S\\*V^{H}{\\|} - {\\|S\\|}
+    /// {\\|}U\*S\*V^{H}{\\|} - {\\|S\\|}
     /// $$
     ///
     /// in Frobenius norm sense, that is, how far `U` is from unitary.
@@ -16309,17 +16309,17 @@ singe_loader::functions! { crate::LIBRARY;
     /// `gesvdaStridedBatched` performs `gesvda` on each matrix. It requires that all matrices are of the same size `m,n` and are packed in a contiguous way,
     /// $$
     /// \begin{split}A = \begin{pmatrix}
-    /// {A0} & {A1} & \cdots \\\\
+    ///  {A0} & {A1} & \cdots \\\\
     /// \end{pmatrix}\end{split}
     /// $$
     ///
-    /// Each matrix is column-major with leading dimension `lda`, so the formula for random access is $A_{k}\operatorname{(i,j)} = {A\lbrack\ i\ +\ lda\\*j\ +\ strideA\\*k\rbrack}$. Similarly, the formula for random access of `S` is $S_{k}\operatorname{(j)} = {S\lbrack\ j\ +\ StrideS\\*k\rbrack}$, the formula for random access of `U` is $U_{k}\operatorname{(i,j)} = {U\lbrack\ i\ +\ ldu\\*j\ +\ strideU\\*k\rbrack}$ and the formula for random access of `V` is $V_{k}\operatorname{(i,j)} = {V\lbrack\ i\ +\ ldv\\*j\ +\ strideV\\*k\rbrack}$.
+    /// Each matrix is column-major with leading dimension `lda`, so the formula for random access is $A\_{k}\operatorname{(i,j)} = {A\lbrack\ i\ +\ lda\*j\ +\ strideA\*k\rbrack}$. Similarly, the formula for random access of `S` is $S\_{k}\operatorname{(j)} = {S\lbrack\ j\ +\ StrideS\*k\rbrack}$, the formula for random access of `U` is $U\_{k}\operatorname{(i,j)} = {U\lbrack\ i\ +\ ldu\*j\ +\ strideU\*k\rbrack}$ and the formula for random access of `V` is $V\_{k}\operatorname{(i,j)} = {V\lbrack\ i\ +\ ldv\*j\ +\ strideV\*k\rbrack}$.
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is the size of the working space, and it is returned by `gesvdaStridedBatched_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is the size of the working space, and it is returned by `gesvdaStridedBatched_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
-    /// The output parameter `info` is an integer array of size `batchSize`. If the function returns [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`], the first element `info\[0\] = -i` (less than zero) indicates `i-th` parameter is wrong (not counting handle). Otherwise, if `info\[i\] = min(m,n)+1`, `gesvdaStridedBatched` did not converge on the `i-th` matrix. If `0 &lt; info\[i\] &lt; min(m,n)+1`, `gesvdaStridedBatched` could not compute an SVD of the `i-th` matrix fully; the leading singular values `Si\[k\]`, `0 &lt;= k &lt;= info\[i\]-1`, and corresponding singular vectors may still be useful. In this case, if `h_RnrmF` is requested, `h_RnrmF` reports the residual as if `rank` was set to `info\[i\]-1`.
+    /// The output parameter `info` is an integer array of size `batchSize`. If the function returns [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`], the first element `info[0] = -i` (less than zero) indicates `i-th` parameter is wrong (not counting handle). Otherwise, if `info[i] = min(m,n)+1`, `gesvdaStridedBatched` did not converge on the `i-th` matrix. If `0 < info[i] < min(m,n)+1`, `gesvdaStridedBatched` could not compute an SVD of the `i-th` matrix fully; the leading singular values `Si[k]`, `0 <= k <= info[i]-1`, and corresponding singular vectors may still be useful. In this case, if `h_RnrmF` is requested, `h_RnrmF` reports the residual as if `rank` was set to `info[i]-1`.
     ///
-    /// Note that the problem size is limited by the condition `batchSize*stride{A/S/U/V}&lt;=INT32_MAX` primarily due to the current implementation constraints.
+    /// Note that the problem size is limited by the condition `batchSize*stride{A/S/U/V}<=INT32_MAX` primarily due to the current implementation constraints.
     ///
     /// Please visit [cuSOLVER Library Samples - gesvdaStridedBatched](https://github.com/NVIDIA/CUDALibrarySamples/tree/main/cuSOLVER/gesvdaStridedBatched) for a code example.
     ///
@@ -16339,21 +16339,21 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `m`: Number of rows of matrix `Aj`.
     /// - `n`: Number of columns of matrix `Aj`.
     /// - `lda`: Leading dimension of two-dimensional array used to store matrix `Aj`.
-    /// - `strideA`: Value of type long long int that gives the address offset between `A\[i\]` and `A\[i+1\]`. `strideA` is not less than `lda*n`.
-    /// - `strideS`: Value of type long long int that gives the address offset between `S\[i\]` and `S\[i+1\]`. `strideS` is not less than `rank`.
+    /// - `strideA`: Value of type long long int that gives the address offset between `A[i]` and `A[i+1]`. `strideA` is not less than `lda*n`.
+    /// - `strideS`: Value of type long long int that gives the address offset between `S[i]` and `S[i+1]`. `strideS` is not less than `rank`.
     /// - `ldu`: Leading dimension of two-dimensional array used to store matrix `Uj`. `ldu` is not less than `max(1,m)`.
-    /// - `strideU`: Value of type long long int that gives the address offset between `U\[i\]` and `U\[i+1\]`. `strideU` is not less than `ldu*rank`.
+    /// - `strideU`: Value of type long long int that gives the address offset between `U[i]` and `U[i+1]`. `strideU` is not less than `ldu*rank`.
     /// - `ldv`: Leading dimension of two-dimensional array used to store matrix `Vj`. `ldv` is not less than `max(1,n)`.
-    /// - `strideV`: Value of type long long int that gives the address offset between `V\[i\]` and `V\[i+1\]`. `strideV` is not less than `ldv*rank`.
+    /// - `strideV`: Value of type long long int that gives the address offset between `V[i]` and `V[i+1]`. `strideV` is not less than `ldv*rank`.
     /// - `lwork`: Size of `work`, returned by `gesvdaStridedBatched_bufferSize`.
     /// - `batchSize`: Number of matrices. `batchSize` is not less than 1.
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n&lt;0` or `batchSize*stride{A/S/U/V}>INT32_MAX` or `lda&lt;max(1,m)` or `ldu&lt;max(1,m)` or `ldv&lt;max(1,n)` or `strideA&lt;lda*n` or `strideS&lt;rank` or `strideU&lt;ldu*rank` or `strideV&lt;ldv*rank` or `batchSize&lt;1` or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`]).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n<0` or `batchSize*stride{A/S/U/V}>INT32_MAX` or `lda<max(1,m)` or `ldu<max(1,m)` or `ldv<max(1,n)` or `strideA<lda*n` or `strideS<rank` or `strideU<ldu*rank` or `strideV<ldv*rank` or `batchSize<1` or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`]).
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
     pub fn cusolverDnCgesvdaStridedBatched(
         handle: cusolverDnHandle_t,
         jobz: cusolverEigMode_t,
@@ -16387,14 +16387,14 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function `gesvda` (`a` stands for approximate) approximates the singular value decomposition of a tall skinny $m \times n$ matrix `A` and corresponding the left and right singular vectors. The economy form of SVD is written by:
     /// $$
-    /// A = U\\*\Sigma\\*V^{H}
+    /// A = U\*\Sigma\*V^{H}
     /// $$
     ///
     /// where $\Sigma$ is an $n \times n$ matrix. `U` is an $m \times n$ unitary matrix, and `V` is an $n \times n$ unitary matrix. The diagonal elements of $\Sigma$ are the singular values of `A`; they are real and non-negative, and are returned in descending order. `U` and `V` are the left and right singular vectors of `A`.
     ///
     /// `gesvda` computes eigenvalues of `A**T*A`, or `A**H*A` (if `A` is complex), to approximate singular values and singular vectors. It generates matrices `U` and `V` and transforms the matrix `A` to the following form:
     /// $$
-    /// U^{H}\\*A\\*V = S + E
+    /// U^{H}\*A\*V = S + E
     /// $$
     ///
     /// where `S` is diagonal and `E` depends on rounding errors. To certain conditions, `U`, `V` and `S` approximate singular values and singular vectors up to machine zero of single precision. In general, `V` is unitary, `S` is more accurate than `U`. If singular value is far from zero, then left singular vector `U` is accurate. In other words, the accuracy of singular values and left singular vectors depend on the distance between singular value and zero. Since the computation of `A**T*A`, or `A**H*A` can greatly amplify errors, it is recommended to use `gesvda` only with well-conditioned data.
@@ -16403,12 +16403,12 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// The output parameter `h_RnrmF` computes Frobenius norm of residual. To compute `h_RnrmF`, `info != NULL` is required.
     /// $$
-    /// A - U\\*S\\*V^{H}
+    /// A - U\*S\*V^{H}
     /// $$
     ///
     /// if the parameter `rank` is equal `n`. Otherwise, `h_RnrmF` reports:
     /// $$
-    /// {\\|}U\\*S\\*V^{H}{\\|} - {\\|S\\|}
+    /// {\\|}U\*S\*V^{H}{\\|} - {\\|S\\|}
     /// $$
     ///
     /// in Frobenius norm sense, that is, how far `U` is from unitary.
@@ -16416,17 +16416,17 @@ singe_loader::functions! { crate::LIBRARY;
     /// `gesvdaStridedBatched` performs `gesvda` on each matrix. It requires that all matrices are of the same size `m,n` and are packed in a contiguous way,
     /// $$
     /// \begin{split}A = \begin{pmatrix}
-    /// {A0} & {A1} & \cdots \\\\
+    ///  {A0} & {A1} & \cdots \\\\
     /// \end{pmatrix}\end{split}
     /// $$
     ///
-    /// Each matrix is column-major with leading dimension `lda`, so the formula for random access is $A_{k}\operatorname{(i,j)} = {A\lbrack\ i\ +\ lda\\*j\ +\ strideA\\*k\rbrack}$. Similarly, the formula for random access of `S` is $S_{k}\operatorname{(j)} = {S\lbrack\ j\ +\ StrideS\\*k\rbrack}$, the formula for random access of `U` is $U_{k}\operatorname{(i,j)} = {U\lbrack\ i\ +\ ldu\\*j\ +\ strideU\\*k\rbrack}$ and the formula for random access of `V` is $V_{k}\operatorname{(i,j)} = {V\lbrack\ i\ +\ ldv\\*j\ +\ strideV\\*k\rbrack}$.
+    /// Each matrix is column-major with leading dimension `lda`, so the formula for random access is $A\_{k}\operatorname{(i,j)} = {A\lbrack\ i\ +\ lda\*j\ +\ strideA\*k\rbrack}$. Similarly, the formula for random access of `S` is $S\_{k}\operatorname{(j)} = {S\lbrack\ j\ +\ StrideS\*k\rbrack}$, the formula for random access of `U` is $U\_{k}\operatorname{(i,j)} = {U\lbrack\ i\ +\ ldu\*j\ +\ strideU\*k\rbrack}$ and the formula for random access of `V` is $V\_{k}\operatorname{(i,j)} = {V\lbrack\ i\ +\ ldv\*j\ +\ strideV\*k\rbrack}$.
     ///
-    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is the size of the working space, and it is returned by `gesvdaStridedBatched_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(&lt;type>) * lwork`.
+    /// The user has to provide working space which is pointed by input parameter `work`. The input parameter `lwork` is the size of the working space, and it is returned by `gesvdaStridedBatched_bufferSize()`. Please note that the size in bytes of the working space is equal to `sizeof(<type>) * lwork`.
     ///
-    /// The output parameter `info` is an integer array of size `batchSize`. If the function returns [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`], the first element `info\[0\] = -i` (less than zero) indicates `i-th` parameter is wrong (not counting handle). Otherwise, if `info\[i\] = min(m,n)+1`, `gesvdaStridedBatched` did not converge on the `i-th` matrix. If `0 &lt; info\[i\] &lt; min(m,n)+1`, `gesvdaStridedBatched` could not compute an SVD of the `i-th` matrix fully; the leading singular values `Si\[k\]`, `0 &lt;= k &lt;= info\[i\]-1`, and corresponding singular vectors may still be useful. In this case, if `h_RnrmF` is requested, `h_RnrmF` reports the residual as if `rank` was set to `info\[i\]-1`.
+    /// The output parameter `info` is an integer array of size `batchSize`. If the function returns [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`], the first element `info[0] = -i` (less than zero) indicates `i-th` parameter is wrong (not counting handle). Otherwise, if `info[i] = min(m,n)+1`, `gesvdaStridedBatched` did not converge on the `i-th` matrix. If `0 < info[i] < min(m,n)+1`, `gesvdaStridedBatched` could not compute an SVD of the `i-th` matrix fully; the leading singular values `Si[k]`, `0 <= k <= info[i]-1`, and corresponding singular vectors may still be useful. In this case, if `h_RnrmF` is requested, `h_RnrmF` reports the residual as if `rank` was set to `info[i]-1`.
     ///
-    /// Note that the problem size is limited by the condition `batchSize*stride{A/S/U/V}&lt;=INT32_MAX` primarily due to the current implementation constraints.
+    /// Note that the problem size is limited by the condition `batchSize*stride{A/S/U/V}<=INT32_MAX` primarily due to the current implementation constraints.
     ///
     /// Please visit [cuSOLVER Library Samples - gesvdaStridedBatched](https://github.com/NVIDIA/CUDALibrarySamples/tree/main/cuSOLVER/gesvdaStridedBatched) for a code example.
     ///
@@ -16446,21 +16446,21 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `m`: Number of rows of matrix `Aj`.
     /// - `n`: Number of columns of matrix `Aj`.
     /// - `lda`: Leading dimension of two-dimensional array used to store matrix `Aj`.
-    /// - `strideA`: Value of type long long int that gives the address offset between `A\[i\]` and `A\[i+1\]`. `strideA` is not less than `lda*n`.
-    /// - `strideS`: Value of type long long int that gives the address offset between `S\[i\]` and `S\[i+1\]`. `strideS` is not less than `rank`.
+    /// - `strideA`: Value of type long long int that gives the address offset between `A[i]` and `A[i+1]`. `strideA` is not less than `lda*n`.
+    /// - `strideS`: Value of type long long int that gives the address offset between `S[i]` and `S[i+1]`. `strideS` is not less than `rank`.
     /// - `ldu`: Leading dimension of two-dimensional array used to store matrix `Uj`. `ldu` is not less than `max(1,m)`.
-    /// - `strideU`: Value of type long long int that gives the address offset between `U\[i\]` and `U\[i+1\]`. `strideU` is not less than `ldu*rank`.
+    /// - `strideU`: Value of type long long int that gives the address offset between `U[i]` and `U[i+1]`. `strideU` is not less than `ldu*rank`.
     /// - `ldv`: Leading dimension of two-dimensional array used to store matrix `Vj`. `ldv` is not less than `max(1,n)`.
-    /// - `strideV`: Value of type long long int that gives the address offset between `V\[i\]` and `V\[i+1\]`. `strideV` is not less than `ldv*rank`.
+    /// - `strideV`: Value of type long long int that gives the address offset between `V[i]` and `V[i+1]`. `strideV` is not less than `ldv*rank`.
     /// - `lwork`: Size of `work`, returned by `gesvdaStridedBatched_bufferSize`.
     /// - `batchSize`: Number of matrices. `batchSize` is not less than 1.
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n&lt;0` or `batchSize*stride{A/S/U/V}>INT32_MAX` or `lda&lt;max(1,m)` or `ldu&lt;max(1,m)` or `ldv&lt;max(1,n)` or `strideA&lt;lda*n` or `strideS&lt;rank` or `strideU&lt;ldu*rank` or `strideV&lt;ldv*rank` or `batchSize&lt;1` or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`]).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n<0` or `batchSize*stride{A/S/U/V}>INT32_MAX` or `lda<max(1,m)` or `ldu<max(1,m)` or `ldv<max(1,n)` or `strideA<lda*n` or `strideS<rank` or `strideU<ldu*rank` or `strideV<ldv*rank` or `batchSize<1` or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`]).
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
     pub fn cusolverDnZgesvdaStridedBatched(
         handle: cusolverDnHandle_t,
         jobz: cusolverEigMode_t,
@@ -16494,8 +16494,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ALLOC_FAILED`]: The resources could not be allocated.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The structure was initialized successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_ALLOC_FAILED`]: The resources could not be allocated.
     pub fn cusolverDnCreateParams(params: *mut cusolverDnParams_t) -> cusolverStatus_t;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -16521,8 +16521,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Wrong combination of `function` and `algo`.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Wrong combination of `function` and `algo`.
     pub fn cusolverDnSetAdvOptions(
         params: cusolverDnParams_t,
         function: cusolverDnFunction_t,
@@ -16557,12 +16557,12 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], only lower triangular part of `A` is processed, and replaced by lower triangular Cholesky factor `L`.
     /// $$
-    /// A = L\\*L^{H}
+    /// A = L\*L^{H}
     /// $$
     ///
     /// If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], only upper triangular part of `A` is processed, and replaced by upper triangular Cholesky factor `U`.
     /// $$
-    /// A = U^{H}\\*U
+    /// A = U^{H}\*U
     /// $$
     ///
     /// The user has to provide device and host working spaces which are pointed by input parameters `bufferOnDevice` and `bufferOnHost`. The input parameters `workspaceInBytesOnDevice` (and `workspaceInBytesOnHost`) is size in bytes of the device (and host) working space, and it is returned by [`cusolverDnXpotrf_bufferSize`].
@@ -16612,10 +16612,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0` or `lda&lt;max(1,n)`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0` or `lda<max(1,n)`).
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
     pub fn cusolverDnXpotrf(
         handle: cusolverDnHandle_t,
         params: cusolverDnParams_t,
@@ -16635,12 +16635,12 @@ singe_loader::functions! { crate::LIBRARY;
 singe_loader::functions! { crate::LIBRARY;
     /// This function solves a system of linear equations:
     /// $$
-    /// A\\*X = B
+    /// A\*X = B
     /// $$
     ///
     /// where `A` is a $n \times n$ Hermitian matrix, only lower or upper part is meaningful using the generic API interface. The input parameter `uplo` indicates which part of the matrix is used. The function will leave the other part untouched.
     ///
-    /// The user has to call [`cusolverDnXpotrf`] first to factorize matrix `A`. If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], `A` is lower triangular Cholesky factor `L` corresponding to $A = L\\*L^{H}$. If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], `A` is upper triangular Cholesky factor `U` corresponding to $A = U^{H}\\*U$.
+    /// The user has to call [`cusolverDnXpotrf`] first to factorize matrix `A`. If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], `A` is lower triangular Cholesky factor `L` corresponding to $A = L\*L^{H}$. If input parameter `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], `A` is upper triangular Cholesky factor `U` corresponding to $A = U^{H}\*U$.
     ///
     /// The operation is in-place, i.e. matrix `X` overwrites matrix `B` with the same leading dimension `ldb`.
     ///
@@ -16685,10 +16685,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0`, `nrhs&lt;0`, `lda&lt;max(1,n)` or `ldb&lt;max(1,n)`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0`, `nrhs<0`, `lda<max(1,n)` or `ldb<max(1,n)`).
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
     pub fn cusolverDnXpotrs(
         handle: cusolverDnHandle_t,
         params: cusolverDnParams_t,
@@ -16728,7 +16728,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// computes the QR factorization of a $m \times n$ matrix:
     /// $$
-    /// A = Q\\*R
+    /// A = Q\*R
     /// $$
     ///
     /// where `A` is an $m \times n$ matrix, `Q` is a $m \times n$ matrix, and `R` is an $n \times n$ upper triangular matrix using the generic API interface.
@@ -16739,7 +16739,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// The matrix `Q` is not formed explicitly, instead, a sequence of householder vectors are stored in lower triangular part of `A`. The leading nonzero element of householder vector is assumed to be 1 such that output parameter `TAU` contains the scaling factor `τ`. If `v` is original householder vector, `q` is the new householder vector corresponding to `τ`, satisfying the following relation:
     /// $$
-    /// I - 2\\*v\\*v^{H} = I - \tau\\*q\\*q^{H}
+    /// I - 2\*v\*v^{H} = I - \tau\*q\*q^{H}
     /// $$
     ///
     /// If output parameter `info = -i` (less than zero), the `i-th` parameter is wrong (not counting handle).
@@ -16787,10 +16787,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n&lt;0` or `lda&lt;max(1,m)`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n<0` or `lda<max(1,m)`).
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
     pub fn cusolverDnXgeqrf(
         handle: cusolverDnHandle_t,
         params: cusolverDnParams_t,
@@ -16831,7 +16831,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// computes the LU factorization of a $m \times n$ matrix:
     /// $$
-    /// P\\*A = L\\*U
+    /// P\*A = L\*U
     /// $$
     ///
     /// where `A` is a $m \times n$ matrix, `P` is a permutation matrix, `L` is a lower triangular matrix with unit diagonal, and `U` is an upper triangular matrix using the generic API interface.
@@ -16891,10 +16891,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n&lt;0` or `lda&lt;max(1,m)`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n<0` or `lda<max(1,m)`).
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
     pub fn cusolverDnXgetrf(
         handle: cusolverDnHandle_t,
         params: cusolverDnParams_t,
@@ -16915,7 +16915,7 @@ singe_loader::functions! { crate::LIBRARY;
 singe_loader::functions! { crate::LIBRARY;
     /// This function solves a linear system of multiple right-hand sides:
     /// $$
-    /// op(A)\\*X = B
+    /// op(A)\*X = B
     /// $$
     ///
     /// where `A` is an $n \times n$ matrix, and was LU-factored by [`cusolverDnXgetrf`], that is, lower triangular part of A is `L`, and upper triangular part (including diagonal elements) of `A` is `U`. `B` is an $n \times {nrhs}$ right-hand side matrix using the generic API interface.
@@ -16924,9 +16924,9 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{op}(A) =
     /// \begin{cases}
-    /// A & \text{if } trans = \text{CUBLAS_OP_N} \\
-    /// A^T & \text{if } trans = \text{CUBLAS_OP_T} \\
-    /// A^H & \text{if } trans = \text{CUBLAS_OP_C}
+    /// A & \text{if } trans = \text{CUBLAS\\\_OP\\\_N} \\\\
+    /// A^T & \text{if } trans = \text{CUBLAS\\\_OP\\\_T} \\\\
+    /// A^H & \text{if } trans = \text{CUBLAS\\\_OP\\\_C}
     /// \end{cases}
     /// $$
     ///
@@ -16977,10 +16977,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0` or `lda&lt;max(1,n)` or `ldb&lt;max(1,n)`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0` or `lda<max(1,n)` or `ldb<max(1,n)`).
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
     pub fn cusolverDnXgetrs(
         handle: cusolverDnHandle_t,
         params: cusolverDnParams_t,
@@ -17022,7 +17022,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// computes eigenvalues and eigenvectors of a symmetric (Hermitian) $n \times n$ matrix `A` using the generic API interface. The standard symmetric eigenvalue problem is:
     /// $$
-    /// A\\*V = V\\*\Lambda
+    /// A\*V = V\*\Lambda
     /// $$
     ///
     /// where `Λ` is a real $n \times n$ diagonal matrix. `V` is an $n \times n$ unitary matrix. The diagonal elements of `Λ` are the eigenvalues of `A` in ascending order.
@@ -17067,7 +17067,7 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `A`: Array of dimension `lda * n` with `lda` is not less than `max(1,n)`. If `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], the leading n-by-n upper triangular part of `A` contains the upper triangular part of the matrix `A`. If `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], the leading n-by-n lower triangular part of `A` contains the lower triangular part of the matrix `A`. On exit, if `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], and `info` = 0, `A` contains the orthonormal eigenvectors of the matrix `A`. If `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`], the contents of `A` are destroyed.
     /// - `lda`: Leading dimension of two-dimensional array used to store matrix `A`.
     /// - `dataTypeW`: Data type of array `W`.
-    /// - `W`: A real array of dimension `n`. The eigenvalue values of `A`, in ascending order, i.e., sorted so that `W(i) &lt;= W(i+1)`.
+    /// - `W`: A real array of dimension `n`. The eigenvalue values of `A`, in ascending order, i.e., sorted so that `W(i) <= W(i+1)`.
     /// - `computeType`: Data type of computation.
     /// - `bufferOnDevice`: Device workspace. Array of type `void` of size `workspaceInBytesOnDevice` bytes.
     /// - `workspaceInBytesOnDevice`: Size in bytes of `bufferOnDevice`, returned by [`cusolverDnXsyevd_bufferSize`].
@@ -17077,10 +17077,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0`, or `lda&lt;max(1,n)`, or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0`, or `lda<max(1,n)`, or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
     pub fn cusolverDnXsyevd(
         handle: cusolverDnHandle_t,
         params: cusolverDnParams_t,
@@ -17175,10 +17175,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (e.g. `n&lt;0`, or `ldz&lt;max(1,n)` when `compz` is [`cusolverEigComp_t::CUSOLVER_EIG_COMP_I`] or [`cusolverEigComp_t::CUSOLVER_EIG_COMP_V`], or `compz` is not [`cusolverEigComp_t::CUSOLVER_EIG_COMP_N`], [`cusolverEigComp_t::CUSOLVER_EIG_COMP_I`], or [`cusolverEigComp_t::CUSOLVER_EIG_COMP_V`]).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (e.g. `n<0`, or `ldz<max(1,n)` when `compz` is [`cusolverEigComp_t::CUSOLVER_EIG_COMP_I`] or [`cusolverEigComp_t::CUSOLVER_EIG_COMP_V`], or `compz` is not [`cusolverEigComp_t::CUSOLVER_EIG_COMP_N`], [`cusolverEigComp_t::CUSOLVER_EIG_COMP_I`], or [`cusolverEigComp_t::CUSOLVER_EIG_COMP_V`]).
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
     pub fn cusolverDnXstedc(
         handle: cusolverDnHandle_t,
         params: cusolverDnParams_t,
@@ -17224,36 +17224,36 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// computes eigenvalues and eigenvectors of a sequence of symmetric (Hermitian) $n \times n$ matrices:
     /// $$
-    /// A_j\\*V_j = V_j\\*\Lambda_j
+    /// A\_j\*V\_j = V\_j\*\Lambda\_j
     /// $$
     ///
-    /// where $\Lambda_j$ is a real $n \times n$ diagonal matrix. $V_j$ is an $n \times n$ unitary matrix. The diagonal elements of $\Lambda_j$ are the eigenvalues of $A_j$ in ascending order.
+    /// where $\Lambda\_j$ is a real $n \times n$ diagonal matrix. $V\_j$ is an $n \times n$ unitary matrix. The diagonal elements of $\Lambda\_j$ are the eigenvalues of $A\_j$ in ascending order.
     ///
     /// `syevBatched` performs an eigendecomposition on each matrix. It requires that all matrices are of the same size `n` and are packed in a contiguous way,
     /// $$
     /// \begin{split}A = \begin{pmatrix}
-    /// {A0} & {A1} & \cdots \\\\
+    ///  {A0} & {A1} & \cdots \\\\
     /// \end{pmatrix}\end{split}
     /// $$
     ///
-    /// Each matrix is column-major with leading dimension `lda`, so the formula for random access is $A_{k}\operatorname{(i,j)} = {A\lbrack\ i\ +\ lda\\*j\ +\ lda\\*n\\*k\rbrack}$.
+    /// Each matrix is column-major with leading dimension `lda`, so the formula for random access is $A\_{k}\operatorname{(i,j)} = {A\lbrack\ i\ +\ lda\*j\ +\ lda\*n\*k\rbrack}$.
     ///
     /// The parameter `W` also contains the eigenvalues of each matrix in a contiguous way,
     /// $$
     /// \begin{split}W = \begin{pmatrix}
-    /// {W0} & {W1} & \cdots \\\\
+    ///  {W0} & {W1} & \cdots \\\\
     /// \end{pmatrix}\end{split}
     /// $$
     ///
-    /// The formula for random access of `W` is $W_{k}\operatorname{(j)} = {W\lbrack\ j\ +\ n\\*k\rbrack}$.
+    /// The formula for random access of `W` is $W\_{k}\operatorname{(j)} = {W\lbrack\ j\ +\ n\*k\rbrack}$.
     ///
     /// The user has to provide device and host working space which are pointed to by the input parameters `bufferOnDevice` and `bufferOnHost`. The input parameters `workspaceInBytesOnDevice` and `workspaceInBytesOnHost` denote the size in bytes of the device and host working space, and returned by [`cusolverDnXsyevBatched_bufferSize`].
     ///
-    /// The output parameter `info` is an integer array of size `batchSize`. If the function returns [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`], the first element `info\[0\] = -i` (less than zero) indicates the `i-th` parameter is wrong (not counting handle). Otherwise, if `info\[i\] > 0`, `syevBatched` does not converge on the `i-th` matrix.
+    /// The output parameter `info` is an integer array of size `batchSize`. If the function returns [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`], the first element `info[0] = -i` (less than zero) indicates the `i-th` parameter is wrong (not counting handle). Otherwise, if `info[i] > 0`, `syevBatched` does not converge on the `i-th` matrix.
     ///
-    /// If `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], $A_{j}$ contains the orthonormal eigenvectors of the matrix $A_{j}$.
+    /// If `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], $A\_{j}$ contains the orthonormal eigenvectors of the matrix $A\_{j}$.
     ///
-    /// Note that the problem size is limited by the condition `n`lda`batchSize&lt;=INT32_MAX` primarily due to the current implementation constraints.
+    /// Note that the problem size is limited by the condition `n`lda`batchSize<=INT32_MAX` primarily due to the current implementation constraints.
     ///
     /// **Algorithms supported by cusolverDnXsyevBatched**
     ///
@@ -17283,24 +17283,24 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `uplo`: Specifies which part of `A` is stored. `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`]: Lower triangle of `A` is stored. `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]: Upper triangle of `A` is stored.
     /// - `n`: Number of rows (or columns) of matrix `A`.
     /// - `dataTypeA`: Data type of array `A`.
-    /// - `A`: Array of dimension `lda * n * batchSize` with `lda` is not less than `max(1,n)`. If `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], the leading n-by-n upper triangular part of `Aj` contains the upper triangular part of the matrix `Aj`. If `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], the leading n-by-n lower triangular part of `Aj` contains the lower triangular part of the matrix `Aj`. On exit, if `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], and `info\[j\]` = 0, `Aj` contains the orthonormal eigenvectors of the matrix `Aj`. If `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`], the contents of `Aj` are destroyed.
+    /// - `A`: Array of dimension `lda * n * batchSize` with `lda` is not less than `max(1,n)`. If `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], the leading n-by-n upper triangular part of `Aj` contains the upper triangular part of the matrix `Aj`. If `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], the leading n-by-n lower triangular part of `Aj` contains the lower triangular part of the matrix `Aj`. On exit, if `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], and `info[j]` = 0, `Aj` contains the orthonormal eigenvectors of the matrix `Aj`. If `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`], the contents of `Aj` are destroyed.
     /// - `lda`: Leading dimension of two-dimensional array used to store matrix `Aj`.`lda` is not less than `max(1,n)`.
     /// - `dataTypeW`: Data type of array `W`.
-    /// - `W`: A real array of dimension `n * batchSize`. The eigenvalue values of `Aj`, in ascending order, i.e., sorted so that `Wj(i) &lt;= Wj(i+1)`.
+    /// - `W`: A real array of dimension `n * batchSize`. The eigenvalue values of `Aj`, in ascending order, i.e., sorted so that `Wj(i) <= Wj(i+1)`.
     /// - `computeType`: Data type of computation.
     /// - `bufferOnDevice`: Device workspace. Array of type `void` of size `workspaceInBytesOnDevice` bytes.
     /// - `workspaceInBytesOnDevice`: Size in bytes of `bufferOnDevice`, returned by [`cusolverDnXsyevBatched_bufferSize`].
     /// - `bufferOnHost`: Host workspace. Array of type `void` of size `workspaceInBytesOnHost` bytes.
     /// - `workspaceInBytesOnHost`: Size in bytes of `bufferOnHost`, returned by [`cusolverDnXsyevBatched_bufferSize`].
-    /// - `info`: An integer array of dimension `batchSize`. If [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`] is returned, `info\[0\] = -i` (less than zero) indicates `i-th` parameter is wrong (not counting handle). Otherwise, if `info\[i\] = 0`, the operation is successful. If `info\[i\] > 0`, `syevBatched` does not converge on the `i-th` matrix.
+    /// - `info`: An integer array of dimension `batchSize`. If [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`] is returned, `info[0] = -i` (less than zero) indicates `i-th` parameter is wrong (not counting handle). Otherwise, if `info[i] = 0`, the operation is successful. If `info[i] > 0`, `syevBatched` does not converge on the `i-th` matrix.
     /// - `batchSize`: Number of matrices. `batchSize` is not less than 1.
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0`, or `n`lda`batchSize>INT32_MAX`, or `lda&lt;max(1,n)`, or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`] or `batchSize&lt;0`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0`, or `n`lda`batchSize>INT32_MAX`, or `lda<max(1,n)`, or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`] or `batchSize<0`).
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
     pub fn cusolverDnXsyevBatched(
         handle: cusolverDnHandle_t,
         params: cusolverDnParams_t,
@@ -17352,7 +17352,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// computes all or selection of the eigenvalues and optionally eigenvectors of a symmetric (Hermitian) $n \times n$ matrix `A` using the generic API interface. The standard symmetric eigenvalue problem is:
     /// $$
-    /// A\\*V = V\\*\Lambda
+    /// A\*V = V\*\Lambda
     /// $$
     ///
     /// where `Λ` is a real `n×h_meig` diagonal matrix. `V` is an `n×h_meig` unitary matrix. `h_meig` is the number of eigenvalues/eigenvectors computed by the routine, `h_meig` is equal to `n` when the whole spectrum (e.g., `range` = [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_ALL`]) is requested. The diagonal elements of `Λ` are the eigenvalues of `A` in ascending order.
@@ -17398,7 +17398,7 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `A`: Array of dimension `lda * n` with `lda` is not less than `max(1,n)`. If `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], the leading n-by-n upper triangular part of `A` contains the upper triangular part of the matrix `A`. If `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], the leading n-by-n lower triangular part of `A` contains the lower triangular part of the matrix `A`. On exit, if `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], and `info` = 0, `A` contains the orthonormal eigenvectors of the matrix `A`. If `jobz` = [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`], the contents of `A` are destroyed.
     /// - `lda`: Leading dimension of two-dimensional array used to store matrix `A`.`lda` is not less than `max(1,n)`.
     /// - `dataTypeW`: Data type of array `W`.
-    /// - `W`: A real array of dimension `n`. The eigenvalue values of `A`, in ascending order, i.e., sorted so that `W(i) &lt;= W(i+1)`.
+    /// - `W`: A real array of dimension `n`. The eigenvalue values of `A`, in ascending order, i.e., sorted so that `W(i) <= W(i+1)`.
     /// - `computeType`: Data type of computation.
     /// - `bufferOnDevice`: Device workspace. Array of type `void` of size `workspaceInBytesOnDevice` bytes.
     /// - `workspaceInBytesOnDevice`: Size in bytes of `bufferOnDevice`, returned by [`cusolverDnXsyevdx_bufferSize`].
@@ -17408,10 +17408,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n&lt;0`, or `lda&lt;max(1,n)`, or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `range` is not [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_ALL`] or [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_V`] or [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_I`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n<0`, or `lda<max(1,n)`, or `jobz` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `range` is not [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_ALL`] or [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_V`] or [`cusolverEigRange_t::CUSOLVER_EIG_RANGE_I`], or `uplo` is not [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] or [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]).
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
     pub fn cusolverDnXsyevdx(
         handle: cusolverDnHandle_t,
         params: cusolverDnParams_t,
@@ -17468,12 +17468,12 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// computes for an n-by-n real non-symmetric or complex non-Hermitian matrix `A` the eigenvalues and, optionally, the left and/or right eigenvectors. The right eigenvector `v(j)` of `A` satisfies:
     /// $$
-    /// A\\*v(j) = w(j)\\*v(j)
+    /// A\*v(j) = w(j)\*v(j)
     /// $$
     ///
     /// where `w(j)` is its eigenvalue. The left eigenvalue `u(j)` of `A` satisfies:
     /// $$
-    /// u(j)^{H}\\*A = w(j)\\*v(j)^{H}
+    /// u(j)^{H}\*A = w(j)\*v(j)^{H}
     /// $$
     ///
     /// where $u(j)^{H}$ denotes the conjugate-transpose of `u(j)`.
@@ -17544,10 +17544,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`jobvl` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `jobvr` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], `n&lt;0`, or `lda &lt; max(1,n)`, or `ldvl &lt; n` if `jobvl` is [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `ldvr &lt; n` if `jobvr` is [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`]).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`jobvl` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `jobvr` is not [`cusolverEigMode_t::CUSOLVER_EIG_MODE_NOVECTOR`] or [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], `n<0`, or `lda < max(1,n)`, or `ldvl < n` if `jobvl` is [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`], or `ldvr < n` if `jobvr` is [`cusolverEigMode_t::CUSOLVER_EIG_MODE_VECTOR`]).
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
     pub fn cusolverDnXgeev(
         handle: cusolverDnHandle_t,
         params: cusolverDnParams_t,
@@ -17605,7 +17605,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function computes the singular value decomposition (SVD) of an $m \times n$ matrix `A` and corresponding the left and/or right singular vectors. The SVD is written:
     /// $$
-    /// A = U\\*\Sigma\\*V^{H}
+    /// A = U\*\Sigma\*V^{H}
     /// $$
     ///
     /// where $\Sigma$ is an $m \times n$ matrix which is zero except for its `min(m,n)` diagonal elements, `U` is an $m \times m$ unitary matrix, and `V` is an $n \times n$ unitary matrix. The diagonal elements of $\Sigma$ are the singular values of `A`; they are real and non-negative, and are returned in descending order. The first `min(m,n)` columns of `U` and `V` are the left and right singular vectors of `A`.
@@ -17669,10 +17669,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n&lt;0`, or `lda&lt;max(1,m)`, or `ldu&lt;1`, or if `jobu` = 'S' or 'A', `ldu` &lt; m, or `ldvt&lt;1`, or if `jobvt` = ‘A’ `ldvt&lt;n`, or if `jobvt` = ‘S’ `ldvt&lt;min(m,n)`, or `jobu`, `jobvt` are none of ‘N’, ‘O’, ‘S’, ‘A’, or `jobu` = `jobvt` = ‘O’ ).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n<0`, or `lda<max(1,m)`, or `ldu<1`, or if `jobu` = 'S' or 'A', `ldu` &lt; m, or `ldvt<1`, or if `jobvt` = ‘A’ `ldvt<n`, or if `jobvt` = ‘S’ `ldvt<min(m,n)`, or `jobu`, `jobvt` are none of ‘N’, ‘O’, ‘S’, ‘A’, or `jobu` = `jobvt` = ‘O’ ).
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
     pub fn cusolverDnXgesvd(
         handle: cusolverDnHandle_t,
         params: cusolverDnParams_t,
@@ -17731,7 +17731,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function computes the singular value decomposition (SVD) of an $m \times n$ matrix `A` and corresponding the left and/or right singular vectors. The SVD is written:
     /// $$
-    /// A = U\\*\Sigma\\*V^H
+    /// A = U\*\Sigma\*V^H
     /// $$
     ///
     /// where $\Sigma$ is an $m \times n$ matrix which is zero except for its `min(m,n)` diagonal elements, `U` is an $m \times m$ unitary matrix, and `V` is an $n \times n$ unitary matrix. The diagonal elements of $\Sigma$ are the singular values of `A`; they are real and non-negative, and are returned in descending order. The first `min(m,n)` columns of `U` and `V` are the left and right singular vectors of `A`.
@@ -17797,10 +17797,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n&lt;0` or `lda&lt;max(1,m)` or `ldu&lt;max(1,m)` or `ldv&lt;max(1,n)`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n<0` or `lda<max(1,m)` or `ldu<max(1,m)` or `ldv<max(1,n)`).
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
     pub fn cusolverDnXgesvdp(
         handle: cusolverDnHandle_t,
         params: cusolverDnParams_t,
@@ -17868,7 +17868,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function computes the approximated rank-k singular value decomposition (k-SVD) of an $m \times n$ matrix `A` and the corresponding left and/or right singular vectors. The k-SVD is written as:
     /// $$
-    /// A_{k}\approx U\\*\Sigma\\*V^{H}
+    /// A\_{k}\approx U\*\Sigma\*V^{H}
     /// $$
     ///
     /// where $\Sigma$ is a $k \times k$ matrix which is zero except for its diagonal elements, `U` is an $m \times k$ orthonormal matrix, and `V` is an $k \times n$ orthonormal matrix. The diagonal elements of $\Sigma$ are the approximated singular values of `A`; they are real and non-negative, and are returned in descending order. The columns of `U` and `V` are the top-`k` left and right singular vectors of `A`.
@@ -17933,10 +17933,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n&lt;0` or `lda&lt;max(1,m)` or `ldu&lt;max(1,m)` or `ldv&lt;max(1,n)` ).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m,n<0` or `lda<max(1,m)` or `ldu<max(1,m)` or `ldv<max(1,n)` ).
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
     pub fn cusolverDnXgesvdr(
         handle: cusolverDnHandle_t,
         params: cusolverDnParams_t,
@@ -18001,7 +18001,7 @@ singe_loader::functions! { crate::LIBRARY;
     /// forms the triangular factor `T` of a real block reflector `H` of order `n`, which is defined as a product of `k` elementary reflectors.
     /// If:
     ///
-    /// Only `storev == CUBLAS_STOREV_COLUMNWISE` is supported, which indicates that the vector defining the elementary reflector `H(i)` is stored in the i-th column of the array `V`, and $H = I - V \\* T \\* V^{T}$ ($H = I - V \\* T \\* V^{H}$ for complex types).
+    /// Only `storev == CUBLAS_STOREV_COLUMNWISE` is supported, which indicates that the vector defining the elementary reflector `H(i)` is stored in the i-th column of the array `V`, and $H = I - V \* T \* V^{T}$ ($H = I - V \* T \* V^{H}$ for complex types).
     ///
     /// The user has to provide device and host working spaces which are pointed by input parameters `bufferOnDevice` and `bufferOnHost`. The input parameters `workspaceInBytesOnDevice` (and `workspaceInBytesOnHost`) is size in bytes of the device (and host) working space, and it is returned by [`cusolverDnXlarft_bufferSize`].
     ///
@@ -18044,10 +18044,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n == 0`, `k > n`, or `storev == CUBLAS_STOREV_ROWWISE`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`n == 0`, `k > n`, or `storev == CUBLAS_STOREV_ROWWISE`).
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
     pub fn cusolverDnXlarft(
         handle: cusolverDnHandle_t,
         params: cusolverDnParams_t,
@@ -18191,12 +18191,12 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function computes the polar decomposition of an $m \times n$ matrix `A` (where $m \geq n$). The polar decomposition is written:
     /// $$
-    /// A = U_p \cdot H
+    /// A = U\_p \cdot H
     /// $$
     ///
-    /// where $U_p$ is an $m \times n$ matrix with orthonormal columns and $H$ is an $n \times n$ Hermitian positive semidefinite matrix.
+    /// where $U\_p$ is an $m \times n$ matrix with orthonormal columns and $H$ is an $n \times n$ Hermitian positive semidefinite matrix.
     ///
-    /// [`cusolverDnXpolar`] uses the QDWH (QR-based Dynamically Weighted Halley) iteration \[14\]\[16\] to compute $U_p$. The QDWH iteration converges cubically and requires at most ~6 iterations. For ill-conditioned or rank-deficient matrices `A`, the routine adds a small perturbation $\xi$ to ensure the polar decomposition converges correctly. The output parameter `d_res_nrm` reports the magnitude of the residual $\\|A - U_p \cdot H\\|_2$.
+    /// [`cusolverDnXpolar`] uses the QDWH (QR-based Dynamically Weighted Halley) iteration \[14\]\[16\] to compute $U\_p$. The QDWH iteration converges cubically and requires at most ~6 iterations. For ill-conditioned or rank-deficient matrices `A`, the routine adds a small perturbation $\xi$ to ensure the polar decomposition converges correctly. The output parameter `d_res_nrm` reports the magnitude of the residual $\\|A - U\_p \cdot H\\|\_2$.
     ///
     /// The user has to provide device and host working spaces which are pointed by input parameters `bufferOnDevice` and `bufferOnHost`. The input parameters `workspaceInBytesOnDevice` (and `workspaceInBytesOnHost`) is size in bytes of the device (and host) working space, and it is returned by [`cusolverDnXpolar_bufferSize`].
     ///
@@ -18214,7 +18214,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Remark 2: `uplo = CUBLAS_FILL_MODE_UPPER` treats `A` as upper triangular, saving one QR decomposition. [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] is not supported.
     ///
-    /// Remark 3: `d_res_nrm` serves dual purpose. On input, if `*d_res_nrm >= 0`, it overrides the perturbation $\xi$ (skipping automatic search). On output, it reports the residual norm $\\|A - U_p \cdot H\\|_2$.
+    /// Remark 3: `d_res_nrm` serves dual purpose. On input, if `*d_res_nrm >= 0`, it overrides the perturbation $\xi$ (skipping automatic search). On output, it reports the residual norm $\\|A - U\_p \cdot H\\|\_2$.
     ///
     /// List of input arguments for [`cusolverDnXpolar_bufferSize`] and [`cusolverDnXpolar`]:
     ///
@@ -18235,7 +18235,7 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `params`: Structure with information collected by [`cusolverDnSetAdvOptions`].
     /// - `uplo`: Specifies the structure of matrix `A`.  `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`]: `A` is upper triangular, saving one QR decomposition.  `uplo` = [`cublasFillMode_t::CUBLAS_FILL_MODE_FULL`]: `A` is a general matrix.  [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] is not supported.
     /// - `dataTypeA`: Data type of array `A`.
-    /// - `A`: Array of dimension `lda * n` with `lda` is not less than `max(1,m)`. On exit, `A` is overwritten with the unitary polar factor $U_p$ with orthonormal columns.
+    /// - `A`: Array of dimension `lda * n` with `lda` is not less than `max(1,m)`. On exit, `A` is overwritten with the unitary polar factor $U\_p$ with orthonormal columns.
     /// - `lda`: Leading dimension of two-dimensional array used to store matrix `A`. `lda >= max(1,m)`.
     /// - `dataTypeH`: Data type of array `H`. Must equal `dataTypeA`.
     /// - `H`: Array of dimension `ldh * n` with `ldh` is not less than `max(1,n)`. $n \times n$ Hermitian positive semidefinite factor. If `H` is `NULL`, computation of `H` is skipped.
@@ -18245,17 +18245,17 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `workspaceInBytesOnDevice`: Size in bytes of `bufferOnDevice`, returned by [`cusolverDnXpolar_bufferSize`].
     /// - `bufferOnHost`: Host workspace. Array of type `void` of size `workspaceInBytesOnHost` bytes.
     /// - `workspaceInBytesOnHost`: Size in bytes of `bufferOnHost`, returned by [`cusolverDnXpolar_bufferSize`].
-    /// - `d_res_nrm`: On input, if `*d_res_nrm >= 0`, it overrides the perturbation $\xi$ (skipping automatic search). On output, reports $\Vert A - U_p \cdot H \Vert_2$.
-    /// - `d_A_nrmF`: $\Vert A \Vert_F$ (Frobenius norm of `A`). If `NULL`, the computation is skipped.
+    /// - `d_res_nrm`: On input, if `*d_res_nrm >= 0`, it overrides the perturbation $\xi$ (skipping automatic search). On output, reports $\Vert A - U\_p \cdot H \Vert\_2$.
+    /// - `d_A_nrmF`: $\Vert A \Vert\_F$ (Frobenius norm of `A`). If `NULL`, the computation is skipped.
     /// - `d_rcond`: Reciprocal condition number $1/\text{cond}(A, \text{fro})$. If `NULL`, the computation is skipped. Undefined if a user-supplied $\xi > 0$ was provided via `d_res_nrm`.
     /// - `d_info`: If `info = 0`, the operation is successful. If `info = -i`, the `i-th` parameter is wrong (not counting handle). If `info = 1`, the algorithm failed to find `rcond > 1.e-15` by adding perturbation. If `info = 10`, the algorithm failed to converge within 10 iterations.
     ///
     /// # Return value
     ///
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m&lt;0`, or `n&lt;0`, or `m&lt;n`, or `lda &lt; max(1,m)`, or `ldh &lt; max(1,n)` when `H` is not `NULL`, or `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], or `dataTypeH != dataTypeA`, or `computeType != dataTypeA`).
-    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cusolverStatus_t::CUSOLVER_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INVALID_VALUE`]: Invalid parameters were passed (`m<0`, or `n<0`, or `m<n`, or `lda < max(1,m)`, or `ldh < max(1,n)` when `H` is not `NULL`, or `uplo` is [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`], or `dataTypeH != dataTypeA`, or `computeType != dataTypeA`).
+    /// - [`cusolverStatus_t::CUSOLVER_STATUS_INTERNAL_ERROR`]: An internal operation failed.
     pub fn cusolverDnXpolar(
         handle: cusolverDnHandle_t,
         params: cusolverDnParams_t,

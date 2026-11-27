@@ -126,8 +126,6 @@ pub struct nvtxPayloadType_t(pub ::core::ffi::c_uint);
 ///
 /// This structure is used to describe the attributes of an event. The layout of the structure is defined by a specific version of the tools extension library and can change between different versions of the Tools Extension library.
 ///
-///
-///
 /// The caller should always perform the following three tasks when using attributes: &lt;ul> &lt;li>Zero the structure &lt;li>Set the version field &lt;li>Set the size field &lt;/ul>
 ///
 /// Zeroing the structure sets all the event attributes types and values to the default value.
@@ -136,11 +134,7 @@ pub struct nvtxPayloadType_t(pub ::core::ffi::c_uint);
 ///
 /// It is recommended that the caller use one of the following to methods to initialize the event attributes structure:
 ///
-///
-///
 /// Initializing nvtxEventAttributes for future compatibility:
-///
-///
 ///
 /// ```text
 ///  nvtxEventAttributes_t eventAttrib = {0};
@@ -148,11 +142,7 @@ pub struct nvtxPayloadType_t(pub ::core::ffi::c_uint);
 ///  eventAttrib.size = NVTX_EVENT_ATTRIB_STRUCT_SIZE;
 /// ```
 ///
-///
-///
 /// Initializing nvtxEventAttributes for a specific version:
-///
-///
 ///
 /// ```text
 ///  nvtxEventAttributes_t eventAttrib = {0};
@@ -164,11 +154,7 @@ pub struct nvtxPayloadType_t(pub ::core::ffi::c_uint);
 ///
 /// The caller should either use both NVTX_VERSION and NVTX_EVENT_ATTRIB_STRUCT_SIZE (Method 1) or use explicit values and a versioned type (Method 2).  Using a mix of the two methods will likely cause either source level incompatibility or binary incompatibility in the future.
 ///
-///
-///
 /// Populate an attributes structure:
-///
-///
 ///
 /// ```text
 ///  // Initialize
@@ -183,9 +169,9 @@ pub struct nvtxPayloadType_t(pub ::core::ffi::c_uint);
 ///  eventAttrib.message.ascii = "Example";
 /// ```
 ///
-/// In the example the caller does not have to set the value of `::nvtxEventAttributes_v2::category` or `::nvtxEventAttributes_v2::payload` as these fields were set to the default value by {0}.
+/// In the example the caller does not have to set the value of `nvtxEventAttributes_v2::category`(nvtxEventAttributes_v2::category) or `nvtxEventAttributes_v2::payload`(nvtxEventAttributes_v2::payload) as these fields were set to the default value by {0}.
 ///
-/// See also: ::nvtxDomainMarkEx ::nvtxDomainRangeStartEx ::nvtxDomainRangePushEx
+/// See also: nvtxDomainMarkEx nvtxDomainRangeStartEx nvtxDomainRangePushEx.
 #[repr(C)]
 #[derive(Copy, Clone)]
 pub struct nvtxEventAttributes_v2 {
@@ -199,17 +185,25 @@ pub struct nvtxEventAttributes_v2 {
     pub size: u16,
     /// ID of the category the event is assigned to.
     ///
-    /// A category is a user-controlled ID that can be used to group events.  The tool may use category IDs to improve filtering or enable grouping of events in the same category. The functions `::nvtxNameCategoryA` or `::nvtxNameCategoryW` can be used to name a category.
+    /// A category is a user-controlled ID that can be used to group events. The tool may use category IDs to improve filtering or enable grouping of events in the same category. The functions [`nvtxNameCategoryA`] or [`nvtxNameCategoryW`] can be used to name a category.
     ///
-    /// Default Value is 0
+    /// Default Value is 0.
     pub category: u32,
-    /// nvtxColorType_t
+    /// Color type specified in this attribute structure.
+    ///
+    /// Defines the color format of the attribute structure's [color](https://nvidia.github.io/NVTX/doxygen/structnvtx_event_attributes__v2.html#COLOR_FIELD) field.
+    ///
+    /// Default Value is [`nvtxColorType_t::NVTX_COLOR_UNKNOWN`].
     pub colorType: i32,
     /// Color assigned to this event.
     ///
     /// The color that the tool should use to visualize the event.
     pub color: u32,
-    /// nvtxPayloadType_t
+    /// Payload type specified in this attribute structure.
+    ///
+    /// Defines the payload format of the attribute structure's [payload](https://nvidia.github.io/NVTX/doxygen/unionnvtx_event_attributes__v2_1_1payload__t.html#PAYLOAD_FIELD) field.
+    ///
+    /// Default Value is [`nvtxPayloadType_t::NVTX_PAYLOAD_UNKNOWN`].
     pub payloadType: i32,
     /// Reserved native event-attribute field.
     pub reserved0: i32,
@@ -217,7 +211,11 @@ pub struct nvtxEventAttributes_v2 {
     ///
     /// A numerical value that can be used to annotate an event. The tool could use the payload data to reconstruct graphs and diagrams.
     pub payload: nvtxEventAttributes_v2_payload_t,
-    /// nvtxMessageType_t
+    /// Message type specified in this attribute structure.
+    ///
+    /// Defines the message format of the attribute structure's [message](https://nvidia.github.io/NVTX/doxygen/structnvtx_event_attributes__v2.html#MESSAGE_FIELD) field.
+    ///
+    /// Default Value is [`nvtxMessageType_t::NVTX_MESSAGE_UNKNOWN`].
     pub messageType: i32,
     /// Message assigned to this attribute structure.
     ///
@@ -265,8 +263,6 @@ impl Default for nvtxEventAttributes_v2 {
 ///
 /// This structure is used to describe the attributes of an event. The layout of the structure is defined by a specific version of the tools extension library and can change between different versions of the Tools Extension library.
 ///
-///
-///
 /// The caller should always perform the following three tasks when using attributes: &lt;ul> &lt;li>Zero the structure &lt;li>Set the version field &lt;li>Set the size field &lt;/ul>
 ///
 /// Zeroing the structure sets all the event attributes types and values to the default value.
@@ -275,11 +271,7 @@ impl Default for nvtxEventAttributes_v2 {
 ///
 /// It is recommended that the caller use one of the following to methods to initialize the event attributes structure:
 ///
-///
-///
 /// Initializing nvtxEventAttributes for future compatibility:
-///
-///
 ///
 /// ```text
 ///  nvtxEventAttributes_t eventAttrib = {0};
@@ -287,11 +279,7 @@ impl Default for nvtxEventAttributes_v2 {
 ///  eventAttrib.size = NVTX_EVENT_ATTRIB_STRUCT_SIZE;
 /// ```
 ///
-///
-///
 /// Initializing nvtxEventAttributes for a specific version:
-///
-///
 ///
 /// ```text
 ///  nvtxEventAttributes_t eventAttrib = {0};
@@ -303,11 +291,7 @@ impl Default for nvtxEventAttributes_v2 {
 ///
 /// The caller should either use both NVTX_VERSION and NVTX_EVENT_ATTRIB_STRUCT_SIZE (Method 1) or use explicit values and a versioned type (Method 2).  Using a mix of the two methods will likely cause either source level incompatibility or binary incompatibility in the future.
 ///
-///
-///
 /// Populate an attributes structure:
-///
-///
 ///
 /// ```text
 ///  // Initialize
@@ -322,9 +306,9 @@ impl Default for nvtxEventAttributes_v2 {
 ///  eventAttrib.message.ascii = "Example";
 /// ```
 ///
-/// In the example the caller does not have to set the value of `::nvtxEventAttributes_v2::category` or `::nvtxEventAttributes_v2::payload` as these fields were set to the default value by {0}.
+/// In the example the caller does not have to set the value of `nvtxEventAttributes_v2::category`(nvtxEventAttributes_v2::category) or `nvtxEventAttributes_v2::payload`(nvtxEventAttributes_v2::payload) as these fields were set to the default value by {0}.
 ///
-/// See also: ::nvtxDomainMarkEx ::nvtxDomainRangeStartEx ::nvtxDomainRangePushEx
+/// See also: nvtxDomainMarkEx nvtxDomainRangeStartEx nvtxDomainRangePushEx.
 pub type nvtxEventAttributes_t = nvtxEventAttributes_v2;
 singe_loader::functions! { crate::NVTX;
     /// Marks an instantaneous event in the application.
@@ -379,6 +363,10 @@ singe_loader::functions! { crate::NVTX;
     ///
     /// - `domain`: The domain of scoping the category.
     /// - `eventAttrib`: The event attribute structure defining the range's attribute types and attribute values.
+    ///
+    /// # Return value
+    ///
+    /// The unique ID used to correlate a pair of Start and End events.
     pub fn nvtxDomainRangeStartEx(
         domain: nvtxDomainHandle_t,
         eventAttrib: *const nvtxEventAttributes_t,
@@ -390,6 +378,10 @@ singe_loader::functions! { crate::NVTX;
     /// # Parameters
     ///
     /// - `eventAttrib`: The event attribute structure defining the range's attribute types and attribute values.
+    ///
+    /// # Return value
+    ///
+    /// The unique ID used to correlate a pair of Start and End events.
     pub fn nvtxRangeStartEx(eventAttrib: *const nvtxEventAttributes_t) -> nvtxRangeId_t;
 }
 singe_loader::functions! { crate::NVTX;
@@ -398,6 +390,10 @@ singe_loader::functions! { crate::NVTX;
     /// # Parameters
     ///
     /// - `message`: The event message associated to this range event.
+    ///
+    /// # Return value
+    ///
+    /// The unique ID used to correlate a pair of Start and End events.
     pub fn nvtxRangeStartA(message: *const ::core::ffi::c_char) -> nvtxRangeId_t;
 }
 singe_loader::functions! { crate::NVTX;
@@ -434,6 +430,10 @@ singe_loader::functions! { crate::NVTX;
     ///
     /// - `domain`: The domain of scoping.
     /// - `eventAttrib`: The event attribute structure defining the range's attribute types and attribute values.
+    ///
+    /// # Return value
+    ///
+    /// The 0 based level of range being started. This value is scoped to the domain. If an error occurs, a negative value is returned.
     pub fn nvtxDomainRangePushEx(
         domain: nvtxDomainHandle_t,
         eventAttrib: *const nvtxEventAttributes_t,
@@ -445,6 +445,10 @@ singe_loader::functions! { crate::NVTX;
     /// # Parameters
     ///
     /// - `eventAttrib`: The event attribute structure defining the range's attribute types and attribute values.
+    ///
+    /// # Return value
+    ///
+    /// The 0 based level of range being started. This level is per domain. If an error occurs a negative value is returned.
     pub fn nvtxRangePushEx(
         eventAttrib: *const nvtxEventAttributes_t,
     ) -> ::core::ffi::c_int;
@@ -455,6 +459,10 @@ singe_loader::functions! { crate::NVTX;
     /// # Parameters
     ///
     /// - `message`: The event message associated to this range event.
+    ///
+    /// # Return value
+    ///
+    /// The 0 based level of range being started. If an error occurs a negative value is returned.
     pub fn nvtxRangePushA(message: *const ::core::ffi::c_char) -> ::core::ffi::c_int;
 }
 singe_loader::functions! { crate::NVTX;
@@ -469,10 +477,18 @@ singe_loader::functions! { crate::NVTX;
 }
 singe_loader::functions! { crate::NVTX;
     /// Ends a nested thread range.
+    ///
+    /// # Return value
+    ///
+    /// The level of the range being ended. If an error occurs a negative value is returned on the current thread.
     pub fn nvtxDomainRangePop(domain: nvtxDomainHandle_t) -> ::core::ffi::c_int;
 }
 singe_loader::functions! { crate::NVTX;
     /// Ends a nested thread range.
+    ///
+    /// # Return value
+    ///
+    /// The level of the range being ended. If an error occurs a negative value is returned on the current thread.
     pub fn nvtxRangePop() -> ::core::ffi::c_int;
 }
 impl nvtxResourceGenericType_t {
@@ -505,8 +521,6 @@ pub struct nvtxResourceGenericType_t(pub ::core::ffi::c_uint);
 ///
 /// This structure is used to describe the attributes of a resource. The layout of the structure is defined by a specific version of the tools extension library and can change between different versions of the Tools Extension library.
 ///
-///
-///
 /// The caller should always perform the following three tasks when using attributes: &lt;ul> &lt;li>Zero the structure &lt;li>Set the version field &lt;li>Set the size field &lt;/ul>
 ///
 /// Zeroing the structure sets all the resource attributes types and values to the default value.
@@ -515,11 +529,7 @@ pub struct nvtxResourceGenericType_t(pub ::core::ffi::c_uint);
 ///
 /// It is recommended that the caller use one of the following to methods to initialize the event attributes structure:
 ///
-///
-///
 /// Initializing nvtxEventAttributes for future compatibility:
-///
-///
 ///
 /// ```text
 ///  nvtxResourceAttributes_t attribs = {0};
@@ -527,11 +537,7 @@ pub struct nvtxResourceGenericType_t(pub ::core::ffi::c_uint);
 ///  attribs.size = NVTX_RESOURCE_ATTRIB_STRUCT_SIZE;
 /// ```
 ///
-///
-///
 /// Initializing nvtxEventAttributes for a specific version:
-///
-///
 ///
 /// ```text
 ///  nvtxResourceAttributes_v0 attribs = {0};
@@ -543,11 +549,7 @@ pub struct nvtxResourceGenericType_t(pub ::core::ffi::c_uint);
 ///
 /// The caller should either use both NVTX_VERSION and NVTX_RESOURCE_ATTRIB_STRUCT_SIZE (Method 1) or use explicit values and a versioned type (Method 2).  Using a mix of the two methods will likely cause either source level incompatibility or binary incompatibility in the future.
 ///
-///
-///
 /// Register a resource and populate its attributes:
-///
-///
 ///
 /// ```text
 ///  nvtxDomainHandle_t domain = nvtxDomainCreateA("example domain");
@@ -566,9 +568,7 @@ pub struct nvtxResourceGenericType_t(pub ::core::ffi::c_uint);
 ///  nvtxResourceHandle_t handle = nvtxDomainResourceCreate(domain, &attribs);
 /// ```
 ///
-///
-///
-/// See also: ::nvtxDomainResourceCreate
+/// See also: [`nvtxDomainResourceCreate`].
 #[repr(C)]
 #[derive(Copy, Clone)]
 pub struct nvtxResourceAttributes_v0 {
@@ -580,13 +580,21 @@ pub struct nvtxResourceAttributes_v0 {
     ///
     /// Needs to be set to the size in bytes of this attribute structure.
     pub size: u16,
-    /// values from enums following the pattern nvtxResource\[name\]Type_t
+    /// Identifier type specifies how to interpret the identifier field.
+    ///
+    /// Defines the identifier format of the attribute structure's [identifier](https://nvidia.github.io/NVTX/doxygen/unionnvtx_resource_attributes__v0_1_1identifier__t.html#RESOURCE_IDENTIFIER_FIELD) field.
+    ///
+    /// Default Value is NVTX_RESOURCE_TYPE_UNKNOWN.
     pub identifierType: i32,
     /// Identifier for the resource.
     ///
     /// An identifier may be a pointer or a handle to an OS or middleware API object. The resource type will assist in avoiding collisions where handles values may collide.
     pub identifier: nvtxResourceAttributes_v0_identifier_t,
-    /// nvtxMessageType_t
+    /// Message type specified in this attribute structure.
+    ///
+    /// Defines the message format of the attribute structure's [message](https://nvidia.github.io/NVTX/doxygen/structnvtx_resource_attributes__v0.html#RESOURCE_MESSAGE_FIELD) field.
+    ///
+    /// Default Value is [`nvtxMessageType_t::NVTX_MESSAGE_UNKNOWN`].
     pub messageType: i32,
     /// Message assigned to this attribute structure.
     ///
@@ -626,8 +634,6 @@ impl Default for nvtxResourceAttributes_v0 {
 ///
 /// This structure is used to describe the attributes of a resource. The layout of the structure is defined by a specific version of the tools extension library and can change between different versions of the Tools Extension library.
 ///
-///
-///
 /// The caller should always perform the following three tasks when using attributes: &lt;ul> &lt;li>Zero the structure &lt;li>Set the version field &lt;li>Set the size field &lt;/ul>
 ///
 /// Zeroing the structure sets all the resource attributes types and values to the default value.
@@ -636,11 +642,7 @@ impl Default for nvtxResourceAttributes_v0 {
 ///
 /// It is recommended that the caller use one of the following to methods to initialize the event attributes structure:
 ///
-///
-///
 /// Initializing nvtxEventAttributes for future compatibility:
-///
-///
 ///
 /// ```text
 ///  nvtxResourceAttributes_t attribs = {0};
@@ -648,11 +650,7 @@ impl Default for nvtxResourceAttributes_v0 {
 ///  attribs.size = NVTX_RESOURCE_ATTRIB_STRUCT_SIZE;
 /// ```
 ///
-///
-///
 /// Initializing nvtxEventAttributes for a specific version:
-///
-///
 ///
 /// ```text
 ///  nvtxResourceAttributes_v0 attribs = {0};
@@ -664,11 +662,7 @@ impl Default for nvtxResourceAttributes_v0 {
 ///
 /// The caller should either use both NVTX_VERSION and NVTX_RESOURCE_ATTRIB_STRUCT_SIZE (Method 1) or use explicit values and a versioned type (Method 2).  Using a mix of the two methods will likely cause either source level incompatibility or binary incompatibility in the future.
 ///
-///
-///
 /// Register a resource and populate its attributes:
-///
-///
 ///
 /// ```text
 ///  nvtxDomainHandle_t domain = nvtxDomainCreateA("example domain");
@@ -687,9 +681,7 @@ impl Default for nvtxResourceAttributes_v0 {
 ///  nvtxResourceHandle_t handle = nvtxDomainResourceCreate(domain, &attribs);
 /// ```
 ///
-///
-///
-/// See also: ::nvtxDomainResourceCreate
+/// See also: [`nvtxDomainResourceCreate`].
 pub type nvtxResourceAttributes_t = nvtxResourceAttributes_v0;
 /// Incomplete native type used by [`nvtxResourceHandle_t`] handles. The native API owns its layout.
 #[repr(C)]
@@ -708,6 +700,10 @@ singe_loader::functions! { crate::NVTX;
     ///
     /// - `domain`: Domain to own the resource object.
     /// - `attribs`: Attributes to be associated with the resource.
+    ///
+    /// # Return value
+    ///
+    /// A handle that represents the newly created resource object.
     pub fn nvtxDomainResourceCreate(
         domain: nvtxDomainHandle_t,
         attribs: *mut nvtxResourceAttributes_t,
@@ -866,6 +862,10 @@ singe_loader::functions! { crate::NVTX;
     ///
     /// - `domain`: Domain handle. If NULL then the global domain is used.
     /// - `string`: A unique pointer to a sequence of characters.
+    ///
+    /// # Return value
+    ///
+    /// A handle representing the registered string.
     pub fn nvtxDomainRegisterStringA(
         domain: nvtxDomainHandle_t,
         string: *const ::core::ffi::c_char,
@@ -894,6 +894,10 @@ singe_loader::functions! { crate::NVTX;
     /// # Parameters
     ///
     /// - `name`: A unique string representing the domain.
+    ///
+    /// # Return value
+    ///
+    /// A handle representing the domain.
     pub fn nvtxDomainCreateA(name: *const ::core::ffi::c_char) -> nvtxDomainHandle_t;
 }
 singe_loader::functions! { crate::NVTX;

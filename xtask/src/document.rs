@@ -8,11 +8,15 @@ use std::{
 
 use anyhow::{Context, Result, bail};
 use proc_macro2::Span;
-use serde::Deserialize;
+use quote::ToTokens;
+use serde::{
+    Deserialize, Deserializer,
+    de::{self, DeserializeOwned},
+};
 use syn::{
     Attribute, Field, File, ForeignItem, ForeignItemFn, ImplItem, ImplItemConst, ImplItemFn,
     ItemConst, ItemEnum, ItemForeignMod, ItemImpl, ItemStatic, ItemStruct, ItemType, ItemUnion,
-    Token, Variant,
+    ItemUse, Token, Variant,
     parse::ParseStream,
     parse_file, parse_quote,
     token::Brace,
@@ -299,12 +303,13 @@ fn document_binding_file(target: &DocumentTarget, comments_only: bool) -> Result
             target.rust_path.display()
         )
     })?;
-    let symbols = load_symbols(
+    let mut symbols = load_symbols(
         &file,
         &target.rust_path,
         target.scope_path.as_deref(),
         target.scope_module,
     )?;
+    symbols.link_enumerators(&docs.enumerators);
     docs.document_opaque_tags(&file, &symbols);
 
     BindingDocumenter {
@@ -377,7 +382,7 @@ fn load_symbols(
         symbols.extend(parent);
     } else {
         symbols.extend(parent.clone().restricted_to(&module.names));
-        symbols.parent = Some(Box::new(parent));
+        symbols.outer.push(("super".to_string(), parent));
     }
 
     symbols.extend(collect_symbols_from_prior_includes(
@@ -386,6 +391,52 @@ fn load_symbols(
         rust_path,
     )?);
     symbols.extend(module);
+    for (module, linked) in LINKED_MODULES {
+        if *module != module_name {
+            continue;
+        }
+        for linked in *linked {
+            let linked_symbols = collect_module_symbols(&scope_file.items, linked, scope_path)?;
+            symbols
+                .outer
+                .push((format!("crate::{linked}"), linked_symbols));
+        }
+    }
+    Ok(symbols)
+}
+
+// A module links another module's items only when its features enable that module: `runtime_13_4` enables `driver_13_4`, and the profiler is included only with `driver_13_4`.
+const LINKED_MODULES: &[(&str, &[&str])] = &[("runtime", &["driver"]), ("profiler", &["driver"])];
+
+fn collect_module_symbols(
+    items: &[syn::Item],
+    module_name: &str,
+    scope_path: &Path,
+) -> Result<SymbolIndex> {
+    let module_items = items
+        .iter()
+        .find_map(|item| match item {
+            syn::Item::Mod(module) if module.ident == module_name => {
+                module.content.as_ref().map(|(_, items)| items.as_slice())
+            }
+            _ => None,
+        })
+        .with_context(|| {
+            format!(
+                "failed to find module {module_name} in {}",
+                scope_path.display()
+            )
+        })?;
+    let mut symbols = collect_symbols_from_items(module_items);
+    let scope_dir = scope_path.parent().unwrap_or(scope_path);
+    for item in module_items {
+        if let Some(include_path) = include_macro_path(item, scope_dir)? {
+            symbols.extend(collect_symbols_from_items(
+                &parse_rust_file(&include_path)?.items,
+            ));
+        }
+    }
+
     Ok(symbols)
 }
 
@@ -408,6 +459,7 @@ fn collect_symbols_from_prior_includes(
         .canonicalize()
         .with_context(|| format!("failed to canonicalize {}", rust_path.display()))?;
 
+    let mut includes = Vec::new();
     for item in items {
         let Some(include_path) = include_macro_path(item, scope_dir)? else {
             continue;
@@ -415,15 +467,39 @@ fn collect_symbols_from_prior_includes(
         let include_path = include_path
             .canonicalize()
             .with_context(|| format!("failed to canonicalize {}", include_path.display()))?;
-        if include_path == target_path {
-            break;
+        includes.push((cfg_attributes(item), include_path));
+    }
+
+    let target_cfg = includes
+        .iter()
+        .find(|(_, path)| *path == target_path)
+        .map(|(cfg, _)| cfg.clone());
+    let mut before_target = true;
+    for (cfg, include_path) in &includes {
+        if *include_path == target_path {
+            before_target = false;
+            continue;
         }
 
-        let include_file = parse_rust_file(&include_path)?;
-        symbols.extend(collect_symbols_from_items(&include_file.items));
+        // A later file shares its items only when the same features include it, as the runtime's `driver_types` and `runtime` files are.
+        if before_target || target_cfg.as_ref() == Some(cfg) {
+            let include_file = parse_rust_file(include_path)?;
+            symbols.extend(collect_symbols_from_items(&include_file.items));
+        }
     }
 
     Ok(symbols)
+}
+
+fn cfg_attributes(item: &syn::Item) -> Vec<String> {
+    let syn::Item::Macro(item) = item else {
+        return Vec::new();
+    };
+    item.attrs
+        .iter()
+        .filter(|attr| attr.path().is_ident("cfg"))
+        .map(|attr| attr.to_token_stream().to_string())
+        .collect()
 }
 
 fn include_macro_path(item: &syn::Item, scope_dir: &Path) -> Result<Option<PathBuf>> {
@@ -482,6 +558,7 @@ fn collect_symbols_from_item(item: &syn::Item, symbols: &mut SymbolIndex) {
         }
         syn::Item::Struct(item) => {
             symbols.insert_name(item.ident.to_string());
+            symbols.insert_fields(&item.ident, item.fields.iter());
             if item.fields.iter().any(|field| {
                 field
                     .ident
@@ -504,6 +581,7 @@ fn collect_symbols_from_item(item: &syn::Item, symbols: &mut SymbolIndex) {
         }
         syn::Item::Union(item) => {
             symbols.insert_name(item.ident.to_string());
+            symbols.insert_fields(&item.ident, item.fields.named.iter());
         }
         // bindgen emits a duplicate enum discriminant as an associated const, which a doc link names like a variant.
         syn::Item::Impl(item) if item.trait_.is_none() => {
@@ -513,12 +591,45 @@ fn collect_symbols_from_item(item: &syn::Item, symbols: &mut SymbolIndex) {
                 for impl_item in &item.items {
                     if let ImplItem::Const(constant) = impl_item {
                         symbols.insert_variant(constant.ident.to_string(), owner.to_string());
+                        if let Some(value) = newtype_constant_value(&constant.expr) {
+                            symbols
+                                .constant_values
+                                .entry(owner.to_string())
+                                .or_default()
+                                .push((value, constant.ident.to_string()));
+                        }
                     }
                 }
             }
         }
         syn::Item::Use(item) => collect_symbols_from_use_tree(&item.tree, symbols),
         _ => {}
+    }
+}
+
+// bindgen writes a newtype enum's constant as `Owner(value)`.
+fn newtype_constant_value(expr: &syn::Expr) -> Option<i128> {
+    let syn::Expr::Call(call) = expr else {
+        return None;
+    };
+    let [argument] = call.args.iter().collect::<Vec<_>>()[..] else {
+        return None;
+    };
+    integer_literal(argument)
+}
+
+fn integer_literal(expr: &syn::Expr) -> Option<i128> {
+    match expr {
+        syn::Expr::Lit(syn::ExprLit {
+            lit: syn::Lit::Int(int),
+            ..
+        }) => int.base10_parse().ok(),
+        syn::Expr::Unary(syn::ExprUnary {
+            op: syn::UnOp::Neg(_),
+            expr,
+            ..
+        }) => integer_literal(expr).map(|value| -value),
+        _ => None,
     }
 }
 
@@ -544,6 +655,7 @@ fn collect_symbols_from_use_tree(tree: &syn::UseTree, symbols: &mut SymbolIndex)
 
 fn load_docs(paths: &[PathBuf]) -> Result<DocDatabase> {
     let mut entries = BTreeMap::new();
+    let mut enumerators = BTreeMap::new();
     let mut seen = BTreeSet::new();
     let mut sources = Vec::new();
     if let Some(directory) = paths.first().and_then(|path| path.parent()) {
@@ -579,7 +691,19 @@ fn load_docs(paths: &[PathBuf]) -> Result<DocDatabase> {
                 .with_context(|| format!("failed to read {}", path.display()))?;
             let path_entries: BTreeMap<String, RawDocEntry> = serde_json::from_str(&contents)
                 .with_context(|| format!("failed to parse {}", path.display()))?;
-            for (name, mut entry) in path_entries {
+            for (name, entry) in path_entries {
+                let mut entry = entry.select_overload();
+                for (member, doc) in &entry.members {
+                    if let RawMemberDoc::Entry(RawMemberDocEntry {
+                        value: Some(value), ..
+                    }) = doc
+                    {
+                        enumerators
+                            .entry(member.clone())
+                            .or_insert_with(|| (name.clone(), *value));
+                    }
+                }
+
                 entry.supplemental = index != 0
                     || path
                         .file_name()
@@ -603,7 +727,9 @@ fn load_docs(paths: &[PathBuf]) -> Result<DocDatabase> {
         }
     }
 
-    Ok(DocDatabase::from_entries(entries))
+    let mut docs = DocDatabase::from_entries(entries);
+    docs.enumerators = enumerators;
+    Ok(docs)
 }
 
 fn parse_rust_file(path: &Path) -> Result<File> {
@@ -725,6 +851,14 @@ struct RawDocEntry {
     #[serde(default)]
     doc: String,
     #[serde(default)]
+    language: Option<String>,
+    #[serde(default)]
+    overloads: Vec<Self>,
+    #[serde(default)]
+    notes: Vec<RawNoteDoc>,
+    #[serde(default)]
+    see_also: Vec<RawReferenceDoc>,
+    #[serde(default)]
     deprecated: Option<bool>,
     #[serde(default)]
     parameters: BTreeMap<String, RawParameterDocEntry>,
@@ -741,9 +875,31 @@ struct RawDocEntry {
 }
 
 impl RawDocEntry {
+    // The C declaration documents a binding; a C++ overload, such as a template, does not.
+    // An entry whose overloads leave no single C declaration documents nothing.
+    fn select_overload(self) -> Self {
+        if self.overloads.is_empty() {
+            return self;
+        }
+
+        let mut candidates = self
+            .overloads
+            .into_iter()
+            .filter(|overload| overload.language.as_deref() == Some("c"))
+            .collect::<Vec<_>>();
+        if candidates.len() == 1 {
+            candidates.remove(0)
+        } else {
+            Self::default()
+        }
+    }
+
     fn fill_missing(&mut self, other: Self) {
+        // Notes and references belong to the description they came with.
         if self.doc.trim().is_empty() {
             self.doc = other.doc;
+            self.notes = other.notes;
+            self.see_also = other.see_also;
         }
 
         self.deprecated = self.deprecated.or(other.deprecated);
@@ -801,7 +957,11 @@ struct RawMemberDocEntry {
     #[serde(default)]
     doc: String,
     #[serde(default)]
+    notes: Vec<RawNoteDoc>,
+    #[serde(default)]
     deprecated: Option<bool>,
+    #[serde(default)]
+    value: Option<i64>,
 }
 
 impl From<RawMemberDoc> for RawMemberDocEntry {
@@ -810,7 +970,9 @@ impl From<RawMemberDoc> for RawMemberDocEntry {
             RawMemberDoc::Entry(entry) => entry,
             RawMemberDoc::Text(doc) => Self {
                 doc,
+                notes: Vec::new(),
                 deprecated: None,
+                value: None,
             },
         }
     }
@@ -829,13 +991,47 @@ struct RawReturnValueDoc {
     #[serde(default, rename = "type")]
     type_name: String,
     #[serde(default)]
-    variants: BTreeMap<String, RawReturnVariantDocEntry>,
+    doc: String,
+    #[serde(default, deserialize_with = "deserialize_in_order")]
+    variants: Vec<(String, RawReturnVariantDocEntry)>,
+}
+
+// The workspace's `serde_json` keeps an object's order, which is the order the page lists the values in.
+fn deserialize_in_order<'de, D, T>(deserializer: D) -> Result<Vec<(String, T)>, D::Error>
+where
+    D: Deserializer<'de>,
+    T: DeserializeOwned,
+{
+    serde_json::Map::<String, serde_json::Value>::deserialize(deserializer)?
+        .into_iter()
+        .map(|(name, value)| {
+            serde_json::from_value(value)
+                .map(|value| (name, value))
+                .map_err(de::Error::custom)
+        })
+        .collect()
 }
 
 #[derive(Debug, Deserialize)]
 struct RawReturnVariantDocEntry {
     #[serde(default)]
     doc: String,
+    #[serde(default)]
+    uri: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct RawNoteDoc {
+    #[serde(rename = "type")]
+    kind: String,
+    doc: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct RawReferenceDoc {
+    name: String,
+    #[serde(default)]
+    uri: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -851,12 +1047,16 @@ struct RawMemberRangeDoc {
 struct DocDatabase {
     entries: BTreeMap<String, DocEntry>,
     placeholder_entries: Vec<PlaceholderDocEntry>,
+    // Each C enumerator's enum and value, from whichever source records the value.
+    enumerators: BTreeMap<String, (String, i64)>,
 }
 
 #[derive(Debug)]
 struct DocEntry {
     supplemental: bool,
     item_doc: Option<String>,
+    description: Option<String>,
+    see_also: Vec<ReferenceDoc>,
     // Header comments never state deprecation, so `None` lets another entry for the item decide.
     deprecated: Option<bool>,
     parameters: BTreeMap<String, String>,
@@ -870,7 +1070,21 @@ struct DocEntry {
 struct ReturnValueDoc {
     kind: String,
     type_name: String,
-    variants: Vec<(String, String)>,
+    doc: Option<String>,
+    variants: Vec<ReturnVariantDoc>,
+}
+
+#[derive(Debug)]
+struct ReturnVariantDoc {
+    name: String,
+    doc: String,
+    uri: Option<String>,
+}
+
+#[derive(Debug)]
+struct ReferenceDoc {
+    name: String,
+    uri: Option<String>,
 }
 
 #[derive(Debug)]
@@ -894,14 +1108,29 @@ struct SymbolIndex {
     names: BTreeSet<String>,
     aliases: BTreeMap<String, String>,
     variant_owners: BTreeMap<String, BTreeSet<String>>,
+    // The value of each constant bindgen emits on a newtype enum, by the enum.
+    constant_values: BTreeMap<String, Vec<(i128, String)>>,
+    // C enumerators without a binding of their own, and the constant with their value.
+    enumerator_paths: BTreeMap<String, String>,
+    // The named fields of each structure and union.
+    fields: BTreeMap<String, BTreeSet<String>>,
     bitfield_records: BTreeSet<String>,
-    // Items of the parent module that a file included inside a module reaches only as `super::name`.
-    parent: Option<Box<Self>>,
+    // Items of other modules, with the path a doc link takes to reach them, such as `super` for the parent module of a file included inside a module.
+    outer: Vec<(String, Self)>,
 }
 
 impl SymbolIndex {
     fn insert_name(&mut self, name: String) {
         self.names.insert(name);
+    }
+
+    fn insert_fields<'a>(&mut self, record: &syn::Ident, fields: impl Iterator<Item = &'a Field>) {
+        let names = fields
+            .filter_map(|field| field.ident.as_ref().map(ToString::to_string))
+            .collect::<BTreeSet<_>>();
+        if !names.is_empty() {
+            self.fields.insert(record.to_string(), names);
+        }
     }
 
     fn insert_alias(&mut self, alias: String, target: String) {
@@ -921,8 +1150,57 @@ impl SymbolIndex {
         self.names.contains(name)
     }
 
-    fn contains_alias(&self, name: &str) -> bool {
-        self.aliases.contains_key(name)
+    // Follows aliases through this module and the modules it links, as the runtime's `cudaDeviceAttr` names the driver's `CUdevice_attribute`, an alias of `CUdevice_attribute_enum`.
+    fn resolve_alias_chain(&self, name: &str) -> String {
+        let mut name = name.to_string();
+        let mut seen = BTreeSet::new();
+        while seen.insert(name.clone())
+            && let Some(target) = iter::once(self)
+                .chain(self.outer.iter().map(|(_, outer)| outer))
+                .find_map(|index| index.alias_target(&name))
+        {
+            name = target.to_string();
+        }
+
+        name
+    }
+
+    fn constant_with_value(&self, owner: &str, value: i128) -> Option<&str> {
+        iter::once(self)
+            .chain(self.outer.iter().map(|(_, outer)| outer))
+            .find_map(|index| {
+                index
+                    .constant_values
+                    .get(owner)?
+                    .iter()
+                    .find(|(constant, _)| *constant == value)
+                    .map(|(_, name)| name.as_str())
+            })
+    }
+
+    // A C enumerator with no binding of its own names the constant with its value on the enum's binding.
+    // The runtime's `cudaErrorInvalidValue` becomes `cudaError_t::CUDA_ERROR_INVALID_VALUE`, since the runtime module takes `cudaError_t` from the driver.
+    fn link_enumerators(&mut self, enumerators: &BTreeMap<String, (String, i64)>) {
+        let mut paths = BTreeMap::new();
+        for (member, (owner, value)) in enumerators {
+            if self.contains_name(member) {
+                continue;
+            }
+
+            let path = [owner.clone(), format!("{owner}_t")]
+                .into_iter()
+                .filter(|binding| self.contains_name(binding))
+                .find_map(|binding| {
+                    let target = self.resolve_alias_chain(&binding);
+                    let constant = self.constant_with_value(&target, i128::from(*value))?;
+                    Some(format!("{binding}::{constant}"))
+                });
+            if let Some(path) = path {
+                paths.insert(member.clone(), path);
+            }
+        }
+
+        self.enumerator_paths = paths;
     }
 
     fn alias_target(&self, alias: &str) -> Option<&str> {
@@ -949,11 +1227,17 @@ impl SymbolIndex {
             .map(|owner| format!("{owner}::{variant}"))
     }
 
+    // An alias such as the runtime's `cudaError_t` can name a type of another module, whose constants that module's index holds.
     fn contains_variant_path(&self, owner: &str, variant: &str) -> bool {
         let owner = self.aliases.get(owner).map_or(owner, String::as_str);
-        self.variant_owners
-            .get(variant)
-            .is_some_and(|owners| owners.contains(owner))
+        iter::once(self)
+            .chain(self.outer.iter().map(|(_, outer)| outer))
+            .any(|index| {
+                index
+                    .variant_owners
+                    .get(variant)
+                    .is_some_and(|owners| owners.contains(owner))
+            })
     }
 
     fn restricted_to(self, visible: &BTreeSet<String>) -> Self {
@@ -983,9 +1267,20 @@ impl SymbolIndex {
                 .intersection(visible)
                 .cloned()
                 .collect(),
+            constant_values: self
+                .constant_values
+                .into_iter()
+                .filter(|(owner, _)| owner_visible(owner))
+                .collect(),
+            enumerator_paths: BTreeMap::new(),
+            fields: self
+                .fields
+                .into_iter()
+                .filter(|(record, _)| owner_visible(record))
+                .collect(),
             aliases,
             variant_owners,
-            parent: None,
+            outer: Vec::new(),
         }
     }
 
@@ -993,6 +1288,15 @@ impl SymbolIndex {
         self.names.extend(other.names);
         self.aliases.extend(other.aliases);
         self.bitfield_records.extend(other.bitfield_records);
+        for (owner, values) in other.constant_values {
+            self.constant_values
+                .entry(owner)
+                .or_default()
+                .extend(values);
+        }
+
+        self.enumerator_paths.extend(other.enumerator_paths);
+        self.fields.extend(other.fields);
         for (variant, owners) in other.variant_owners {
             self.variant_owners
                 .entry(variant)
@@ -1025,7 +1329,7 @@ impl DocDatabase {
             if opaque && self.find_item_doc(&target.to_string(), symbols).is_none() {
                 self.entries.insert(
                     target.to_string(),
-                    DocEntry::from_raw(RawDocEntry {
+                    DocEntry::from_raw(&target.to_string(), RawDocEntry {
                         doc: format!("Incomplete native type used by `{}` handles. The native API owns its layout.", alias.ident),
                         ..RawDocEntry::default()
                     }),
@@ -1039,7 +1343,7 @@ impl DocDatabase {
         let mut placeholder_entries = Vec::new();
 
         for (name, entry) in entries {
-            let entry = DocEntry::from_raw(entry);
+            let entry = DocEntry::from_raw(&name, entry);
             if name.contains("<t>") || name.contains("<t1><t2>") {
                 placeholder_entries.push(PlaceholderDocEntry {
                     template_name: name,
@@ -1053,16 +1357,30 @@ impl DocDatabase {
         Self {
             entries: exact_entries,
             placeholder_entries,
+            enumerators: BTreeMap::new(),
         }
     }
 
+    // Scraped entries come before header comments under any of the item's names, as `cuMemAlloc` documents `cuMemAlloc_v2` better than the header comment of `cuMemAlloc_v2` does.
     fn find_item_doc(&self, name: &str, symbols: &SymbolIndex) -> Option<String> {
+        [true, false]
+            .into_iter()
+            .find_map(|primary| self.find_item_doc_from(name, symbols, primary))
+    }
+
+    fn find_item_doc_from(
+        &self,
+        name: &str,
+        symbols: &SymbolIndex,
+        primary: bool,
+    ) -> Option<String> {
         for candidate in binding_name_candidates(name) {
-            if let Some(doc) = self.item_doc(candidate.as_str()) {
+            if let Some(doc) = self.item_doc(candidate.as_str(), primary) {
                 return Some(doc);
             }
 
             if let Some((entry, arguments)) = self.find_placeholder_entry(&candidate)
+                && entry.supplemental != primary
                 && let Some(doc) = &entry.item_doc
             {
                 return Some(expand_type_argument_doc(doc, &arguments, symbols));
@@ -1070,7 +1388,7 @@ impl DocDatabase {
         }
 
         for alias in symbols.aliases_for_target(name) {
-            if let Some(doc) = self.item_doc(alias) {
+            if let Some(doc) = self.item_doc(alias, primary) {
                 return Some(doc);
             }
         }
@@ -1081,7 +1399,7 @@ impl DocDatabase {
             && seen.insert(next)
         {
             for candidate in binding_name_candidates(next) {
-                if let Some(doc) = self.item_doc(&candidate) {
+                if let Some(doc) = self.item_doc(&candidate, primary) {
                     return Some(doc);
                 }
             }
@@ -1099,15 +1417,17 @@ impl DocDatabase {
         })
     }
 
-    fn item_doc(&self, name: &str) -> Option<String> {
+    fn item_doc(&self, name: &str, primary: bool) -> Option<String> {
         self.entries
             .get(name)
+            .filter(|entry| entry.supplemental != primary)
             .and_then(|entry| entry.item_doc.clone())
     }
 
     fn find_member_doc(&self, parent: &str, member: &str, symbols: &SymbolIndex) -> Option<&str> {
-        self.find_entry(parent, symbols)
-            .and_then(|entry| {
+        self.find_entries(parent, symbols)
+            .into_iter()
+            .find_map(|entry| {
                 entry.find_member_doc(member).or_else(|| {
                     member
                         .strip_suffix('_')
@@ -1122,8 +1442,9 @@ impl DocDatabase {
     }
 
     // An item can have entries under several names, such as `nvmlReturn_enum` from the headers and `nvmlReturn_t` from the API pages, and only some of them state whether it is deprecated.
+    // Scraped entries come first, then header comments, each in the order of the item's names.
     fn find_entries(&self, name: &str, symbols: &SymbolIndex) -> Vec<&DocEntry> {
-        binding_name_candidates(name)
+        let mut entries = binding_name_candidates(name)
             .iter()
             .filter_map(|candidate| self.entries.get(candidate.as_str()))
             .chain(
@@ -1132,7 +1453,9 @@ impl DocDatabase {
                     .into_iter()
                     .filter_map(|alias| self.entries.get(alias)),
             )
-            .collect()
+            .collect::<Vec<_>>();
+        entries.sort_by_key(|entry| entry.supplemental);
+        entries
     }
 
     fn find_deprecated(&self, name: &str, symbols: &SymbolIndex) -> bool {
@@ -1151,10 +1474,14 @@ impl DocDatabase {
 }
 
 impl DocEntry {
-    fn from_raw(entry: RawDocEntry) -> Self {
+    fn from_raw(name: &str, entry: RawDocEntry) -> Self {
         let RawDocEntry {
             supplemental,
             doc,
+            language: _,
+            overloads: _,
+            notes,
+            see_also,
             deprecated,
             parameters,
             return_value,
@@ -1169,7 +1496,7 @@ impl DocEntry {
 
         for (name, member) in children.into_iter().chain(members).chain(fields) {
             let member = RawMemberDocEntry::from(member);
-            let member_doc = member.doc.trim().to_string();
+            let member_doc = build_description(&member.doc, &member.notes).unwrap_or_default();
             if let Some(deprecated) = member.deprecated {
                 exact_member_deprecated.insert(name.clone(), deprecated);
             }
@@ -1193,9 +1520,26 @@ impl DocEntry {
             });
         }
 
+        let description = build_description(&doc, &notes);
+        // NVIDIA's lists can name the item itself or name another item twice.
+        let mut listed = BTreeSet::new();
+        let see_also = see_also
+            .into_iter()
+            .filter(|reference| {
+                let (symbol, suffix) = split_reference_name(&reference.name);
+                (symbol != name || suffix == CPP_API_SUFFIX)
+                    && listed.insert((symbol.to_string(), suffix.to_string()))
+            })
+            .map(|reference| ReferenceDoc {
+                name: reference.name,
+                uri: reference.uri,
+            })
+            .collect::<Vec<_>>();
         Self {
             supplemental,
-            item_doc: build_item_doc(&doc),
+            item_doc: build_item_doc(description.as_deref(), &see_also),
+            description,
+            see_also,
             deprecated,
             parameters: parameters
                 .into_iter()
@@ -1403,26 +1747,97 @@ fn expand_type_argument_doc(
     rewrite_internal_markdown_links(&expanded, arguments.get("t").map(String::as_str), symbols)
 }
 
-fn build_item_doc(doc: &str) -> Option<String> {
-    let doc = doc.trim();
-    (!doc.is_empty()).then(|| doc.to_string())
+fn build_description(doc: &str, notes: &[RawNoteDoc]) -> Option<String> {
+    let paragraphs = iter::once(doc.trim().to_string())
+        .chain(notes.iter().map(format_note))
+        .filter(|paragraph| !paragraph.is_empty())
+        .collect::<Vec<_>>();
+    (!paragraphs.is_empty()).then(|| paragraphs.join("\n\n"))
+}
+
+// NVIDIA's notes often start "Note that", which needs no label of its own.
+fn format_note(note: &RawNoteDoc) -> String {
+    let doc = note.doc.trim();
+    let mut label = note.kind.trim().to_string();
+    if let Some(first) = label.get_mut(..1) {
+        first.make_ascii_uppercase();
+    }
+    if label.is_empty() || doc.is_empty() || doc.starts_with(&label) {
+        doc.to_string()
+    } else {
+        format!("{label}: {doc}")
+    }
+}
+
+fn build_item_doc(description: Option<&str>, see_also: &[ReferenceDoc]) -> Option<String> {
+    let paragraphs = description
+        .into_iter()
+        .map(str::to_string)
+        .chain(see_also_line(see_also))
+        .collect::<Vec<_>>();
+    (!paragraphs.is_empty()).then(|| paragraphs.join("\n\n"))
+}
+
+const CPP_API_SUFFIX: &str = "C++ API";
+
+// A reference such as `::cudaMallocHost (C++ API)` names `cudaMallocHost` and the suffix `C++ API`.
+fn split_reference_name(name: &str) -> (&str, &str) {
+    let name = name.trim().trim_start_matches("::");
+    let (symbol, suffix) = name.split_once(" (").map_or((name, ""), |(symbol, rest)| {
+        (symbol, rest.strip_suffix(')').unwrap_or(rest))
+    });
+    (symbol.strip_suffix("()").unwrap_or(symbol), suffix)
+}
+
+// Names that resolve become links when the doc text is normalized, so references are written as code or as NVIDIA's links.
+// The bindings are the C API, so a C++ overload keeps NVIDIA's link, under a plain label that no later pass links.
+fn see_also_line(see_also: &[ReferenceDoc]) -> Option<String> {
+    let references = see_also
+        .iter()
+        .filter_map(|reference| {
+            let (symbol, suffix) = split_reference_name(&reference.name);
+            if symbol.is_empty() {
+                return None;
+            }
+
+            let code = if is_rust_doc_symbol(symbol) {
+                format!("`{symbol}`")
+            } else {
+                symbol.to_string()
+            };
+            let (label, trailing) = match suffix {
+                "" => (code, String::new()),
+                CPP_API_SUFFIX => (format!("{symbol} ({suffix})"), String::new()),
+                _ => (code, format!(" ({suffix})")),
+            };
+            Some(reference.uri.as_ref().map_or_else(
+                || format!("{label}{trailing}"),
+                |uri| format!("[{label}]({uri}){trailing}"),
+            ))
+        })
+        .collect::<Vec<_>>();
+    (!references.is_empty()).then(|| format!("See also: {}.", references.join(", ")))
 }
 
 fn build_return_value_doc(return_value: Option<RawReturnValueDoc>) -> Option<ReturnValueDoc> {
     let return_value = return_value?;
+    let doc = return_value.doc.trim();
+    let doc = (!doc.is_empty()).then(|| doc.to_string());
 
     let variants = return_value
         .variants
         .into_iter()
-        .filter_map(|(name, entry)| {
-            let doc = entry.doc.trim();
-            (!doc.is_empty()).then(|| (name, doc.to_string()))
+        .map(|(name, entry)| ReturnVariantDoc {
+            name,
+            doc: entry.doc.trim().to_string(),
+            uri: entry.uri,
         })
         .collect::<Vec<_>>();
 
-    (!variants.is_empty()).then_some(ReturnValueDoc {
+    (doc.is_some() || !variants.is_empty()).then_some(ReturnValueDoc {
         kind: return_value.kind,
         type_name: return_value.type_name,
+        doc,
         variants,
     })
 }
@@ -1623,7 +2038,7 @@ impl BindingDocumenter<'_> {
     fn build_foreign_fn_doc(&self, entry: &DocEntry, item: &ForeignItemFn) -> Option<String> {
         let mut sections = Vec::new();
 
-        if let Some(doc) = &entry.item_doc {
+        if let Some(doc) = &entry.description {
             sections.push(doc.clone());
         }
 
@@ -1662,6 +2077,10 @@ impl BindingDocumenter<'_> {
             ));
         }
 
+        if let Some(line) = see_also_line(&entry.see_also) {
+            sections.push(line);
+        }
+
         (!sections.is_empty()).then(|| sections.join("\n\n"))
     }
 }
@@ -1674,26 +2093,30 @@ fn build_return_value_lines(
         return Vec::new();
     };
 
-    return_value
-        .variants
-        .iter()
-        .map(|(name, doc)| {
-            let label = format_return_value_label(return_value, name, symbols);
-            if label.is_empty() {
-                format!("- {doc}")
-            } else {
-                format!("- {label}: {doc}")
-            }
-        })
-        .collect()
+    let variant_lines = return_value.variants.iter().map(|variant| {
+        let label = format_return_value_label(return_value, variant, symbols);
+        match (label.is_empty(), variant.doc.is_empty()) {
+            (true, _) => format!("- {}", variant.doc),
+            (false, true) => format!("- {label}"),
+            (false, false) => format!("- {label}: {}", variant.doc),
+        }
+    });
+    let mut lines = return_value.doc.iter().cloned().collect::<Vec<_>>();
+    let variant_lines = variant_lines.collect::<Vec<_>>();
+    if !lines.is_empty() && !variant_lines.is_empty() {
+        lines.push(String::new());
+    }
+
+    lines.extend(variant_lines);
+    lines
 }
 
 fn format_return_value_label(
     return_value: &ReturnValueDoc,
-    name: &str,
+    variant: &ReturnVariantDoc,
     symbols: &SymbolIndex,
 ) -> String {
-    let name = name.trim();
+    let name = variant.name.trim();
     if name.is_empty() {
         return String::new();
     }
@@ -1705,7 +2128,12 @@ fn format_return_value_label(
         }
     }
 
-    doc_link(name, symbols).unwrap_or_else(|| format!("`{name}`"))
+    doc_link(name, symbols).unwrap_or_else(|| {
+        variant
+            .uri
+            .as_ref()
+            .map_or_else(|| format!("`{name}`"), |uri| format!("[`{name}`]({uri})"))
+    })
 }
 
 impl VisitMut for BindingDocumenter<'_> {
@@ -1796,6 +2224,23 @@ impl VisitMut for BindingDocumenter<'_> {
     }
 
     fn visit_variant_mut(&mut self, _item: &mut Variant) {}
+
+    // bindgen copies a native comment onto `pub use self::name_enum as name;`, which takes the item's doc instead.
+    fn visit_item_use_mut(&mut self, item: &mut ItemUse) {
+        let has_doc = item.attrs.iter().any(|attr| attr.path().is_ident("doc"));
+        let syn::UseTree::Path(path) = &item.tree else {
+            return;
+        };
+        let syn::UseTree::Rename(rename) = path.tree.as_ref() else {
+            return;
+        };
+        if has_doc && path.ident == "self" {
+            let doc = self
+                .docs
+                .find_item_doc(&rename.rename.to_string(), self.symbols);
+            self.update_attrs(&mut item.attrs, doc);
+        }
+    }
 }
 
 fn normalize_doc_text(doc: &str, symbols: &SymbolIndex) -> String {
@@ -1814,7 +2259,10 @@ fn rewrite_non_math_doc_text(doc: &str, symbols: &SymbolIndex) -> String {
 
     for line in doc.lines() {
         let trimmed = line.trim();
-        let is_math_delimiter = trimmed == "$$" || trimmed == "$$.";
+        // A display formula can end a sentence or introduce the next one, as in `$$.` and `$$:`.
+        let is_math_delimiter = trimmed
+            .strip_prefix("$$")
+            .is_some_and(|rest| rest.chars().all(|ch| matches!(ch, '.' | ',' | ':' | ';')));
 
         if in_math_block {
             if let Some(rest) = trimmed.strip_prefix("$$.") {
@@ -1860,12 +2308,15 @@ fn flush_rewritten_text(out: &mut String, text_buffer: &mut Vec<&str>, symbols: 
     let text = escape_code_fence_brackets(&text);
     let text = link_simple_use_replacement_lines(&text, symbols);
     let text = normalize_emphasized_identifiers(&text, symbols);
+    let text = map_outside_code(&text, code_doxygen_references);
     let text = rewrite_backticked_symbols(&text, symbols);
     let text = rewrite_internal_markdown_links(&text, None, symbols);
     let text = rewrite_external_code_symbol_links(&text, symbols);
     let text = demote_unresolved_qualified_links(&text, symbols);
-    let text = escape_rustdoc_literal_brackets(&text);
-    let text = escape_angle_bracket_placeholders(&text);
+    let text = fold_wildcard_calls(&text);
+    let text = map_outside_code(&text, |prose| {
+        escape_angle_bracket_placeholders(&escape_rustdoc_literal_brackets(prose))
+    });
     if !out.is_empty() && !text.is_empty() {
         out.push('\n');
     }
@@ -1987,6 +2438,55 @@ fn flush_line(out: &mut String, line: &str) {
     out.push_str(line);
 }
 
+// NVIDIA names a family of functions as a link followed by `*()`, as in `cudaMemcpy*()`, which reads as one name.
+fn fold_wildcard_calls(text: &str) -> String {
+    const WILDCARD: &str = "\\*()";
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(index) = rest.find(WILDCARD) {
+        let before = &rest[..index];
+        if let Some((start, label, target)) = trailing_code_link(before) {
+            out.push_str(&before[..start]);
+            out.push_str("[`");
+            out.push_str(label);
+            out.push_str("*()`](");
+            out.push_str(target);
+            out.push(')');
+        } else {
+            out.push_str(before);
+            out.push_str(WILDCARD);
+        }
+
+        rest = &rest[index + WILDCARD.len()..];
+    }
+
+    out.push_str(rest);
+    out
+}
+
+// Finds a link such as [`name`] or [`name`](target) at the end of `text`, and returns where it starts, its name, and its target.
+fn trailing_code_link(text: &str) -> Option<(usize, &str, &str)> {
+    let (head, target) = match text.strip_suffix(')') {
+        Some(head) => {
+            let open = head.rfind("](")?;
+            (&head[..=open], Some(&head[open + 2..]))
+        }
+        None => (text, None),
+    };
+    let head = head.strip_suffix("`]")?;
+    let start = head.rfind("[`")?;
+    let label = &head[start + 2..];
+    if label.is_empty()
+        || !label
+            .chars()
+            .all(|ch| ch.is_ascii_alphanumeric() || ch == '_')
+    {
+        return None;
+    }
+
+    Some((start, label, target.unwrap_or(label)))
+}
+
 fn demote_unresolved_qualified_links(text: &str, symbols: &SymbolIndex) -> String {
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
@@ -2032,6 +2532,115 @@ fn demote_unresolved_qualified_links(text: &str, symbols: &SymbolIndex) -> Strin
     }
 
     out.push_str(rest);
+    out
+}
+
+// NVIDIA's pages keep Doxygen references that did not resolve, such as `::cudaIpcMemHandle`.
+// As code, they link to the binding when one exists.
+fn code_doxygen_references(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(start) = rest.find("::") {
+        let (before, after) = rest.split_at(start);
+        out.push_str(before);
+        let name = &after[2..];
+        let segment_length = |text: &str| {
+            text.find(|ch: char| !(ch.is_ascii_alphanumeric() || ch == '_'))
+                .unwrap_or(text.len())
+        };
+        // A member chain such as `::CUmemPoolProps::CUmemLocation::type` is one reference.
+        let mut name_length = segment_length(name);
+        while let Some(next) = name[name_length..].strip_prefix("::")
+            && next.starts_with(|ch: char| ch.is_ascii_alphabetic() || ch == '_')
+        {
+            name_length += 2 + segment_length(next);
+        }
+
+        let starts_reference = before
+            .chars()
+            .next_back()
+            .is_none_or(|ch| ch.is_whitespace() || matches!(ch, '(' | ',' | '['));
+        let is_name = name
+            .chars()
+            .next()
+            .is_some_and(|ch| ch.is_ascii_alphabetic() || ch == '_');
+        if starts_reference && is_name {
+            let parentheses = if name[name_length..].starts_with("()") {
+                2
+            } else {
+                0
+            };
+            out.push('`');
+            out.push_str(&name[..name_length + parentheses]);
+            out.push('`');
+            rest = &name[name_length + parentheses..];
+        } else {
+            out.push_str("::");
+            rest = name;
+        }
+    }
+
+    out.push_str(rest);
+    out
+}
+
+// Applies `rewrite` to the text outside fenced code blocks and inline code spans, where rustdoc shows escapes such as `&lt;` and `\[` literally.
+fn map_outside_code(text: &str, rewrite: impl Fn(&str) -> String) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut prose = String::new();
+    let mut in_fence = false;
+    for line in text.split_inclusive('\n') {
+        let fence = line.trim_start().starts_with("```");
+        // A code span ends with its paragraph.
+        if in_fence || fence || line.trim().is_empty() {
+            out.push_str(&map_outside_code_spans(&prose, &rewrite));
+            prose.clear();
+            out.push_str(line);
+            if fence {
+                in_fence = !in_fence;
+            }
+        } else {
+            prose.push_str(line);
+        }
+    }
+
+    out.push_str(&map_outside_code_spans(&prose, &rewrite));
+    out
+}
+
+// A code span opens with a run of backticks and closes at the next run of the same length; an unclosed run is literal text.
+fn map_outside_code_spans(text: &str, rewrite: &impl Fn(&str) -> String) -> String {
+    let run_length = |from: usize| text[from..].len() - text[from..].trim_start_matches('`').len();
+    let mut out = String::with_capacity(text.len());
+    let mut prose_start = 0;
+    let mut index = 0;
+    while let Some(offset) = text[index..].find('`') {
+        let start = index + offset;
+        let run = run_length(start);
+        let mut search = start + run;
+        let mut close = None;
+        while let Some(offset) = text[search..].find('`') {
+            let position = search + offset;
+            let length = run_length(position);
+            if length == run {
+                close = Some(position);
+                break;
+            }
+
+            search = position + length;
+        }
+
+        let Some(close) = close else {
+            index = start + run;
+            continue;
+        };
+        out.push_str(&rewrite(&text[prose_start..start]));
+        out.push_str(&text[start..close + run]);
+        prose_start = close + run;
+        index = prose_start;
+    }
+
+    out.push_str(&rewrite(&text[prose_start..]));
     out
 }
 
@@ -2168,6 +2777,13 @@ fn rewrite_internal_markdown_links(
             out.push_str(after_start);
             return out;
         };
+        // An unclosed bracket, as in the range `[0, 2048)`, opens no label; the scan resumes at the next one.
+        if after_start[..end_label].contains('[') {
+            out.push('[');
+            rest = after_start;
+            continue;
+        }
+
         let after_label = &after_start[end_label + 1..];
         if let Some(after_ref_start) = after_label.strip_prefix('[')
             && let Some(end_ref) = after_ref_start.find("](")
@@ -2200,8 +2816,8 @@ fn rewrite_internal_markdown_links(
 
         let label = &after_start[..end_label];
         let target = &after_bracket[..end_target];
-        if target.starts_with("super::") {
-            // An earlier pass linked an item of the parent module.
+        if target.starts_with("super::") || target.starts_with("crate::") {
+            // An earlier pass linked an item of another module.
             out.push('[');
             out.push_str(label);
             out.push_str("](");
@@ -2338,23 +2954,64 @@ fn rewrite_internal_doc_link(
     doc_link(label.strip_suffix("()").unwrap_or(&label), symbols)
 }
 
-// Returns the resolved symbol and whether only the parent module holds it.
-fn resolve_doc_target(symbol: &str, symbols: &SymbolIndex) -> Option<(String, bool)> {
+// Returns the resolved symbol and, when another module holds it, the path to that module.
+fn resolve_doc_target<'a>(
+    symbol: &str,
+    symbols: &'a SymbolIndex,
+) -> Option<(String, Option<&'a str>)> {
     resolve_doc_symbol(symbol, symbols)
-        .map(|resolved| (resolved, false))
+        .map(|resolved| (resolved, None))
         .or_else(|| {
-            let parent = symbols.parent.as_deref()?;
-            resolve_doc_symbol(symbol, parent).map(|resolved| (resolved, true))
+            symbols.outer.iter().find_map(|(path, outer)| {
+                resolve_doc_symbol(symbol, outer).map(|resolved| (resolved, Some(path.as_str())))
+            })
+        })
+        .or_else(|| {
+            symbols
+                .enumerator_paths
+                .get(symbol)
+                .map(|path| (path.clone(), None))
         })
 }
 
 fn doc_link(symbol: &str, symbols: &SymbolIndex) -> Option<String> {
-    let (resolved, in_parent) = resolve_doc_target(symbol, symbols)?;
-    Some(if in_parent {
-        format!("[`{resolved}`](super::{resolved})")
-    } else {
-        format!("[`{resolved}`]")
-    })
+    let Some((resolved, path)) = resolve_doc_target(symbol, symbols) else {
+        return field_link(symbol, symbols);
+    };
+    Some(path.map_or_else(
+        || format!("[`{resolved}`]"),
+        |path| format!("[`{resolved}`]({path}::{resolved})"),
+    ))
+}
+
+// NVIDIA names a field through the C type, as in `CUmemLocation::type`.
+// The link keeps that name and points at the field of the structure the type names, which bindgen calls `CUmemLocation_st::type_`.
+fn field_link(symbol: &str, symbols: &SymbolIndex) -> Option<String> {
+    let (owner, field) = symbol.split_once("::")?;
+    if field.contains("::") || !is_rust_doc_symbol(owner) {
+        return None;
+    }
+
+    let record = symbols.resolve_alias_chain(owner);
+    iter::once(("", symbols))
+        .chain(
+            symbols
+                .outer
+                .iter()
+                .map(|(path, outer)| (path.as_str(), outer)),
+        )
+        .find_map(|(path, index)| {
+            let fields = index.fields.get(&record)?;
+            let field = [field.to_string(), format!("{field}_")]
+                .into_iter()
+                .find(|name| fields.contains(name))?;
+            let prefix = if path.is_empty() {
+                String::new()
+            } else {
+                format!("{path}::")
+            };
+            Some(format!("[`{symbol}`]({prefix}{record}::{field})"))
+        })
 }
 
 fn resolve_doc_symbol(symbol: &str, symbols: &SymbolIndex) -> Option<String> {
@@ -2370,17 +3027,14 @@ fn resolve_doc_symbol(symbol: &str, symbols: &SymbolIndex) -> Option<String> {
                     return Some(candidate);
                 }
 
-                if symbols.contains_name(variant) {
+                // A constant of an enum is no item of the module, so only a module item stands for the qualified name.
+                if symbols.contains_name(variant) && !symbols.variant_owners.contains_key(variant) {
                     return Some(variant.to_string());
                 }
             }
 
             if let Some(path) = symbols.resolve_variant_path(candidate.as_str()) {
                 return Some(path);
-            }
-
-            if symbols.contains_alias(candidate.as_str()) {
-                return None;
             }
 
             if symbols.contains_name(candidate.as_str()) {
@@ -2571,7 +3225,7 @@ mod tests {
         let mut primary: RawDocEntry = serde_json::from_str(r#"{"members":{"MODE":{"deprecated":true},"TEXT":""},"parameters":{"value":{"doc":""}}}"#).unwrap();
         let supplement = serde_json::from_str(r#"{"members":{"MODE":{"doc":"Deprecated mode."},"TEXT":"Text mode."},"parameters":{"value":{"doc":"Requested value."}}}"#).unwrap();
         primary.fill_missing(supplement);
-        let entry = DocEntry::from_raw(primary);
+        let entry = DocEntry::from_raw("cuDocumented", primary);
         assert_eq!(entry.find_member_doc("MODE"), Some("Deprecated mode."));
         assert_eq!(entry.find_member_deprecated("MODE"), Some(true));
         assert_eq!(entry.find_member_doc("TEXT"), Some("Text mode."));
@@ -2617,14 +3271,17 @@ mod tests {
         let mut primary: RawDocEntry = serde_json::from_str(
             r#"{
             "doc":"Full API contract.",
+            "notes":[{"type":"note","doc":"Note that errors may come from earlier launches."},{"type":"warning","doc":"Not thread safe."}],
+            "see_also":[{"name":"cuOther","uri":"https://example.com/other"},{"name":"::cuPlain()"},{"name":"cuDocumented (C API)"},{"name":"cuDocumented (C++ API)","uri":"https://example.com/cpp"},{"name":"cuOther","uri":"https://example.com/other"}],
             "deprecated":true,
-            "members":{"flags":{"doc":"Only documented flags are accepted."}}
+            "members":{"flags":{"doc":"Only documented flags are accepted.","notes":[{"type":"deprecated","doc":"Use `mode` instead."}]}}
         }"#,
         )
         .unwrap();
         let header = serde_json::from_str(
             r#"{
             "doc":"Short header description.",
+            "notes":[{"type":"note","doc":"Header note."}],
             "members":{
                 "flags":{"doc":"Flags."},
                 "bytes":{"doc":"Number of bytes to process."}
@@ -2633,16 +3290,49 @@ mod tests {
         )
         .unwrap();
         primary.fill_missing(header);
-        let entry = DocEntry::from_raw(primary);
-        assert_eq!(entry.item_doc.as_deref(), Some("Full API contract."));
+        let entry = DocEntry::from_raw("cuDocumented", primary);
+        assert_eq!(
+            entry.item_doc.as_deref(),
+            Some(
+                "Full API contract.\n\nNote that errors may come from earlier launches.\n\nWarning: Not thread safe.\n\nSee also: [`cuOther`](https://example.com/other), `cuPlain`, [cuDocumented (C++ API)](https://example.com/cpp)."
+            )
+        );
         assert_eq!(entry.deprecated, Some(true));
         assert_eq!(
             entry.find_member_doc("flags"),
-            Some("Only documented flags are accepted.")
+            Some("Only documented flags are accepted.\n\nDeprecated: Use `mode` instead.")
         );
         assert_eq!(
             entry.find_member_doc("bytes"),
             Some("Number of bytes to process.")
+        );
+
+        // The runtime renames driver types, and a header's enumerator values name the driver's constants.
+        let mut runtime = collect_symbols_from_items(
+            &parse_file(
+                "pub use crate::driver::{cudaError_enum as cudaError_t, CUpos as cudaPos};",
+            )
+            .unwrap()
+            .items,
+        );
+        let driver = collect_symbols_from_items(
+            &parse_file(
+                "pub struct cudaError_enum(pub u32); impl cudaError_enum { pub const CUDA_ERROR_OUT_OF_MEMORY: cudaError_enum = cudaError_enum(2); } pub type CUpos = CUpos_st; pub struct CUpos_st { pub type_: u32 } pub fn cuMemcpy() {}",
+            )
+            .unwrap()
+            .items,
+        );
+        runtime.outer.push(("crate::driver".to_string(), driver));
+        runtime.link_enumerators(&BTreeMap::from([(
+            "cudaErrorMemoryAllocation".to_string(),
+            ("cudaError".to_string(), 2),
+        )]));
+        assert_eq!(
+            normalize_doc_text(
+                "Returns [cudaErrorMemoryAllocation](https://example.com/e) for [0, 8) bytes, sets [cudaPos::type](https://example.com/f), and speeds up [cuMemcpy](https://example.com/m)\\*(), unlike [cudaPos (C++ API)](https://example.com/cpp).",
+                &runtime
+            ),
+            "Returns [`cudaError_t::CUDA_ERROR_OUT_OF_MEMORY`] for [0, 8) bytes, sets [`cudaPos::type`](crate::driver::CUpos_st::type_), and speeds up [`cuMemcpy*()`](crate::driver::cuMemcpy), unlike [cudaPos (C++ API)](https://example.com/cpp)."
         );
     }
 
@@ -2665,13 +3355,31 @@ mod tests {
 
     #[test]
     fn test_versioned_and_per_thread_symbols_find_the_base_api_comment() {
-        let entries =
-            serde_json::from_str(r#"{"cuCtxCreate":{"doc":"Creates a CUDA context."}}"#).unwrap();
+        let mut entries: BTreeMap<String, RawDocEntry> = serde_json::from_str(
+            r#"{
+            "cuCtxCreate":{"doc":"Creates a CUDA context."},
+            "cuCtxCreate_v4":{"doc":"Header comment of the versioned declaration."},
+            "cuEventCreate":{"overloads":[
+                {"language":"c++","doc":"Template overload."},
+                {"language":"c","doc":"Creates an event."}
+            ]}
+        }"#,
+        )
+        .unwrap();
+        entries.get_mut("cuCtxCreate_v4").unwrap().supplemental = true;
+        let entries = entries
+            .into_iter()
+            .map(|(name, entry)| (name, entry.select_overload()))
+            .collect();
         let docs = DocDatabase::from_entries(entries);
         let symbols = SymbolIndex::default();
         assert_eq!(
             docs.find_item_doc("cuCtxCreate_v4", &symbols).as_deref(),
             Some("Creates a CUDA context.")
+        );
+        assert_eq!(
+            docs.find_item_doc("cuEventCreate", &symbols).as_deref(),
+            Some("Creates an event.")
         );
         assert!(
             binding_name_candidates("cuStreamBeginCapture_v2_ptsz")

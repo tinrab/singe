@@ -19,6 +19,7 @@
 //! A function without a status returns zero, null, or nothing instead.
 //! NVML ships with the NVIDIA driver, not the CUDA Toolkit.
 #![allow(
+    deprecated,
     non_camel_case_types,
     non_snake_case,
     unnecessary_transmutes,

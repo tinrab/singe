@@ -513,7 +513,7 @@ pub struct nvtiffImageInfo {
     pub planar_config: nvtiffPlanarConfig_t,
     /// Number of samples (channels) per pixel.
     pub samples_per_pixel: u16,
-    /// Total bits per pixel (sum of `bits_per_sample)`.
+    /// Total bits per pixel (sum of `bits_per_sample`).
     pub bits_per_pixel: u16,
     /// Bits per sample for each channel.
     pub bits_per_sample: [u16; 16usize],
@@ -548,7 +548,7 @@ pub struct nvtiffImageGeometryType(pub ::core::ffi::c_uint);
 pub use self::nvtiffImageGeometryType as nvtiffImageGeometryType_t;
 /// Image geometry information.
 ///
-/// Stores image geometry along with strip/tile dimensions. When the geometry type is `::NVTIFF_IMAGE_STRIPED`, `strile_width` equals `image_width`.
+/// Stores image geometry along with strip/tile dimensions. When the geometry type is [`nvtiffImageGeometryType_t::NVTIFF_IMAGE_STRIPED`], `strile_width` equals `image_width`.
 #[repr(C)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvtiffImageGeometry {
@@ -658,7 +658,7 @@ pub struct nvtiffDecodeParams {
 pub type nvtiffDecodeParams_t = *mut nvtiffDecodeParams;
 /// Output image data structure.
 ///
-/// Describes the device output buffers for one decoded region. [`nvtiffDecode`] and [`nvtiffDecodeCheckSupported`] take an array of these descriptors, one per effective region.
+/// Contains output image data buffers used by `nvtiffDecodeImageEx()`.
 #[repr(C)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvtiffImage {
@@ -692,7 +692,7 @@ pub type nvtiffImage_t = nvtiffImage;
 pub struct nvtiffDecodeRegion {
     /// IFD offset of the source image; 0 selects the first IFD.
     pub ifd_offset: size_t,
-    /// Horizontal region offset from the top-left corner. Must be >= 0; negative values are reserved for future out-of-bounds ROI support and currently rejected with `::NVTIFF_STATUS_INVALID_PARAMETER`.
+    /// Horizontal region offset from the top-left corner. Must be >= 0; negative values are reserved for future out-of-bounds ROI support and currently rejected with ``NVTIFF_STATUS_INVALID_PARAMETER``.
     pub offset_x: i32,
     /// Vertical region offset from the top-left corner. Must be >= 0 (see `offset_x)`.
     pub offset_y: i32,
@@ -716,6 +716,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `type_`: The property to retrieve. Valid values are.
     /// - `value`: Pointer to receive the numeric value of the requested property.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvtiff/apireference.html#nvtiff_8h_1a6bb6a8150db026477c1bb83fdc7b8801).
     pub fn nvtiffGetProperty(
         type_: libraryPropertyType,
         value: *mut ::core::ffi::c_int,
@@ -727,6 +731,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Parameters
     ///
     /// - `decode_params`: Pointer to decode parameters handle.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvtiff/apireference.html#nvtiff_8h_1a6bb6a8150db026477c1bb83fdc7b8801).
     pub fn nvtiffDecodeParamsCreate(
         decode_params: *mut nvtiffDecodeParams_t,
     ) -> nvtiffStatus_t;
@@ -737,6 +745,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Parameters
     ///
     /// - `decode_params`: Decode parameters handle to destroy.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvtiff/apireference.html#nvtiff_8h_1a6bb6a8150db026477c1bb83fdc7b8801).
     pub fn nvtiffDecodeParamsDestroy(
         decode_params: nvtiffDecodeParams_t,
     ) -> nvtiffStatus_t;
@@ -746,15 +758,13 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Closes a handle previously opened by [`nvtiffStreamOpen`] or [`nvtiffStreamOpenFromFile`].
     ///
-    ///
-    ///
-    /// # Return value
-    ///
-    /// An error code as specified in `nvtiffStatus_t` "API Return Status Codes".
-    ///
     /// # Parameters
     ///
     /// - `tiff_stream`: \[in\] nvTIFF bitstream handle to close.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [`nvtiffStatus_t`] "API Return Status Codes".
     pub fn nvtiffStreamClose(tiff_stream: nvtiffStream_t) -> nvtiffStatus_t;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -766,6 +776,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `device_allocator`: User-provided device memory allocator. If `NULL`, the library uses `cudaMalloc` / `cudaFree`.
     /// - `pinned_allocator`: User-provided pinned memory allocator. If `NULL`, the library uses `cudaHostAlloc` / `cudaFreeHost`.
     /// - `stream`: CUDA stream for asynchronous API calls.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvtiff/apireference.html#nvtiff_8h_1a6bb6a8150db026477c1bb83fdc7b8801).
     pub fn nvtiffDecoderCreate(
         decoder: *mut nvtiffDecoder_t,
         device_allocator: *mut nvtiffDeviceAllocator_t,
@@ -780,6 +794,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `decoder`: Pointer to nvTIFF decoder handle.
     /// - `stream`: CUDA stream for asynchronous API calls.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvtiff/apireference.html#nvtiff_8h_1a6bb6a8150db026477c1bb83fdc7b8801).
     pub fn nvtiffDecoderCreateSimple(
         decoder: *mut nvtiffDecoder_t,
         stream: cudaStream_t,
@@ -792,6 +810,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `decoder`: nvTIFF decoder handle to destroy.
     /// - `stream`: CUDA stream for asynchronous API calls.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvtiff/apireference.html#nvtiff_8h_1a6bb6a8150db026477c1bb83fdc7b8801).
     pub fn nvtiffDecoderDestroy(
         decoder: nvtiffDecoder_t,
         stream: cudaStream_t,
@@ -800,18 +822,16 @@ singe_loader::functions! { crate::LIBRARY;
 singe_loader::functions! { crate::LIBRARY;
     /// Opens a TIFF from a file: allocates the handle and validates the TIFF header only.
     ///
-    /// Allocates a new stream handle (no separate create step) and reads and validates the TIFF header. Each IFD is parsed on first access (e.g. [`nvtiffStreamGetImageInfo`], a tag getter, or decode). Opening returns an error for an I/O failure (missing or unreadable file) or a malformed TIFF header (bad magic or version); an IFD whose structure or contents are invalid reports `::NVTIFF_STATUS_BAD_TIFF` when it is first accessed. On any failure `*tiff_stream` is set to `NULL` and there is nothing to close. On success, close the handle with [`nvtiffStreamClose`].
-    ///
-    ///
-    ///
-    /// # Return value
-    ///
-    /// An error code as specified in `nvtiffStatus_t` "API Return Status Codes".
+    /// Allocates a new stream handle (no separate create step) and reads and validates the TIFF header. Each IFD is parsed on first access (e.g. [`nvtiffStreamGetImageInfo`], a tag getter, or decode). Opening returns an error for an I/O failure (missing or unreadable file) or a malformed TIFF header (bad magic or version); an IFD whose structure or contents are invalid reports ``NVTIFF_STATUS_BAD_TIFF`` when it is first accessed. On any failure `*tiff_stream` is set to `NULL` and there is nothing to close. On success, close the handle with [`nvtiffStreamClose`].
     ///
     /// # Parameters
     ///
     /// - `fname`: \[in\] TIFF file name on disk.
     /// - `tiff_stream`: \[out\] Receives the newly opened TIFF stream handle (`NULL` on failure).
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [`nvtiffStatus_t`] "API Return Status Codes".
     pub fn nvtiffStreamOpenFromFile(
         fname: *const ::core::ffi::c_char,
         tiff_stream: *mut nvtiffStream_t,
@@ -822,17 +842,15 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// See [`nvtiffStreamOpenFromFile`] for the open/lazy-parse contract (it allocates the handle and sets `*tiff_stream` to `NULL` on failure). The host buffer must remain valid and unmodified for the entire lifetime of the stream (until `nvtiffStreamClose)`, since IFDs and tag data are read on demand. For best decode performance, the host buffer should be page-locked (pinned) memory, e.g. allocated with `cudaHostAlloc`.
     ///
-    ///
-    ///
-    /// # Return value
-    ///
-    /// An error code as specified in `nvtiffStatus_t` "API Return Status Codes".
-    ///
     /// # Parameters
     ///
     /// - `buffer`: \[in\] Buffer containing TIFF file data.
     /// - `buffer_size`: \[in\] Size of the buffer in bytes.
     /// - `tiff_stream`: \[out\] Receives the newly opened TIFF stream handle (`NULL` on failure).
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [`nvtiffStatus_t`] "API Return Status Codes".
     pub fn nvtiffStreamOpen(
         buffer: *const u8,
         buffer_size: size_t,
@@ -857,16 +875,14 @@ pub type nvtiffStreamHeader_t = nvtiffStreamHeader;
 singe_loader::functions! { crate::LIBRARY;
     /// Reads the file header: the TIFF format variant and the first image's IFD offset.
     ///
-    ///
-    ///
-    /// # Return value
-    ///
-    /// An error code as specified in `nvtiffStatus_t` "API Return Status Codes".
-    ///
     /// # Parameters
     ///
     /// - `tiff_stream`: \[in\] TIFF stream handle.
     /// - `header`: \[out\] Receives the file header.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [`nvtiffStatus_t`] "API Return Status Codes".
     pub fn nvtiffStreamGetHeader(
         tiff_stream: nvtiffStream_t,
         header: *mut nvtiffStreamHeader_t,
@@ -879,8 +895,6 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// **Count images** - walk and tally:
     ///
-    ///
-    ///
     /// ```text
     ///  nvtiffStreamHeader_t h; uint32_t n = 0;
     ///  nvtiffStreamGetHeader(s, &h);
@@ -890,29 +904,25 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// **Collect offsets** - push each into a container:
     ///
-    ///
-    ///
     /// ```text
     ///  nvtiffStreamHeader_t h;
     ///  nvtiffStreamGetHeader(s, &h);
-    ///  std::vector&lt;size_t> offsets;
+    ///  std::vector<size_t> offsets;
     ///  for (size_t off = h.first_ifd_offset; off != NVTIFF_NO_IMAGE; )
     ///      { offsets.push_back(off); nvtiffStreamGetNextIFDOffset(s, off, &off); }
     /// ```
     ///
     /// To walk a SubIFD chain, seed with the SubIFD's offset instead of `h.first_ifd_offset`.
     ///
-    ///
-    ///
-    /// # Return value
-    ///
-    /// An error code as specified in `nvtiffStatus_t` "API Return Status Codes".
-    ///
     /// # Parameters
     ///
     /// - `tiff_stream`: \[in\] TIFF stream handle.
     /// - `ifd_offset`: \[in\] Current image's offset; 0 selects the first IFD.
     /// - `next_ifd_offset`: \[out\] Offset of the following image, or `NVTIFF_NO_IMAGE` at the end of the chain.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [`nvtiffStatus_t`] "API Return Status Codes".
     pub fn nvtiffStreamGetNextIFDOffset(
         tiff_stream: nvtiffStream_t,
         ifd_offset: size_t,
@@ -925,6 +935,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Parameters
     ///
     /// - `tiff_stream`: TIFF stream handle.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvtiff/apireference.html#nvtiff_8h_1a6bb6a8150db026477c1bb83fdc7b8801).
     pub fn nvtiffStreamPrint(tiff_stream: nvtiffStream_t) -> nvtiffStatus_t;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -934,7 +948,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `tiff_stream`: TIFF stream handle.
     /// - `ifd_offset`: \[in\] IFD offset of the IFD; 0 selects the first IFD.
-    /// - `image_info`: Pointer to [nvtiffImageInfo_t](https://docs.nvidia.com/cuda/nvtiff/apireference.html#structnvtiffImageInfo__t) structure to receive the image information.
+    /// - `image_info`: Pointer to [`nvtiffImageInfo_t`] structure to receive the image information.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvtiff/apireference.html#nvtiff_8h_1a6bb6a8150db026477c1bb83fdc7b8801).
     pub fn nvtiffStreamGetImageInfo(
         tiff_stream: nvtiffStream_t,
         ifd_offset: size_t,
@@ -950,7 +968,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `tiff_stream`: TIFF stream handle.
     /// - `ifd_offset`: \[in\] IFD offset of the IFD; 0 selects the first IFD.
-    /// - `geometry`: Pointer to [nvtiffImageGeometry_t](https://docs.nvidia.com/cuda/nvtiff/apireference.html#structnvtiffImageGeometry__t) structure.
+    /// - `geometry`: Pointer to [`nvtiffImageGeometry_t`] structure.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvtiff/apireference.html#nvtiff_8h_1a6bb6a8150db026477c1bb83fdc7b8801).
     pub fn nvtiffStreamGetImageGeometry(
         tiff_stream: nvtiffStream_t,
         ifd_offset: size_t,
@@ -969,6 +991,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `size`: Pointer to receive the size of each value (in bytes).
     /// - `count`: Pointer to receive the number of values stored in key.
     /// - `type_`: Pointer to receive the datatype of values stored in key.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvtiff/apireference.html#nvtiff_8h_1a6bb6a8150db026477c1bb83fdc7b8801).
     pub fn nvtiffStreamGetGeoKeyInfo(
         tiff_stream: nvtiffStream_t,
         key: nvtiffGeoKey_t,
@@ -990,6 +1016,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `tag_type`: Pointer to receive the datatype of the tag.
     /// - `size`: Pointer to receive the size of individual values in the tag.
     /// - `count`: Pointer to receive the number of values in the tag.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvtiff/apireference.html#nvtiff_8h_1a6bb6a8150db026477c1bb83fdc7b8801).
     pub fn nvtiffStreamGetTagInfo(
         tiff_stream: nvtiffStream_t,
         ifd_offset: size_t,
@@ -1009,6 +1039,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `tiff_tag`: TIFF tag to query.
     /// - `tag_value`: Pointer to buffer to receive the tag values.
     /// - `count`: Number of values to retrieve.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvtiff/apireference.html#nvtiff_8h_1a6bb6a8150db026477c1bb83fdc7b8801).
     pub fn nvtiffStreamGetTagValue(
         tiff_stream: nvtiffStream_t,
         ifd_offset: size_t,
@@ -1028,6 +1062,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `ifd_offset`: \[in\] IFD offset of the IFD; 0 selects the first IFD.
     /// - `tags`: Pointer to buffer for storing tag IDs (can be `NULL` to get count only).
     /// - `num_tags`: Pointer to receive the number of tags.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvtiff/apireference.html#nvtiff_8h_1a6bb6a8150db026477c1bb83fdc7b8801).
     pub fn nvtiffStreamGetNumberOfTags(
         tiff_stream: nvtiffStream_t,
         ifd_offset: size_t,
@@ -1046,6 +1084,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `ifd_offset`: \[in\] IFD offset of the IFD; 0 selects the first IFD.
     /// - `tag`: Tag ID to check for.
     /// - `has_tag`: Set to 1 if tag exists, 0 if not.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvtiff/apireference.html#nvtiff_8h_1a6bb6a8150db026477c1bb83fdc7b8801).
     pub fn nvtiffStreamHasTag(
         tiff_stream: nvtiffStream_t,
         ifd_offset: size_t,
@@ -1063,6 +1105,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `tiff_stream`: TIFF stream handle.
     /// - `key`: Pointer to buffer for storing geokey IDs (can be `NULL` to get count only).
     /// - `num_keys`: Pointer to receive the number of geokeys.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvtiff/apireference.html#nvtiff_8h_1a6bb6a8150db026477c1bb83fdc7b8801).
     pub fn nvtiffStreamGetNumberOfGeoKeys(
         tiff_stream: nvtiffStream_t,
         key: *mut nvtiffGeoKey_t,
@@ -1078,6 +1124,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `key`: GeoTIFF key to retrieve.
     /// - `val`: Pointer to buffer to receive the key values.
     /// - `count`: Number of values to copy. For [`nvtiffGeoKeyDataType_t::NVTIFF_GEOKEY_TYPE_ASCII`] this is ignored. For [`nvtiffGeoKeyDataType_t::NVTIFF_GEOKEY_TYPE_SHORT`], `count=1` is implied.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvtiff/apireference.html#nvtiff_8h_1a6bb6a8150db026477c1bb83fdc7b8801).
     pub fn nvtiffStreamGetGeoKey(
         tiff_stream: nvtiffStream_t,
         key: nvtiffGeoKey_t,
@@ -1094,6 +1144,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `key`: GeoTIFF key to retrieve.
     /// - `str_`: Pointer to buffer to receive the ASCII string.
     /// - `max_len`: Size of the user-allocated buffer `str`.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvtiff/apireference.html#nvtiff_8h_1a6bb6a8150db026477c1bb83fdc7b8801).
     pub fn nvtiffStreamGetGeoKeyASCII(
         tiff_stream: nvtiffStream_t,
         key: nvtiffGeoKey_t,
@@ -1111,6 +1165,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `val`: Pointer to buffer to receive the SHORT values.
     /// - `index`: Index of the starting value to copy.
     /// - `count`: Number of values to copy.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvtiff/apireference.html#nvtiff_8h_1a6bb6a8150db026477c1bb83fdc7b8801).
     pub fn nvtiffStreamGetGeoKeySHORT(
         tiff_stream: nvtiffStream_t,
         key: nvtiffGeoKey_t,
@@ -1129,6 +1187,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `val`: Pointer to buffer to receive the DOUBLE values.
     /// - `index`: Index of the starting value to copy.
     /// - `count`: Number of values to copy.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvtiff/apireference.html#nvtiff_8h_1a6bb6a8150db026477c1bb83fdc7b8801).
     pub fn nvtiffStreamGetGeoKeyDOUBLE(
         tiff_stream: nvtiffStream_t,
         key: nvtiffGeoKey_t,
@@ -1149,6 +1211,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `params`: \[in\] Decode parameters describing output format and regions.
     /// - `image_out`: Host array (of size `num_images`) of pointers to device buffers. Each buffer size should be `image_height * DivUp(image_width * bits_per_pixel, 8)`. For palette mode images, buffer size should be `image_width * image_height * 6`.
     /// - `stream`: CUDA stream for GPU work submission.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvtiff/apireference.html#nvtiff_8h_1a6bb6a8150db026477c1bb83fdc7b8801).
     pub fn nvtiffDecode(
         tiff_stream: nvtiffStream_t,
         decoder: nvtiffDecoder_t,
@@ -1168,6 +1234,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `decoder`: Decoder handle.
     /// - `params`: Decode parameters.
     /// - `image_out`: \[in\] Array of output descriptors, one per effective region, or `NULL` to skip descriptor validation.
+    ///
+    /// # Return value
+    ///
+    /// [`nvtiffStatus_t::NVTIFF_STATUS_SUCCESS`] if supported, otherwise an error code as specified in [API](https://docs.nvidia.com/cuda/nvtiff/apireference.html#nvtiff_8h_1a6bb6a8150db026477c1bb83fdc7b8801)Return Status Codes”.
     pub fn nvtiffDecodeCheckSupported(
         tiff_stream: nvtiffStream_t,
         decoder: nvtiffDecoder_t,
@@ -1185,7 +1255,7 @@ singe_loader::functions! { crate::LIBRARY;
     /// When [`nvtiffOutputFormat_t::NVTIFF_OUTPUT_UNCHANGED_I`] is used:
     ///
     /// * Buffer size: `image_height * DivUp(image_width * bits_per_pixel, 8)`
-    /// * Pitch must be aligned to `DivUp(bits_per_sample\[0\], 8)` bytes.
+    /// * Pitch must be aligned to `DivUp(bits_per_sample[0], 8)` bytes.
     /// * Default pitch (if not specified): `DivUp(image_width * bits_per_pixel, 8)`
     ///
     /// When [`nvtiffOutputFormat_t::NVTIFF_OUTPUT_RGB_I_UINT8`] is used:
@@ -1202,6 +1272,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `decode_params`: Decode parameters handle.
     /// - `format`: Output format value.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvtiff/apireference.html#nvtiff_8h_1a6bb6a8150db026477c1bb83fdc7b8801).
     pub fn nvtiffDecodeParamsSetOutputFormat(
         decode_params: nvtiffDecodeParams_t,
         format: nvtiffOutputFormat_t,
@@ -1220,17 +1294,15 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// For a non-empty input, the caller's array is deep-copied before this call returns, so the caller may free or mutate it afterwards. If the call fails a mechanical check or an allocation while copying, the existing params state is left unchanged.
     ///
-    ///
-    ///
-    /// # Return value
-    ///
-    /// An error code as specified in `nvtiffStatus_t` "API Return Status Codes".
-    ///
     /// # Parameters
     ///
     /// - `decode_params`: \[in/out\] Decode parameters handle.
     /// - `regions`: \[in\] Array of `count` region descriptors, or `NULL` when `count` is 0.
     /// - `count`: \[in\] Number of regions, or 0 to reset to the default first full-image request.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [`nvtiffStatus_t`] "API Return Status Codes".
     pub fn nvtiffDecodeParamsSetRegions(
         decode_params: nvtiffDecodeParams_t,
         regions: *const nvtiffDecodeRegion_t,
@@ -1246,6 +1318,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `device_allocator`: Custom device memory allocator (can be `NULL` to use `cudaMalloc()` / `cudaFree()`).
     /// - `pinned_allocator`: Custom pinned memory allocator (can be `NULL` to use `cudaHostAlloc()` / `cudaFreeHost()`).
     /// - `stream`: CUDA stream.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvtiff/apireference.html#nvtiff_8h_1a6bb6a8150db026477c1bb83fdc7b8801).
     pub fn nvtiffEncoderCreate(
         encoder: *mut nvtiffEncoder_t,
         device_allocator: *mut nvtiffDeviceAllocator_t,
@@ -1260,6 +1336,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `encoder`: Encoder handle to destroy.
     /// - `stream`: CUDA stream.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvtiff/apireference.html#nvtiff_8h_1a6bb6a8150db026477c1bb83fdc7b8801).
     pub fn nvtiffEncoderDestroy(
         encoder: nvtiffEncoder_t,
         stream: cudaStream_t,
@@ -1277,6 +1357,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `num_params`: Number of encode parameters (must be 1 for now).
     /// - `metadata_size`: Size of TIFF metadata in bytes (can be NULL).
     /// - `bitstream_size`: Size of compressed data in bytes (can be NULL).
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvtiff/apireference.html#nvtiff_8h_1a6bb6a8150db026477c1bb83fdc7b8801).
     pub fn nvtiffGetBitstreamSize(
         encoder: nvtiffEncoder_t,
         params: *mut nvtiffEncodeParams_t,
@@ -1298,6 +1382,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `buffer`: Buffer to write TIFF data to.
     /// - `size`: Size of output buffer in bytes.
     /// - `stream`: CUDA stream.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvtiff/apireference.html#nvtiff_8h_1a6bb6a8150db026477c1bb83fdc7b8801).
     pub fn nvtiffWriteTiffBuffer(
         encoder: nvtiffEncoder_t,
         params: *mut nvtiffEncodeParams_t,
@@ -1319,6 +1407,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `num_params`: Number of encode parameters (must be 1 for now).
     /// - `fname`: Output file path.
     /// - `stream`: CUDA stream.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvtiff/apireference.html#nvtiff_8h_1a6bb6a8150db026477c1bb83fdc7b8801).
     pub fn nvtiffWriteTiffFile(
         encoder: nvtiffEncoder_t,
         params: *mut nvtiffEncodeParams_t,
@@ -1338,6 +1430,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `params`: Array of encode parameters.
     /// - `num_params`: Number of encode parameters (must be 1 for now).
     /// - `stream`: CUDA stream.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvtiff/apireference.html#nvtiff_8h_1a6bb6a8150db026477c1bb83fdc7b8801).
     pub fn nvtiffEncode(
         encoder: nvtiffEncoder_t,
         params: *mut nvtiffEncodeParams_t,
@@ -1356,6 +1452,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `params`: Array of encode parameters.
     /// - `num_params`: Number of encode parameters (must be 1 for now).
     /// - `stream`: CUDA stream.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvtiff/apireference.html#nvtiff_8h_1a6bb6a8150db026477c1bb83fdc7b8801).
     pub fn nvtiffEncodeFinalize(
         encoder: nvtiffEncoder_t,
         params: *mut nvtiffEncodeParams_t,
@@ -1369,6 +1469,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Parameters
     ///
     /// - `params`: Pointer to encode parameters handle.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvtiff/apireference.html#nvtiff_8h_1a6bb6a8150db026477c1bb83fdc7b8801).
     pub fn nvtiffEncodeParamsCreate(params: *mut nvtiffEncodeParams_t) -> nvtiffStatus_t;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -1378,6 +1482,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `params`: Encode parameters handle.
     /// - `stream`: CUDA stream.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvtiff/apireference.html#nvtiff_8h_1a6bb6a8150db026477c1bb83fdc7b8801).
     pub fn nvtiffEncodeParamsDestroy(
         params: nvtiffEncodeParams_t,
         stream: cudaStream_t,
@@ -1392,6 +1500,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `params`: Encode parameters handle.
     /// - `variant`: TIFF variant ([`nvtiffVariant_t::NVTIFF_REGULAR_TIFF`] or [`nvtiffVariant_t::NVTIFF_BIG_TIFF`]).
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvtiff/apireference.html#nvtiff_8h_1a6bb6a8150db026477c1bb83fdc7b8801).
     pub fn nvtiffEncodeParamsSetTiffVariant(
         params: nvtiffEncodeParams_t,
         variant: nvtiffVariant_t,
@@ -1414,6 +1526,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `params`: Encode parameters handle.
     /// - `image_info`: Pointer to image information structure.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvtiff/apireference.html#nvtiff_8h_1a6bb6a8150db026477c1bb83fdc7b8801).
     pub fn nvtiffEncodeParamsSetImageInfo(
         params: nvtiffEncodeParams_t,
         image_info: *const nvtiffImageInfo_t,
@@ -1428,6 +1544,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `params`: Encode parameters handle.
     /// - `geometry`: Pointer to image geometry structure.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvtiff/apireference.html#nvtiff_8h_1a6bb6a8150db026477c1bb83fdc7b8801).
     pub fn nvtiffEncodeParamsSetImageGeometry(
         params: nvtiffEncodeParams_t,
         geometry: *const nvtiffImageGeometry_t,
@@ -1436,18 +1556,16 @@ singe_loader::functions! { crate::LIBRARY;
 singe_loader::functions! { crate::LIBRARY;
     /// Sets JPEG-specific encode options.
     ///
-    /// This API is optional and affects only `::NVTIFF_COMPRESSION_JPEG` encodes. It may be called before or after [`nvtiffEncodeParamsSetImageInfo`]. The defaults preserve the built-in JPEG preset: quality 90, optimized Huffman disabled, and 4:2:0 chroma sampling for RGB input.
-    ///
-    ///
-    ///
-    /// # Return value
-    ///
-    /// An error code as specified in `nvtiffStatus_t` "API Return Status Codes".
+    /// This API is optional and affects only ``NVTIFF_COMPRESSION_JPEG`` encodes. It may be called before or after [`nvtiffEncodeParamsSetImageInfo`]. The defaults preserve the built-in JPEG preset: quality 90, optimized Huffman disabled, and 4:2:0 chroma sampling for RGB input.
     ///
     /// # Parameters
     ///
     /// - `params`: \[in\] Encode parameters handle.
     /// - `options`: \[in\] Pointer to JPEG encode options.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [`nvtiffStatus_t`] "API Return Status Codes".
     pub fn nvtiffEncodeParamsSetJpegOptions(
         params: nvtiffEncodeParams_t,
         options: *const nvtiffJpegEncodeOptions_t,
@@ -1461,6 +1579,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `params`: Encode parameters handle.
     /// - `images_d`: Host array of size `num_images` of pointers to device buffers.
     /// - `num_images`: Number of input images.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvtiff/apireference.html#nvtiff_8h_1a6bb6a8150db026477c1bb83fdc7b8801).
     pub fn nvtiffEncodeParamsSetInputs(
         params: nvtiffEncodeParams_t,
         images_d: *mut *mut u8,
@@ -1478,6 +1600,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `value`: Pointer to key value.
     /// - `value_size`: Size of individual value in bytes.
     /// - `count`: Number of values.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvtiff/apireference.html#nvtiff_8h_1a6bb6a8150db026477c1bb83fdc7b8801).
     pub fn nvtiffEncodeParamsSetGeoKey(
         params: nvtiffEncodeParams_t,
         key: nvtiffGeoKey_t,
@@ -1497,6 +1623,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `type_`: Data type of tag value.
     /// - `value`: Pointer to tag value.
     /// - `count`: Number of values.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvtiff/apireference.html#nvtiff_8h_1a6bb6a8150db026477c1bb83fdc7b8801).
     pub fn nvtiffEncodeParamsSetTag(
         params: nvtiffEncodeParams_t,
         tag: u16,
@@ -1514,6 +1644,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `key`: GeoTIFF key to set.
     /// - `value`: SHORT value to set.
     /// - `count`: Number of values.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvtiff/apireference.html#nvtiff_8h_1a6bb6a8150db026477c1bb83fdc7b8801).
     pub fn nvtiffEncodeParamsSetGeoKeySHORT(
         params: nvtiffEncodeParams_t,
         key: nvtiffGeoKey_t,
@@ -1530,6 +1664,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `key`: GeoTIFF key to set.
     /// - `value`: DOUBLE value to set.
     /// - `count`: Number of values.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvtiff/apireference.html#nvtiff_8h_1a6bb6a8150db026477c1bb83fdc7b8801).
     pub fn nvtiffEncodeParamsSetGeoKeyDOUBLE(
         params: nvtiffEncodeParams_t,
         key: nvtiffGeoKey_t,
@@ -1546,6 +1684,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `key`: GeoTIFF key to set.
     /// - `value`: ASCII string value.
     /// - `value_size`: Size of ASCII string including null terminator.
+    ///
+    /// # Return value
+    ///
+    /// An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvtiff/apireference.html#nvtiff_8h_1a6bb6a8150db026477c1bb83fdc7b8801).
     pub fn nvtiffEncodeParamsSetGeoKeyASCII(
         params: nvtiffEncodeParams_t,
         key: nvtiffGeoKey_t,

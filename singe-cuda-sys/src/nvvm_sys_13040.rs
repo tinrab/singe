@@ -36,6 +36,10 @@ singe_loader::functions! { crate::NVVM;
     /// # Parameters
     ///
     /// - `result`: NVVM API result code.
+    ///
+    /// # Return value
+    ///
+    /// Message string for the given #nvvmResult code.
     pub fn nvvmGetErrorString(result: nvvmResult) -> *const ::core::ffi::c_char;
 }
 singe_loader::functions! { crate::NVVM;
@@ -45,6 +49,10 @@ singe_loader::functions! { crate::NVVM;
     ///
     /// - `major`: NVVM major version number.
     /// - `minor`: NVVM minor version number.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvvmResult::NVVM_SUCCESS`]
     pub fn nvvmVersion(
         major: *mut ::core::ffi::c_int,
         minor: *mut ::core::ffi::c_int,
@@ -59,6 +67,10 @@ singe_loader::functions! { crate::NVVM;
     /// - `minorIR`: NVVM IR minor version number.
     /// - `majorDbg`: NVVM IR debug metadata major version number.
     /// - `minorDbg`: NVVM IR debug metadata minor version number.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvvmResult::NVVM_SUCCESS`]
     pub fn nvvmIRVersion(
         majorIR: *mut ::core::ffi::c_int,
         minorIR: *mut ::core::ffi::c_int,
@@ -75,6 +87,11 @@ singe_loader::functions! { crate::NVVM;
     ///
     /// - `arch`: Architecture string.
     /// - `major`: IR version number.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvvmResult::NVVM_SUCCESS`]
+    /// - [`nvvmResult::NVVM_ERROR_INVALID_INPUT`]
     pub fn nvvmLLVMVersion(
         arch: *const ::core::ffi::c_char,
         major: *mut ::core::ffi::c_int,
@@ -96,6 +113,12 @@ singe_loader::functions! { crate::NVVM;
     /// # Parameters
     ///
     /// - `prog`: NVVM program.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvvmResult::NVVM_SUCCESS`]
+    /// - [`nvvmResult::NVVM_ERROR_OUT_OF_MEMORY`]
+    /// - [`nvvmResult::NVVM_ERROR_INVALID_PROGRAM`]
     pub fn nvvmCreateProgram(prog: *mut nvvmProgram) -> nvvmResult;
 }
 singe_loader::functions! { crate::NVVM;
@@ -104,6 +127,11 @@ singe_loader::functions! { crate::NVVM;
     /// # Parameters
     ///
     /// - `prog`: NVVM program.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvvmResult::NVVM_SUCCESS`]
+    /// - [`nvvmResult::NVVM_ERROR_INVALID_PROGRAM`]
     pub fn nvvmDestroyProgram(prog: *mut nvvmProgram) -> nvvmResult;
 }
 singe_loader::functions! { crate::NVVM;
@@ -117,6 +145,13 @@ singe_loader::functions! { crate::NVVM;
     /// - `buffer`: NVVM IR module in the bitcode or text representation.
     /// - `size`: Size of the NVVM IR module.
     /// - `name`: Name of the NVVM IR module. If NULL, “&lt;unnamed>” is used as the name.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvvmResult::NVVM_SUCCESS`]
+    /// - [`nvvmResult::NVVM_ERROR_OUT_OF_MEMORY`]
+    /// - [`nvvmResult::NVVM_ERROR_INVALID_INPUT`]
+    /// - [`nvvmResult::NVVM_ERROR_INVALID_PROGRAM`]
     pub fn nvvmAddModuleToProgram(
         prog: nvvmProgram,
         buffer: *const ::core::ffi::c_char,
@@ -137,6 +172,13 @@ singe_loader::functions! { crate::NVVM;
     /// - `buffer`: NVVM IR module in the bitcode representation.
     /// - `size`: Size of the NVVM IR module.
     /// - `name`: Name of the NVVM IR module. If NULL, “&lt;unnamed>” is used as the name.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvvmResult::NVVM_SUCCESS`]
+    /// - [`nvvmResult::NVVM_ERROR_OUT_OF_MEMORY`]
+    /// - [`nvvmResult::NVVM_ERROR_INVALID_INPUT`]
+    /// - [`nvvmResult::NVVM_ERROR_INVALID_PROGRAM`]
     pub fn nvvmLazyAddModuleToProgram(
         prog: nvvmProgram,
         buffer: *const ::core::ffi::c_char,
@@ -206,6 +248,16 @@ singe_loader::functions! { crate::NVVM;
     /// - `prog`: NVVM program.
     /// - `numOptions`: Number of compiler options passed.
     /// - `options`: Compiler options in the form of C string array.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvvmResult::NVVM_SUCCESS`]
+    /// - [`nvvmResult::NVVM_ERROR_OUT_OF_MEMORY`]
+    /// - [`nvvmResult::NVVM_ERROR_IR_VERSION_MISMATCH`]
+    /// - [`nvvmResult::NVVM_ERROR_INVALID_PROGRAM`]
+    /// - [`nvvmResult::NVVM_ERROR_INVALID_OPTION`]
+    /// - [`nvvmResult::NVVM_ERROR_NO_MODULE_IN_PROGRAM`]
+    /// - [`nvvmResult::NVVM_ERROR_COMPILATION`]
     pub fn nvvmCompileProgram(
         prog: nvvmProgram,
         numOptions: ::core::ffi::c_int,
@@ -224,6 +276,16 @@ singe_loader::functions! { crate::NVVM;
     /// - `prog`: NVVM program.
     /// - `numOptions`: Number of compiler options passed.
     /// - `options`: Compiler options in the form of C string array.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvvmResult::NVVM_SUCCESS`]
+    /// - [`nvvmResult::NVVM_ERROR_OUT_OF_MEMORY`]
+    /// - [`nvvmResult::NVVM_ERROR_IR_VERSION_MISMATCH`]
+    /// - [`nvvmResult::NVVM_ERROR_INVALID_PROGRAM`]
+    /// - [`nvvmResult::NVVM_ERROR_INVALID_IR`]
+    /// - [`nvvmResult::NVVM_ERROR_INVALID_OPTION`]
+    /// - [`nvvmResult::NVVM_ERROR_NO_MODULE_IN_PROGRAM`]
     pub fn nvvmVerifyProgram(
         prog: nvvmProgram,
         numOptions: ::core::ffi::c_int,
@@ -237,6 +299,11 @@ singe_loader::functions! { crate::NVVM;
     ///
     /// - `prog`: NVVM program.
     /// - `bufferSizeRet`: Size of the compiled result (including the trailing NULL).
+    ///
+    /// # Return value
+    ///
+    /// - [`nvvmResult::NVVM_SUCCESS`]
+    /// - [`nvvmResult::NVVM_ERROR_INVALID_PROGRAM`]
     pub fn nvvmGetCompiledResultSize(
         prog: nvvmProgram,
         bufferSizeRet: *mut size_t,
@@ -251,6 +318,11 @@ singe_loader::functions! { crate::NVVM;
     ///
     /// - `prog`: NVVM program.
     /// - `buffer`: Compiled result.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvvmResult::NVVM_SUCCESS`]
+    /// - [`nvvmResult::NVVM_ERROR_INVALID_PROGRAM`]
     pub fn nvvmGetCompiledResult(
         prog: nvvmProgram,
         buffer: *mut ::core::ffi::c_char,
@@ -265,6 +337,11 @@ singe_loader::functions! { crate::NVVM;
     ///
     /// - `prog`: NVVM program.
     /// - `bufferSizeRet`: Size of the compilation/verification log (including the trailing NULL).
+    ///
+    /// # Return value
+    ///
+    /// - [`nvvmResult::NVVM_SUCCESS`]
+    /// - [`nvvmResult::NVVM_ERROR_INVALID_PROGRAM`]
     pub fn nvvmGetProgramLogSize(
         prog: nvvmProgram,
         bufferSizeRet: *mut size_t,
@@ -279,6 +356,11 @@ singe_loader::functions! { crate::NVVM;
     ///
     /// - `prog`: NVVM program.
     /// - `buffer`: Compilation/Verification log.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvvmResult::NVVM_SUCCESS`]
+    /// - [`nvvmResult::NVVM_ERROR_INVALID_PROGRAM`]
     pub fn nvvmGetProgramLog(
         prog: nvvmProgram,
         buffer: *mut ::core::ffi::c_char,

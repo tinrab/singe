@@ -140,7 +140,7 @@
     "source": "nvJitLink.h"
   },
   "nvJitLinkAddData": {
-    "doc": "nvJitLinkAddData adds data image to the link.\n\n\n\n# Return value\n\n- `NVJITLINK_SUCCESS`\n- `NVJITLINK_ERROR_INVALID_INPUT`\n- `NVJITLINK_ERROR_INTERNAL`",
+    "doc": "nvJitLinkAddData adds data image to the link.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -160,10 +160,17 @@
         "doc": "size of the data."
       }
     },
+    "return_value": {
+      "variants": {
+        "NVJITLINK_SUCCESS": {},
+        "NVJITLINK_ERROR_INVALID_INPUT": {},
+        "NVJITLINK_ERROR_INTERNAL": {}
+      }
+    },
     "source": "nvJitLink.h"
   },
   "nvJitLinkAddFile": {
-    "doc": "nvJitLinkAddFile reads data from file and links it in.\n\n\n\n# Return value\n\n- `NVJITLINK_SUCCESS`\n- `NVJITLINK_ERROR_INVALID_INPUT`\n- `NVJITLINK_ERROR_INTERNAL`",
+    "doc": "nvJitLinkAddFile reads data from file and links it in.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -177,10 +184,17 @@
         "doc": "kind of input."
       }
     },
+    "return_value": {
+      "variants": {
+        "NVJITLINK_SUCCESS": {},
+        "NVJITLINK_ERROR_INVALID_INPUT": {},
+        "NVJITLINK_ERROR_INTERNAL": {}
+      }
+    },
     "source": "nvJitLink.h"
   },
   "nvJitLinkComplete": {
-    "doc": "nvJitLinkComplete does the actual link.\n\n\n\n# Return value\n\n- `NVJITLINK_SUCCESS`\n- `NVJITLINK_ERROR_INVALID_INPUT`\n- `NVJITLINK_ERROR_INTERNAL`",
+    "doc": "nvJitLinkComplete does the actual link.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -188,10 +202,17 @@
         "doc": "nvJitLink handle."
       }
     },
+    "return_value": {
+      "variants": {
+        "NVJITLINK_SUCCESS": {},
+        "NVJITLINK_ERROR_INVALID_INPUT": {},
+        "NVJITLINK_ERROR_INTERNAL": {}
+      }
+    },
     "source": "nvJitLink.h"
   },
   "nvJitLinkCreate": {
-    "doc": "nvJitLinkCreate creates an instance of nvJitLinkHandle with the given input options, and sets the output parameter `handle`.\n\n\n\n# Return value\n\n- `NVJITLINK_SUCCESS`\n- `NVJITLINK_ERROR_UNRECOGNIZED_OPTION`\n- `NVJITLINK_ERROR_MISSING_ARCH`\n- `NVJITLINK_ERROR_INVALID_INPUT`\n- `NVJITLINK_ERROR_INTERNAL`\n\nIt supports options listed in `options`.\n\n\n\nSee also: nvJitLinkDestroy",
+    "doc": "nvJitLinkCreate creates an instance of nvJitLinkHandle with the given input options, and sets the output parameter `handle`.\n\nIt supports options listed in `options`.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -205,10 +226,24 @@
         "doc": "Array of size `numOptions` of option strings."
       }
     },
+    "return_value": {
+      "variants": {
+        "NVJITLINK_SUCCESS": {},
+        "NVJITLINK_ERROR_UNRECOGNIZED_OPTION": {},
+        "NVJITLINK_ERROR_MISSING_ARCH": {},
+        "NVJITLINK_ERROR_INVALID_INPUT": {},
+        "NVJITLINK_ERROR_INTERNAL": {}
+      }
+    },
+    "see_also": [
+      {
+        "name": "nvJitLinkDestroy"
+      }
+    ],
     "source": "nvJitLink.h"
   },
   "nvJitLinkDestroy": {
-    "doc": "nvJitLinkDestroy frees the memory associated with the given handle and sets it to NULL.\n\n\n\n# Return value\n\n- `NVJITLINK_SUCCESS`\n- `NVJITLINK_ERROR_INVALID_INPUT`\n- `NVJITLINK_ERROR_INTERNAL`\n\n\n\nSee also: nvJitLinkCreate",
+    "doc": "nvJitLinkDestroy frees the memory associated with the given handle and sets it to NULL.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -216,10 +251,22 @@
         "doc": "Address of nvJitLink handle."
       }
     },
+    "return_value": {
+      "variants": {
+        "NVJITLINK_SUCCESS": {},
+        "NVJITLINK_ERROR_INVALID_INPUT": {},
+        "NVJITLINK_ERROR_INTERNAL": {}
+      }
+    },
+    "see_also": [
+      {
+        "name": "nvJitLinkCreate"
+      }
+    ],
     "source": "nvJitLink.h"
   },
   "nvJitLinkGetErrorLog": {
-    "doc": "nvJitLinkGetErrorLog puts any error messages in the log.\n\n\n\n# Return value\n\n- `NVJITLINK_SUCCESS`\n- `NVJITLINK_ERROR_INVALID_INPUT`\n- `NVJITLINK_ERROR_INTERNAL`\n\nUser is responsible for allocating enough space to hold the `log`.\n\nSee also: nvJitLinkGetErrorLogSize",
+    "doc": "nvJitLinkGetErrorLog puts any error messages in the log.\n\nUser is responsible for allocating enough space to hold the `log`.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -230,10 +277,22 @@
         "doc": "The error log."
       }
     },
+    "return_value": {
+      "variants": {
+        "NVJITLINK_SUCCESS": {},
+        "NVJITLINK_ERROR_INVALID_INPUT": {},
+        "NVJITLINK_ERROR_INTERNAL": {}
+      }
+    },
+    "see_also": [
+      {
+        "name": "nvJitLinkGetErrorLogSize"
+      }
+    ],
     "source": "nvJitLink.h"
   },
   "nvJitLinkGetErrorLogSize": {
-    "doc": "nvJitLinkGetErrorLogSize gets the size of the error log.\n\n\n\n# Return value\n\n- `NVJITLINK_SUCCESS`\n- `NVJITLINK_ERROR_INVALID_INPUT`\n- `NVJITLINK_ERROR_INTERNAL`\n\n\n\nSee also: nvJitLinkGetErrorLog",
+    "doc": "nvJitLinkGetErrorLogSize gets the size of the error log.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -244,10 +303,22 @@
         "doc": "Size of the error log."
       }
     },
+    "return_value": {
+      "variants": {
+        "NVJITLINK_SUCCESS": {},
+        "NVJITLINK_ERROR_INVALID_INPUT": {},
+        "NVJITLINK_ERROR_INTERNAL": {}
+      }
+    },
+    "see_also": [
+      {
+        "name": "nvJitLinkGetErrorLog"
+      }
+    ],
     "source": "nvJitLink.h"
   },
   "nvJitLinkGetInfoLog": {
-    "doc": "nvJitLinkGetInfoLog puts any info messages in the log.\n\n\n\n# Return value\n\n- `NVJITLINK_SUCCESS`\n- `NVJITLINK_ERROR_INVALID_INPUT`\n- `NVJITLINK_ERROR_INTERNAL`\n\nUser is responsible for allocating enough space to hold the `log`.\n\nSee also: nvJitLinkGetInfoLogSize",
+    "doc": "nvJitLinkGetInfoLog puts any info messages in the log.\n\nUser is responsible for allocating enough space to hold the `log`.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -258,10 +329,22 @@
         "doc": "The info log."
       }
     },
+    "return_value": {
+      "variants": {
+        "NVJITLINK_SUCCESS": {},
+        "NVJITLINK_ERROR_INVALID_INPUT": {},
+        "NVJITLINK_ERROR_INTERNAL": {}
+      }
+    },
+    "see_also": [
+      {
+        "name": "nvJitLinkGetInfoLogSize"
+      }
+    ],
     "source": "nvJitLink.h"
   },
   "nvJitLinkGetInfoLogSize": {
-    "doc": "nvJitLinkGetInfoLogSize gets the size of the info log.\n\n\n\n# Return value\n\n- `NVJITLINK_SUCCESS`\n- `NVJITLINK_ERROR_INVALID_INPUT`\n- `NVJITLINK_ERROR_INTERNAL`\n\n\n\nSee also: nvJitLinkGetInfoLog",
+    "doc": "nvJitLinkGetInfoLogSize gets the size of the info log.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -272,10 +355,22 @@
         "doc": "Size of the info log."
       }
     },
+    "return_value": {
+      "variants": {
+        "NVJITLINK_SUCCESS": {},
+        "NVJITLINK_ERROR_INVALID_INPUT": {},
+        "NVJITLINK_ERROR_INTERNAL": {}
+      }
+    },
+    "see_also": [
+      {
+        "name": "nvJitLinkGetInfoLog"
+      }
+    ],
     "source": "nvJitLink.h"
   },
   "nvJitLinkGetLinkedCubin": {
-    "doc": "nvJitLinkGetLinkedCubin gets the linked cubin.\n\n\n\n# Return value\n\n- `NVJITLINK_SUCCESS`\n- `NVJITLINK_ERROR_INVALID_INPUT`\n- `NVJITLINK_ERROR_INTERNAL`\n\nUser is responsible for allocating enough space to hold the `cubin`.\n\nSee also: nvJitLinkGetLinkedCubinSize",
+    "doc": "nvJitLinkGetLinkedCubin gets the linked cubin.\n\nUser is responsible for allocating enough space to hold the `cubin`.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -286,10 +381,22 @@
         "doc": "nvJitLink handle."
       }
     },
+    "return_value": {
+      "variants": {
+        "NVJITLINK_SUCCESS": {},
+        "NVJITLINK_ERROR_INVALID_INPUT": {},
+        "NVJITLINK_ERROR_INTERNAL": {}
+      }
+    },
+    "see_also": [
+      {
+        "name": "nvJitLinkGetLinkedCubinSize"
+      }
+    ],
     "source": "nvJitLink.h"
   },
   "nvJitLinkGetLinkedCubinSize": {
-    "doc": "nvJitLinkGetLinkedCubinSize gets the size of the linked cubin.\n\n\n\n# Return value\n\n- `NVJITLINK_SUCCESS`\n- `NVJITLINK_ERROR_INVALID_INPUT`\n- `NVJITLINK_ERROR_INTERNAL`\n\n\n\nSee also: nvJitLinkGetLinkedCubin",
+    "doc": "nvJitLinkGetLinkedCubinSize gets the size of the linked cubin.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -300,10 +407,22 @@
         "doc": "Size of the linked cubin."
       }
     },
+    "return_value": {
+      "variants": {
+        "NVJITLINK_SUCCESS": {},
+        "NVJITLINK_ERROR_INVALID_INPUT": {},
+        "NVJITLINK_ERROR_INTERNAL": {}
+      }
+    },
+    "see_also": [
+      {
+        "name": "nvJitLinkGetLinkedCubin"
+      }
+    ],
     "source": "nvJitLink.h"
   },
   "nvJitLinkGetLinkedLTOIR": {
-    "doc": "nvJitLinkGetLinkedLTOIR gets the linked LTOIR.\n\n\n\n# Return value\n\n- `NVJITLINK_SUCCESS`\n- `NVJITLINK_ERROR_INVALID_INPUT`\n- `NVJITLINK_ERROR_INTERNAL`\n\nLinked LTOIR is only available when using the `-lto` option. User is responsible for allocating enough space to hold the `ltoir`. The returned data is in LTOIR Container format (not raw bitcode).\n\nSee also: nvJitLinkGetLinkedLTOIRSize",
+    "doc": "nvJitLinkGetLinkedLTOIR gets the linked LTOIR.\n\nLinked LTOIR is only available when using the `-lto` option. User is responsible for allocating enough space to hold the `ltoir`. The returned data is in LTOIR Container format (not raw bitcode).",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -314,10 +433,22 @@
         "doc": "The linked LTOIR in Container format."
       }
     },
+    "return_value": {
+      "variants": {
+        "NVJITLINK_SUCCESS": {},
+        "NVJITLINK_ERROR_INVALID_INPUT": {},
+        "NVJITLINK_ERROR_INTERNAL": {}
+      }
+    },
+    "see_also": [
+      {
+        "name": "nvJitLinkGetLinkedLTOIRSize"
+      }
+    ],
     "source": "nvJitLink.h"
   },
   "nvJitLinkGetLinkedLTOIRSize": {
-    "doc": "nvJitLinkGetLinkedLTOIRSize gets the size of the linked LTOIR.\n\n\n\n# Return value\n\n- `NVJITLINK_SUCCESS`\n- `NVJITLINK_ERROR_INVALID_INPUT`\n- `NVJITLINK_ERROR_INTERNAL`\n\nLinked LTOIR is only available when using the `-lto` option. The returned data is in LTOIR Container format (not raw bitcode).\n\nSee also: nvJitLinkGetLinkedLTOIR",
+    "doc": "nvJitLinkGetLinkedLTOIRSize gets the size of the linked LTOIR.\n\nLinked LTOIR is only available when using the `-lto` option. The returned data is in LTOIR Container format (not raw bitcode).",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -328,10 +459,22 @@
         "doc": "Size of the linked LTOIR."
       }
     },
+    "return_value": {
+      "variants": {
+        "NVJITLINK_SUCCESS": {},
+        "NVJITLINK_ERROR_INVALID_INPUT": {},
+        "NVJITLINK_ERROR_INTERNAL": {}
+      }
+    },
+    "see_also": [
+      {
+        "name": "nvJitLinkGetLinkedLTOIR"
+      }
+    ],
     "source": "nvJitLink.h"
   },
   "nvJitLinkGetLinkedPtx": {
-    "doc": "nvJitLinkGetLinkedPtx gets the linked ptx.\n\n\n\n# Return value\n\n- `NVJITLINK_SUCCESS`\n- `NVJITLINK_ERROR_INVALID_INPUT`\n- `NVJITLINK_ERROR_INTERNAL`\n\nLinked PTX is only available when using the `-lto` option. User is responsible for allocating enough space to hold the `ptx`.\n\nSee also: nvJitLinkGetLinkedPtxSize",
+    "doc": "nvJitLinkGetLinkedPtx gets the linked ptx.\n\nLinked PTX is only available when using the `-lto` option. User is responsible for allocating enough space to hold the `ptx`.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -342,10 +485,22 @@
         "doc": "The linked PTX."
       }
     },
+    "return_value": {
+      "variants": {
+        "NVJITLINK_SUCCESS": {},
+        "NVJITLINK_ERROR_INVALID_INPUT": {},
+        "NVJITLINK_ERROR_INTERNAL": {}
+      }
+    },
+    "see_also": [
+      {
+        "name": "nvJitLinkGetLinkedPtxSize"
+      }
+    ],
     "source": "nvJitLink.h"
   },
   "nvJitLinkGetLinkedPtxSize": {
-    "doc": "nvJitLinkGetLinkedPtxSize gets the size of the linked ptx.\n\n\n\n# Return value\n\n- `NVJITLINK_SUCCESS`\n- `NVJITLINK_ERROR_INVALID_INPUT`\n- `NVJITLINK_ERROR_INTERNAL`\n\nLinked PTX is only available when using the `-lto` option.\n\nSee also: nvJitLinkGetLinkedPtx",
+    "doc": "nvJitLinkGetLinkedPtxSize gets the size of the linked ptx.\n\nLinked PTX is only available when using the `-lto` option.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -356,6 +511,18 @@
         "doc": "Size of the linked PTX."
       }
     },
+    "return_value": {
+      "variants": {
+        "NVJITLINK_SUCCESS": {},
+        "NVJITLINK_ERROR_INVALID_INPUT": {},
+        "NVJITLINK_ERROR_INTERNAL": {}
+      }
+    },
+    "see_also": [
+      {
+        "name": "nvJitLinkGetLinkedPtx"
+      }
+    ],
     "source": "nvJitLink.h"
   },
   "nvJitLinkHandle": {
@@ -365,16 +532,102 @@
   },
   "nvJitLinkInputType": {
     "doc": "The enumerated type nvJitLinkInputType defines the kind of inputs that can be passed to nvJitLinkAdd* APIs.",
-    "members": {},
+    "members": {
+      "NVJITLINK_INPUT_ANY": {
+        "value": 10
+      },
+      "NVJITLINK_INPUT_CUBIN": {
+        "value": 1
+      },
+      "NVJITLINK_INPUT_FATBIN": {
+        "value": 4
+      },
+      "NVJITLINK_INPUT_INDEX": {
+        "value": 7
+      },
+      "NVJITLINK_INPUT_LIBRARY": {
+        "value": 6
+      },
+      "NVJITLINK_INPUT_LTOIR": {
+        "value": 3
+      },
+      "NVJITLINK_INPUT_NONE": {
+        "value": 0
+      },
+      "NVJITLINK_INPUT_OBJECT": {
+        "value": 5
+      },
+      "NVJITLINK_INPUT_PTX": {
+        "value": 2
+      }
+    },
     "source": "nvJitLink.h"
   },
   "nvJitLinkResult": {
     "doc": "The enumerated type nvJitLinkResult defines API call result codes. nvJitLink APIs return nvJitLinkResult codes to indicate the result.",
-    "members": {},
+    "members": {
+      "NVJITLINK_ERROR_ARCH_MISMATCH": {
+        "value": 13
+      },
+      "NVJITLINK_ERROR_FINALIZE": {
+        "value": 9
+      },
+      "NVJITLINK_ERROR_INCOMPATIBLE_OPTIONS": {
+        "value": 11
+      },
+      "NVJITLINK_ERROR_INCORRECT_INPUT_TYPE": {
+        "value": 12
+      },
+      "NVJITLINK_ERROR_INTERNAL": {
+        "value": 6
+      },
+      "NVJITLINK_ERROR_INVALID_INPUT": {
+        "value": 3
+      },
+      "NVJITLINK_ERROR_LTO_NOT_ENABLED": {
+        "value": 18
+      },
+      "NVJITLINK_ERROR_MISSING_ARCH": {
+        "value": 2
+      },
+      "NVJITLINK_ERROR_MISSING_FATBIN": {
+        "value": 15
+      },
+      "NVJITLINK_ERROR_NULL_INPUT": {
+        "value": 10
+      },
+      "NVJITLINK_ERROR_NVVM_COMPILE": {
+        "value": 5
+      },
+      "NVJITLINK_ERROR_OUTDATED_LIBRARY": {
+        "value": 14
+      },
+      "NVJITLINK_ERROR_PTX_COMPILE": {
+        "value": 4
+      },
+      "NVJITLINK_ERROR_THREADPOOL": {
+        "value": 7
+      },
+      "NVJITLINK_ERROR_UNRECOGNIZED_ARCH": {
+        "value": 16
+      },
+      "NVJITLINK_ERROR_UNRECOGNIZED_INPUT": {
+        "value": 8
+      },
+      "NVJITLINK_ERROR_UNRECOGNIZED_OPTION": {
+        "value": 1
+      },
+      "NVJITLINK_ERROR_UNSUPPORTED_ARCH": {
+        "value": 17
+      },
+      "NVJITLINK_SUCCESS": {
+        "value": 0
+      }
+    },
     "source": "nvJitLink.h"
   },
   "nvJitLinkVersion": {
-    "doc": "nvJitLinkVersion returns the current version of nvJitLink.\n\n\n\n# Return value\n\n- `NVJITLINK_SUCCESS`\n- `NVJITLINK_ERROR_INVALID_INPUT`\n- `NVJITLINK_ERROR_INTERNAL`",
+    "doc": "nvJitLinkVersion returns the current version of nvJitLink.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -383,6 +636,13 @@
       },
       "minor": {
         "doc": "The minor version."
+      }
+    },
+    "return_value": {
+      "variants": {
+        "NVJITLINK_SUCCESS": {},
+        "NVJITLINK_ERROR_INVALID_INPUT": {},
+        "NVJITLINK_ERROR_INTERNAL": {}
       }
     },
     "source": "nvJitLink.h"

@@ -46,7 +46,17 @@
   },
   "SingeNvcompBitstreamKind": {
     "doc": "Enumeration that defines how a buffer gets compressed by an nvCOMP manager.",
-    "members": {},
+    "members": {
+      "SingeNvcompNative": {
+        "value": 0
+      },
+      "SingeNvcompRaw": {
+        "value": 1
+      },
+      "SingeNvcompWithUncompressedSize": {
+        "value": 2
+      }
+    },
     "source": "bridge.h"
   },
   "SingeNvcompCascaded": {
@@ -56,7 +66,23 @@
   },
   "SingeNvcompChecksumPolicy": {
     "doc": "Enumeration that defines the checksum policy used by an nvCOMP manager.",
-    "members": {},
+    "members": {
+      "SingeNvcompComputeAndNoVerify": {
+        "value": 1
+      },
+      "SingeNvcompComputeAndVerify": {
+        "value": 4
+      },
+      "SingeNvcompComputeAndVerifyIfPresent": {
+        "value": 3
+      },
+      "SingeNvcompNoComputeAndVerifyIfPresent": {
+        "value": 2
+      },
+      "SingeNvcompNoComputeNoVerify": {
+        "value": 0
+      }
+    },
     "source": "bridge.h"
   },
   "SingeNvcompComputeAndNoVerify": {
@@ -86,12 +112,47 @@
   },
   "SingeNvcompExecutionPolicy": {
     "doc": "Enumeration that defines how an nvCOMP manager trades off kernel latency against concurrency with other work on the device.",
-    "members": {},
+    "members": {
+      "SingeNvcompConcurrency": {
+        "value": 0
+      },
+      "SingeNvcompLatency": {
+        "value": 1
+      }
+    },
     "source": "bridge.h"
   },
   "SingeNvcompFormat": {
     "doc": "nvCOMP supported compression formats.",
-    "members": {},
+    "members": {
+      "SingeNvcompAns": {
+        "value": 2
+      },
+      "SingeNvcompBitcomp": {
+        "value": 5
+      },
+      "SingeNvcompCascaded": {
+        "value": 4
+      },
+      "SingeNvcompDeflate": {
+        "value": 7
+      },
+      "SingeNvcompGdeflate": {
+        "value": 3
+      },
+      "SingeNvcompGzip": {
+        "value": 8
+      },
+      "SingeNvcompLz4": {
+        "value": 0
+      },
+      "SingeNvcompSnappy": {
+        "value": 1
+      },
+      "SingeNvcompZstd": {
+        "value": 6
+      }
+    },
     "source": "bridge.h"
   },
   "SingeNvcompGdeflate": {
@@ -170,8 +231,14 @@
     "source": "ans.h"
   },
   "nvcompANSDecompressionMaxAllowedChunkSize": {
-    "doc": "The maximum supported compressed and decompressed chunk size in bytes for the ANS decompressor.\n\nNote: To maximize decompression performance, users are encouraged to compress in smaller chunks, for example 64KiB.",
+    "doc": "The maximum supported compressed and decompressed chunk size in bytes for the ANS decompressor.",
     "members": {},
+    "notes": [
+      {
+        "doc": "To maximize decompression performance, users are encouraged to compress in smaller chunks, for example 64KiB.",
+        "type": "note"
+      }
+    ],
     "source": "ans.h"
   },
   "nvcompANSMaxHistogramReductionLog2": {
@@ -180,24 +247,50 @@
     "source": "ans.h"
   },
   "nvcompANSRequiredCompressionAlignment": {
-    "doc": "The most restrictive of the minimum alignment requirements for void-type CUDA memory buffers used for input, output, or temporary memory, passed to compression functions.\n\n\n\nNote: In all cases, typed memory buffers must still be aligned to their type's size, e.g., 4 bytes for `int`.",
+    "doc": "The most restrictive of the minimum alignment requirements for void-type CUDA memory buffers used for input, output, or temporary memory, passed to compression functions.",
     "members": {},
+    "notes": [
+      {
+        "doc": "In all cases, typed memory buffers must still be aligned to their type's size, e.g., 4 bytes for `int`.",
+        "type": "note"
+      }
+    ],
     "source": "ans.h"
   },
   "nvcompANSRequiredDecompressionAlignment": {
-    "doc": "The most restrictive of the minimum alignment requirements for void-type CUDA memory buffers used for input, output, or temporary memory, passed to decompression functions.\n\n\n\nNote: In all cases, typed memory buffers must still be aligned to their type's size, e.g., 4 bytes for `int`.",
+    "doc": "The most restrictive of the minimum alignment requirements for void-type CUDA memory buffers used for input, output, or temporary memory, passed to decompression functions.",
     "members": {},
+    "notes": [
+      {
+        "doc": "In all cases, typed memory buffers must still be aligned to their type's size, e.g., 4 bytes for `int`.",
+        "type": "note"
+      }
+    ],
     "source": "ans.h"
   },
   "nvcompANSType_t": {
     "doc": "Available ANS types",
-    "members": {},
+    "members": {
+      "nvcomp_rANS": {
+        "value": 0
+      }
+    },
     "source": "ans.h"
   },
   "nvcompBatchedANSCompressAsync": {
-    "doc": "Perform batched asynchronous compression.\n\n\n\nWarning: Violating any of the conditions listed in the parameter descriptions below may result in undefined behaviour.\n\n\n\nNote: This function performs operations on the stream, and does not synchronize it, therefore, it requires synchronization or stream-ordered operations to use its results.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successfully launched, and an error code otherwise.",
+    "doc": "Perform batched asynchronous compression.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "Violating any of the conditions listed in the parameter descriptions below may result in undefined behaviour.",
+        "type": "warning"
+      },
+      {
+        "doc": "This function performs operations on the stream, and does not synchronize it, therefore, it requires synchronization or stream-ordered operations to use its results.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "compress_opts": {
         "doc": "Compression options."
@@ -233,6 +326,9 @@
         "doc": "The size of the temporary GPU memory pointed to by `device_temp_ptr`."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successfully launched, and an error code otherwise."
+    },
     "source": "ans.h"
   },
   "nvcompBatchedANSCompressDefaultOpts": {
@@ -241,7 +337,7 @@
     "source": "ans.h"
   },
   "nvcompBatchedANSCompressGetMaxOutputChunkSize": {
-    "doc": "Get the maximum size that a chunk of size at most max_uncompressed_chunk_bytes could compress to. That is, the minimum amount of output memory required to be given nvcompBatchedANSCompressAsync() for each chunk.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the maximum size that a chunk of size at most max_uncompressed_chunk_bytes could compress to. That is, the minimum amount of output memory required to be given nvcompBatchedANSCompressAsync() for each chunk.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -255,12 +351,21 @@
         "doc": "The maximum size of a chunk before compression."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "ans.h"
   },
   "nvcompBatchedANSCompressGetRequiredAlignments": {
-    "doc": "Get the minimum buffer alignment requirements for compression.\n\n\n\nNote: Providing buffers with alignments above the minimum requirements (e.g., 16- or 32-byte alignment) may help improve performance.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the minimum buffer alignment requirements for compression.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "Providing buffers with alignments above the minimum requirements (e.g., 16- or 32-byte alignment) may help improve performance.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "alignment_requirements": {
         "doc": "The minimum buffer alignment requirements for compression."
@@ -269,12 +374,21 @@
         "doc": "Compression options."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "ans.h"
   },
   "nvcompBatchedANSCompressGetTempSize": {
-    "doc": "Get the amount of temporary memory required on the GPU for compression.\n\n\n\nNote: This function does not enqueue asynchronous work on the stream; its result can be used immediately.\n\n\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the amount of temporary memory required on the GPU for compression.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "This function does not enqueue asynchronous work on the stream; its result can be used immediately.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "compress_opts": {
         "doc": "Compression options."
@@ -295,12 +409,21 @@
         "doc": "The amount of GPU memory that will be temporarily required during compression. The value is returned on the host side."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "ans.h"
   },
   "nvcompBatchedANSCompressGetTempSizeSync": {
-    "doc": "Get the amount of temporary memory required on the GPU for compression synchronously.\n\n\n\nNote: This function may perform operations on the stream; if so, it will synchronize it internally. Therefore, it does not require additional synchronization after it returns, and the result can be used immediately.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the amount of temporary memory required on the GPU for compression synchronously.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "This function may perform operations on the stream; if so, it will synchronize it internally. Therefore, it does not require additional synchronization after it returns, and the result can be used immediately.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "compress_opts": {
         "doc": "Compression options."
@@ -326,6 +449,9 @@
       "temp_bytes": {
         "doc": "The amount of GPU memory that will be temporarily required during compression. The value is returned on the host side."
       }
+    },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
     },
     "source": "ans.h"
   },
@@ -354,9 +480,19 @@
     "source": "ans.h"
   },
   "nvcompBatchedANSDecompressAsync": {
-    "doc": "Perform batched asynchronous decompression.\n\nThis function is used to decompress compressed buffers produced by `nvcompBatchedANSCompressAsync` .\n\n\n\nWarning: Violating any of the conditions listed in the parameter descriptions below may result in undefined behaviour.\n\n\n\nNote: This function performs operations on the stream, and does not synchronize it, therefore, it requires synchronization or stream-ordered operations to use its results.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successfully launched, and an error code otherwise.",
+    "doc": "Perform batched asynchronous decompression.\n\nThis function is used to decompress compressed buffers produced by `nvcompBatchedANSCompressAsync` .",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "Violating any of the conditions listed in the parameter descriptions below may result in undefined behaviour.",
+        "type": "warning"
+      },
+      {
+        "doc": "This function performs operations on the stream, and does not synchronize it, therefore, it requires synchronization or stream-ordered operations to use its results.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "decompress_opts": {
         "doc": "Decompression options."
@@ -392,6 +528,9 @@
         "doc": "The size of the temporary GPU space."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successfully launched, and an error code otherwise."
+    },
     "source": "ans.h"
   },
   "nvcompBatchedANSDecompressDefaultOpts": {
@@ -400,9 +539,15 @@
     "source": "ans.h"
   },
   "nvcompBatchedANSDecompressGetRequiredAlignments": {
-    "doc": "Get the minimum buffer alignment requirements for decompression.\n\n\n\nNote: Providing buffers with alignments above the minimum requirements (e.g., 16- or 32-byte alignment) may help improve performance.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the minimum buffer alignment requirements for decompression.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "Providing buffers with alignments above the minimum requirements (e.g., 16- or 32-byte alignment) may help improve performance.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "alignment_requirements": {
         "doc": "The minimum buffer alignment requirements for decompression."
@@ -411,12 +556,21 @@
         "doc": "Decompression options."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "ans.h"
   },
   "nvcompBatchedANSDecompressGetTempSize": {
-    "doc": "Get the amount of temporary memory required on the GPU for decompression.\n\n\n\nNote: This function does not enqueue asynchronous work on the stream; its result can be used immediately.\n\n\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the amount of temporary memory required on the GPU for decompression.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "This function does not enqueue asynchronous work on the stream; its result can be used immediately.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "decompress_opts": {
         "doc": "Decompression options."
@@ -437,12 +591,21 @@
         "doc": "The amount of GPU memory that will be temporarily required during decompression. The value is returned on the host side."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "ans.h"
   },
   "nvcompBatchedANSDecompressGetTempSizeSync": {
-    "doc": "Get the amount of temporary memory required on the GPU for decompression synchronously.\n\n\n\nNote: This function may perform operations on the stream; if so, it will synchronize it internally. Therefore, it does not require additional synchronization after it returns, and the result can be used immediately.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the amount of temporary memory required on the GPU for decompression synchronously.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "This function may perform operations on the stream; if so, it will synchronize it internally. Therefore, it does not require additional synchronization after it returns, and the result can be used immediately.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "decompress_opts": {
         "doc": "Decompression options."
@@ -472,6 +635,9 @@
         "doc": "The amount of GPU memory that will be temporarily required during decompression. The value is returned on the host side."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "ans.h"
   },
   "nvcompBatchedANSDecompressOpts_t": {
@@ -499,9 +665,19 @@
     "source": "ans.h"
   },
   "nvcompBatchedANSGetDecompressSizeAsync": {
-    "doc": "Asynchronously compute the number of bytes of uncompressed data for each compressed chunk.\n\n\n\nWarning: Violating any of the conditions listed in the parameter descriptions below may result in undefined behaviour.\n\n\n\nNote: This function performs operations on the stream, and does not synchronize it, therefore, it requires synchronization or stream-ordered operations to use its results.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Asynchronously compute the number of bytes of uncompressed data for each compressed chunk.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "Violating any of the conditions listed in the parameter descriptions below may result in undefined behaviour.",
+        "type": "warning"
+      },
+      {
+        "doc": "This function performs operations on the stream, and does not synchronize it, therefore, it requires synchronization or stream-ordered operations to use its results.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "device_compressed_chunk_bytes": {
         "doc": "Array with size `num_chunks` of sizes of the compressed buffers in bytes. The sizes should reside in device-accessible memory."
@@ -519,12 +695,25 @@
         "doc": "The CUDA stream to operate on."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "ans.h"
   },
   "nvcompBatchedBitcompCompressAsync": {
-    "doc": "Perform batched asynchronous compression.\n\n\n\nWarning: Violating any of the conditions listed in the parameter descriptions below may result in undefined behaviour.\n\n\n\nNote: This function performs operations on the stream, and does not synchronize it, therefore, it requires synchronization or stream-ordered operations to use its results.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successfully launched, and an error code otherwise.",
+    "doc": "Perform batched asynchronous compression.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "Violating any of the conditions listed in the parameter descriptions below may result in undefined behaviour.",
+        "type": "warning"
+      },
+      {
+        "doc": "This function performs operations on the stream, and does not synchronize it, therefore, it requires synchronization or stream-ordered operations to use its results.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "compress_opts": {
         "doc": "Compression options. They must be valid."
@@ -560,6 +749,9 @@
         "doc": "This argument is not used."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successfully launched, and an error code otherwise."
+    },
     "source": "bitcomp.h"
   },
   "nvcompBatchedBitcompCompressDefaultOpts": {
@@ -568,7 +760,7 @@
     "source": "bitcomp.h"
   },
   "nvcompBatchedBitcompCompressGetMaxOutputChunkSize": {
-    "doc": "Get the maximum size that a chunk of size at most max_uncompressed_chunk_bytes could compress to. That is, the minimum amount of output memory required to be given `nvcompBatchedBitcompCompressAsync` for each chunk.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the maximum size that a chunk of size at most max_uncompressed_chunk_bytes could compress to. That is, the minimum amount of output memory required to be given `nvcompBatchedBitcompCompressAsync` for each chunk.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -582,12 +774,21 @@
         "doc": "The maximum size of a chunk before compression."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "bitcomp.h"
   },
   "nvcompBatchedBitcompCompressGetRequiredAlignments": {
-    "doc": "Get the minimum buffer alignment requirements for compression.\n\n\n\nNote: Providing buffers with alignments above the minimum requirements (e.g., 16- or 32-byte alignment) may help improve performance.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the minimum buffer alignment requirements for compression.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "Providing buffers with alignments above the minimum requirements (e.g., 16- or 32-byte alignment) may help improve performance.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "alignment_requirements": {
         "doc": "The minimum buffer alignment requirements for compression."
@@ -596,12 +797,21 @@
         "doc": "Compression options."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "bitcomp.h"
   },
   "nvcompBatchedBitcompCompressGetTempSize": {
-    "doc": "Get the amount of temporary memory required on the GPU for compression.\n\n\n\nNote: This function does not enqueue asynchronous work on the stream; its result can be used immediately.\n\n\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the amount of temporary memory required on the GPU for compression.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "This function does not enqueue asynchronous work on the stream; its result can be used immediately.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "compress_opts": {
         "doc": "Compression options."
@@ -622,12 +832,21 @@
         "doc": "The amount of GPU memory that will be temporarily required during compression. The value is returned on the host side."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "bitcomp.h"
   },
   "nvcompBatchedBitcompCompressGetTempSizeSync": {
-    "doc": "Get the amount of temporary memory required on the GPU for compression synchronously.\n\n\n\nNote: This function may perform operations on the stream; if so, it will synchronize it internally. Therefore, it does not require additional synchronization after it returns, and the result can be used immediately.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the amount of temporary memory required on the GPU for compression synchronously.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "This function may perform operations on the stream; if so, it will synchronize it internally. Therefore, it does not require additional synchronization after it returns, and the result can be used immediately.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "compress_opts": {
         "doc": "Compression options."
@@ -654,6 +873,9 @@
         "doc": "The amount of GPU memory that will be temporarily required during compression. The value is returned on the host side."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "bitcomp.h"
   },
   "nvcompBatchedBitcompCompressOpts_t": {
@@ -678,9 +900,27 @@
     "source": "bitcomp.h"
   },
   "nvcompBatchedBitcompDecompressAsync": {
-    "doc": "Perform batched asynchronous decompression.\n\nThis function is used to decompress compressed buffers produced by `nvcompBatchedBitcompCompressAsync` . It can also decompress buffers compressed with the native Bitcomp API.\n\n\n\nWarning: Violating any of the conditions listed in the parameter descriptions below may result in undefined behaviour.\n\n\n\nWarning: Providing a corrupt buffer for decompression will result in undefined behavior.\n\n\n\nNote: The function is not completely asynchronous, as it needs to look at the compressed data in order to create the proper bitcomp handle. The stream is synchronized, the data is examined, then the asynchronous decompression is launched.\n\n\n\nNote: An asynchronous, faster version of batched Bitcomp asynchronous decompression is available, and can be launched via the HLIF manager.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successfully launched, and an error code otherwise.",
+    "doc": "Perform batched asynchronous decompression.\n\nThis function is used to decompress compressed buffers produced by `nvcompBatchedBitcompCompressAsync` . It can also decompress buffers compressed with the native Bitcomp API.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "Violating any of the conditions listed in the parameter descriptions below may result in undefined behaviour.",
+        "type": "warning"
+      },
+      {
+        "doc": "Providing a corrupt buffer for decompression will result in undefined behavior.",
+        "type": "warning"
+      },
+      {
+        "doc": "The function is not completely asynchronous, as it needs to look at the compressed data in order to create the proper bitcomp handle. The stream is synchronized, the data is examined, then the asynchronous decompression is launched.",
+        "type": "note"
+      },
+      {
+        "doc": "An asynchronous, faster version of batched Bitcomp asynchronous decompression is available, and can be launched via the HLIF manager.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "decompress_opts": {
         "doc": "Decompression options."
@@ -716,6 +956,9 @@
         "doc": "Size of temporary scratch memory."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successfully launched, and an error code otherwise."
+    },
     "source": "bitcomp.h"
   },
   "nvcompBatchedBitcompDecompressDefaultOpts": {
@@ -724,9 +967,15 @@
     "source": "bitcomp.h"
   },
   "nvcompBatchedBitcompDecompressGetRequiredAlignments": {
-    "doc": "Get the minimum buffer alignment requirements for decompression.\n\n\n\nNote: Providing buffers with alignments above the minimum requirements (e.g., 16- or 32-byte alignment) may help improve performance.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the minimum buffer alignment requirements for decompression.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "Providing buffers with alignments above the minimum requirements (e.g., 16- or 32-byte alignment) may help improve performance.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "alignment_requirements": {
         "doc": "The minimum buffer alignment requirements for decompression."
@@ -735,12 +984,21 @@
         "doc": "Decompression options."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "bitcomp.h"
   },
   "nvcompBatchedBitcompDecompressGetTempSize": {
-    "doc": "Get the amount of temporary memory required on the GPU for decompression.\n\n\n\nNote: This function does not enqueue asynchronous work on the stream; its result can be used immediately.\n\n\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the amount of temporary memory required on the GPU for decompression.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "This function does not enqueue asynchronous work on the stream; its result can be used immediately.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "decompress_opts": {
         "doc": "Decompression options."
@@ -761,12 +1019,21 @@
         "doc": "The amount of GPU memory that will be temporarily required during decompression. The value is returned on the host side."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "bitcomp.h"
   },
   "nvcompBatchedBitcompDecompressGetTempSizeSync": {
-    "doc": "Get the amount of temporary memory required on the GPU for decompression synchronously.\n\n\n\nNote: This function may perform operations on the stream; if so, it will synchronize it internally. Therefore, it does not require additional synchronization after it returns, and the result can be used immediately.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the amount of temporary memory required on the GPU for decompression synchronously.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "This function may perform operations on the stream; if so, it will synchronize it internally. Therefore, it does not require additional synchronization after it returns, and the result can be used immediately.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "decompress_opts": {
         "doc": "Decompression options."
@@ -796,6 +1063,9 @@
         "doc": "The amount of GPU memory that will be temporarily required during decompression. The value is returned on the host side."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "bitcomp.h"
   },
   "nvcompBatchedBitcompDecompressOpts_t": {
@@ -811,9 +1081,19 @@
     "source": "bitcomp.h"
   },
   "nvcompBatchedBitcompGetDecompressSizeAsync": {
-    "doc": "Asynchronously compute the number of bytes of uncompressed data for each compressed chunk.\n\n\n\nWarning: Violating any of the conditions listed in the parameter descriptions below may result in undefined behaviour.\n\n\n\nNote: This function performs operations on the stream, and does not synchronize it, therefore, it requires synchronization or stream-ordered operations to use its results.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Asynchronously compute the number of bytes of uncompressed data for each compressed chunk.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "Violating any of the conditions listed in the parameter descriptions below may result in undefined behaviour.",
+        "type": "warning"
+      },
+      {
+        "doc": "This function performs operations on the stream, and does not synchronize it, therefore, it requires synchronization or stream-ordered operations to use its results.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "device_compressed_chunk_bytes": {
         "doc": "This argument is not used."
@@ -831,12 +1111,21 @@
         "doc": "The CUDA stream to operate on."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "bitcomp.h"
   },
   "nvcompBatchedCRC32Async": {
-    "doc": "Perform CRC32 checksum calculation asynchronously.\n\nAll pointers must point to device-accessible locations.\n\nThis function supports streaming CRC32 computation, where the input data might not be visible all at once but only in individual segments. This is controlled by the `segment_kind` parameter. See `nvcompCRC32SegmentKind_t` for details. If the input data nevertheless is visible all at once, `nvcompCRC32OnlySegment` should be passed as `segment_kind`. If a segment is processed as if it may be followed by further segments, but it subsequently turns out to have been the last segment, the CRC32 calculation can be finalized by passing a null pointer as `device_input_chunk_ptrs` and `nvcompCRC32LastSegment` as `segment_kind`.\n\n\n\nNote: The length of a chunk is allowed to be zero. Length-zero chunks may be useful in situations where the number of segments is message-dependent. Rather than having to perform potentially complicated input and output permutations, the missing chunks can be represented as length-zero chunks.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successfully launched, and an error code otherwise.",
+    "doc": "Perform CRC32 checksum calculation asynchronously.\n\nAll pointers must point to device-accessible locations.\n\nThis function supports streaming CRC32 computation, where the input data might not be visible all at once but only in individual segments. This is controlled by the `segment_kind` parameter. See `nvcompCRC32SegmentKind_t` for details. If the input data nevertheless is visible all at once, `nvcompCRC32OnlySegment` should be passed as `segment_kind`. If a segment is processed as if it may be followed by further segments, but it subsequently turns out to have been the last segment, the CRC32 calculation can be finalized by passing a null pointer as `device_input_chunk_ptrs` and `nvcompCRC32LastSegment` as `segment_kind`.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "The length of a chunk is allowed to be zero. Length-zero chunks may be useful in situations where the number of segments is message-dependent. Rather than having to perform potentially complicated input and output permutations, the missing chunks can be represented as length-zero chunks.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "device_crc32_ptr": {
         "doc": "Array with size `num_chunks` on the GPU to be filled with the CRC32 checksum of each chunk."
@@ -863,10 +1152,13 @@
         "doc": "The CUDA stream to operate on."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successfully launched, and an error code otherwise."
+    },
     "source": "crc32.h"
   },
   "nvcompBatchedCRC32GetHeuristicConf": {
-    "doc": "Heuristically determine a performant kernel configuration for CRC32 computation based on input data characteristics.\n\nThis function is particularly useful when all chunks are of a similar size, both within and across `nvcompBatchedCRC32Async` calls. If, in addition, the number of chunks is the same or similar across `nvcompBatchedCRC32Async` calls, reusing the configuration obtained from this function for all `nvcompBatchedCRC32Async` calls should work well.\n\nThe result depends on the GPU model, the number of chunks, and the maximum input chunk size. The latter can be passed directly in `max_input_chunk_bytes` or can be deduced from `device_input_chunk_bytes`. When directly specifying `max_input_chunk_bytes`, `device_input_chunk_bytes` should be passed as `nvcompCRC32IgnoredInputChunkBytes` or a null pointer. When deducing `max_input_chunk_bytes` from `device_input_chunk_bytes`, `max_input_chunk_bytes` should be set to `nvcompCRC32DeducedMaxInputChunkBytes` or 0.\n\nThis function is always synchronous with respect to the host. When directly passing the maximum input chunk size in `max_input_chunk_bytes`, no synchronization with the device happens and `stream` is ignored. When deducing `max_input_chunk_bytes` from `device_input_chunk_bytes`, the function synchronizes with `stream`. On devices that do not support stream-ordered memory allocation, the function synchronizes with the entire device in this case.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Heuristically determine a performant kernel configuration for CRC32 computation based on input data characteristics.\n\nThis function is particularly useful when all chunks are of a similar size, both within and across `nvcompBatchedCRC32Async` calls. If, in addition, the number of chunks is the same or similar across `nvcompBatchedCRC32Async` calls, reusing the configuration obtained from this function for all `nvcompBatchedCRC32Async` calls should work well.\n\nThe result depends on the GPU model, the number of chunks, and the maximum input chunk size. The latter can be passed directly in `max_input_chunk_bytes` or can be deduced from `device_input_chunk_bytes`. When directly specifying `max_input_chunk_bytes`, `device_input_chunk_bytes` should be passed as `nvcompCRC32IgnoredInputChunkBytes` or a null pointer. When deducing `max_input_chunk_bytes` from `device_input_chunk_bytes`, `max_input_chunk_bytes` should be set to `nvcompCRC32DeducedMaxInputChunkBytes` or 0.\n\nThis function is always synchronous with respect to the host. When directly passing the maximum input chunk size in `max_input_chunk_bytes`, no synchronization with the device happens and `stream` is ignored. When deducing `max_input_chunk_bytes` from `device_input_chunk_bytes`, the function synchronizes with `stream`. On devices that do not support stream-ordered memory allocation, the function synchronizes with the entire device in this case.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -886,6 +1178,9 @@
         "doc": "The CUDA stream to operate on. Ignored if `max_input_chunk_bytes` is directly specified."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "crc32.h"
   },
   "nvcompBatchedCRC32Opts_t": {
@@ -904,7 +1199,7 @@
     "source": "crc32.h"
   },
   "nvcompBatchedCRC32SearchConf": {
-    "doc": "Explicitly search for the optimal CRC32 kernel configuration by benchmarking.\n\nIn most cases, `nvcompBatchedCRC32GetHeuristicConf` should provide a sufficiently performant kernel configuration using much less time and fewer resources. When performance is of paramount importance, this function can be used to explicitly search for the optimal kernel configuration. Note that this only makes sense when processing a large number of batches and the number and length of chunks are very similar across batches so that the same kernel configuration can be used.\n\nThis function is always synchronous with respect to the host and synchronizes with `stream`. On devices that do not support stream-ordered memory allocation, the function synchronizes with the entire device.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Explicitly search for the optimal CRC32 kernel configuration by benchmarking.\n\nIn most cases, `nvcompBatchedCRC32GetHeuristicConf` should provide a sufficiently performant kernel configuration using much less time and fewer resources. When performance is of paramount importance, this function can be used to explicitly search for the optimal kernel configuration. Note that this only makes sense when processing a large number of batches and the number and length of chunks are very similar across batches so that the same kernel configuration can be used.\n\nThis function is always synchronous with respect to the host and synchronizes with `stream`. On devices that do not support stream-ordered memory allocation, the function synchronizes with the entire device.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -930,12 +1225,29 @@
         "doc": "The CUDA stream to operate on."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "crc32.h"
   },
   "nvcompBatchedCascadedCompressAsync": {
-    "doc": "Perform batched asynchronous compression.\n\n\n\nNote: The current implementation does not support uncompressed size larger than 4,294,967,295 bytes (max uint32_t).\n\n\n\nWarning: Violating any of the conditions listed in the parameter descriptions below may result in undefined behaviour.\n\n\n\nNote: This function performs operations on the stream, and does not synchronize it, therefore, it requires synchronization or stream-ordered operations to use its results.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successfully launched, and an error code otherwise.",
+    "doc": "Perform batched asynchronous compression.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "The current implementation does not support uncompressed size larger than 4,294,967,295 bytes (max uint32_t).",
+        "type": "note"
+      },
+      {
+        "doc": "Violating any of the conditions listed in the parameter descriptions below may result in undefined behaviour.",
+        "type": "warning"
+      },
+      {
+        "doc": "This function performs operations on the stream, and does not synchronize it, therefore, it requires synchronization or stream-ordered operations to use its results.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "compress_opts": {
         "doc": "The cascaded format options. The format must be valid."
@@ -971,6 +1283,9 @@
         "doc": "This argument is not used."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successfully launched, and an error code otherwise."
+    },
     "source": "cascaded.h"
   },
   "nvcompBatchedCascadedCompressDefaultOpts": {
@@ -979,7 +1294,7 @@
     "source": "cascaded.h"
   },
   "nvcompBatchedCascadedCompressGetMaxOutputChunkSize": {
-    "doc": "Get the maximum size that a chunk of size at most max_uncompressed_chunk_bytes could compress to. That is, the minimum amount of output memory required to be given `nvcompBatchedCascadedCompressAsync` for each chunk.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the maximum size that a chunk of size at most max_uncompressed_chunk_bytes could compress to. That is, the minimum amount of output memory required to be given `nvcompBatchedCascadedCompressAsync` for each chunk.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -993,12 +1308,21 @@
         "doc": "The maximum size of a chunk before compression."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "cascaded.h"
   },
   "nvcompBatchedCascadedCompressGetRequiredAlignments": {
-    "doc": "Get the minimum buffer alignment requirements for compression.\n\n\n\nNote: Providing buffers with alignments above the minimum requirements (e.g., 16- or 32-byte alignment) may help improve performance.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the minimum buffer alignment requirements for compression.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "Providing buffers with alignments above the minimum requirements (e.g., 16- or 32-byte alignment) may help improve performance.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "alignment_requirements": {
         "doc": "The minimum buffer alignment requirements for compression."
@@ -1007,12 +1331,21 @@
         "doc": "Compression options."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "cascaded.h"
   },
   "nvcompBatchedCascadedCompressGetTempSize": {
-    "doc": "Get the amount of temporary memory required on the GPU for compression.\n\n\n\nNote: This function does not enqueue asynchronous work on the stream; its result can be used immediately.\n\n\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the amount of temporary memory required on the GPU for compression.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "This function does not enqueue asynchronous work on the stream; its result can be used immediately.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "compress_opts": {
         "doc": "Compression options."
@@ -1033,12 +1366,21 @@
         "doc": "The amount of GPU memory that will be temporarily required during compression. The value is returned on the host side."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "cascaded.h"
   },
   "nvcompBatchedCascadedCompressGetTempSizeSync": {
-    "doc": "Get the amount of temporary memory required on the GPU for compression synchronously.\n\n\n\nNote: This function may perform operations on the stream; if so, it will synchronize it internally. Therefore, it does not require additional synchronization after it returns, and the result can be used immediately.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the amount of temporary memory required on the GPU for compression synchronously.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "This function may perform operations on the stream; if so, it will synchronize it internally. Therefore, it does not require additional synchronization after it returns, and the result can be used immediately.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "compress_opts": {
         "doc": "Compression options."
@@ -1065,6 +1407,9 @@
         "doc": "The amount of GPU memory that will be temporarily required during compression. The value is returned on the host side."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "cascaded.h"
   },
   "nvcompBatchedCascadedCompressOpts_t": {
@@ -1086,9 +1431,27 @@
     "source": "cascaded.h"
   },
   "nvcompBatchedCascadedDecompressAsync": {
-    "doc": "Perform batched asynchronous decompression.\n\nThis function is used to decompress compressed buffers produced by `nvcompBatchedCascadedCompressAsync`.\n\n\n\nNote: All compressed buffers in a batch must use data types with the same element width; mixed-width batches are not supported.\n\n\n\nWarning: Violating any of the conditions listed in the parameter descriptions below may result in undefined behaviour.\n\n\n\nWarning: Providing a corrupt buffer for decompression will result in undefined behavior.\n\n\n\nNote: This function performs operations on the stream, and does not synchronize it, therefore, it requires synchronization or stream-ordered operations to use its results.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successfully launched, and an error code otherwise.",
+    "doc": "Perform batched asynchronous decompression.\n\nThis function is used to decompress compressed buffers produced by `nvcompBatchedCascadedCompressAsync`.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "All compressed buffers in a batch must use data types with the same element width; mixed-width batches are not supported.",
+        "type": "note"
+      },
+      {
+        "doc": "Violating any of the conditions listed in the parameter descriptions below may result in undefined behaviour.",
+        "type": "warning"
+      },
+      {
+        "doc": "Providing a corrupt buffer for decompression will result in undefined behavior.",
+        "type": "warning"
+      },
+      {
+        "doc": "This function performs operations on the stream, and does not synchronize it, therefore, it requires synchronization or stream-ordered operations to use its results.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "decompress_opts": {
         "doc": "Decompression options."
@@ -1124,6 +1487,9 @@
         "doc": "This argument is not used."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successfully launched, and an error code otherwise."
+    },
     "source": "cascaded.h"
   },
   "nvcompBatchedCascadedDecompressDefaultOpts": {
@@ -1132,9 +1498,15 @@
     "source": "cascaded.h"
   },
   "nvcompBatchedCascadedDecompressGetRequiredAlignments": {
-    "doc": "Get the minimum buffer alignment requirements for decompression.\n\n\n\nNote: Providing buffers with alignments above the minimum requirements (e.g., 16- or 32-byte alignment) may help improve performance.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the minimum buffer alignment requirements for decompression.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "Providing buffers with alignments above the minimum requirements (e.g., 16- or 32-byte alignment) may help improve performance.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "alignment_requirements": {
         "doc": "The minimum buffer alignment requirements for decompression."
@@ -1143,12 +1515,21 @@
         "doc": "Decompression options."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "cascaded.h"
   },
   "nvcompBatchedCascadedDecompressGetTempSize": {
-    "doc": "Get the amount of temporary memory required on the GPU for decompression.\n\n\n\nNote: This function does not enqueue asynchronous work on the stream; its result can be used immediately.\n\n\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the amount of temporary memory required on the GPU for decompression.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "This function does not enqueue asynchronous work on the stream; its result can be used immediately.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "decompress_opts": {
         "doc": "Decompression options."
@@ -1169,12 +1550,21 @@
         "doc": "The amount of GPU memory that will be temporarily required during decompression. The value is returned on the host side."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "cascaded.h"
   },
   "nvcompBatchedCascadedDecompressGetTempSizeSync": {
-    "doc": "Get the amount of temporary memory required on the GPU for decompression synchronously.\n\n\n\nNote: This function may perform operations on the stream; if so, it will synchronize it internally. Therefore, it does not require additional synchronization after it returns, and the result can be used immediately.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the amount of temporary memory required on the GPU for decompression synchronously.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "This function may perform operations on the stream; if so, it will synchronize it internally. Therefore, it does not require additional synchronization after it returns, and the result can be used immediately.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "decompress_opts": {
         "doc": "Decompression options."
@@ -1204,6 +1594,9 @@
         "doc": "The amount of GPU memory that will be temporarily required during decompression. The value is returned on the host side."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "cascaded.h"
   },
   "nvcompBatchedCascadedDecompressOpts_t": {
@@ -1222,9 +1615,19 @@
     "source": "cascaded.h"
   },
   "nvcompBatchedCascadedGetDecompressSizeAsync": {
-    "doc": "Asynchronously compute the number of bytes of uncompressed data for each compressed chunk.\n\n\n\nWarning: Violating any of the conditions listed in the parameter descriptions below may result in undefined behaviour.\n\n\n\nNote: This function performs operations on the stream, and does not synchronize it, therefore, it requires synchronization or stream-ordered operations to use its results.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Asynchronously compute the number of bytes of uncompressed data for each compressed chunk.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "Violating any of the conditions listed in the parameter descriptions below may result in undefined behaviour.",
+        "type": "warning"
+      },
+      {
+        "doc": "This function performs operations on the stream, and does not synchronize it, therefore, it requires synchronization or stream-ordered operations to use its results.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "device_compressed_chunk_bytes": {
         "doc": "Array with size `num_chunks` of sizes of the compressed buffers in bytes. The sizes should reside in device-accessible memory."
@@ -1242,12 +1645,29 @@
         "doc": "The CUDA stream to operate on."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "cascaded.h"
   },
   "nvcompBatchedDeflateCompressAsync": {
-    "doc": "Perform batched asynchronous compression.\n\n\n\nNote: For best performance, a chunk size of 65536 bytes is recommended.\n\n\n\nWarning: Violating any of the conditions listed in the parameter descriptions below may result in undefined behaviour.\n\n\n\nNote: This function performs operations on the stream, and does not synchronize it, therefore, it requires synchronization or stream-ordered operations to use its results.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successfully launched, and an error code otherwise.",
+    "doc": "Perform batched asynchronous compression.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "For best performance, a chunk size of 65536 bytes is recommended.",
+        "type": "note"
+      },
+      {
+        "doc": "Violating any of the conditions listed in the parameter descriptions below may result in undefined behaviour.",
+        "type": "warning"
+      },
+      {
+        "doc": "This function performs operations on the stream, and does not synchronize it, therefore, it requires synchronization or stream-ordered operations to use its results.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "compress_opts": {
         "doc": "The Deflate compression options to use."
@@ -1283,6 +1703,9 @@
         "doc": "The size of the temporary GPU memory pointed to by `device_temp_ptr`."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successfully launched, and an error code otherwise."
+    },
     "source": "deflate.h"
   },
   "nvcompBatchedDeflateCompressDefaultOpts": {
@@ -1291,9 +1714,15 @@
     "source": "deflate.h"
   },
   "nvcompBatchedDeflateCompressGetMaxOutputChunkSize": {
-    "doc": "Get the maximum size that a chunk of size at most max_uncompressed_chunk_bytes could compress to. That is, the minimum amount of output memory required to be given `nvcompBatchedDeflateCompressAsync` for each chunk.\n\n\n\nNote: For best performance, a chunk size of 65536 bytes is recommended.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the maximum size that a chunk of size at most max_uncompressed_chunk_bytes could compress to. That is, the minimum amount of output memory required to be given `nvcompBatchedDeflateCompressAsync` for each chunk.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "For best performance, a chunk size of 65536 bytes is recommended.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "compress_opts": {
         "doc": "The Deflate compression options to use."
@@ -1305,12 +1734,21 @@
         "doc": "The maximum size of a chunk before compression."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "deflate.h"
   },
   "nvcompBatchedDeflateCompressGetRequiredAlignments": {
-    "doc": "Get the minimum buffer alignment requirements for compression.\n\n\n\nNote: Providing buffers with alignments above the minimum requirements (e.g., 16- or 32-byte alignment) may help improve performance.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the minimum buffer alignment requirements for compression.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "Providing buffers with alignments above the minimum requirements (e.g., 16- or 32-byte alignment) may help improve performance.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "alignment_requirements": {
         "doc": "The minimum buffer alignment requirements for compression."
@@ -1319,12 +1757,21 @@
         "doc": "Compression options."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "deflate.h"
   },
   "nvcompBatchedDeflateCompressGetTempSize": {
-    "doc": "Get the amount of temporary memory required on the GPU for compression.\n\n\n\nNote: This function does not enqueue asynchronous work on the stream; its result can be used immediately.\n\n\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the amount of temporary memory required on the GPU for compression.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "This function does not enqueue asynchronous work on the stream; its result can be used immediately.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "compress_opts": {
         "doc": "Compression options."
@@ -1345,12 +1792,21 @@
         "doc": "The amount of GPU memory that will be temporarily required during compression. The value is returned on the host side."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "deflate.h"
   },
   "nvcompBatchedDeflateCompressGetTempSizeSync": {
-    "doc": "Get the amount of temporary memory required on the GPU for compression synchronously.\n\n\n\nNote: This function may perform operations on the stream; if so, it will synchronize it internally. Therefore, it does not require additional synchronization after it returns, and the result can be used immediately.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the amount of temporary memory required on the GPU for compression synchronously.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "This function may perform operations on the stream; if so, it will synchronize it internally. Therefore, it does not require additional synchronization after it returns, and the result can be used immediately.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "compress_opts": {
         "doc": "Compression options."
@@ -1377,6 +1833,9 @@
         "doc": "The amount of GPU memory that will be temporarily required during compression. The value is returned on the host side."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "deflate.h"
   },
   "nvcompBatchedDeflateCompressOpts_t": {
@@ -1392,9 +1851,23 @@
     "source": "deflate.h"
   },
   "nvcompBatchedDeflateDecompressAsync": {
-    "doc": "Perform batched asynchronous decompression.\n\n\n\nWarning: Violating any of the conditions listed in the parameter descriptions below may result in undefined behaviour.\n\n\n\nWarning: Providing a corrupt buffer for decompression will result in undefined behavior irrespective of the decompression backend used.\n\n\n\nNote: This function performs operations on the stream, and does not synchronize it, therefore, it requires synchronization or stream-ordered operations to use its results.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successfully launched, and an error code otherwise.",
+    "doc": "Perform batched asynchronous decompression.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "Violating any of the conditions listed in the parameter descriptions below may result in undefined behaviour.",
+        "type": "warning"
+      },
+      {
+        "doc": "Providing a corrupt buffer for decompression will result in undefined behavior irrespective of the decompression backend used.",
+        "type": "warning"
+      },
+      {
+        "doc": "This function performs operations on the stream, and does not synchronize it, therefore, it requires synchronization or stream-ordered operations to use its results.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "decompress_opts": {
         "doc": "Decompression options."
@@ -1430,6 +1903,9 @@
         "doc": "The size of the temporary GPU space."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successfully launched, and an error code otherwise."
+    },
     "source": "deflate.h"
   },
   "nvcompBatchedDeflateDecompressDefaultOpts": {
@@ -1438,9 +1914,15 @@
     "source": "deflate.h"
   },
   "nvcompBatchedDeflateDecompressGetRequiredAlignments": {
-    "doc": "Get the minimum buffer alignment requirements for decompression.\n\n\n\nNote: Providing buffers with alignments above the minimum requirements (e.g., 16- or 32-byte alignment) may help improve performance.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the minimum buffer alignment requirements for decompression.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "Providing buffers with alignments above the minimum requirements (e.g., 16- or 32-byte alignment) may help improve performance.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "alignment_requirements": {
         "doc": "The minimum buffer alignment requirements for decompression."
@@ -1449,12 +1931,21 @@
         "doc": "Decompression options."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "deflate.h"
   },
   "nvcompBatchedDeflateDecompressGetTempSize": {
-    "doc": "Get the amount of temporary memory required on the GPU for decompression.\n\n\n\nNote: This function does not enqueue asynchronous work on the stream; its result can be used immediately.\n\n\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the amount of temporary memory required on the GPU for decompression.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "This function does not enqueue asynchronous work on the stream; its result can be used immediately.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "decompress_opts": {
         "doc": "Decompression options."
@@ -1475,12 +1966,21 @@
         "doc": "The amount of GPU memory that will be temporarily required during decompression. The value is returned on the host side."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "deflate.h"
   },
   "nvcompBatchedDeflateDecompressGetTempSizeSync": {
-    "doc": "Get the amount of temporary memory required on the GPU for decompression synchronously.\n\n\n\nNote: This function may perform operations on the stream; if so, it will synchronize it internally. Therefore, it does not require additional synchronization after it returns, and the result can be used immediately.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the amount of temporary memory required on the GPU for decompression synchronously.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "This function may perform operations on the stream; if so, it will synchronize it internally. Therefore, it does not require additional synchronization after it returns, and the result can be used immediately.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "decompress_opts": {
         "doc": "Decompression options."
@@ -1510,6 +2010,9 @@
         "doc": "The amount of GPU memory that will be temporarily required during decompression. The value is returned on the host side."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "deflate.h"
   },
   "nvcompBatchedDeflateDecompressOpts_t": {
@@ -1528,9 +2031,23 @@
     "source": "deflate.h"
   },
   "nvcompBatchedDeflateGetDecompressSizeAsync": {
-    "doc": "Asynchronously compute the number of bytes of uncompressed data for each compressed chunk.\n\nThis is needed when we do not know the expected output size.\n\n\n\nWarning: If the stream is corrupt, the calculated sizes will be invalid.\n\n\n\nWarning: Violating any of the conditions listed in the parameter descriptions below may result in undefined behaviour.\n\n\n\nNote: This function performs operations on the stream, and does not synchronize it, therefore, it requires synchronization or stream-ordered operations to use its results.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Asynchronously compute the number of bytes of uncompressed data for each compressed chunk.\n\nThis is needed when we do not know the expected output size.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "If the stream is corrupt, the calculated sizes will be invalid.",
+        "type": "warning"
+      },
+      {
+        "doc": "Violating any of the conditions listed in the parameter descriptions below may result in undefined behaviour.",
+        "type": "warning"
+      },
+      {
+        "doc": "This function performs operations on the stream, and does not synchronize it, therefore, it requires synchronization or stream-ordered operations to use its results.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "device_compressed_chunk_bytes": {
         "doc": "Array with size `num_chunks` of sizes of the compressed buffers in bytes. The sizes should reside in device-accessible memory."
@@ -1548,12 +2065,29 @@
         "doc": "The CUDA stream to operate on."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "deflate.h"
   },
   "nvcompBatchedGdeflateCompressAsync": {
-    "doc": "Perform batched asynchronous compression.\n\n\n\nNote: For best performance, a chunk size of 65536 bytes is recommended.\n\n\n\nWarning: Violating any of the conditions listed in the parameter descriptions below may result in undefined behaviour.\n\n\n\nNote: This function performs operations on the stream, and does not synchronize it, therefore, it requires synchronization or stream-ordered operations to use its results.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successfully launched, and an error code otherwise.",
+    "doc": "Perform batched asynchronous compression.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "For best performance, a chunk size of 65536 bytes is recommended.",
+        "type": "note"
+      },
+      {
+        "doc": "Violating any of the conditions listed in the parameter descriptions below may result in undefined behaviour.",
+        "type": "warning"
+      },
+      {
+        "doc": "This function performs operations on the stream, and does not synchronize it, therefore, it requires synchronization or stream-ordered operations to use its results.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "compress_opts": {
         "doc": "The GDeflate compression options to use."
@@ -1589,6 +2123,9 @@
         "doc": "The size of the temporary GPU memory pointed to by `device_temp_ptr`."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successfully launched, and an error code otherwise."
+    },
     "source": "gdeflate.h"
   },
   "nvcompBatchedGdeflateCompressDefaultOpts": {
@@ -1597,9 +2134,15 @@
     "source": "gdeflate.h"
   },
   "nvcompBatchedGdeflateCompressGetMaxOutputChunkSize": {
-    "doc": "Get the maximum size that a chunk of size at most max_uncompressed_chunk_bytes could compress to. That is, the minimum amount of output memory required to be given `nvcompBatchedGdeflateCompressAsync` for each chunk.\n\n\n\nNote: For best performance, a chunk size of 65536 bytes is recommended.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the maximum size that a chunk of size at most max_uncompressed_chunk_bytes could compress to. That is, the minimum amount of output memory required to be given `nvcompBatchedGdeflateCompressAsync` for each chunk.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "For best performance, a chunk size of 65536 bytes is recommended.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "compress_opts": {
         "doc": "The GDeflate compression options to use."
@@ -1611,12 +2154,21 @@
         "doc": "The maximum size of a chunk before compression."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "gdeflate.h"
   },
   "nvcompBatchedGdeflateCompressGetRequiredAlignments": {
-    "doc": "Get the minimum buffer alignment requirements for compression.\n\n\n\nNote: Providing buffers with alignments above the minimum requirements (e.g., 16- or 32-byte alignment) may help improve performance.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the minimum buffer alignment requirements for compression.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "Providing buffers with alignments above the minimum requirements (e.g., 16- or 32-byte alignment) may help improve performance.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "alignment_requirements": {
         "doc": "The minimum buffer alignment requirements for compression."
@@ -1625,12 +2177,25 @@
         "doc": "Compression options."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "gdeflate.h"
   },
   "nvcompBatchedGdeflateCompressGetTempSize": {
-    "doc": "Get the amount of temporary memory required on the GPU for compression.\n\n\n\nNote: This function does not enqueue asynchronous work on the stream; its result can be used immediately.\n\n\n\nNote: For best performance, a chunk size of 65536 bytes is recommended.\n\n\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the amount of temporary memory required on the GPU for compression.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "This function does not enqueue asynchronous work on the stream; its result can be used immediately.",
+        "type": "note"
+      },
+      {
+        "doc": "For best performance, a chunk size of 65536 bytes is recommended.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "compress_opts": {
         "doc": "Compression options."
@@ -1651,12 +2216,25 @@
         "doc": "The amount of GPU memory that will be temporarily required during compression. The value is returned on the host side."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "gdeflate.h"
   },
   "nvcompBatchedGdeflateCompressGetTempSizeSync": {
-    "doc": "Get the amount of temporary memory required on the GPU for compression synchronously.\n\n\n\nNote: This function may perform operations on the stream; if so, it will synchronize it internally. Therefore, it does not require additional synchronization after it returns, and the result can be used immediately.\n\n\n\nNote: For best performance, a chunk size of 65536 bytes is recommended.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the amount of temporary memory required on the GPU for compression synchronously.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "This function may perform operations on the stream; if so, it will synchronize it internally. Therefore, it does not require additional synchronization after it returns, and the result can be used immediately.",
+        "type": "note"
+      },
+      {
+        "doc": "For best performance, a chunk size of 65536 bytes is recommended.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "compress_opts": {
         "doc": "Compression options."
@@ -1683,6 +2261,9 @@
         "doc": "The amount of GPU memory that will be temporarily required during compression. The value is returned on the host side."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "gdeflate.h"
   },
   "nvcompBatchedGdeflateCompressOpts_t": {
@@ -1698,9 +2279,27 @@
     "source": "gdeflate.h"
   },
   "nvcompBatchedGdeflateDecompressAsync": {
-    "doc": "Perform batched asynchronous decompression.\n\n\n\nWarning: Violating any of the conditions listed in the parameter descriptions below may result in undefined behaviour.\n\n\n\nWarning: In the case where a chunk of compressed data is not a valid GDeflate stream, the calculated sizes of the uncompressed chunk will be invalid and nvcompStatusCannotDecompress will be flagged for that chunk.\n\n\n\nWarning: Providing a corrupt buffer for decompression will result in undefined behavior.\n\n\n\nNote: This function performs operations on the stream, and does not synchronize it, therefore, it requires synchronization or stream-ordered operations to use its results.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successfully launched, and an error code otherwise.",
+    "doc": "Perform batched asynchronous decompression.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "Violating any of the conditions listed in the parameter descriptions below may result in undefined behaviour.",
+        "type": "warning"
+      },
+      {
+        "doc": "In the case where a chunk of compressed data is not a valid GDeflate stream, the calculated sizes of the uncompressed chunk will be invalid and nvcompStatusCannotDecompress will be flagged for that chunk.",
+        "type": "warning"
+      },
+      {
+        "doc": "Providing a corrupt buffer for decompression will result in undefined behavior.",
+        "type": "warning"
+      },
+      {
+        "doc": "This function performs operations on the stream, and does not synchronize it, therefore, it requires synchronization or stream-ordered operations to use its results.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "decompress_opts": {
         "doc": "Decompression options."
@@ -1736,6 +2335,9 @@
         "doc": "The size of the temporary GPU space."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successfully launched, and an error code otherwise."
+    },
     "source": "gdeflate.h"
   },
   "nvcompBatchedGdeflateDecompressDefaultOpts": {
@@ -1744,9 +2346,15 @@
     "source": "gdeflate.h"
   },
   "nvcompBatchedGdeflateDecompressGetRequiredAlignments": {
-    "doc": "Get the minimum buffer alignment requirements for decompression.\n\n\n\nNote: Providing buffers with alignments above the minimum requirements (e.g., 16- or 32-byte alignment) may help improve performance.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the minimum buffer alignment requirements for decompression.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "Providing buffers with alignments above the minimum requirements (e.g., 16- or 32-byte alignment) may help improve performance.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "alignment_requirements": {
         "doc": "The minimum buffer alignment requirements for decompression."
@@ -1755,12 +2363,21 @@
         "doc": "Decompression options."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "gdeflate.h"
   },
   "nvcompBatchedGdeflateDecompressGetTempSize": {
-    "doc": "Get the amount of temporary memory required on the GPU for decompression.\n\n\n\nNote: This function does not enqueue asynchronous work on the stream; its result can be used immediately.\n\n\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the amount of temporary memory required on the GPU for decompression.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "This function does not enqueue asynchronous work on the stream; its result can be used immediately.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "decompress_opts": {
         "doc": "Decompression options."
@@ -1781,12 +2398,21 @@
         "doc": "The amount of GPU memory that will be temporarily required during decompression. The value is returned on the host side."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "gdeflate.h"
   },
   "nvcompBatchedGdeflateDecompressGetTempSizeSync": {
-    "doc": "Get the amount of temporary memory required on the GPU for decompression synchronously.\n\n\n\nNote: This function may perform operations on the stream; if so, it will synchronize it internally. Therefore, it does not require additional synchronization after it returns, and the result can be used immediately.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the amount of temporary memory required on the GPU for decompression synchronously.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "This function may perform operations on the stream; if so, it will synchronize it internally. Therefore, it does not require additional synchronization after it returns, and the result can be used immediately.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "decompress_opts": {
         "doc": "Decompression options."
@@ -1816,6 +2442,9 @@
         "doc": "The amount of GPU memory that will be temporarily required during decompression. The value is returned on the host side."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "gdeflate.h"
   },
   "nvcompBatchedGdeflateDecompressOpts_t": {
@@ -1831,9 +2460,23 @@
     "source": "gdeflate.h"
   },
   "nvcompBatchedGdeflateGetDecompressSizeAsync": {
-    "doc": "Asynchronously compute the number of bytes of uncompressed data for each compressed chunk.\n\nThis is needed when we do not know the expected output size.\n\n\n\nWarning: If the stream is corrupt, the calculated sizes will be invalid.\n\n\n\nWarning: Violating any of the conditions listed in the parameter descriptions below may result in undefined behaviour.\n\n\n\nNote: This function performs operations on the stream, and does not synchronize it, therefore, it requires synchronization or stream-ordered operations to use its results.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Asynchronously compute the number of bytes of uncompressed data for each compressed chunk.\n\nThis is needed when we do not know the expected output size.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "If the stream is corrupt, the calculated sizes will be invalid.",
+        "type": "warning"
+      },
+      {
+        "doc": "Violating any of the conditions listed in the parameter descriptions below may result in undefined behaviour.",
+        "type": "warning"
+      },
+      {
+        "doc": "This function performs operations on the stream, and does not synchronize it, therefore, it requires synchronization or stream-ordered operations to use its results.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "device_compressed_chunk_bytes": {
         "doc": "Array with size `num_chunks` of sizes of the compressed buffers in bytes. The sizes should reside in device-accessible memory."
@@ -1851,12 +2494,29 @@
         "doc": "The CUDA stream to operate on."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "gdeflate.h"
   },
   "nvcompBatchedGzipCompressAsync": {
-    "doc": "Perform batched asynchronous compression.\n\n\n\nNote: For best performance, a chunk size of 65536 bytes is recommended.\n\n\n\nWarning: Violating any of the conditions listed in the parameter descriptions below may result in undefined behaviour.\n\n\n\nNote: This function performs operations on the stream, and does not synchronize it, therefore, it requires synchronization or stream-ordered operations to use its results.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successfully launched, and an error code otherwise.",
+    "doc": "Perform batched asynchronous compression.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "For best performance, a chunk size of 65536 bytes is recommended.",
+        "type": "note"
+      },
+      {
+        "doc": "Violating any of the conditions listed in the parameter descriptions below may result in undefined behaviour.",
+        "type": "warning"
+      },
+      {
+        "doc": "This function performs operations on the stream, and does not synchronize it, therefore, it requires synchronization or stream-ordered operations to use its results.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "compress_opts": {
         "doc": "The Gzip compression options to use."
@@ -1892,6 +2552,9 @@
         "doc": "The size of the temporary GPU memory pointed to by `device_temp_ptr`."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successfully launched, and an error code otherwise."
+    },
     "source": "gzip.h"
   },
   "nvcompBatchedGzipCompressDefaultOpts": {
@@ -1900,9 +2563,15 @@
     "source": "gzip.h"
   },
   "nvcompBatchedGzipCompressGetMaxOutputChunkSize": {
-    "doc": "Get the maximum size that a chunk of size at most max_uncompressed_chunk_bytes could compress to. That is, the minimum amount of output memory required to be given `nvcompBatchedGzipCompressAsync` for each chunk.\n\n\n\nNote: For best performance, a chunk size of 65536 bytes is recommended.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the maximum size that a chunk of size at most max_uncompressed_chunk_bytes could compress to. That is, the minimum amount of output memory required to be given `nvcompBatchedGzipCompressAsync` for each chunk.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "For best performance, a chunk size of 65536 bytes is recommended.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "compress_opts": {
         "doc": "The Gzip compression options to use."
@@ -1914,10 +2583,13 @@
         "doc": "The maximum size of a chunk before compression."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "gzip.h"
   },
   "nvcompBatchedGzipCompressGetRequiredAlignments": {
-    "doc": "Get the minimum buffer alignment requirements for compression.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the minimum buffer alignment requirements for compression.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1928,12 +2600,21 @@
         "doc": "Compression options."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "gzip.h"
   },
   "nvcompBatchedGzipCompressGetTempSize": {
-    "doc": "Get the amount of temporary memory required on the GPU for compression.\n\n\n\nNote: This function does not enqueue asynchronous work on the stream; its result can be used immediately.\n\n\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the amount of temporary memory required on the GPU for compression.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "This function does not enqueue asynchronous work on the stream; its result can be used immediately.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "compress_opts": {
         "doc": "Compression options."
@@ -1954,12 +2635,21 @@
         "doc": "The amount of GPU memory that will be temporarily required during compression. The value is returned on the host side."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "gzip.h"
   },
   "nvcompBatchedGzipCompressGetTempSizeSync": {
-    "doc": "Get the amount of temporary memory required on the GPU for compression synchronously.\n\n\n\nNote: This function may perform operations on the stream; if so, it will synchronize it internally. Therefore, it does not require additional synchronization after it returns, and the result can be used immediately.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the amount of temporary memory required on the GPU for compression synchronously.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "This function may perform operations on the stream; if so, it will synchronize it internally. Therefore, it does not require additional synchronization after it returns, and the result can be used immediately.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "compress_opts": {
         "doc": "Compression options."
@@ -1986,6 +2676,9 @@
         "doc": "The amount of GPU memory that will be temporarily required during compression. The value is returned on the host side."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "gzip.h"
   },
   "nvcompBatchedGzipCompressOpts_t": {
@@ -2002,13 +2695,42 @@
   },
   "nvcompBatchedGzipDecompressAlgorithm_t": {
     "doc": "Gzip decompression CUDA algorithm options for the low-level API",
-    "members": {},
+    "members": {
+      "NVCOMP_GZIP_DECOMPRESS_ALGORITHM_LOOKAHEAD": {
+        "value": 1
+      },
+      "NVCOMP_GZIP_DECOMPRESS_ALGORITHM_NAIVE": {
+        "value": 0
+      }
+    },
     "source": "gzip.h"
   },
   "nvcompBatchedGzipDecompressAsync": {
-    "doc": "Perform batched asynchronous decompression.\n\n\n\nNote: Does not support multi-member gzip files, i.e., chunks containing more than one concatenated gzip member.\n\n\n\nWarning: Violating any of the conditions listed in the parameter descriptions below may result in undefined behaviour.\n\n\n\nWarning: Providing a corrupt buffer for decompression will result in undefined behavior irrespective of the decompression backend used.\n\n\n\nNote: This function performs operations on the stream, and does not synchronize it, therefore, it requires synchronization or stream-ordered operations to use its results.\n\n\n\nNote: For best performance, a chunk size of 65536 bytes is recommended.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successfully launched, and an error code otherwise.",
+    "doc": "Perform batched asynchronous decompression.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "Does not support multi-member gzip files, i.e., chunks containing more than one concatenated gzip member.",
+        "type": "note"
+      },
+      {
+        "doc": "Violating any of the conditions listed in the parameter descriptions below may result in undefined behaviour.",
+        "type": "warning"
+      },
+      {
+        "doc": "Providing a corrupt buffer for decompression will result in undefined behavior irrespective of the decompression backend used.",
+        "type": "warning"
+      },
+      {
+        "doc": "This function performs operations on the stream, and does not synchronize it, therefore, it requires synchronization or stream-ordered operations to use its results.",
+        "type": "note"
+      },
+      {
+        "doc": "For best performance, a chunk size of 65536 bytes is recommended.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "decompress_opts": {
         "doc": "Decompression options."
@@ -2044,6 +2766,9 @@
         "doc": "The size of the temporary GPU space."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successfully launched, and an error code otherwise."
+    },
     "source": "gzip.h"
   },
   "nvcompBatchedGzipDecompressDefaultOpts": {
@@ -2052,9 +2777,15 @@
     "source": "gzip.h"
   },
   "nvcompBatchedGzipDecompressGetRequiredAlignments": {
-    "doc": "Get the minimum buffer alignment requirements for decompression.\n\n\n\nNote: Providing buffers with alignments above the minimum requirements (e.g., 16- or 32-byte alignment) may help improve performance.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the minimum buffer alignment requirements for decompression.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "Providing buffers with alignments above the minimum requirements (e.g., 16- or 32-byte alignment) may help improve performance.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "alignment_requirements": {
         "doc": "The minimum buffer alignment requirements for decompression."
@@ -2063,12 +2794,21 @@
         "doc": "Decompression options."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "gzip.h"
   },
   "nvcompBatchedGzipDecompressGetTempSize": {
-    "doc": "Get the amount of temporary memory required on the GPU for decompression.\n\n\n\nNote: This function does not enqueue asynchronous work on the stream; its result can be used immediately.\n\n\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the amount of temporary memory required on the GPU for decompression.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "This function does not enqueue asynchronous work on the stream; its result can be used immediately.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "decompress_opts": {
         "doc": "Decompression options."
@@ -2089,12 +2829,21 @@
         "doc": "The amount of GPU memory that will be temporarily required during decompression. The value is returned on the host side."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "gzip.h"
   },
   "nvcompBatchedGzipDecompressGetTempSizeSync": {
-    "doc": "Get the amount of temporary memory required on the GPU for decompression synchronously.\n\n\n\nNote: This function may perform operations on the stream; if so, it will synchronize it internally. Therefore, it does not require additional synchronization after it returns, and the result can be used immediately.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the amount of temporary memory required on the GPU for decompression synchronously.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "This function may perform operations on the stream; if so, it will synchronize it internally. Therefore, it does not require additional synchronization after it returns, and the result can be used immediately.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "decompress_opts": {
         "doc": "Decompression options."
@@ -2124,6 +2873,9 @@
         "doc": "The amount of GPU memory that will be temporarily required during decompression. The value is returned on the host side."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "gzip.h"
   },
   "nvcompBatchedGzipDecompressOpts_t": {
@@ -2145,9 +2897,27 @@
     "source": "gzip.h"
   },
   "nvcompBatchedGzipGetDecompressSizeAsync": {
-    "doc": "Asynchronously compute the number of bytes of uncompressed data for each compressed chunk.\n\nThis is needed when we do not know the expected output size.\n\n\n\nNote: Does not support multi-member gzip files, i.e., chunks containing more than one concatenated gzip member.\n\n\n\nWarning: If the stream is corrupt, the calculated sizes will be invalid.\n\n\n\nWarning: Violating any of the conditions listed in the parameter descriptions below may result in undefined behaviour.\n\n\n\nNote: This function performs operations on the stream, and does not synchronize it, therefore, it requires synchronization or stream-ordered operations to use its results.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Asynchronously compute the number of bytes of uncompressed data for each compressed chunk.\n\nThis is needed when we do not know the expected output size.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "Does not support multi-member gzip files, i.e., chunks containing more than one concatenated gzip member.",
+        "type": "note"
+      },
+      {
+        "doc": "If the stream is corrupt, the calculated sizes will be invalid.",
+        "type": "warning"
+      },
+      {
+        "doc": "Violating any of the conditions listed in the parameter descriptions below may result in undefined behaviour.",
+        "type": "warning"
+      },
+      {
+        "doc": "This function performs operations on the stream, and does not synchronize it, therefore, it requires synchronization or stream-ordered operations to use its results.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "device_compressed_chunk_bytes": {
         "doc": "Array with size `num_chunks` of sizes of the compressed buffers in bytes. The sizes should reside in device-accessible memory."
@@ -2165,12 +2935,29 @@
         "doc": "The CUDA stream to operate on."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "gzip.h"
   },
   "nvcompBatchedLZ4CompressAsync": {
-    "doc": "Perform batched asynchronous compression.\n\n\n\nNote: For best performance, a chunk size of 65536 bytes is recommended.\n\n\n\nWarning: Violating any of the conditions listed in the parameter descriptions below may result in undefined behaviour.\n\n\n\nNote: This function performs operations on the stream, and does not synchronize it, therefore, it requires synchronization or stream-ordered operations to use its results.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successfully launched, and an error code otherwise.",
+    "doc": "Perform batched asynchronous compression.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "For best performance, a chunk size of 65536 bytes is recommended.",
+        "type": "note"
+      },
+      {
+        "doc": "Violating any of the conditions listed in the parameter descriptions below may result in undefined behaviour.",
+        "type": "warning"
+      },
+      {
+        "doc": "This function performs operations on the stream, and does not synchronize it, therefore, it requires synchronization or stream-ordered operations to use its results.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "compress_opts": {
         "doc": "The LZ4 compression options to use."
@@ -2206,6 +2993,9 @@
         "doc": "The size of the temporary GPU memory pointed to by `device_temp_ptr`."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successfully launched, and an error code otherwise."
+    },
     "source": "lz4.h"
   },
   "nvcompBatchedLZ4CompressDefaultOpts": {
@@ -2214,9 +3004,15 @@
     "source": "lz4.h"
   },
   "nvcompBatchedLZ4CompressGetMaxOutputChunkSize": {
-    "doc": "Get the maximum size that a chunk of size at most max_uncompressed_chunk_bytes could compress to. That is, the minimum amount of output memory required to be given `nvcompBatchedLZ4CompressAsync` for each chunk.\n\n\n\nNote: For best performance, a chunk size of 65536 bytes is recommended.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the maximum size that a chunk of size at most max_uncompressed_chunk_bytes could compress to. That is, the minimum amount of output memory required to be given `nvcompBatchedLZ4CompressAsync` for each chunk.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "For best performance, a chunk size of 65536 bytes is recommended.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "compress_opts": {
         "doc": "The LZ4 compression options to use."
@@ -2228,12 +3024,21 @@
         "doc": "The maximum size of a chunk before compression."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "lz4.h"
   },
   "nvcompBatchedLZ4CompressGetRequiredAlignments": {
-    "doc": "Get the minimum buffer alignment requirements for compression.\n\n\n\nNote: Providing buffers with alignments above the minimum requirements (e.g., 16- or 32-byte alignment) may help improve performance.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the minimum buffer alignment requirements for compression.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "Providing buffers with alignments above the minimum requirements (e.g., 16- or 32-byte alignment) may help improve performance.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "alignment_requirements": {
         "doc": "The minimum buffer alignment requirements for compression."
@@ -2242,12 +3047,25 @@
         "doc": "Compression options."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "lz4.h"
   },
   "nvcompBatchedLZ4CompressGetTempSize": {
-    "doc": "Get the amount of temporary memory required on the GPU for compression.\n\n\n\nNote: This function does not enqueue asynchronous work on the stream; its result can be used immediately.\n\n\n\nNote: For best performance, a chunk size of 65536 bytes is recommended.\n\n\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the amount of temporary memory required on the GPU for compression.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "This function does not enqueue asynchronous work on the stream; its result can be used immediately.",
+        "type": "note"
+      },
+      {
+        "doc": "For best performance, a chunk size of 65536 bytes is recommended.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "compress_opts": {
         "doc": "Compression options."
@@ -2268,12 +3086,21 @@
         "doc": "The amount of GPU memory that will be temporarily required during compression. The value is returned on the host side."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "lz4.h"
   },
   "nvcompBatchedLZ4CompressGetTempSizeSync": {
-    "doc": "Get the amount of temporary memory required on the GPU for compression synchronously.\n\n\n\nNote: This function may perform operations on the stream; if so, it will synchronize it internally. Therefore, it does not require additional synchronization after it returns, and the result can be used immediately.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the amount of temporary memory required on the GPU for compression synchronously.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "This function may perform operations on the stream; if so, it will synchronize it internally. Therefore, it does not require additional synchronization after it returns, and the result can be used immediately.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "compress_opts": {
         "doc": "Compression options."
@@ -2300,6 +3127,9 @@
         "doc": "The amount of GPU memory that will be temporarily required during compression. The value is returned on the host side."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "lz4.h"
   },
   "nvcompBatchedLZ4CompressOpts_t": {
@@ -2318,9 +3148,23 @@
     "source": "lz4.h"
   },
   "nvcompBatchedLZ4DecompressAsync": {
-    "doc": "Perform batched asynchronous decompression.\n\n\n\nWarning: Violating any of the conditions listed in the parameter descriptions below may result in undefined behaviour.\n\n\n\nWarning: Providing a corrupt compressed buffer for decompression on the hardware decompress engine will result in undefined behavior.\n\n\n\nNote: This function performs operations on the stream, and does not synchronize it, therefore, it requires synchronization or stream-ordered operations to use its results.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successfully launched, and an error code otherwise.",
+    "doc": "Perform batched asynchronous decompression.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "Violating any of the conditions listed in the parameter descriptions below may result in undefined behaviour.",
+        "type": "warning"
+      },
+      {
+        "doc": "Providing a corrupt compressed buffer for decompression on the hardware decompress engine will result in undefined behavior.",
+        "type": "warning"
+      },
+      {
+        "doc": "This function performs operations on the stream, and does not synchronize it, therefore, it requires synchronization or stream-ordered operations to use its results.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "decompress_opts": {
         "doc": "Decompression options."
@@ -2356,6 +3200,9 @@
         "doc": "The size of the temporary GPU space."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successfully launched, and an error code otherwise."
+    },
     "source": "lz4.h"
   },
   "nvcompBatchedLZ4DecompressDefaultOpts": {
@@ -2364,9 +3211,15 @@
     "source": "lz4.h"
   },
   "nvcompBatchedLZ4DecompressGetRequiredAlignments": {
-    "doc": "Get the minimum buffer alignment requirements for decompression.\n\n\n\nNote: Providing buffers with alignments above the minimum requirements (e.g., 16- or 32-byte alignment) may help improve performance.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the minimum buffer alignment requirements for decompression.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "Providing buffers with alignments above the minimum requirements (e.g., 16- or 32-byte alignment) may help improve performance.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "alignment_requirements": {
         "doc": "The minimum buffer alignment requirements for decompression."
@@ -2375,12 +3228,21 @@
         "doc": "Decompression options."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "lz4.h"
   },
   "nvcompBatchedLZ4DecompressGetTempSize": {
-    "doc": "Get the amount of temporary memory required on the GPU for decompression.\n\n\n\nNote: This function does not enqueue asynchronous work on the stream; its result can be used immediately.\n\n\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the amount of temporary memory required on the GPU for decompression.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "This function does not enqueue asynchronous work on the stream; its result can be used immediately.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "decompress_opts": {
         "doc": "Decompression options."
@@ -2401,12 +3263,21 @@
         "doc": "The amount of GPU memory that will be temporarily required during decompression. The value is returned on the host side."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "lz4.h"
   },
   "nvcompBatchedLZ4DecompressGetTempSizeSync": {
-    "doc": "Get the amount of temporary memory required on the GPU for decompression synchronously.\n\n\n\nNote: This function may perform operations on the stream; if so, it will synchronize it internally. Therefore, it does not require additional synchronization after it returns, and the result can be used immediately.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the amount of temporary memory required on the GPU for decompression synchronously.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "This function may perform operations on the stream; if so, it will synchronize it internally. Therefore, it does not require additional synchronization after it returns, and the result can be used immediately.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "decompress_opts": {
         "doc": "Decompression options."
@@ -2436,6 +3307,9 @@
         "doc": "The amount of GPU memory that will be temporarily required during decompression. The value is returned on the host side."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "lz4.h"
   },
   "nvcompBatchedLZ4DecompressOpts_t": {
@@ -2460,9 +3334,23 @@
     "source": "lz4.h"
   },
   "nvcompBatchedLZ4GetDecompressSizeAsync": {
-    "doc": "Asynchronously compute the number of bytes of uncompressed data for each compressed chunk.\n\nThis is needed when we do not know the expected output size.\n\n\n\nWarning: If the stream is corrupt, the calculated sizes will be invalid.\n\n\n\nWarning: Violating any of the conditions listed in the parameter descriptions below may result in undefined behaviour.\n\n\n\nNote: This function performs operations on the stream, and does not synchronize it, therefore, it requires synchronization or stream-ordered operations to use its results.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Asynchronously compute the number of bytes of uncompressed data for each compressed chunk.\n\nThis is needed when we do not know the expected output size.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "If the stream is corrupt, the calculated sizes will be invalid.",
+        "type": "warning"
+      },
+      {
+        "doc": "Violating any of the conditions listed in the parameter descriptions below may result in undefined behaviour.",
+        "type": "warning"
+      },
+      {
+        "doc": "This function performs operations on the stream, and does not synchronize it, therefore, it requires synchronization or stream-ordered operations to use its results.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "device_compressed_chunk_bytes": {
         "doc": "Array with size `num_chunks` of sizes of the compressed buffers in bytes. The sizes should reside in device-accessible memory."
@@ -2480,12 +3368,25 @@
         "doc": "The CUDA stream to operate on."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "lz4.h"
   },
   "nvcompBatchedSnappyCompressAsync": {
-    "doc": "Perform batched asynchronous compression.\n\n\n\nWarning: Violating any of the conditions listed in the parameter descriptions below may result in undefined behaviour.\n\n\n\nNote: This function performs operations on the stream, and does not synchronize it, therefore, it requires synchronization or stream-ordered operations to use its results.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successfully launched, and an error code otherwise.",
+    "doc": "Perform batched asynchronous compression.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "Violating any of the conditions listed in the parameter descriptions below may result in undefined behaviour.",
+        "type": "warning"
+      },
+      {
+        "doc": "This function performs operations on the stream, and does not synchronize it, therefore, it requires synchronization or stream-ordered operations to use its results.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "compress_opts": {
         "doc": "Snappy compression options."
@@ -2521,6 +3422,9 @@
         "doc": "The size of the temporary GPU memory pointed to by `device_temp_ptr`."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successfully launched, and an error code otherwise."
+    },
     "source": "snappy.h"
   },
   "nvcompBatchedSnappyCompressDefaultOpts": {
@@ -2529,7 +3433,7 @@
     "source": "snappy.h"
   },
   "nvcompBatchedSnappyCompressGetMaxOutputChunkSize": {
-    "doc": "Get the maximum size that a chunk of size at most max_uncompressed_chunk_bytes could compress to. That is, the minimum amount of output memory required to be given `nvcompBatchedSnappyCompressAsync` for each chunk.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the maximum size that a chunk of size at most max_uncompressed_chunk_bytes could compress to. That is, the minimum amount of output memory required to be given `nvcompBatchedSnappyCompressAsync` for each chunk.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -2543,12 +3447,21 @@
         "doc": "The maximum size of a chunk before compression."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "snappy.h"
   },
   "nvcompBatchedSnappyCompressGetRequiredAlignments": {
-    "doc": "Get the minimum buffer alignment requirements for compression.\n\n\n\nNote: Providing buffers with alignments above the minimum requirements (e.g., 16- or 32-byte alignment) may help improve performance.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the minimum buffer alignment requirements for compression.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "Providing buffers with alignments above the minimum requirements (e.g., 16- or 32-byte alignment) may help improve performance.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "alignment_requirements": {
         "doc": "The minimum buffer alignment requirements for compression."
@@ -2557,12 +3470,21 @@
         "doc": "Compression options."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "snappy.h"
   },
   "nvcompBatchedSnappyCompressGetTempSize": {
-    "doc": "Get the amount of temporary memory required on the GPU for compression.\n\n\n\nNote: This function does not enqueue asynchronous work on the stream; its result can be used immediately.\n\n\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the amount of temporary memory required on the GPU for compression.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "This function does not enqueue asynchronous work on the stream; its result can be used immediately.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "compress_opts": {
         "doc": "Compression options."
@@ -2583,12 +3505,21 @@
         "doc": "The amount of GPU memory that will be temporarily required during compression. The value is returned on the host side."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "snappy.h"
   },
   "nvcompBatchedSnappyCompressGetTempSizeSync": {
-    "doc": "Get the amount of temporary memory required on the GPU for compression synchronously.\n\n\n\nNote: This function may perform operations on the stream; if so, it will synchronize it internally. Therefore, it does not require additional synchronization after it returns, and the result can be used immediately.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the amount of temporary memory required on the GPU for compression synchronously.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "This function may perform operations on the stream; if so, it will synchronize it internally. Therefore, it does not require additional synchronization after it returns, and the result can be used immediately.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "compress_opts": {
         "doc": "Compression options."
@@ -2615,6 +3546,9 @@
         "doc": "The amount of GPU memory that will be temporarily required during compression. The value is returned on the host side."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "snappy.h"
   },
   "nvcompBatchedSnappyCompressOpts_t": {
@@ -2627,9 +3561,23 @@
     "source": "snappy.h"
   },
   "nvcompBatchedSnappyDecompressAsync": {
-    "doc": "Perform batched asynchronous decompression.\n\n\n\nWarning: Violating any of the conditions listed in the parameter descriptions below may result in undefined behaviour.\n\n\n\nWarning: Providing a corrupt buffer for decompression will result in undefined behavior irrespective of the decompression backend used.\n\n\n\nNote: This function performs operations on the stream, and does not synchronize it, therefore, it requires synchronization or stream-ordered operations to use its results.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successfully launched, and an error code otherwise.",
+    "doc": "Perform batched asynchronous decompression.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "Violating any of the conditions listed in the parameter descriptions below may result in undefined behaviour.",
+        "type": "warning"
+      },
+      {
+        "doc": "Providing a corrupt buffer for decompression will result in undefined behavior irrespective of the decompression backend used.",
+        "type": "warning"
+      },
+      {
+        "doc": "This function performs operations on the stream, and does not synchronize it, therefore, it requires synchronization or stream-ordered operations to use its results.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "decompress_opts": {
         "doc": "Decompression options."
@@ -2665,6 +3613,9 @@
         "doc": "The size of the temporary GPU space."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successfully launched, and an error code otherwise."
+    },
     "source": "snappy.h"
   },
   "nvcompBatchedSnappyDecompressDefaultOpts": {
@@ -2673,9 +3624,15 @@
     "source": "snappy.h"
   },
   "nvcompBatchedSnappyDecompressGetRequiredAlignments": {
-    "doc": "Get the minimum buffer alignment requirements for decompression.\n\n\n\nNote: Providing buffers with alignments above the minimum requirements (e.g., 16- or 32-byte alignment) may help improve performance.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the minimum buffer alignment requirements for decompression.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "Providing buffers with alignments above the minimum requirements (e.g., 16- or 32-byte alignment) may help improve performance.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "alignment_requirements": {
         "doc": "The minimum buffer alignment requirements for decompression."
@@ -2684,12 +3641,21 @@
         "doc": "Decompression options."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "snappy.h"
   },
   "nvcompBatchedSnappyDecompressGetTempSize": {
-    "doc": "Get the amount of temporary memory required on the GPU for decompression.\n\n\n\nNote: This function does not enqueue asynchronous work on the stream; its result can be used immediately.\n\n\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the amount of temporary memory required on the GPU for decompression.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "This function does not enqueue asynchronous work on the stream; its result can be used immediately.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "decompress_opts": {
         "doc": "Decompression options."
@@ -2710,12 +3676,21 @@
         "doc": "The amount of GPU memory that will be temporarily required during decompression. The value is returned on the host side."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "snappy.h"
   },
   "nvcompBatchedSnappyDecompressGetTempSizeSync": {
-    "doc": "Get the amount of temporary memory required on the GPU for decompression synchronously.\n\n\n\nNote: This function may perform operations on the stream; if so, it will synchronize it internally. Therefore, it does not require additional synchronization after it returns, and the result can be used immediately.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the amount of temporary memory required on the GPU for decompression synchronously.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "This function may perform operations on the stream; if so, it will synchronize it internally. Therefore, it does not require additional synchronization after it returns, and the result can be used immediately.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "decompress_opts": {
         "doc": "Decompression options."
@@ -2745,6 +3720,9 @@
         "doc": "The amount of GPU memory that will be temporarily required during decompression. The value is returned on the host side."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "snappy.h"
   },
   "nvcompBatchedSnappyDecompressOpts_t": {
@@ -2763,9 +3741,19 @@
     "source": "snappy.h"
   },
   "nvcompBatchedSnappyGetDecompressSizeAsync": {
-    "doc": "Asynchronously compute the number of bytes of uncompressed data for each compressed chunk.\n\n\n\nWarning: Violating any of the conditions listed in the parameter descriptions below may result in undefined behaviour.\n\n\n\nNote: This function performs operations on the stream, and does not synchronize it, therefore, it requires synchronization or stream-ordered operations to use its results.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Asynchronously compute the number of bytes of uncompressed data for each compressed chunk.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "Violating any of the conditions listed in the parameter descriptions below may result in undefined behaviour.",
+        "type": "warning"
+      },
+      {
+        "doc": "This function performs operations on the stream, and does not synchronize it, therefore, it requires synchronization or stream-ordered operations to use its results.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "device_compressed_chunk_bytes": {
         "doc": "Array with size `num_chunks` of sizes of the compressed buffers in bytes. The sizes should reside in device-accessible memory."
@@ -2783,12 +3771,29 @@
         "doc": "The CUDA stream to operate on."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "snappy.h"
   },
   "nvcompBatchedZstdCompressAsync": {
-    "doc": "Perform batched asynchronous compression.\n\n\n\nNote: For best performance, a chunk size of 65536 bytes is recommended.\n\n\n\nWarning: Violating any of the conditions listed in the parameter descriptions below may result in undefined behaviour.\n\n\n\nNote: This function performs operations on the stream, and does not synchronize it, therefore, it requires synchronization or stream-ordered operations to use its results.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successfully launched, and an error code otherwise.",
+    "doc": "Perform batched asynchronous compression.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "For best performance, a chunk size of 65536 bytes is recommended.",
+        "type": "note"
+      },
+      {
+        "doc": "Violating any of the conditions listed in the parameter descriptions below may result in undefined behaviour.",
+        "type": "warning"
+      },
+      {
+        "doc": "This function performs operations on the stream, and does not synchronize it, therefore, it requires synchronization or stream-ordered operations to use its results.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "compress_opts": {
         "doc": "The Zstd compression options to use. Currently empty."
@@ -2824,6 +3829,9 @@
         "doc": "The size of the temporary GPU memory pointed to by `device_temp_ptr`."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successfully launched, and an error code otherwise."
+    },
     "source": "zstd.h"
   },
   "nvcompBatchedZstdCompressDefaultOpts": {
@@ -2832,9 +3840,15 @@
     "source": "zstd.h"
   },
   "nvcompBatchedZstdCompressGetMaxOutputChunkSize": {
-    "doc": "Get the maximum size that a chunk of size at most max_uncompressed_chunk_bytes could compress to. That is, the minimum amount of output memory required to be given `nvcompBatchedZstdCompressAsync` for each chunk.\n\n\n\nNote: For best performance, a chunk size of 65536 bytes is recommended.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the maximum size that a chunk of size at most max_uncompressed_chunk_bytes could compress to. That is, the minimum amount of output memory required to be given `nvcompBatchedZstdCompressAsync` for each chunk.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "For best performance, a chunk size of 65536 bytes is recommended.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "compress_opts": {
         "doc": "The Zstd compression options to use. Currently empty."
@@ -2846,12 +3860,21 @@
         "doc": "The maximum size of a chunk before compression."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "zstd.h"
   },
   "nvcompBatchedZstdCompressGetRequiredAlignments": {
-    "doc": "Get the minimum buffer alignment requirements for compression.\n\n\n\nNote: Providing buffers with alignments above the minimum requirements (e.g., 16- or 32-byte alignment) may help improve performance.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the minimum buffer alignment requirements for compression.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "Providing buffers with alignments above the minimum requirements (e.g., 16- or 32-byte alignment) may help improve performance.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "alignment_requirements": {
         "doc": "The minimum buffer alignment requirements for compression."
@@ -2860,12 +3883,29 @@
         "doc": "Compression options."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "zstd.h"
   },
   "nvcompBatchedZstdCompressGetTempSize": {
-    "doc": "Get the amount of temporary memory required on the GPU for compression.\n\n\n\nNote: For best performance, a chunk size of 65536 bytes is recommended.\n\n\n\nNote: This function must be called using the same CUDA device as the subsequent compression operations, since temporary storage requirements are architecture-specific.\n\n\n\nNote: This function does not enqueue asynchronous work on the stream; its result can be used immediately.\n\n\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the amount of temporary memory required on the GPU for compression.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "For best performance, a chunk size of 65536 bytes is recommended.",
+        "type": "note"
+      },
+      {
+        "doc": "This function must be called using the same CUDA device as the subsequent compression operations, since temporary storage requirements are architecture-specific.",
+        "type": "note"
+      },
+      {
+        "doc": "This function does not enqueue asynchronous work on the stream; its result can be used immediately.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "compress_opts": {
         "doc": "Compression options."
@@ -2886,12 +3926,25 @@
         "doc": "The amount of GPU memory that will be temporarily required during compression. The value is returned on the host side."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "zstd.h"
   },
   "nvcompBatchedZstdCompressGetTempSizeSync": {
-    "doc": "Get the amount of temporary memory required on the GPU for compression synchronously.\n\n\n\nNote: This function may perform operations on the stream; if so, it will synchronize it internally. Therefore, it does not require additional synchronization after it returns, and the result can be used immediately.\n\n\n\nNote: For best performance, a chunk size of 65536 bytes is recommended.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the amount of temporary memory required on the GPU for compression synchronously.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "This function may perform operations on the stream; if so, it will synchronize it internally. Therefore, it does not require additional synchronization after it returns, and the result can be used immediately.",
+        "type": "note"
+      },
+      {
+        "doc": "For best performance, a chunk size of 65536 bytes is recommended.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "compress_opts": {
         "doc": "Compression options."
@@ -2918,6 +3971,9 @@
         "doc": "The amount of GPU memory that will be temporarily required during compression. The value is returned on the host side."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "zstd.h"
   },
   "nvcompBatchedZstdCompressOpts_t": {
@@ -2930,9 +3986,23 @@
     "source": "zstd.h"
   },
   "nvcompBatchedZstdDecompressAsync": {
-    "doc": "Perform batched asynchronous decompression.\n\n\n\nWarning: Violating any of the conditions listed in the parameter descriptions below may result in undefined behaviour.\n\n\n\nWarning: Providing a corrupt buffer for decompression will result in undefined behavior.\n\n\n\nNote: This function performs operations on the stream, and does not synchronize it, therefore, it requires synchronization or stream-ordered operations to use its results.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successfully launched, and an error code otherwise.",
+    "doc": "Perform batched asynchronous decompression.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "Violating any of the conditions listed in the parameter descriptions below may result in undefined behaviour.",
+        "type": "warning"
+      },
+      {
+        "doc": "Providing a corrupt buffer for decompression will result in undefined behavior.",
+        "type": "warning"
+      },
+      {
+        "doc": "This function performs operations on the stream, and does not synchronize it, therefore, it requires synchronization or stream-ordered operations to use its results.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "decompress_opts": {
         "doc": "Decompression options."
@@ -2968,6 +4038,9 @@
         "doc": "The size of the temporary GPU space."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successfully launched, and an error code otherwise."
+    },
     "source": "zstd.h"
   },
   "nvcompBatchedZstdDecompressDefaultOpts": {
@@ -2976,9 +4049,15 @@
     "source": "zstd.h"
   },
   "nvcompBatchedZstdDecompressGetRequiredAlignments": {
-    "doc": "Get the minimum buffer alignment requirements for decompression.\n\n\n\nNote: Providing buffers with alignments above the minimum requirements (e.g., 16- or 32-byte alignment) may help improve performance.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the minimum buffer alignment requirements for decompression.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "Providing buffers with alignments above the minimum requirements (e.g., 16- or 32-byte alignment) may help improve performance.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "alignment_requirements": {
         "doc": "The minimum buffer alignment requirements for decompression."
@@ -2987,12 +4066,21 @@
         "doc": "Decompression options."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "zstd.h"
   },
   "nvcompBatchedZstdDecompressGetTempSize": {
-    "doc": "Get the amount of temporary memory required on the GPU for decompression.\n\n\n\nNote: This function does not enqueue asynchronous work on the stream; its result can be used immediately.\n\n\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the amount of temporary memory required on the GPU for decompression.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "This function does not enqueue asynchronous work on the stream; its result can be used immediately.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "decompress_opts": {
         "doc": "Decompression options."
@@ -3013,12 +4101,21 @@
         "doc": "The amount of GPU memory that will be temporarily required during decompression. The value is returned on the host side."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "zstd.h"
   },
   "nvcompBatchedZstdDecompressGetTempSizeSync": {
-    "doc": "Get the amount of temporary memory required on the GPU for decompression synchronously.\n\n\n\nNote: This function may perform operations on the stream; if so, it will synchronize it internally. Therefore, it does not require additional synchronization after it returns, and the result can be used immediately.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Get the amount of temporary memory required on the GPU for decompression synchronously.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "This function may perform operations on the stream; if so, it will synchronize it internally. Therefore, it does not require additional synchronization after it returns, and the result can be used immediately.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "decompress_opts": {
         "doc": "Decompression options."
@@ -3048,6 +4145,9 @@
         "doc": "The amount of GPU memory that will be temporarily required during decompression. The value is returned on the host side."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "zstd.h"
   },
   "nvcompBatchedZstdDecompressOpts_t": {
@@ -3063,9 +4163,19 @@
     "source": "zstd.h"
   },
   "nvcompBatchedZstdGetDecompressSizeAsync": {
-    "doc": "Asynchronously compute the number of bytes of uncompressed data for each compressed chunk.\n\n\n\nWarning: Violating any of the conditions listed in the parameter descriptions below may result in undefined behaviour.\n\n\n\nNote: This function performs operations on the stream, and does not synchronize it, therefore, it requires synchronization or stream-ordered operations to use its results.\n\n\n\n\n\n# Return value\n\nnvcompSuccess if successful, and an error code otherwise.",
+    "doc": "Asynchronously compute the number of bytes of uncompressed data for each compressed chunk.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "Violating any of the conditions listed in the parameter descriptions below may result in undefined behaviour.",
+        "type": "warning"
+      },
+      {
+        "doc": "This function performs operations on the stream, and does not synchronize it, therefore, it requires synchronization or stream-ordered operations to use its results.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "device_compressed_chunk_bytes": {
         "doc": "Array with size `num_chunks` of sizes of the compressed buffers in bytes. The sizes should reside in device-accessible memory."
@@ -3083,6 +4193,9 @@
         "doc": "The CUDA stream to operate on."
       }
     },
+    "return_value": {
+      "doc": "nvcompSuccess if successful, and an error code otherwise."
+    },
     "source": "zstd.h"
   },
   "nvcompBitcompCompressionMaxAllowedChunkSize": {
@@ -3091,18 +4204,36 @@
     "source": "bitcomp.h"
   },
   "nvcompBitcompDecompressionMaxAllowedChunkSize": {
-    "doc": "The maximum supported compressed and decompressed chunk size in bytes for the Bitcomp decompressor.\n\nNote: To maximize decompression performance, users are encouraged to compress in smaller chunks, for example 64KiB.",
+    "doc": "The maximum supported compressed and decompressed chunk size in bytes for the Bitcomp decompressor.",
     "members": {},
+    "notes": [
+      {
+        "doc": "To maximize decompression performance, users are encouraged to compress in smaller chunks, for example 64KiB.",
+        "type": "note"
+      }
+    ],
     "source": "bitcomp.h"
   },
   "nvcompBitcompRequiredCompressionAlignment": {
-    "doc": "The most restrictive of the minimum alignment requirements for void-type CUDA memory buffers used for input, output, or temporary memory, passed to compression functions.\n\n\n\nNote: In all cases, typed memory buffers must still be aligned to their type's size, e.g., 4 bytes for `int`.",
+    "doc": "The most restrictive of the minimum alignment requirements for void-type CUDA memory buffers used for input, output, or temporary memory, passed to compression functions.",
     "members": {},
+    "notes": [
+      {
+        "doc": "In all cases, typed memory buffers must still be aligned to their type's size, e.g., 4 bytes for `int`.",
+        "type": "note"
+      }
+    ],
     "source": "bitcomp.h"
   },
   "nvcompBitcompRequiredDecompressionAlignment": {
-    "doc": "The most restrictive of the minimum alignment requirements for void-type CUDA memory buffers used for input, output, or temporary memory, passed to decompression functions.\n\n\n\nNote: In all cases, typed memory buffers must still be aligned to their type's size, e.g., 4 bytes for `int`.",
+    "doc": "The most restrictive of the minimum alignment requirements for void-type CUDA memory buffers used for input, output, or temporary memory, passed to decompression functions.",
     "members": {},
+    "notes": [
+      {
+        "doc": "In all cases, typed memory buffers must still be aligned to their type's size, e.g., 4 bytes for `int`.",
+        "type": "note"
+      }
+    ],
     "source": "bitcomp.h"
   },
   "nvcompCRC32": {
@@ -3150,7 +4281,14 @@
   },
   "nvcompCRC32KernelKind_t": {
     "doc": "Enumeration of kernel kinds for CRC32 computation.",
-    "members": {},
+    "members": {
+      "nvcompCRC32BlockKernel": {
+        "value": 1
+      },
+      "nvcompCRC32WarpKernel": {
+        "value": 0
+      }
+    },
     "source": "crc32.h"
   },
   "nvcompCRC32LastSegment": {
@@ -3170,7 +4308,20 @@
   },
   "nvcompCRC32SegmentKind_t": {
     "doc": "Enumeration specifying segment types for streaming CRC32 computation.",
-    "members": {},
+    "members": {
+      "nvcompCRC32FirstSegment": {
+        "value": 1
+      },
+      "nvcompCRC32LastSegment": {
+        "value": 3
+      },
+      "nvcompCRC32MidSegment": {
+        "value": 2
+      },
+      "nvcompCRC32OnlySegment": {
+        "value": 0
+      }
+    },
     "source": "crc32.h"
   },
   "nvcompCRC32Spec_t": {
@@ -3286,8 +4437,14 @@
     "source": "cascaded.h"
   },
   "nvcompCascadedDecompressionMaxAllowedChunkSize": {
-    "doc": "The maximum supported compressed and decompressed chunk size in bytes for the Cascaded decompressor.\n\nNote: To maximize decompression performance, users are encouraged to compress in smaller chunks, for example 64KiB.",
+    "doc": "The maximum supported compressed and decompressed chunk size in bytes for the Cascaded decompressor.",
     "members": {},
+    "notes": [
+      {
+        "doc": "To maximize decompression performance, users are encouraged to compress in smaller chunks, for example 64KiB.",
+        "type": "note"
+      }
+    ],
     "source": "cascaded.h"
   },
   "nvcompCascadedFineGrainedEncoding_t": {
@@ -3301,13 +4458,25 @@
     "source": "cascaded.h"
   },
   "nvcompCascadedRequiredCompressionAlignment": {
-    "doc": "The most restrictive of the minimum alignment requirements for void-type CUDA memory buffers used for input, output, or temporary memory, passed to compression functions.\n\n\n\nNote: In all cases, typed memory buffers must still be aligned to their type's size, e.g., 4 bytes for `int`.",
+    "doc": "The most restrictive of the minimum alignment requirements for void-type CUDA memory buffers used for input, output, or temporary memory, passed to compression functions.",
     "members": {},
+    "notes": [
+      {
+        "doc": "In all cases, typed memory buffers must still be aligned to their type's size, e.g., 4 bytes for `int`.",
+        "type": "note"
+      }
+    ],
     "source": "cascaded.h"
   },
   "nvcompCascadedRequiredDecompressionAlignment": {
-    "doc": "The most restrictive of the minimum alignment requirements for void-type CUDA memory buffers used for input, output, or temporary memory, passed to decompression functions.\n\n\n\nNote: In all cases, typed memory buffers must still be aligned to their type's size, e.g., 4 bytes for `int`.",
+    "doc": "The most restrictive of the minimum alignment requirements for void-type CUDA memory buffers used for input, output, or temporary memory, passed to decompression functions.",
     "members": {},
+    "notes": [
+      {
+        "doc": "In all cases, typed memory buffers must still be aligned to their type's size, e.g., 4 bytes for `int`.",
+        "type": "note"
+      }
+    ],
     "source": "cascaded.h"
   },
   "nvcompCascadedTerminalCodec_t": {
@@ -3316,47 +4485,99 @@
     "source": "cascaded.h"
   },
   "nvcompDeflateCompressionMaxAllowedChunkSize": {
-    "doc": "The maximum supported uncompressed chunk size in bytes for the Deflate compressor.\n\n\n\nNote: Although chunk sizes up to 2GiB are theoretically possible, compression with large chunks may be very slow or use large amounts of temporary memory, so caution is advised when using chunk sizes above 64KiB.",
+    "doc": "The maximum supported uncompressed chunk size in bytes for the Deflate compressor.",
     "members": {},
+    "notes": [
+      {
+        "doc": "Although chunk sizes up to 2GiB are theoretically possible, compression with large chunks may be very slow or use large amounts of temporary memory, so caution is advised when using chunk sizes above 64KiB.",
+        "type": "note"
+      }
+    ],
     "source": "deflate.h"
   },
   "nvcompDeflateDecompressionMaxAllowedChunkSize": {
-    "doc": "The maximum supported compressed and decompressed chunk size in bytes for the Deflate decompressor.\n\nNote: To maximize decompression performance, users are encouraged to compress in smaller chunks, for example 64KiB.\n\nNote: The hardware Decompression Engine (DE) may have different maximum chunk size limits. This can be queried through `cuDeviceGetAttribute` with `CU_DEVICE_ATTRIBUTE_MEM_DECOMPRESS_MAXIMUM_LENGTH`.",
+    "doc": "The maximum supported compressed and decompressed chunk size in bytes for the Deflate decompressor.",
     "members": {},
+    "notes": [
+      {
+        "doc": "To maximize decompression performance, users are encouraged to compress in smaller chunks, for example 64KiB.",
+        "type": "note"
+      },
+      {
+        "doc": "The hardware Decompression Engine (DE) may have different maximum chunk size limits. This can be queried through `cuDeviceGetAttribute` with `CU_DEVICE_ATTRIBUTE_MEM_DECOMPRESS_MAXIMUM_LENGTH`.",
+        "type": "note"
+      }
+    ],
     "source": "deflate.h"
   },
   "nvcompDeflateRequiredCompressionAlignment": {
-    "doc": "The most restrictive of the minimum alignment requirements for void-type CUDA memory buffers used for input, output, or temporary memory, passed to compression functions.\n\n\n\nNote: In all cases, typed memory buffers must still be aligned to their type's size, e.g., 4 bytes for `int`.",
+    "doc": "The most restrictive of the minimum alignment requirements for void-type CUDA memory buffers used for input, output, or temporary memory, passed to compression functions.",
     "members": {},
+    "notes": [
+      {
+        "doc": "In all cases, typed memory buffers must still be aligned to their type's size, e.g., 4 bytes for `int`.",
+        "type": "note"
+      }
+    ],
     "source": "deflate.h"
   },
   "nvcompDeflateRequiredDecompressionAlignment": {
-    "doc": "The most restrictive of the minimum alignment requirements for void-type CUDA memory buffers used for input, output, or temporary memory, passed to decompression functions.\n\n\n\nNote: In all cases, typed memory buffers must still be aligned to their type's size, e.g., 4 bytes for `int`.",
+    "doc": "The most restrictive of the minimum alignment requirements for void-type CUDA memory buffers used for input, output, or temporary memory, passed to decompression functions.",
     "members": {},
+    "notes": [
+      {
+        "doc": "In all cases, typed memory buffers must still be aligned to their type's size, e.g., 4 bytes for `int`.",
+        "type": "note"
+      }
+    ],
     "source": "deflate.h"
   },
   "nvcompGdeflateCompressionMaxAllowedChunkSize": {
-    "doc": "The maximum supported uncompressed chunk size in bytes for the Gdeflate compressor.\n\n\n\nNote: Although chunk sizes up to 2GB are theoretically possible, compression with large chunks may be very slow or use large amounts of temporary memory, so caution is advised when using chunk sizes above 64KB.",
+    "doc": "The maximum supported uncompressed chunk size in bytes for the Gdeflate compressor.",
     "members": {},
+    "notes": [
+      {
+        "doc": "Although chunk sizes up to 2GB are theoretically possible, compression with large chunks may be very slow or use large amounts of temporary memory, so caution is advised when using chunk sizes above 64KB.",
+        "type": "note"
+      }
+    ],
     "source": "gdeflate.h"
   },
   "nvcompGdeflateDecompressionMaxAllowedChunkSize": {
-    "doc": "The maximum supported compressed and decompressed chunk size in bytes for the GDeflate decompressor.\n\nNote: To maximize decompression performance, users are encouraged to compress in smaller chunks, for example 64KiB.",
+    "doc": "The maximum supported compressed and decompressed chunk size in bytes for the GDeflate decompressor.",
     "members": {},
+    "notes": [
+      {
+        "doc": "To maximize decompression performance, users are encouraged to compress in smaller chunks, for example 64KiB.",
+        "type": "note"
+      }
+    ],
     "source": "gdeflate.h"
   },
   "nvcompGdeflateRequiredCompressionAlignment": {
-    "doc": "The most restrictive of the minimum alignment requirements for void-type CUDA memory buffers used for input, output, or temporary memory, passed to compression functions.\n\n\n\nNote: In all cases, typed memory buffers must still be aligned to their type's size, e.g., 4 bytes for `int`.",
+    "doc": "The most restrictive of the minimum alignment requirements for void-type CUDA memory buffers used for input, output, or temporary memory, passed to compression functions.",
     "members": {},
+    "notes": [
+      {
+        "doc": "In all cases, typed memory buffers must still be aligned to their type's size, e.g., 4 bytes for `int`.",
+        "type": "note"
+      }
+    ],
     "source": "gdeflate.h"
   },
   "nvcompGdeflateRequiredDecompressionAlignment": {
-    "doc": "The most restrictive of the minimum alignment requirements for void-type CUDA memory buffers used for input, output, or temporary memory, passed to decompression functions.\n\n\n\nNote: In all cases, typed memory buffers must still be aligned to their type's size, e.g., 4 bytes for `int`.",
+    "doc": "The most restrictive of the minimum alignment requirements for void-type CUDA memory buffers used for input, output, or temporary memory, passed to decompression functions.",
     "members": {},
+    "notes": [
+      {
+        "doc": "In all cases, typed memory buffers must still be aligned to their type's size, e.g., 4 bytes for `int`.",
+        "type": "note"
+      }
+    ],
     "source": "gdeflate.h"
   },
   "nvcompGetProperties": {
-    "doc": "Retrieve the nvCOMP library properties.\n\n\n\n\n\n# Return value\n\nnvcompErrorInvalidValue if properties is nullptr, nvcompSuccess otherwise.",
+    "doc": "Retrieve the nvCOMP library properties.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -3364,10 +4585,13 @@
         "doc": "Retrieved nvCOMP properties in an nvcompProperties_t struct."
       }
     },
+    "return_value": {
+      "doc": "nvcompErrorInvalidValue if properties is nullptr, nvcompSuccess otherwise."
+    },
     "source": "nvcomp.h"
   },
   "nvcompGetStatusString": {
-    "doc": "Returns the description string for an error code.\n\n\n\n\n\n# Return value\n\nPointer to a NULL-terminated string.",
+    "doc": "Returns the description string for an error code.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -3375,31 +4599,64 @@
         "doc": "Status to convert to string"
       }
     },
+    "return_value": {
+      "doc": "Pointer to a NULL-terminated string."
+    },
     "source": "nvcomp.h"
   },
   "nvcompGzipCompressionMaxAllowedChunkSize": {
-    "doc": "The maximum supported uncompressed chunk size in bytes for Gzip compression.\n\nNote: The implementation balances work internally, so throughput is largely insensitive to the chosen chunk size.",
+    "doc": "The maximum supported uncompressed chunk size in bytes for Gzip compression.",
     "members": {},
+    "notes": [
+      {
+        "doc": "The implementation balances work internally, so throughput is largely insensitive to the chosen chunk size.",
+        "type": "note"
+      }
+    ],
     "source": "gzip.h"
   },
   "nvcompGzipLookaheadDecompressionMaxAllowedChunkSize": {
-    "doc": "The maximum supported compressed and decompressed chunk size in bytes for the Gzip decompressor when using the lookahead algorithm.\n\nNote: The hardware Decompression Engine (DE) may have different maximum chunk size limits. This can be queried through `cuDeviceGetAttribute` with `CU_DEVICE_ATTRIBUTE_MEM_DECOMPRESS_MAXIMUM_LENGTH`.",
+    "doc": "The maximum supported compressed and decompressed chunk size in bytes for the Gzip decompressor when using the lookahead algorithm.",
     "members": {},
+    "notes": [
+      {
+        "doc": "The hardware Decompression Engine (DE) may have different maximum chunk size limits. This can be queried through `cuDeviceGetAttribute` with `CU_DEVICE_ATTRIBUTE_MEM_DECOMPRESS_MAXIMUM_LENGTH`.",
+        "type": "note"
+      }
+    ],
     "source": "gzip.h"
   },
   "nvcompGzipNaiveDecompressionMaxAllowedChunkSize": {
-    "doc": "The maximum supported compressed and decompressed chunk size in bytes for the Gzip decompressor when using the naive algorithm.\n\nNote: To maximize decompression performance, users are encouraged to compress in smaller chunks, for example 64KiB, or use the lookahead algorithm.",
+    "doc": "The maximum supported compressed and decompressed chunk size in bytes for the Gzip decompressor when using the naive algorithm.",
     "members": {},
+    "notes": [
+      {
+        "doc": "To maximize decompression performance, users are encouraged to compress in smaller chunks, for example 64KiB, or use the lookahead algorithm.",
+        "type": "note"
+      }
+    ],
     "source": "gzip.h"
   },
   "nvcompGzipRequiredCompressionAlignment": {
-    "doc": "The most restrictive of the minimum alignment requirements for void-type CUDA memory buffers used for input, output, or temporary memory, passed to compression functions.\n\n\n\nNote: In all cases, typed memory buffers must still be aligned to their type's size, e.g., 4 bytes for `int`.",
+    "doc": "The most restrictive of the minimum alignment requirements for void-type CUDA memory buffers used for input, output, or temporary memory, passed to compression functions.",
     "members": {},
+    "notes": [
+      {
+        "doc": "In all cases, typed memory buffers must still be aligned to their type's size, e.g., 4 bytes for `int`.",
+        "type": "note"
+      }
+    ],
     "source": "gzip.h"
   },
   "nvcompGzipRequiredDecompressionAlignment": {
-    "doc": "The most restrictive of the minimum alignment requirements for void-type CUDA memory buffers used for input, output, or temporary memory, passed to decompression functions.\n\n\n\nNote: In all cases, typed memory buffers must still be aligned to their type's size, e.g., 4 bytes for `int`.",
+    "doc": "The most restrictive of the minimum alignment requirements for void-type CUDA memory buffers used for input, output, or temporary memory, passed to decompression functions.",
     "members": {},
+    "notes": [
+      {
+        "doc": "In all cases, typed memory buffers must still be aligned to their type's size, e.g., 4 bytes for `int`.",
+        "type": "note"
+      }
+    ],
     "source": "gzip.h"
   },
   "nvcompLZ4CompressionMaxAllowedChunkSize": {
@@ -3408,18 +4665,40 @@
     "source": "lz4.h"
   },
   "nvcompLZ4DecompressionMaxAllowedChunkSize": {
-    "doc": "The maximum supported compressed and decompressed chunk size in bytes for the LZ4 decompressor.\n\nNote: To maximize decompression performance, users are encouraged to compress in smaller chunks, for example 64KiB.\n\nNote: The hardware Decompression Engine (DE) may have different maximum chunk size limits. This can be queried through `cuDeviceGetAttribute` with `CU_DEVICE_ATTRIBUTE_MEM_DECOMPRESS_MAXIMUM_LENGTH`.",
+    "doc": "The maximum supported compressed and decompressed chunk size in bytes for the LZ4 decompressor.",
     "members": {},
+    "notes": [
+      {
+        "doc": "To maximize decompression performance, users are encouraged to compress in smaller chunks, for example 64KiB.",
+        "type": "note"
+      },
+      {
+        "doc": "The hardware Decompression Engine (DE) may have different maximum chunk size limits. This can be queried through `cuDeviceGetAttribute` with `CU_DEVICE_ATTRIBUTE_MEM_DECOMPRESS_MAXIMUM_LENGTH`.",
+        "type": "note"
+      }
+    ],
     "source": "lz4.h"
   },
   "nvcompLZ4RequiredCompressionAlignment": {
-    "doc": "The most restrictive of the minimum alignment requirements for void-type CUDA memory buffers used for input, output, or temporary memory, passed to compression functions.\n\n\n\nNote: In all cases, typed memory buffers must still be aligned to their type's size, e.g., 4 bytes for `int`.",
+    "doc": "The most restrictive of the minimum alignment requirements for void-type CUDA memory buffers used for input, output, or temporary memory, passed to compression functions.",
     "members": {},
+    "notes": [
+      {
+        "doc": "In all cases, typed memory buffers must still be aligned to their type's size, e.g., 4 bytes for `int`.",
+        "type": "note"
+      }
+    ],
     "source": "lz4.h"
   },
   "nvcompLZ4RequiredDecompressionAlignment": {
-    "doc": "The most restrictive of the minimum alignment requirements for void-type CUDA memory buffers used for input, output, or temporary memory, passed to decompression functions.\n\n\n\nNote: In all cases, typed memory buffers must still be aligned to their type's size, e.g., 4 bytes for `int`.",
+    "doc": "The most restrictive of the minimum alignment requirements for void-type CUDA memory buffers used for input, output, or temporary memory, passed to decompression functions.",
     "members": {},
+    "notes": [
+      {
+        "doc": "In all cases, typed memory buffers must still be aligned to their type's size, e.g., 4 bytes for `int`.",
+        "type": "note"
+      }
+    ],
     "source": "lz4.h"
   },
   "nvcompSnappyCompressionMaxAllowedChunkSize": {
@@ -3428,18 +4707,40 @@
     "source": "snappy.h"
   },
   "nvcompSnappyDecompressionMaxAllowedChunkSize": {
-    "doc": "The maximum supported compressed and decompressed chunk size in bytes for the Snappy decompressor.\n\nNote: To maximize decompression performance, users are encouraged to compress in smaller chunks, for example 64KiB.\n\nNote: The hardware Decompression Engine (DE) may have different maximum chunk size limits. This can be queried through `cuDeviceGetAttribute` with `CU_DEVICE_ATTRIBUTE_MEM_DECOMPRESS_MAXIMUM_LENGTH`.",
+    "doc": "The maximum supported compressed and decompressed chunk size in bytes for the Snappy decompressor.",
     "members": {},
+    "notes": [
+      {
+        "doc": "To maximize decompression performance, users are encouraged to compress in smaller chunks, for example 64KiB.",
+        "type": "note"
+      },
+      {
+        "doc": "The hardware Decompression Engine (DE) may have different maximum chunk size limits. This can be queried through `cuDeviceGetAttribute` with `CU_DEVICE_ATTRIBUTE_MEM_DECOMPRESS_MAXIMUM_LENGTH`.",
+        "type": "note"
+      }
+    ],
     "source": "snappy.h"
   },
   "nvcompSnappyRequiredCompressionAlignment": {
-    "doc": "The most restrictive of the minimum alignment requirements for void-type CUDA memory buffers used for input, output, or temporary memory, passed to compression functions.\n\n\n\nNote: In all cases, typed memory buffers must still be aligned to their type's size, e.g., 4 bytes for `int`.",
+    "doc": "The most restrictive of the minimum alignment requirements for void-type CUDA memory buffers used for input, output, or temporary memory, passed to compression functions.",
     "members": {},
+    "notes": [
+      {
+        "doc": "In all cases, typed memory buffers must still be aligned to their type's size, e.g., 4 bytes for `int`.",
+        "type": "note"
+      }
+    ],
     "source": "snappy.h"
   },
   "nvcompSnappyRequiredDecompressionAlignment": {
-    "doc": "The most restrictive of the minimum alignment requirements for void-type CUDA memory buffers used for input, output, or temporary memory, passed to decompression functions.\n\n\n\nNote: In all cases, typed memory buffers must still be aligned to their type's size, e.g., 4 bytes for `int`.",
+    "doc": "The most restrictive of the minimum alignment requirements for void-type CUDA memory buffers used for input, output, or temporary memory, passed to decompression functions.",
     "members": {},
+    "notes": [
+      {
+        "doc": "In all cases, typed memory buffers must still be aligned to their type's size, e.g., 4 bytes for `int`.",
+        "type": "note"
+      }
+    ],
     "source": "snappy.h"
   },
   "nvcompZstdCompressionMaxAllowedChunkSize": {
@@ -3448,18 +4749,36 @@
     "source": "zstd.h"
   },
   "nvcompZstdDecompressionMaxAllowedChunkSize": {
-    "doc": "The maximum supported compressed and decompressed chunk size in bytes for the Zstd decompressor.\n\nNote: To maximize decompression performance, users are encouraged to compress in smaller chunks, for example 64KiB.",
+    "doc": "The maximum supported compressed and decompressed chunk size in bytes for the Zstd decompressor.",
     "members": {},
+    "notes": [
+      {
+        "doc": "To maximize decompression performance, users are encouraged to compress in smaller chunks, for example 64KiB.",
+        "type": "note"
+      }
+    ],
     "source": "zstd.h"
   },
   "nvcompZstdRequiredCompressionAlignment": {
-    "doc": "The most restrictive of the minimum alignment requirements for void-type CUDA memory buffers used for input, output, or temporary memory, passed to compression functions.\n\n\n\nNote: In all cases, typed memory buffers must still be aligned to their type's size, e.g., 4 bytes for `int`.",
+    "doc": "The most restrictive of the minimum alignment requirements for void-type CUDA memory buffers used for input, output, or temporary memory, passed to compression functions.",
     "members": {},
+    "notes": [
+      {
+        "doc": "In all cases, typed memory buffers must still be aligned to their type's size, e.g., 4 bytes for `int`.",
+        "type": "note"
+      }
+    ],
     "source": "zstd.h"
   },
   "nvcompZstdRequiredDecompressionAlignment": {
-    "doc": "The most restrictive of the minimum alignment requirements for void-type CUDA memory buffers used for input, output, or temporary memory, passed to decompression functions.\n\n\n\nNote: In all cases, typed memory buffers must still be aligned to their type's size, e.g., 4 bytes for `int`.",
+    "doc": "The most restrictive of the minimum alignment requirements for void-type CUDA memory buffers used for input, output, or temporary memory, passed to decompression functions.",
     "members": {},
+    "notes": [
+      {
+        "doc": "In all cases, typed memory buffers must still be aligned to their type's size, e.g., 4 bytes for `int`.",
+        "type": "note"
+      }
+    ],
     "source": "zstd.h"
   },
   "singe_nvcomp_alignments": {

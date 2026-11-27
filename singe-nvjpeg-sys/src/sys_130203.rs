@@ -96,7 +96,7 @@ impl nvjpegExifOrientation {
         8,
     );
 }
-/// Enums for EXIF Orientation
+/// The [`nvjpegExifOrientation_t`] enum represents the exif orientation in a jfif(jpeg) file. Exif orientation information is typically used to denote the digital camera sensor orientation at the time of image capture.
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvjpegExifOrientation(pub ::core::ffi::c_uint);
@@ -428,6 +428,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `type_`: One of the supported [`libraryPropertyType`] values, that is, MAJOR_VERSION, MINOR_VERSION or PATCH_LEVEL.
     /// - `value`: The numeric value corresponding to the specific [`libraryPropertyType`] requested.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] — An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegGetProperty(
         type_: libraryPropertyType,
         value: *mut ::core::ffi::c_int,
@@ -440,6 +444,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `type_`: One of the supported [`libraryPropertyType`] values, that is, MAJOR_VERSION, MINOR_VERSION or PATCH_LEVEL.
     /// - `value`: The numeric value corresponding to the specific [`libraryPropertyType`] requested.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] — An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegGetCudartProperty(
         type_: libraryPropertyType,
         value: *mut ::core::ffi::c_int,
@@ -454,6 +462,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `backend`: Backend parameter for [`nvjpegDecodeBatched`] API. If this is set to DEFAULT then it automatically chooses one of the underlying algorithms.
     /// - `handle`: The library handle.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] - An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     #[deprecated]
     pub fn nvjpegCreate(
         backend: nvjpegBackend_t,
@@ -467,6 +479,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Parameters
     ///
     /// - `handle`: The library handle.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] - An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegCreateSimple(handle: *mut nvjpegHandle_t) -> nvjpegStatus_t;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -479,6 +495,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `pinned_allocator`: Pinned host memory allocator. See [`nvjpegPinnedAllocator_t`]structure description. If NULL is provided, then the default CUDA runtime functions `cudaHostAlloc()` and `cudaFreeHost()` will be used.
     /// - `flags`: Refer to [nvJPEG Flags](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-flags) for details.
     /// - `handle`: The library handle.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] — An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegCreateEx(
         backend: nvjpegBackend_t,
         dev_allocator: *mut nvjpegDevAllocator_t,
@@ -497,6 +517,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `pinned_allocator`: Extended pinned memory allocator. See [`nvjpegPinnedAllocatorV2_t`]structure description. Cannot be NULL.
     /// - `flags`: Refer to [nvJPEG Flags](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-flags) for details.
     /// - `handle`: The library handle.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] - An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegCreateExV2(
         backend: nvjpegBackend_t,
         dev_allocator: *mut nvjpegDevAllocatorV2_t,
@@ -511,6 +535,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Parameters
     ///
     /// - `handle`: The library handle to release.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] - An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegDestroy(handle: nvjpegHandle_t) -> nvjpegStatus_t;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -520,6 +548,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `padding`: Device memory padding to use for all further device memory allocations.
     /// - `handle`: The library handle.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] - An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegSetDeviceMemoryPadding(
         padding: size_t,
         handle: nvjpegHandle_t,
@@ -532,6 +564,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `padding`: Device memory padding that is currently used for device memory allocations.
     /// - `handle`: The library handle.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] - An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegGetDeviceMemoryPadding(
         padding: *mut size_t,
         handle: nvjpegHandle_t,
@@ -544,6 +580,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `padding`: Pinned host memory padding to use for all further pinned host memory allocations.
     /// - `handle`: The library handle.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] - An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegSetPinnedMemoryPadding(
         padding: size_t,
         handle: nvjpegHandle_t,
@@ -556,6 +596,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `padding`: Pinned host memory padding that is currently used for pinned host memory allocations.
     /// - `handle`: The library handle.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] — An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegGetPinnedMemoryPadding(
         padding: *mut size_t,
         handle: nvjpegHandle_t,
@@ -563,6 +607,10 @@ singe_loader::functions! { crate::LIBRARY;
 }
 singe_loader::functions! { crate::LIBRARY;
     /// Retrieve hardware decoder details such as number of engines and number of cores available in each engine.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] - An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegGetHardwareDecoderInfo(
         handle: nvjpegHandle_t,
         num_engines: *mut ::core::ffi::c_uint,
@@ -571,6 +619,10 @@ singe_loader::functions! { crate::LIBRARY;
 }
 singe_loader::functions! { crate::LIBRARY;
     /// Retrieve the number of hardware encoder engines.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] - An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegGetHardwareEncoderInfo(
         handle: nvjpegHandle_t,
         num_engines: *mut ::core::ffi::c_uint,
@@ -583,6 +635,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `handle`: The library handle.
     /// - `jpeg_handle`: The image state handle.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] — An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegJpegStateCreate(
         handle: nvjpegHandle_t,
         jpeg_handle: *mut nvjpegJpegState_t,
@@ -590,6 +646,10 @@ singe_loader::functions! { crate::LIBRARY;
 }
 singe_loader::functions! { crate::LIBRARY;
     /// Releases the image internal structure.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] - An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegJpegStateDestroy(jpeg_handle: nvjpegJpegState_t) -> nvjpegStatus_t;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -604,6 +664,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `subsampling`: Chroma subsampling for the 1- or 3- channel encoding.
     /// - `widths`: Pointer to the first element of array of size NVJPEG_MAX_COMPONENT, where the width of each channel (up to NVJPEG_MAX_COMPONENT) will be saved. If the channel is not encoded, then the corresponding value would be zero.
     /// - `heights`: Pointer to the first element of array of size NVJPEG_MAX_COMPONENT, where the height of each channel (up to NVJPEG_MAX_COMPONENT) will be saved. If the channel is not encoded, then the corresponding value would be zero.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] — An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegGetImageInfo(
         handle: nvjpegHandle_t,
         data: *const ::core::ffi::c_uchar,
@@ -628,6 +692,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `output_format`: Format in which the decoded output will be saved.
     /// - `destination`: Pointer to the structure that describes the output destination. This structure should be on the host (CPU), but the pointers in this structure should be pointing to the device (i.e., GPU) memory. See `nvjpegImage_t.`
     /// - `stream`: The CUDA stream where all of the GPU work will be submitted.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] — An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegDecode(
         handle: nvjpegHandle_t,
         jpeg_handle: nvjpegJpegState_t,
@@ -648,6 +716,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `batch_size`: Batch size.
     /// - `max_cpu_threads`: This parameter is no longer used by the library.
     /// - `output_format`: Format in which the decoded output will be saved.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] — An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegDecodeBatchedInitialize(
         handle: nvjpegHandle_t,
         jpeg_handle: nvjpegJpegState_t,
@@ -667,6 +739,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `lengths`: Pointer to the first element of array of input sizes. Size of array is assumed to be batch_size provided to [`nvjpegDecodeBatchedInitialize`], the batch initialization function.
     /// - `destinations`: Pointer to the first element of array of output descriptors. The size of array is assumed to be batch_size provided to `nvjpegDecodeBatchedInitialize(),` the batch initialization function. See also [`nvjpegImage_t`].
     /// - `stream`: The CUDA stream where all the GPU work will be submitted.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] — An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegDecodeBatched(
         handle: nvjpegHandle_t,
         jpeg_handle: nvjpegJpegState_t,
@@ -697,6 +773,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `height`: Maximum height of image that will be decoded.
     /// - `chroma_subsampling`: Chroma-subsampling of the images.
     /// - `output_format`: Format in which the decoded output will be saved.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] — An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegDecodeBatchedPreAllocate(
         handle: nvjpegHandle_t,
         jpeg_handle: nvjpegJpegState_t,
@@ -716,6 +796,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `jpeg_handle`: The image state handle.
     /// - `data`: Pointer to the JPEG tables bitstream. Can be set to NULL to reset the jpeg tables.
     /// - `length`: JPEG tables bitstream size.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] — An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegDecodeBatchedParseJpegTables(
         handle: nvjpegHandle_t,
         jpeg_handle: nvjpegJpegState_t,
@@ -1034,6 +1118,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `handle`: Library handle.
     /// - `pinned_allocator`: Pinned host memory allocator. See [`nvjpegPinnedAllocator_t`] structure description.
     /// - `buffer`: nvJPEG pinned buffer object.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] — An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegBufferPinnedCreate(
         handle: nvjpegHandle_t,
         pinned_allocator: *mut nvjpegPinnedAllocator_t,
@@ -1048,6 +1136,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `handle`: Library handle.
     /// - `pinned_allocator`: Extended pinned host memory allocator. See [nvJPEG Extended Host Pinned Memory Allocator Interface](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-host-pinned-memory-allocator-interface-v2) structure description.
     /// - `buffer`: nvJPEG pinned buffer object.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] - An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegBufferPinnedCreateV2(
         handle: nvjpegHandle_t,
         pinned_allocator: *mut nvjpegPinnedAllocatorV2_t,
@@ -1063,6 +1155,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `buffer`: nvJPEG pinned buffer container.
     /// - `size`: Size in bytes of the pinned buffer.
     /// - `stream`: CUDA stream to use when `nvjpegBufferPinned_t buffer` is initialized using stream ordered allocators.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] — An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegBufferPinnedResize(
         buffer: nvjpegBufferPinned_t,
         size: size_t,
@@ -1075,6 +1171,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Parameters
     ///
     /// - `buffer`: nvJPEG pinned buffer object.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] — An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegBufferPinnedDestroy(buffer: nvjpegBufferPinned_t) -> nvjpegStatus_t;
 }
 /// Incomplete native type used by [`nvjpegBufferDevice_t`] handles. The native API owns its layout.
@@ -1093,6 +1193,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `handle`: Library handle.
     /// - `device_allocator`: Device memory allocator. See the [nvJPEG Device Memory Allocator Interface](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-memory-allocator-interface) structure description.
     /// - `buffer`: nvJPEG device buffer container.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] — An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegBufferDeviceCreate(
         handle: nvjpegHandle_t,
         device_allocator: *mut nvjpegDevAllocator_t,
@@ -1107,6 +1211,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `handle`: Library handle.
     /// - `device_allocator`: Extended device memory allocator. See `nvjpegDevAllocatorV2_t_t` structure description.
     /// - `buffer`: nvJPEG device buffer container.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] - An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegBufferDeviceCreateV2(
         handle: nvjpegHandle_t,
         device_allocator: *mut nvjpegDevAllocatorV2_t,
@@ -1122,6 +1230,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `buffer`: nvJPEG device buffer container.
     /// - `size`: Size in bytes of the device buffer.
     /// - `stream`: CUDA stream to use when `nvjpegBufferDevice_t buffer` is initialized using stream ordered allocators.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] — An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegBufferDeviceResize(
         buffer: nvjpegBufferDevice_t,
         size: size_t,
@@ -1134,6 +1246,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Parameters
     ///
     /// - `buffer`: nvJPEG device buffer container. Device pointers are stored within the host structures.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] — An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegBufferDeviceDestroy(buffer: nvjpegBufferDevice_t) -> nvjpegStatus_t;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -1144,6 +1260,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `buffer`: nvJPEG pinned buffer container.
     /// - `size`: Size in bytes of the pinned buffer.
     /// - `ptr`: Pointer to the pinned buffer.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] — An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegBufferPinnedRetrieve(
         buffer: nvjpegBufferPinned_t,
         size: *mut size_t,
@@ -1158,6 +1278,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `buffer`: nvJPEG device buffer container.
     /// - `size`: Device buffer size in bytes.
     /// - `ptr`: Pointer to the device buffer.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] — An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegBufferDeviceRetrieve(
         buffer: nvjpegBufferDevice_t,
         size: *mut size_t,
@@ -1171,6 +1295,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `decoder_state`: nvJPEG decoder state.
     /// - `pinned_buffer`: nvJPEG pinned buffer container.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] — An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegStateAttachPinnedBuffer(
         decoder_state: nvjpegJpegState_t,
         pinned_buffer: nvjpegBufferPinned_t,
@@ -1182,6 +1310,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Parameters
     ///
     /// - `decoder_state`: nvJPEG decoder state.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] — An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegStateAttachDeviceBuffer(
         decoder_state: nvjpegJpegState_t,
         device_buffer: nvjpegBufferDevice_t,
@@ -1202,6 +1334,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `handle`: Library handle.
     /// - `jpeg_stream`: Bitstream handle.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] — An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegJpegStreamCreate(
         handle: nvjpegHandle_t,
         jpeg_stream: *mut nvjpegJpegStream_t,
@@ -1213,6 +1349,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Parameters
     ///
     /// - `jpeg_stream`: Bitstream handle.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] — An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegJpegStreamDestroy(jpeg_stream: nvjpegJpegStream_t) -> nvjpegStatus_t;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -1226,6 +1366,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `save_metadata`: (Not enabled. Marked for future use). If not 0, then the JPEG stream metadata (headers, app markers, etc.) will be saved in the internal `JpegStream` structure for future usage. If 0, then the meta data (headers, app markerms etc.) will be discarded.
     /// - `save_stream`: If not 0, then the whole jpeg stream will be copied to the internal JpegStream structure, and the pointer to the JPEG file data will not be needed after this call. If 0, then `JpegStream` will just save the pointers (to JPEG file data), and these pointers will be used later during the image decoding.
     /// - `jpeg_stream`: The nvJPEG bitstream handle that stores the parsed bitstream information.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] — An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegJpegStreamParse(
         handle: nvjpegHandle_t,
         data: *const ::core::ffi::c_uchar,
@@ -1244,6 +1388,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `data`: Pointer to the bit-stream.
     /// - `length`: Bit-stream size.
     /// - `jpeg_stream`: The nvJPEG bitstream handle that stores the parsed bitstream information.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] — An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegJpegStreamParseHeader(
         handle: nvjpegHandle_t,
         data: *const ::core::ffi::c_uchar,
@@ -1260,6 +1408,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `data`: Pointer to the JPEG tables bitstream. Can be set to NULL to reset the JPEG tables.
     /// - `length`: JPEG tables bitstream size.
     /// - `jpeg_stream`: The nvJPEG bitstream handle that stores the parsed bitstream information.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] — An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegJpegStreamParseTables(
         handle: nvjpegHandle_t,
         data: *const ::core::ffi::c_uchar,
@@ -1274,6 +1426,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `jpeg_stream`: Input bitstream handle.
     /// - `jpeg_encoding`: Encoding type obtained—baseline or progressive.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] — An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegJpegStreamGetJpegEncoding(
         jpeg_stream: nvjpegJpegStream_t,
         jpeg_encoding: *mut nvjpegJpegEncoding_t,
@@ -1287,6 +1443,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `jpeg_stream`: Bitstream handle.
     /// - `width`: Frame height.
     /// - `height`: Frame width.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] — An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegJpegStreamGetFrameDimensions(
         jpeg_stream: nvjpegJpegStream_t,
         width: *mut ::core::ffi::c_uint,
@@ -1300,6 +1460,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `jpeg_stream`: Bitstream handle.
     /// - `components_num`: Number of encoded channels in the input.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] — An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegJpegStreamGetComponentsNum(
         jpeg_stream: nvjpegJpegStream_t,
         components_num: *mut ::core::ffi::c_uint,
@@ -1314,6 +1478,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `component`: Component index.
     /// - `width`: Component height.
     /// - `height`: Component width.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] — An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegJpegStreamGetComponentDimensions(
         jpeg_stream: nvjpegJpegStream_t,
         component: ::core::ffi::c_uint,
@@ -1328,6 +1496,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `jpeg_stream`: Bitstream handle.
     /// - `orientation_flag`: Exif orientation in JPEG stream.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] — An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegJpegStreamGetExifOrientation(
         jpeg_stream: nvjpegJpegStream_t,
         orientation_flag: *mut nvjpegExifOrientation_t,
@@ -1340,6 +1512,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `jpeg_stream`: Bitstream handle.
     /// - `precision`: Sample precision value.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] — An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegJpegStreamGetSamplePrecision(
         jpeg_stream: nvjpegJpegStream_t,
         precision: *mut ::core::ffi::c_uint,
@@ -1352,6 +1528,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `jpeg_stream`: Bitstream handle.
     /// - `chroma_subsampling`: Chroma subsampling for the 1- or 3- channel encoding.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] — An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegJpegStreamGetChromaSubsampling(
         jpeg_stream: nvjpegJpegStream_t,
         chroma_subsampling: *mut nvjpegChromaSubsampling_t,
@@ -1372,6 +1552,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `handle`: Library handle.
     /// - `decode_params`: Decode output parameters.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] — An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegDecodeParamsCreate(
         handle: nvjpegHandle_t,
         decode_params: *mut nvjpegDecodeParams_t,
@@ -1383,6 +1567,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Parameters
     ///
     /// - `decode_params`: Decode output parameters.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] — An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegDecodeParamsDestroy(
         decode_params: nvjpegDecodeParams_t,
     ) -> nvjpegStatus_t;
@@ -1394,6 +1582,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `decode_params`: Decode output parameter handle.
     /// - `output_format`: See step 6 of [Single Image Decoding](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-single-image-decoding).
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] — An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegDecodeParamsSetOutputFormat(
         decode_params: nvjpegDecodeParams_t,
         output_format: nvjpegOutputFormat_t,
@@ -1425,6 +1617,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `offset_y`: Image offset along the vertical direction relative to the top left corner.
     /// - `roi_width`: Image width relative to `offset_x`.
     /// - `roi_height`: Image height relative to `offset_y`.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] — An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegDecodeParamsSetROI(
         decode_params: nvjpegDecodeParams_t,
         offset_x: ::core::ffi::c_int,
@@ -1440,6 +1636,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `decode_params`: Decode output parameter handle.
     /// - `allow_cmyk`: Enable CMYK to RGB conversion.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] — An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegDecodeParamsSetAllowCMYK(
         decode_params: nvjpegDecodeParams_t,
         allow_cmyk: ::core::ffi::c_int,
@@ -1456,6 +1656,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `decode_params`: Decode output parameter handle.
     /// - `scale_factor`: Set the scaling factor for the decode output.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] — An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegDecodeParamsSetScaleFactor(
         decode_params: nvjpegDecodeParams_t,
         scale_factor: nvjpegScaleFactor_t,
@@ -1472,6 +1676,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `decode_params`: Decode output parameter handle.
     /// - `orientation`: Set the exif orientation for the decode output.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] — An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegDecodeParamsSetExifOrientation(
         decode_params: nvjpegDecodeParams_t,
         orientation: nvjpegExifOrientation_t,
@@ -1492,6 +1700,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// - `nvjpeg_handle`: Library handle.
     /// - `decoder_handle`: Decoder state handle.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] — An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegDecoderCreate(
         nvjpeg_handle: nvjpegHandle_t,
         implementation: nvjpegBackend_t,
@@ -1504,6 +1716,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Parameters
     ///
     /// - `decoder_handle`: Decoder handle.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] — An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegDecoderDestroy(decoder_handle: nvjpegJpegDecoder_t) -> nvjpegStatus_t;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -1515,6 +1731,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `jpeg_stream`: Bit stream meta-data.
     /// - `decode_params`: Decoder output configuration.
     /// - `is_supported`: Return value of 0 indicates bitstream can be decoded by the `decoder_handle`, non zero value indicates that the bitstream is not supported.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] — An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegDecoderJpegSupported(
         decoder_handle: nvjpegJpegDecoder_t,
         jpeg_stream: nvjpegJpegStream_t,
@@ -1530,6 +1750,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `handle`: nvjpeg library handle.
     /// - `jpeg_stream`: Bit stream meta-data.
     /// - `is_supported`: Return value of 0 indicates bitstream can be decoded by the `decoder_handle`, non zero value indicates that the bitstream is not supported.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] — An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegDecodeBatchedSupported(
         handle: nvjpegHandle_t,
         jpeg_stream: nvjpegJpegStream_t,
@@ -1545,6 +1769,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `jpeg_stream`: Bit stream meta-data.
     /// - `decode_params`: Setting ROI Decode parameters.
     /// - `is_supported`: Return value of 0 indicates bitstream can be decoded by the `decoder_handle`, a non zero value indicates that the bitstream is not supported.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] — An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegDecodeBatchedSupportedEx(
         handle: nvjpegHandle_t,
         jpeg_stream: nvjpegJpegStream_t,
@@ -1560,6 +1788,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `nvjpeg_handle`: Library handle.
     /// - `decoder_handle`: Decoder handle.
     /// - `decoder_state`: nvJPEG Image State Handle.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] — An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegDecoderStateCreate(
         nvjpeg_handle: nvjpegHandle_t,
         decoder_handle: nvjpegJpegDecoder_t,
@@ -1585,6 +1817,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `destination`: Pointer to a structure that describes the output destination. This structure should be on the host, but the pointers in this structure should be pointing to the device memory. See [nvJPEG Image](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-image) for details.
     /// - `decode_params`: The handle which stores the decode output properties.
     /// - `stream`: The CUDA stream to which all the GPU tasks will be submitted.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] — An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegDecodeJpeg(
         handle: nvjpegHandle_t,
         decoder: nvjpegJpegDecoder_t,
@@ -1617,6 +1853,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `decoder_state`: The nvJPEG decoder state handle.
     /// - `decode_params`: Handle to decode the output properties.
     /// - `jpeg_stream`: Handle to the parsed bitstream data.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] — An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegDecodeJpegHost(
         handle: nvjpegHandle_t,
         decoder: nvjpegJpegDecoder_t,
@@ -1643,6 +1883,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `decoder_state`: The nvJPEG decoder state handle.
     /// - `jpeg_stream`: Handle to the parsed bitstream data.
     /// - `stream`: The CUDA stream to which all the GPU tasks will be submitted.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] — An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegDecodeJpegTransferToDevice(
         handle: nvjpegHandle_t,
         decoder: nvjpegJpegDecoder_t,
@@ -1667,6 +1911,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `decoder_state`: The nvJPEG decoder state handle.
     /// - `destination`: Pointer to a structure that describes the output destination. This structure should be on host, but the pointers in this structure should be pointing to the device memory. See [nvJPEG Image](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-image) for details.
     /// - `stream`: The CUDA stream to which all the GPU tasks will be submitted.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] — An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegDecodeJpegDevice(
         handle: nvjpegHandle_t,
         decoder: nvjpegJpegDecoder_t,
@@ -1687,6 +1935,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `destinations`: Pointer to the first element of array of output descriptors. The size of array is assumed to be `batch_size` provided to [`nvjpegDecodeBatchedInitialize`], the batch initialization function. See also [`nvjpegImage_t`].
     /// - `decode_params`: Setting ROI Decode parameters.
     /// - `stream`: The CUDA stream where all the GPU work will be submitted.
+    ///
+    /// # Return value
+    ///
+    /// [`nvjpegStatus_t`] — An error code as specified in [nvJPEG API Return Codes](https://docs.nvidia.com/cuda/archive/13.4.2/nvjpeg/index.html#nvjpeg-api-return-codes).
     pub fn nvjpegDecodeBatchedEx(
         handle: nvjpegHandle_t,
         jpeg_handle: nvjpegJpegState_t,

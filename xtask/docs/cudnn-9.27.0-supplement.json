@@ -330,7 +330,7 @@
     "uri": "https://docs.nvidia.com/deeplearning/cudnn/backend/v9.27.0/api/cudnn-graph-library.html#cudnn-backend-pointwise-descriptor"
   },
   "CUDNN_ATTR_POINTWISE_ELU_ALPHA": {
-    "doc": "Sets the alpha value for ELU. If `(value &lt; 0.0) value = alpha * (e^value - 1.0)`:\n\n```text\n* [`cudnnBackendAttributeType_t::CUDNN_TYPE_DOUBLE`]/ [`cudnnBackendAttributeType_t::CUDNN_TYPE_FLOAT`]; one element.\n* Default value is `1.0f`.\n```",
+    "doc": "Sets the alpha value for ELU. If `(value < 0.0) value = alpha * (e^value - 1.0)`:\n\n```text\n* [`cudnnBackendAttributeType_t::CUDNN_TYPE_DOUBLE`]/ [`cudnnBackendAttributeType_t::CUDNN_TYPE_FLOAT`]; one element.\n* Default value is `1.0f`.\n```",
     "kind": "enum_member",
     "uri": "https://docs.nvidia.com/deeplearning/cudnn/backend/v9.27.0/api/cudnn-graph-library.html#cudnn-backend-pointwise-descriptor"
   },
@@ -350,12 +350,12 @@
     "uri": "https://docs.nvidia.com/deeplearning/cudnn/backend/v9.27.0/api/cudnn-graph-library.html#cudnn-backend-pointwise-descriptor"
   },
   "CUDNN_ATTR_POINTWISE_RELU_LOWER_CLIP": {
-    "doc": "Sets the lower clip value for ReLU. If `(value &lt; lower_clip) value = lower_clip + lower_clip_slope * (value - lower_clip)`:\n\n```text\n* [`cudnnBackendAttributeType_t::CUDNN_TYPE_DOUBLE`]/ [`cudnnBackendAttributeType_t::CUDNN_TYPE_FLOAT`]; one element.\n* Default value is `0.0f`.\n```",
+    "doc": "Sets the lower clip value for ReLU. If `(value < lower_clip) value = lower_clip + lower_clip_slope * (value - lower_clip)`:\n\n```text\n* [`cudnnBackendAttributeType_t::CUDNN_TYPE_DOUBLE`]/ [`cudnnBackendAttributeType_t::CUDNN_TYPE_FLOAT`]; one element.\n* Default value is `0.0f`.\n```",
     "kind": "enum_member",
     "uri": "https://docs.nvidia.com/deeplearning/cudnn/backend/v9.27.0/api/cudnn-graph-library.html#cudnn-backend-pointwise-descriptor"
   },
   "CUDNN_ATTR_POINTWISE_RELU_LOWER_CLIP_SLOPE": {
-    "doc": "Sets the lower clip slope value for ReLU. If `(value &lt; lower_clip) value = lower_clip + lower_clip_slope * (value - lower_clip)`:\n\n```text\n* [`cudnnBackendAttributeType_t::CUDNN_TYPE_DOUBLE`]/ [`cudnnBackendAttributeType_t::CUDNN_TYPE_FLOAT`]; one element.\n* Default value is `0.0f`.\n```",
+    "doc": "Sets the lower clip slope value for ReLU. If `(value < lower_clip) value = lower_clip + lower_clip_slope * (value - lower_clip)`:\n\n```text\n* [`cudnnBackendAttributeType_t::CUDNN_TYPE_DOUBLE`]/ [`cudnnBackendAttributeType_t::CUDNN_TYPE_FLOAT`]; one element.\n* Default value is `0.0f`.\n```",
     "kind": "enum_member",
     "uri": "https://docs.nvidia.com/deeplearning/cudnn/backend/v9.27.0/api/cudnn-graph-library.html#cudnn-backend-pointwise-descriptor"
   },
@@ -1610,7 +1610,7 @@
     "uri": "https://docs.nvidia.com/deeplearning/cudnn/backend/v9.27.0/api/cudnn-graph-library.html#cudnnstatus-t"
   },
   "CUDNN_STATUS_NOT_SUPPORTED_RUNTIME_PREREQUISITE_MISSING": {
-    "doc": "A runtime library required by cuDNN cannot be found in the predefined search paths. These libraries are `libcuda.so` (`nvcuda.dll`) and `libnvrtc.so` (`nvrtc64_&lt;Major Release Version>&lt;Minor Release Version>_0.dll` and `nvrtc-builtins64_&lt;Major Release Version>&lt;Minor Release Version>.dll`).",
+    "doc": "A runtime library required by cuDNN cannot be found in the predefined search paths. These libraries are `libcuda.so` (`nvcuda.dll`) and `libnvrtc.so` (`nvrtc64_<Major Release Version><Minor Release Version>_0.dll` and `nvrtc-builtins64_<Major Release Version><Minor Release Version>.dll`).",
     "kind": "enum_member",
     "uri": "https://docs.nvidia.com/deeplearning/cudnn/backend/v9.27.0/api/cudnn-graph-library.html#cudnnstatus-t"
   },

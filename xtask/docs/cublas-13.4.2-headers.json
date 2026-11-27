@@ -4264,6 +4264,18 @@
     "kind": "constant",
     "source": "cuda_runtime_api.h"
   },
+  "cublasAtomicsMode_t": {
+    "doc": "",
+    "members": {
+      "CUBLAS_ATOMICS_ALLOWED": {
+        "value": 1
+      },
+      "CUBLAS_ATOMICS_NOT_ALLOWED": {
+        "value": 0
+      }
+    },
+    "source": "cublas_api.h"
+  },
   "cublasChemm_v2": {
     "doc": "HEMM",
     "kind": "function",
@@ -4278,7 +4290,47 @@
   },
   "cublasComputeType_t": {
     "doc": "Enum for compute type\n\n- default types provide best available performance using all available hardware features and guarantee internal storage precision with at least the same precision and range;\n- _PEDANTIC types ensure standard arithmetic and exact specified internal storage format;\n- _FAST types allow for some loss of precision to enable higher throughput arithmetic.",
-    "members": {},
+    "members": {
+      "CUBLAS_COMPUTE_16F": {
+        "value": 64
+      },
+      "CUBLAS_COMPUTE_16F_PEDANTIC": {
+        "value": 65
+      },
+      "CUBLAS_COMPUTE_32F": {
+        "value": 68
+      },
+      "CUBLAS_COMPUTE_32F_EMULATED_16BFX9": {
+        "value": 78
+      },
+      "CUBLAS_COMPUTE_32F_FAST_16BF": {
+        "value": 75
+      },
+      "CUBLAS_COMPUTE_32F_FAST_16F": {
+        "value": 74
+      },
+      "CUBLAS_COMPUTE_32F_FAST_TF32": {
+        "value": 77
+      },
+      "CUBLAS_COMPUTE_32F_PEDANTIC": {
+        "value": 69
+      },
+      "CUBLAS_COMPUTE_32I": {
+        "value": 72
+      },
+      "CUBLAS_COMPUTE_32I_PEDANTIC": {
+        "value": 73
+      },
+      "CUBLAS_COMPUTE_64F": {
+        "value": 70
+      },
+      "CUBLAS_COMPUTE_64F_EMULATED_FIXEDPOINT": {
+        "value": 79
+      },
+      "CUBLAS_COMPUTE_64F_PEDANTIC": {
+        "value": 71
+      }
+    },
     "source": "cublas_api.h"
   },
   "cublasContext": {
@@ -4297,14 +4349,187 @@
     "members": {},
     "source": "cublas_api.h"
   },
+  "cublasDiagType_t": {
+    "doc": "",
+    "members": {
+      "CUBLAS_DIAG_NON_UNIT": {
+        "value": 0
+      },
+      "CUBLAS_DIAG_UNIT": {
+        "value": 1
+      }
+    },
+    "source": "cublas_api.h"
+  },
   "cublasEmulationStrategy_t": {
     "doc": "Enum for specifying how to leverage emulated algorithms",
-    "members": {},
+    "members": {
+      "CUBLAS_EMULATION_STRATEGY_DEFAULT": {
+        "value": 0
+      },
+      "CUBLAS_EMULATION_STRATEGY_EAGER": {
+        "value": 2
+      },
+      "CUBLAS_EMULATION_STRATEGY_PERFORMANT": {
+        "value": 1
+      }
+    },
+    "source": "cublas_api.h"
+  },
+  "cublasFillMode_t": {
+    "doc": "",
+    "members": {
+      "CUBLAS_FILL_MODE_FULL": {
+        "value": 2
+      },
+      "CUBLAS_FILL_MODE_LOWER": {
+        "value": 0
+      },
+      "CUBLAS_FILL_MODE_UPPER": {
+        "value": 1
+      }
+    },
     "source": "cublas_api.h"
   },
   "cublasGemmAlgo_t": {
     "doc": "For specifying different GEMM algorithms",
-    "members": {},
+    "members": {
+      "CUBLAS_GEMM_ALGO0": {
+        "value": 0
+      },
+      "CUBLAS_GEMM_ALGO0_TENSOR_OP": {
+        "value": 100
+      },
+      "CUBLAS_GEMM_ALGO1": {
+        "value": 1
+      },
+      "CUBLAS_GEMM_ALGO10": {
+        "value": 10
+      },
+      "CUBLAS_GEMM_ALGO10_TENSOR_OP": {
+        "value": 110
+      },
+      "CUBLAS_GEMM_ALGO11": {
+        "value": 11
+      },
+      "CUBLAS_GEMM_ALGO11_TENSOR_OP": {
+        "value": 111
+      },
+      "CUBLAS_GEMM_ALGO12": {
+        "value": 12
+      },
+      "CUBLAS_GEMM_ALGO12_TENSOR_OP": {
+        "value": 112
+      },
+      "CUBLAS_GEMM_ALGO13": {
+        "value": 13
+      },
+      "CUBLAS_GEMM_ALGO13_TENSOR_OP": {
+        "value": 113
+      },
+      "CUBLAS_GEMM_ALGO14": {
+        "value": 14
+      },
+      "CUBLAS_GEMM_ALGO14_TENSOR_OP": {
+        "value": 114
+      },
+      "CUBLAS_GEMM_ALGO15": {
+        "value": 15
+      },
+      "CUBLAS_GEMM_ALGO15_TENSOR_OP": {
+        "value": 115
+      },
+      "CUBLAS_GEMM_ALGO16": {
+        "value": 16
+      },
+      "CUBLAS_GEMM_ALGO17": {
+        "value": 17
+      },
+      "CUBLAS_GEMM_ALGO18": {
+        "value": 18
+      },
+      "CUBLAS_GEMM_ALGO19": {
+        "value": 19
+      },
+      "CUBLAS_GEMM_ALGO1_TENSOR_OP": {
+        "value": 101
+      },
+      "CUBLAS_GEMM_ALGO2": {
+        "value": 2
+      },
+      "CUBLAS_GEMM_ALGO20": {
+        "value": 20
+      },
+      "CUBLAS_GEMM_ALGO21": {
+        "value": 21
+      },
+      "CUBLAS_GEMM_ALGO22": {
+        "value": 22
+      },
+      "CUBLAS_GEMM_ALGO23": {
+        "value": 23
+      },
+      "CUBLAS_GEMM_ALGO2_TENSOR_OP": {
+        "value": 102
+      },
+      "CUBLAS_GEMM_ALGO3": {
+        "value": 3
+      },
+      "CUBLAS_GEMM_ALGO3_TENSOR_OP": {
+        "value": 103
+      },
+      "CUBLAS_GEMM_ALGO4": {
+        "value": 4
+      },
+      "CUBLAS_GEMM_ALGO4_TENSOR_OP": {
+        "value": 104
+      },
+      "CUBLAS_GEMM_ALGO5": {
+        "value": 5
+      },
+      "CUBLAS_GEMM_ALGO5_TENSOR_OP": {
+        "value": 105
+      },
+      "CUBLAS_GEMM_ALGO6": {
+        "value": 6
+      },
+      "CUBLAS_GEMM_ALGO6_TENSOR_OP": {
+        "value": 106
+      },
+      "CUBLAS_GEMM_ALGO7": {
+        "value": 7
+      },
+      "CUBLAS_GEMM_ALGO7_TENSOR_OP": {
+        "value": 107
+      },
+      "CUBLAS_GEMM_ALGO8": {
+        "value": 8
+      },
+      "CUBLAS_GEMM_ALGO8_TENSOR_OP": {
+        "value": 108
+      },
+      "CUBLAS_GEMM_ALGO9": {
+        "value": 9
+      },
+      "CUBLAS_GEMM_ALGO9_TENSOR_OP": {
+        "value": 109
+      },
+      "CUBLAS_GEMM_AUTOTUNE": {
+        "value": 999
+      },
+      "CUBLAS_GEMM_DEFAULT": {
+        "value": -1
+      },
+      "CUBLAS_GEMM_DEFAULT_TENSOR_OP": {
+        "value": 99
+      },
+      "CUBLAS_GEMM_DFALT": {
+        "value": -1
+      },
+      "CUBLAS_GEMM_DFALT_TENSOR_OP": {
+        "value": 99
+      }
+    },
     "source": "cublas_api.h"
   },
   "cublasLogCallback": {
@@ -4314,12 +4539,179 @@
   },
   "cublasLtBatchMode_t": {
     "doc": "Enum for batch mode",
-    "members": {},
+    "members": {
+      "CUBLASLT_BATCH_MODE_GROUPED": {
+        "value": 2
+      },
+      "CUBLASLT_BATCH_MODE_POINTER_ARRAY": {
+        "value": 1
+      },
+      "CUBLASLT_BATCH_MODE_STRIDED": {
+        "value": 0
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtClusterShape_t": {
     "doc": "Thread Block Cluster size\n\nTypically dimensioned similar to cublasLtMatmulTile_t, with the third coordinate unused at this time.",
-    "members": {},
+    "members": {
+      "CUBLASLT_CLUSTER_SHAPE_10x1x1": {
+        "value": 22
+      },
+      "CUBLASLT_CLUSTER_SHAPE_11x1x1": {
+        "value": 23
+      },
+      "CUBLASLT_CLUSTER_SHAPE_12x1x1": {
+        "value": 24
+      },
+      "CUBLASLT_CLUSTER_SHAPE_13x1x1": {
+        "value": 25
+      },
+      "CUBLASLT_CLUSTER_SHAPE_14x1x1": {
+        "value": 26
+      },
+      "CUBLASLT_CLUSTER_SHAPE_15x1x1": {
+        "value": 27
+      },
+      "CUBLASLT_CLUSTER_SHAPE_16x1x1": {
+        "value": 15
+      },
+      "CUBLASLT_CLUSTER_SHAPE_1x10x1": {
+        "value": 46
+      },
+      "CUBLASLT_CLUSTER_SHAPE_1x11x1": {
+        "value": 47
+      },
+      "CUBLASLT_CLUSTER_SHAPE_1x12x1": {
+        "value": 48
+      },
+      "CUBLASLT_CLUSTER_SHAPE_1x13x1": {
+        "value": 49
+      },
+      "CUBLASLT_CLUSTER_SHAPE_1x14x1": {
+        "value": 50
+      },
+      "CUBLASLT_CLUSTER_SHAPE_1x15x1": {
+        "value": 51
+      },
+      "CUBLASLT_CLUSTER_SHAPE_1x16x1": {
+        "value": 16
+      },
+      "CUBLASLT_CLUSTER_SHAPE_1x1x1": {
+        "value": 2
+      },
+      "CUBLASLT_CLUSTER_SHAPE_1x2x1": {
+        "value": 5
+      },
+      "CUBLASLT_CLUSTER_SHAPE_1x3x1": {
+        "value": 32
+      },
+      "CUBLASLT_CLUSTER_SHAPE_1x4x1": {
+        "value": 8
+      },
+      "CUBLASLT_CLUSTER_SHAPE_1x5x1": {
+        "value": 38
+      },
+      "CUBLASLT_CLUSTER_SHAPE_1x6x1": {
+        "value": 41
+      },
+      "CUBLASLT_CLUSTER_SHAPE_1x7x1": {
+        "value": 43
+      },
+      "CUBLASLT_CLUSTER_SHAPE_1x8x1": {
+        "value": 12
+      },
+      "CUBLASLT_CLUSTER_SHAPE_1x9x1": {
+        "value": 45
+      },
+      "CUBLASLT_CLUSTER_SHAPE_2x1x1": {
+        "value": 3
+      },
+      "CUBLASLT_CLUSTER_SHAPE_2x2x1": {
+        "value": 6
+      },
+      "CUBLASLT_CLUSTER_SHAPE_2x3x1": {
+        "value": 33
+      },
+      "CUBLASLT_CLUSTER_SHAPE_2x4x1": {
+        "value": 9
+      },
+      "CUBLASLT_CLUSTER_SHAPE_2x5x1": {
+        "value": 39
+      },
+      "CUBLASLT_CLUSTER_SHAPE_2x6x1": {
+        "value": 42
+      },
+      "CUBLASLT_CLUSTER_SHAPE_2x7x1": {
+        "value": 44
+      },
+      "CUBLASLT_CLUSTER_SHAPE_2x8x1": {
+        "value": 14
+      },
+      "CUBLASLT_CLUSTER_SHAPE_3x1x1": {
+        "value": 17
+      },
+      "CUBLASLT_CLUSTER_SHAPE_3x2x1": {
+        "value": 28
+      },
+      "CUBLASLT_CLUSTER_SHAPE_3x3x1": {
+        "value": 34
+      },
+      "CUBLASLT_CLUSTER_SHAPE_3x4x1": {
+        "value": 37
+      },
+      "CUBLASLT_CLUSTER_SHAPE_3x5x1": {
+        "value": 40
+      },
+      "CUBLASLT_CLUSTER_SHAPE_4x1x1": {
+        "value": 4
+      },
+      "CUBLASLT_CLUSTER_SHAPE_4x2x1": {
+        "value": 7
+      },
+      "CUBLASLT_CLUSTER_SHAPE_4x3x1": {
+        "value": 35
+      },
+      "CUBLASLT_CLUSTER_SHAPE_4x4x1": {
+        "value": 10
+      },
+      "CUBLASLT_CLUSTER_SHAPE_5x1x1": {
+        "value": 18
+      },
+      "CUBLASLT_CLUSTER_SHAPE_5x2x1": {
+        "value": 29
+      },
+      "CUBLASLT_CLUSTER_SHAPE_5x3x1": {
+        "value": 36
+      },
+      "CUBLASLT_CLUSTER_SHAPE_6x1x1": {
+        "value": 19
+      },
+      "CUBLASLT_CLUSTER_SHAPE_6x2x1": {
+        "value": 30
+      },
+      "CUBLASLT_CLUSTER_SHAPE_7x1x1": {
+        "value": 20
+      },
+      "CUBLASLT_CLUSTER_SHAPE_7x2x1": {
+        "value": 31
+      },
+      "CUBLASLT_CLUSTER_SHAPE_8x1x1": {
+        "value": 11
+      },
+      "CUBLASLT_CLUSTER_SHAPE_8x2x1": {
+        "value": 13
+      },
+      "CUBLASLT_CLUSTER_SHAPE_9x1x1": {
+        "value": 21
+      },
+      "CUBLASLT_CLUSTER_SHAPE_AUTO": {
+        "value": 0
+      },
+      "CUBLASLT_CLUSTER_SHAPE_END": {
+        "value": 52
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtDisableCpuInstructionsSetMask": {
@@ -4330,23 +4722,59 @@
   },
   "cublasLtEmulationDescAttributes_t": {
     "doc": "Emulation descriptor attributes to configure floating point emulation",
-    "members": {},
+    "members": {
+      "CUBLASLT_EMULATION_DESC_FIXEDPOINT_MANTISSA_BIT_COUNT_POINTER": {
+        "value": 5
+      },
+      "CUBLASLT_EMULATION_DESC_FIXEDPOINT_MANTISSA_BIT_OFFSET": {
+        "value": 4
+      },
+      "CUBLASLT_EMULATION_DESC_FIXEDPOINT_MANTISSA_CONTROL": {
+        "value": 2
+      },
+      "CUBLASLT_EMULATION_DESC_FIXEDPOINT_MAX_MANTISSA_BIT_COUNT": {
+        "value": 3
+      },
+      "CUBLASLT_EMULATION_DESC_SPECIAL_VALUES_SUPPORT": {
+        "value": 1
+      },
+      "CUBLASLT_EMULATION_DESC_STRATEGY": {
+        "value": 0
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtEmulationDescCreate": {
-    "doc": "Create new emulation descriptor.\n\n\n\nretval: if memory could not be allocated\n\nretval: if desciptor was created successfully",
+    "doc": "Create new emulation descriptor.",
     "kind": "function",
     "members": {},
+    "return_value": {
+      "variants": {
+        "CUBLAS_STATUS_ALLOC_FAILED": {
+          "doc": "if memory could not be allocated"
+        },
+        "CUBLAS_STATUS_SUCCESS": {
+          "doc": "if desciptor was created successfully"
+        }
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtEmulationDescDestroy": {
-    "doc": "Destroy emulation descriptor.\n\n\n\nretval: if operation was successful",
+    "doc": "Destroy emulation descriptor.",
     "kind": "function",
     "members": {},
+    "return_value": {
+      "variants": {
+        "CUBLAS_STATUS_SUCCESS": {
+          "doc": "if operation was successful"
+        }
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtEmulationDescGetAttribute": {
-    "doc": "Get emulation descriptor attribute.\n\n\n\n\n\nretval: if sizeInBytes is 0 and sizeWritten is NULL, or if  sizeInBytes is non-zero and buf is NULL or sizeInBytes doesn't match size of internal storage for selected attribute\n\nretval: if attribute's value was successfully written to user memory",
+    "doc": "Get emulation descriptor attribute.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -4366,12 +4794,32 @@
         "doc": "only valid when return value is CUBLAS_STATUS_SUCCESS. If sizeInBytes is non-zero: number of bytes actually written, if sizeInBytes is 0: number of bytes needed to write full contents"
       }
     },
+    "return_value": {
+      "variants": {
+        "CUBLAS_STATUS_INVALID_VALUE": {
+          "doc": "if sizeInBytes is 0 and sizeWritten is NULL, or if  sizeInBytes is non-zero and buf is NULL or sizeInBytes doesn't match size of internal storage for selected attribute"
+        },
+        "CUBLAS_STATUS_SUCCESS": {
+          "doc": "if attribute's value was successfully written to user memory"
+        }
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtEmulationDescInit": {
-    "doc": "Initialize emulation descriptor in pre-allocated space.\n\n\n\nretval: if size of the pre-allocated space is insufficient\n\nretval: if desciptor was created successfully",
+    "doc": "Initialize emulation descriptor in pre-allocated space.",
     "kind": "function",
     "members": {},
+    "return_value": {
+      "variants": {
+        "CUBLAS_STATUS_ALLOC_FAILED": {
+          "doc": "if size of the pre-allocated space is insufficient"
+        },
+        "CUBLAS_STATUS_SUCCESS": {
+          "doc": "if desciptor was created successfully"
+        }
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtEmulationDescInit_internal": {
@@ -4386,7 +4834,7 @@
     "source": "cublasLt.h"
   },
   "cublasLtEmulationDescSetAttribute": {
-    "doc": "Set emulation descriptor attribute.\n\n\n\n\n\nretval: if buf is NULL or sizeInBytes doesn't match size of internal storage for selected attribute\n\nretval: if attribute was set successfully",
+    "doc": "Set emulation descriptor attribute.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -4403,6 +4851,16 @@
         "doc": "size of buf buffer for verification (in bytes)"
       }
     },
+    "return_value": {
+      "variants": {
+        "CUBLAS_STATUS_INVALID_VALUE": {
+          "doc": "if buf is NULL or sizeInBytes doesn't match size of internal storage for selected attribute"
+        },
+        "CUBLAS_STATUS_SUCCESS": {
+          "doc": "if attribute was set successfully"
+        }
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtEmulationDesc_t": {
@@ -4412,19 +4870,88 @@
   },
   "cublasLtEpilogue_t": {
     "doc": "Postprocessing options for the epilogue",
-    "members": {},
+    "members": {
+      "CUBLASLT_EPILOGUE_BGRADA": {
+        "value": 256
+      },
+      "CUBLASLT_EPILOGUE_BGRADB": {
+        "value": 512
+      },
+      "CUBLASLT_EPILOGUE_BIAS": {
+        "value": 4
+      },
+      "CUBLASLT_EPILOGUE_DEFAULT": {
+        "value": 1
+      },
+      "CUBLASLT_EPILOGUE_DGELU": {
+        "value": 192
+      },
+      "CUBLASLT_EPILOGUE_DGELU_BGRAD": {
+        "value": 208
+      },
+      "CUBLASLT_EPILOGUE_DRELU": {
+        "value": 136
+      },
+      "CUBLASLT_EPILOGUE_DRELU_BGRAD": {
+        "value": 152
+      },
+      "CUBLASLT_EPILOGUE_GELU": {
+        "value": 32
+      },
+      "CUBLASLT_EPILOGUE_GELU_AUX": {
+        "value": 160
+      },
+      "CUBLASLT_EPILOGUE_GELU_AUX_BIAS": {
+        "value": 164
+      },
+      "CUBLASLT_EPILOGUE_GELU_BIAS": {
+        "value": 36
+      },
+      "CUBLASLT_EPILOGUE_RELU": {
+        "value": 2
+      },
+      "CUBLASLT_EPILOGUE_RELU_AUX": {
+        "value": 130
+      },
+      "CUBLASLT_EPILOGUE_RELU_AUX_BIAS": {
+        "value": 134
+      },
+      "CUBLASLT_EPILOGUE_RELU_BIAS": {
+        "value": 6
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtGroupedMatrixLayoutCreate": {
-    "doc": "Experimental: Create new grouped matrix layout descriptor.\n\n\n\nretval: if memory could not be allocated\n\nretval: if desciptor was created successfully",
+    "doc": "Experimental: Create new grouped matrix layout descriptor.",
     "kind": "function",
     "members": {},
+    "return_value": {
+      "variants": {
+        "CUBLAS_STATUS_ALLOC_FAILED": {
+          "doc": "if memory could not be allocated"
+        },
+        "CUBLAS_STATUS_SUCCESS": {
+          "doc": "if desciptor was created successfully"
+        }
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtGroupedMatrixLayoutInit": {
-    "doc": "Experimental: Initialize grouped matrix layout descriptor in pre-allocated space.\n\n\n\nretval: if size of the pre-allocated space is insufficient\n\nretval: if desciptor was created successfully",
+    "doc": "Experimental: Initialize grouped matrix layout descriptor in pre-allocated space.",
     "kind": "function",
     "members": {},
+    "return_value": {
+      "variants": {
+        "CUBLAS_STATUS_ALLOC_FAILED": {
+          "doc": "if size of the pre-allocated space is insufficient"
+        },
+        "CUBLAS_STATUS_SUCCESS": {
+          "doc": "if desciptor was created successfully"
+        }
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtGroupedMatrixLayoutInit_internal": {
@@ -4440,7 +4967,14 @@
   },
   "cublasLtIntegerWidth_t": {
     "doc": "Experimental: Enum for integer width of array pointer elements",
-    "members": {},
+    "members": {
+      "CUBLASLT_INTEGER_WIDTH_32": {
+        "value": 0
+      },
+      "CUBLASLT_INTEGER_WIDTH_64": {
+        "value": 1
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtLoggerCallback_t": {
@@ -4449,13 +4983,20 @@
     "source": "cublasLt.h"
   },
   "cublasLtLoggerForceDisable": {
-    "doc": "Experimental: Disable logging for the entire session.\n\n\n\nretval: if disabled logging",
+    "doc": "Experimental: Disable logging for the entire session.",
     "kind": "function",
     "members": {},
+    "return_value": {
+      "variants": {
+        "CUBLAS_STATUS_SUCCESS": {
+          "doc": "if disabled logging"
+        }
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtLoggerOpenFile": {
-    "doc": "Experimental: Open log file.\n\n\n\n\n\nretval: if log file was created successfully",
+    "doc": "Experimental: Open log file.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -4463,10 +5004,17 @@
         "doc": "log file path. if the log file does not exist, it will be created"
       }
     },
+    "return_value": {
+      "variants": {
+        "CUBLAS_STATUS_SUCCESS": {
+          "doc": "if log file was created successfully"
+        }
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtLoggerSetCallback": {
-    "doc": "Experimental: Logger callback setter.\n\n\n\n\n\nretval: if callback was set successfully",
+    "doc": "Experimental: Logger callback setter.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -4474,10 +5022,17 @@
         "doc": "a user defined callback function to be called by the logger"
       }
     },
+    "return_value": {
+      "variants": {
+        "CUBLAS_STATUS_SUCCESS": {
+          "doc": "if callback was set successfully"
+        }
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtLoggerSetFile": {
-    "doc": "Experimental: Log file setter.\n\n\n\n\n\nretval: if log file was set successfully",
+    "doc": "Experimental: Log file setter.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -4485,10 +5040,17 @@
         "doc": "an open file with write permissions"
       }
     },
+    "return_value": {
+      "variants": {
+        "CUBLAS_STATUS_SUCCESS": {
+          "doc": "if log file was set successfully"
+        }
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtLoggerSetLevel": {
-    "doc": "Experimental: Log level setter.\n\n\n\n\n\nretval: if log level is not one of the above levels\n\n\n\nretval: if log level was set successfully",
+    "doc": "Experimental: Log level setter.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -4496,10 +5058,20 @@
         "doc": "log level, should be one of the following: 0. Off 1. Errors 2. Performance Trace 3. Performance Hints 4. Heuristics Trace 5. API Trace"
       }
     },
+    "return_value": {
+      "variants": {
+        "CUBLAS_STATUS_INVALID_VALUE": {
+          "doc": "if log level is not one of the above levels"
+        },
+        "CUBLAS_STATUS_SUCCESS": {
+          "doc": "if log level was set successfully"
+        }
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtLoggerSetMask": {
-    "doc": "Experimental: Log mask setter.\n\n\n\n\n\nretval: if log mask was set successfully",
+    "doc": "Experimental: Log mask setter.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -4507,21 +5079,114 @@
         "doc": "log mask, should be a combination of the following masks: 0.  Off 1.  Errors 2.  Performance Trace 4.  Performance Hints 8.  Heuristics Trace 16. API Trace"
       }
     },
+    "return_value": {
+      "variants": {
+        "CUBLAS_STATUS_SUCCESS": {
+          "doc": "if log mask was set successfully"
+        }
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtMatmul": {
-    "doc": "Execute matrix multiplication (D = alpha * op(A) * op(B) + beta * C).\n\n\n\nretval: if cuBLASLt handle has not been initialized\n\nretval: if parameters are in conflict or in an impossible configuration; e.g. when workspaceSizeInBytes is less than workspace required by configured algo\n\nretval: if current implementation on selected device doesn't support configured operation\n\nretval: if configured operation cannot be run using selected device\n\nretval: if cuda reported execution error from the device\n\nretval: if the operation completed successfully",
+    "doc": "Execute matrix multiplication (D = alpha * op(A) * op(B) + beta * C).",
     "kind": "function",
     "members": {},
+    "return_value": {
+      "variants": {
+        "CUBLAS_STATUS_NOT_INITIALIZED": {
+          "doc": "if cuBLASLt handle has not been initialized"
+        },
+        "CUBLAS_STATUS_INVALID_VALUE": {
+          "doc": "if parameters are in conflict or in an impossible configuration; e.g. when workspaceSizeInBytes is less than workspace required by configured algo"
+        },
+        "CUBLAS_STATUS_NOT_SUPPORTED": {
+          "doc": "if current implementation on selected device doesn't support configured operation"
+        },
+        "CUBLAS_STATUS_ARCH_MISMATCH": {
+          "doc": "if configured operation cannot be run using selected device"
+        },
+        "CUBLAS_STATUS_EXECUTION_FAILED": {
+          "doc": "if cuda reported execution error from the device"
+        },
+        "CUBLAS_STATUS_SUCCESS": {
+          "doc": "if the operation completed successfully"
+        }
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtMatmulAlgoCapAttributes_t": {
     "doc": "Capabilities Attributes that can be retrieved from an initialized Algo structure",
-    "members": {},
+    "members": {
+      "CUBLASLT_ALGO_CAP_CTA_SWIZZLING_SUPPORT": {
+        "value": 2
+      },
+      "CUBLASLT_ALGO_CAP_CUSTOM_MEMORY_ORDER": {
+        "value": 10
+      },
+      "CUBLASLT_ALGO_CAP_CUSTOM_OPTION_MAX": {
+        "value": 7
+      },
+      "CUBLASLT_ALGO_CAP_EPILOGUE_MASK": {
+        "value": 12
+      },
+      "CUBLASLT_ALGO_CAP_FLOATING_POINT_EMULATION_SUPPORT": {
+        "value": 22
+      },
+      "CUBLASLT_ALGO_CAP_LD_NEGATIVE": {
+        "value": 14
+      },
+      "CUBLASLT_ALGO_CAP_MIN_ALIGNMENT_A_BYTES": {
+        "value": 16
+      },
+      "CUBLASLT_ALGO_CAP_MIN_ALIGNMENT_B_BYTES": {
+        "value": 17
+      },
+      "CUBLASLT_ALGO_CAP_MIN_ALIGNMENT_C_BYTES": {
+        "value": 18
+      },
+      "CUBLASLT_ALGO_CAP_MIN_ALIGNMENT_D_BYTES": {
+        "value": 19
+      },
+      "CUBLASLT_ALGO_CAP_NUMERICAL_IMPL_FLAGS": {
+        "value": 15
+      },
+      "CUBLASLT_ALGO_CAP_OUT_OF_PLACE_RESULT_SUPPORT": {
+        "value": 4
+      },
+      "CUBLASLT_ALGO_CAP_POINTER_ARRAY_BATCH_SUPPORT": {
+        "value": 21
+      },
+      "CUBLASLT_ALGO_CAP_POINTER_ARRAY_GROUPED_SUPPORT": {
+        "value": 23
+      },
+      "CUBLASLT_ALGO_CAP_POINTER_MODE_MASK": {
+        "value": 11
+      },
+      "CUBLASLT_ALGO_CAP_REDUCTION_SCHEME_MASK": {
+        "value": 1
+      },
+      "CUBLASLT_ALGO_CAP_SPLITK_SUPPORT": {
+        "value": 0
+      },
+      "CUBLASLT_ALGO_CAP_STAGES_IDS": {
+        "value": 13
+      },
+      "CUBLASLT_ALGO_CAP_STRIDED_BATCH_SUPPORT": {
+        "value": 3
+      },
+      "CUBLASLT_ALGO_CAP_TILE_IDS": {
+        "value": 6
+      },
+      "CUBLASLT_ALGO_CAP_UPLO_SUPPORT": {
+        "value": 5
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtMatmulAlgoCapGetAttribute": {
-    "doc": "Get algo capability attribute.\n\nE.g. to get list of supported Tile IDs: cublasLtMatmulTile_t tiles[CUBLASLT_MATMUL_TILE_END]; size_t num_tiles, size_written; if (cublasLtMatmulAlgoCapGetAttribute(algo, CUBLASLT_ALGO_CAP_TILE_IDS, tiles, sizeof(tiles), size_written) == CUBLAS_STATUS_SUCCESS) { num_tiles = size_written / sizeof(tiles[0]); }\n\n\n\n\n\nretval: if sizeInBytes is 0 and sizeWritten is NULL, or if  sizeInBytes is non-zero and buf is NULL or sizeInBytes doesn't match size of internal storage for selected attribute\n\nretval: if attribute's value was successfully written to user memory",
+    "doc": "Get algo capability attribute.\n\nE.g. to get list of supported Tile IDs: cublasLtMatmulTile_t tiles[CUBLASLT_MATMUL_TILE_END]; size_t num_tiles, size_written; if (cublasLtMatmulAlgoCapGetAttribute(algo, CUBLASLT_ALGO_CAP_TILE_IDS, tiles, sizeof(tiles), size_written) == CUBLAS_STATUS_SUCCESS) { num_tiles = size_written / sizeof(tiles[0]); }",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -4541,10 +5206,20 @@
         "doc": "only valid when return value is CUBLAS_STATUS_SUCCESS. If sizeInBytes is non-zero: number of bytes actually written, if sizeInBytes is 0: number of bytes needed to write full contents"
       }
     },
+    "return_value": {
+      "variants": {
+        "CUBLAS_STATUS_INVALID_VALUE": {
+          "doc": "if sizeInBytes is 0 and sizeWritten is NULL, or if  sizeInBytes is non-zero and buf is NULL or sizeInBytes doesn't match size of internal storage for selected attribute"
+        },
+        "CUBLAS_STATUS_SUCCESS": {
+          "doc": "if attribute's value was successfully written to user memory"
+        }
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtMatmulAlgoCheck": {
-    "doc": "Check configured algo descriptor for correctness and support on current device.\n\nResult includes required workspace size and calculated wave count.\n\nCUBLAS_STATUS_SUCCESS doesn't fully guarantee algo will run (will fail if e.g. buffers are not correctly aligned); but if cublasLtMatmulAlgoCheck fails, the algo will not run.\n\n\n\n\n\nretval: if matrix layout descriptors or operation descriptor don't match algo descriptor\n\nretval: if algo configuration or data type combination is not currently supported on given device\n\nretval: if algo configuration cannot be run using the selected device\n\nretval: if check was successful",
+    "doc": "Check configured algo descriptor for correctness and support on current device.\n\nResult includes required workspace size and calculated wave count.\n\nCUBLAS_STATUS_SUCCESS doesn't fully guarantee algo will run (will fail if e.g. buffers are not correctly aligned); but if cublasLtMatmulAlgoCheck fails, the algo will not run.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -4555,10 +5230,26 @@
         "doc": "result structure to report algo runtime characteristics; algo field is never updated"
       }
     },
+    "return_value": {
+      "variants": {
+        "CUBLAS_STATUS_INVALID_VALUE": {
+          "doc": "if matrix layout descriptors or operation descriptor don't match algo descriptor"
+        },
+        "CUBLAS_STATUS_NOT_SUPPORTED": {
+          "doc": "if algo configuration or data type combination is not currently supported on given device"
+        },
+        "CUBLAS_STATUS_ARCH_MISMATCH": {
+          "doc": "if algo configuration cannot be run using the selected device"
+        },
+        "CUBLAS_STATUS_SUCCESS": {
+          "doc": "if check was successful"
+        }
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtMatmulAlgoCheckForStream": {
-    "doc": "Check configured algo descriptor for correctness and support on current device and execution context (specified by the stream).\n\nResult includes required workspace size and calculated wave count.\n\nCUBLAS_STATUS_SUCCESS doesn't fully guarantee algo will run (will fail if e.g. buffers are not correctly aligned); but if cublasLtMatmulAlgoCheckForStream fails, the algo will not run.\n\n\n\n\n\nretval: if matrix layout descriptors or operation descriptor don't match algo descriptor\n\nretval: if algo configuration or data type combination is not currently supported on given device\n\nretval: if algo configuration cannot be run using the selected device\n\nretval: if check was successful",
+    "doc": "Check configured algo descriptor for correctness and support on current device and execution context (specified by the stream).\n\nResult includes required workspace size and calculated wave count.\n\nCUBLAS_STATUS_SUCCESS doesn't fully guarantee algo will run (will fail if e.g. buffers are not correctly aligned); but if cublasLtMatmulAlgoCheckForStream fails, the algo will not run.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -4590,15 +5281,59 @@
         "doc": "CUDA stream for context limitations"
       }
     },
+    "return_value": {
+      "variants": {
+        "CUBLAS_STATUS_INVALID_VALUE": {
+          "doc": "if matrix layout descriptors or operation descriptor don't match algo descriptor"
+        },
+        "CUBLAS_STATUS_NOT_SUPPORTED": {
+          "doc": "if algo configuration or data type combination is not currently supported on given device"
+        },
+        "CUBLAS_STATUS_ARCH_MISMATCH": {
+          "doc": "if algo configuration cannot be run using the selected device"
+        },
+        "CUBLAS_STATUS_SUCCESS": {
+          "doc": "if check was successful"
+        }
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtMatmulAlgoConfigAttributes_t": {
     "doc": "Algo Configuration Attributes that can be set according to the Algo capabilities",
-    "members": {},
+    "members": {
+      "CUBLASLT_ALGO_CONFIG_CLUSTER_SHAPE_ID": {
+        "value": 8
+      },
+      "CUBLASLT_ALGO_CONFIG_CTA_SWIZZLING": {
+        "value": 4
+      },
+      "CUBLASLT_ALGO_CONFIG_CUSTOM_OPTION": {
+        "value": 5
+      },
+      "CUBLASLT_ALGO_CONFIG_ID": {
+        "value": 0
+      },
+      "CUBLASLT_ALGO_CONFIG_INNER_SHAPE_ID": {
+        "value": 7
+      },
+      "CUBLASLT_ALGO_CONFIG_REDUCTION_SCHEME": {
+        "value": 3
+      },
+      "CUBLASLT_ALGO_CONFIG_SPLITK_NUM": {
+        "value": 2
+      },
+      "CUBLASLT_ALGO_CONFIG_STAGES_ID": {
+        "value": 6
+      },
+      "CUBLASLT_ALGO_CONFIG_TILE_ID": {
+        "value": 1
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtMatmulAlgoConfigGetAttribute": {
-    "doc": "Get algo configuration attribute.\n\n\n\n\n\nretval: if sizeInBytes is 0 and sizeWritten is NULL, or if  sizeInBytes is non-zero and buf is NULL or sizeInBytes doesn't match size of internal storage for selected attribute\n\nretval: if attribute's value was successfully written to user memory",
+    "doc": "Get algo configuration attribute.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -4618,10 +5353,20 @@
         "doc": "only valid when return value is CUBLAS_STATUS_SUCCESS. If sizeInBytes is non-zero: number of bytes actually written, if sizeInBytes is 0: number of bytes needed to write full contents"
       }
     },
+    "return_value": {
+      "variants": {
+        "CUBLAS_STATUS_INVALID_VALUE": {
+          "doc": "if sizeInBytes is 0 and sizeWritten is NULL, or if  sizeInBytes is non-zero and buf is NULL or sizeInBytes doesn't match size of internal storage for selected attribute"
+        },
+        "CUBLAS_STATUS_SUCCESS": {
+          "doc": "if attribute's value was successfully written to user memory"
+        }
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtMatmulAlgoConfigSetAttribute": {
-    "doc": "Set algo configuration attribute.\n\n\n\n\n\nretval: if buf is NULL or sizeInBytes doesn't match size of internal storage for selected attribute\n\nretval: if attribute was set successfully",
+    "doc": "Set algo configuration attribute.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -4638,10 +5383,20 @@
         "doc": "size of buf buffer for verification (in bytes)"
       }
     },
+    "return_value": {
+      "variants": {
+        "CUBLAS_STATUS_INVALID_VALUE": {
+          "doc": "if buf is NULL or sizeInBytes doesn't match size of internal storage for selected attribute"
+        },
+        "CUBLAS_STATUS_SUCCESS": {
+          "doc": "if attribute was set successfully"
+        }
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtMatmulAlgoGetHeuristic": {
-    "doc": "Query cublasLt heuristic for algorithm appropriate for given use case.\n\n\n\n\n\nretval: if requestedAlgoCount is less or equal to zero\n\nretval: if no heuristic function available for current configuration\n\nretval: if query was successful, inspect heuristicResultsArray[0 to (returnAlgoCount - 1)].state for detail status of results",
+    "doc": "Query cublasLt heuristic for algorithm appropriate for given use case.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -4676,10 +5431,23 @@
         "doc": "The number of heuristicResultsArray elements written."
       }
     },
+    "return_value": {
+      "variants": {
+        "CUBLAS_STATUS_INVALID_VALUE": {
+          "doc": "if requestedAlgoCount is less or equal to zero"
+        },
+        "CUBLAS_STATUS_NOT_SUPPORTED": {
+          "doc": "if no heuristic function available for current configuration"
+        },
+        "CUBLAS_STATUS_SUCCESS": {
+          "doc": "if query was successful, inspect heuristicResultsArray[0 to (returnAlgoCount - 1)].state for detail status of results"
+        }
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtMatmulAlgoGetHeuristicForStream": {
-    "doc": "Query cublasLt heuristic for algorithm appropriate for given use case and execution context (specified by the stream).\n\n\n\n\n\nretval: if requestedAlgoCount is less or equal to zero\n\nretval: if no heuristic function available for current configuration\n\nretval: if query was successful, inspect heuristicResultsArray[0 to (returnAlgoCount - 1)].state for detail status of results",
+    "doc": "Query cublasLt heuristic for algorithm appropriate for given use case and execution context (specified by the stream).",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -4717,10 +5485,23 @@
         "doc": "CUDA stream to use for the operation."
       }
     },
+    "return_value": {
+      "variants": {
+        "CUBLAS_STATUS_INVALID_VALUE": {
+          "doc": "if requestedAlgoCount is less or equal to zero"
+        },
+        "CUBLAS_STATUS_NOT_SUPPORTED": {
+          "doc": "if no heuristic function available for current configuration"
+        },
+        "CUBLAS_STATUS_SUCCESS": {
+          "doc": "if query was successful, inspect heuristicResultsArray[0 to (returnAlgoCount - 1)].state for detail status of results"
+        }
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtMatmulAlgoGetIds": {
-    "doc": "Routine to get all algo IDs that can potentially run\n\n\n\n\n\nretval: if requestedAlgoCount is less or equal to zero\n\nretval: if query was successful, inspect returnAlgoCount to get actual number of IDs available",
+    "doc": "Routine to get all algo IDs that can potentially run",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -4734,12 +5515,35 @@
         "doc": "number of algoIds actually written"
       }
     },
+    "return_value": {
+      "variants": {
+        "CUBLAS_STATUS_INVALID_VALUE": {
+          "doc": "if requestedAlgoCount is less or equal to zero"
+        },
+        "CUBLAS_STATUS_SUCCESS": {
+          "doc": "if query was successful, inspect returnAlgoCount to get actual number of IDs available"
+        }
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtMatmulAlgoInit": {
-    "doc": "Initialize algo structure\n\n\n\nretval: if algo is NULL or algoId is outside of recognized range\n\nretval: if algoId is not supported for given combination of data types\n\nretval: if the structure was successfully initialized",
+    "doc": "Initialize algo structure",
     "kind": "function",
     "members": {},
+    "return_value": {
+      "variants": {
+        "CUBLAS_STATUS_INVALID_VALUE": {
+          "doc": "if algo is NULL or algoId is outside of recognized range"
+        },
+        "CUBLAS_STATUS_NOT_SUPPORTED": {
+          "doc": "if algoId is not supported for given combination of data types"
+        },
+        "CUBLAS_STATUS_SUCCESS": {
+          "doc": "if the structure was successfully initialized"
+        }
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtMatmulAlgo_t": {
@@ -4749,28 +5553,176 @@
   },
   "cublasLtMatmulBatchInvarianceFlags_t": {
     "doc": "Experimental: batch invariance flags",
-    "members": {},
+    "members": {
+      "CUBLASLT_BATCH_INVARIANCE_ALIGN_16B": {
+        "value": 4
+      },
+      "CUBLASLT_BATCH_INVARIANCE_ALIGN_2B": {
+        "value": 1
+      },
+      "CUBLASLT_BATCH_INVARIANCE_ALIGN_4B": {
+        "value": 2
+      },
+      "CUBLASLT_BATCH_INVARIANCE_ALIGN_8B": {
+        "value": 3
+      },
+      "CUBLASLT_BATCH_INVARIANCE_AUTO": {
+        "value": 8
+      },
+      "CUBLASLT_BATCH_INVARIANCE_DISABLED": {
+        "value": 0
+      },
+      "CUBLASLT_BATCH_INVARIANCE_UNSET": {
+        "value": 32768
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtMatmulDescAttributes_t": {
     "doc": "Matmul descriptor attributes to define details of the operation.",
-    "members": {},
+    "members": {
+      "CUBLASLT_MATMUL_DESC_ALPHA_BATCH_STRIDE": {
+        "value": 39
+      },
+      "CUBLASLT_MATMUL_DESC_ALPHA_VECTOR_BATCH_STRIDE": {
+        "value": 14
+      },
+      "CUBLASLT_MATMUL_DESC_AMAX_D_POINTER": {
+        "value": 21
+      },
+      "CUBLASLT_MATMUL_DESC_A_SCALE_MODE": {
+        "value": 31
+      },
+      "CUBLASLT_MATMUL_DESC_A_SCALE_POINTER": {
+        "value": 17
+      },
+      "CUBLASLT_MATMUL_DESC_BATCH_INVARIANCE_FLAGS": {
+        "value": 41
+      },
+      "CUBLASLT_MATMUL_DESC_BETA_BATCH_STRIDE": {
+        "value": 40
+      },
+      "CUBLASLT_MATMUL_DESC_BIAS_BATCH_STRIDE": {
+        "value": 10
+      },
+      "CUBLASLT_MATMUL_DESC_BIAS_DATA_TYPE": {
+        "value": 26
+      },
+      "CUBLASLT_MATMUL_DESC_BIAS_POINTER": {
+        "value": 8
+      },
+      "CUBLASLT_MATMUL_DESC_B_SCALE_MODE": {
+        "value": 32
+      },
+      "CUBLASLT_MATMUL_DESC_B_SCALE_POINTER": {
+        "value": 18
+      },
+      "CUBLASLT_MATMUL_DESC_COMPUTE_TYPE": {
+        "value": 0
+      },
+      "CUBLASLT_MATMUL_DESC_C_SCALE_MODE": {
+        "value": 33
+      },
+      "CUBLASLT_MATMUL_DESC_C_SCALE_POINTER": {
+        "value": 19
+      },
+      "CUBLASLT_MATMUL_DESC_D_OUT_SCALE_MODE": {
+        "value": 37
+      },
+      "CUBLASLT_MATMUL_DESC_D_OUT_SCALE_POINTER": {
+        "value": 36
+      },
+      "CUBLASLT_MATMUL_DESC_D_SCALE_MODE": {
+        "value": 34
+      },
+      "CUBLASLT_MATMUL_DESC_D_SCALE_POINTER": {
+        "value": 20
+      },
+      "CUBLASLT_MATMUL_DESC_EMULATION_DESCRIPTOR": {
+        "value": 38
+      },
+      "CUBLASLT_MATMUL_DESC_EPILOGUE": {
+        "value": 7
+      },
+      "CUBLASLT_MATMUL_DESC_EPILOGUE_AUX_AMAX_POINTER": {
+        "value": 24
+      },
+      "CUBLASLT_MATMUL_DESC_EPILOGUE_AUX_BATCH_STRIDE": {
+        "value": 13
+      },
+      "CUBLASLT_MATMUL_DESC_EPILOGUE_AUX_DATA_TYPE": {
+        "value": 22
+      },
+      "CUBLASLT_MATMUL_DESC_EPILOGUE_AUX_LD": {
+        "value": 12
+      },
+      "CUBLASLT_MATMUL_DESC_EPILOGUE_AUX_POINTER": {
+        "value": 11
+      },
+      "CUBLASLT_MATMUL_DESC_EPILOGUE_AUX_SCALE_MODE": {
+        "value": 35
+      },
+      "CUBLASLT_MATMUL_DESC_EPILOGUE_AUX_SCALE_POINTER": {
+        "value": 23
+      },
+      "CUBLASLT_MATMUL_DESC_FAST_ACCUM": {
+        "value": 25
+      },
+      "CUBLASLT_MATMUL_DESC_FILL_MODE": {
+        "value": 6
+      },
+      "CUBLASLT_MATMUL_DESC_POINTER_MODE": {
+        "value": 2
+      },
+      "CUBLASLT_MATMUL_DESC_SCALE_TYPE": {
+        "value": 1
+      },
+      "CUBLASLT_MATMUL_DESC_SM_COUNT_TARGET": {
+        "value": 15
+      },
+      "CUBLASLT_MATMUL_DESC_TRANSA": {
+        "value": 3
+      },
+      "CUBLASLT_MATMUL_DESC_TRANSB": {
+        "value": 4
+      },
+      "CUBLASLT_MATMUL_DESC_TRANSC": {
+        "value": 5
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtMatmulDescCreate": {
-    "doc": "Create new matmul operation descriptor.\n\n\n\nretval: if memory could not be allocated\n\nretval: if desciptor was created successfully",
+    "doc": "Create new matmul operation descriptor.",
     "kind": "function",
     "members": {},
+    "return_value": {
+      "variants": {
+        "CUBLAS_STATUS_ALLOC_FAILED": {
+          "doc": "if memory could not be allocated"
+        },
+        "CUBLAS_STATUS_SUCCESS": {
+          "doc": "if desciptor was created successfully"
+        }
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtMatmulDescDestroy": {
-    "doc": "Destroy matmul operation descriptor.\n\n\n\nretval: if operation was successful",
+    "doc": "Destroy matmul operation descriptor.",
     "kind": "function",
     "members": {},
+    "return_value": {
+      "variants": {
+        "CUBLAS_STATUS_SUCCESS": {
+          "doc": "if operation was successful"
+        }
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtMatmulDescGetAttribute": {
-    "doc": "Get matmul operation descriptor attribute.\n\n\n\n\n\nretval: if sizeInBytes is 0 and sizeWritten is NULL, or if  sizeInBytes is non-zero and buf is NULL or sizeInBytes doesn't match size of internal storage for selected attribute\n\nretval: if attribute's value was successfully written to user memory",
+    "doc": "Get matmul operation descriptor attribute.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -4790,12 +5742,32 @@
         "doc": "only valid when return value is CUBLAS_STATUS_SUCCESS. If sizeInBytes is non-zero: number of bytes actually written, if sizeInBytes is 0: number of bytes needed to write full contents"
       }
     },
+    "return_value": {
+      "variants": {
+        "CUBLAS_STATUS_INVALID_VALUE": {
+          "doc": "if sizeInBytes is 0 and sizeWritten is NULL, or if  sizeInBytes is non-zero and buf is NULL or sizeInBytes doesn't match size of internal storage for selected attribute"
+        },
+        "CUBLAS_STATUS_SUCCESS": {
+          "doc": "if attribute's value was successfully written to user memory"
+        }
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtMatmulDescInit": {
-    "doc": "Initialize matmul operation descriptor in pre-allocated space.\n\n\n\nretval: if size of the pre-allocated space is insufficient\n\nretval: if desciptor was initialized successfully",
+    "doc": "Initialize matmul operation descriptor in pre-allocated space.",
     "kind": "function",
     "members": {},
+    "return_value": {
+      "variants": {
+        "CUBLAS_STATUS_ALLOC_FAILED": {
+          "doc": "if size of the pre-allocated space is insufficient"
+        },
+        "CUBLAS_STATUS_SUCCESS": {
+          "doc": "if desciptor was initialized successfully"
+        }
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtMatmulDescInit_internal": {
@@ -4810,7 +5782,7 @@
     "source": "cublasLt.h"
   },
   "cublasLtMatmulDescSetAttribute": {
-    "doc": "Set matmul operation descriptor attribute.\n\n\n\n\n\nretval: if buf is NULL or sizeInBytes doesn't match size of internal storage for selected attribute\n\nretval: if attribute was set successfully",
+    "doc": "Set matmul operation descriptor attribute.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -4825,6 +5797,16 @@
       },
       "sizeInBytes": {
         "doc": "size of buf buffer for verification (in bytes)"
+      }
+    },
+    "return_value": {
+      "variants": {
+        "CUBLAS_STATUS_INVALID_VALUE": {
+          "doc": "if buf is NULL or sizeInBytes doesn't match size of internal storage for selected attribute"
+        },
+        "CUBLAS_STATUS_SUCCESS": {
+          "doc": "if attribute was set successfully"
+        }
       }
     },
     "source": "cublasLt.h"
@@ -4854,33 +5836,140 @@
   },
   "cublasLtMatmulInnerShape_t": {
     "doc": "Inner size of the kernel\n\nRepresents various aspects of internal kernel design, that don't impact CUDA grid size but may have other more subtle effects.",
-    "members": {},
+    "members": {
+      "CUBLASLT_MATMUL_INNER_SHAPE_END": {
+        "value": 5
+      },
+      "CUBLASLT_MATMUL_INNER_SHAPE_MMA16816": {
+        "value": 4
+      },
+      "CUBLASLT_MATMUL_INNER_SHAPE_MMA1684": {
+        "value": 2
+      },
+      "CUBLASLT_MATMUL_INNER_SHAPE_MMA1688": {
+        "value": 3
+      },
+      "CUBLASLT_MATMUL_INNER_SHAPE_MMA884": {
+        "value": 1
+      },
+      "CUBLASLT_MATMUL_INNER_SHAPE_UNDEFINED": {
+        "value": 0
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtMatmulMatrixScale_t": {
     "doc": "Scaling mode for per-matrix scaling. See documentation for layout information.",
-    "members": {},
+    "members": {
+      "CUBLASLT_MATMUL_MATRIX_SCALE_BLK128x128_32F": {
+        "value": 5
+      },
+      "CUBLASLT_MATMUL_MATRIX_SCALE_END": {
+        "value": 14
+      },
+      "CUBLASLT_MATMUL_MATRIX_SCALE_OUTER_VEC_32F": {
+        "value": 3
+      },
+      "CUBLASLT_MATMUL_MATRIX_SCALE_PER_BATCH_SCALAR_32F": {
+        "value": 6
+      },
+      "CUBLASLT_MATMUL_MATRIX_SCALE_RESERVED": {
+        "value": 127
+      },
+      "CUBLASLT_MATMUL_MATRIX_SCALE_SCALAR_32F": {
+        "value": 0
+      },
+      "CUBLASLT_MATMUL_MATRIX_SCALE_VEC128_32F": {
+        "value": 4
+      },
+      "CUBLASLT_MATMUL_MATRIX_SCALE_VEC128_MN_K4_UE8M0": {
+        "value": 12
+      },
+      "CUBLASLT_MATMUL_MATRIX_SCALE_VEC16_UE4M3": {
+        "value": 1
+      },
+      "CUBLASLT_MATMUL_MATRIX_SCALE_VEC32_MN_K4_UE8M0": {
+        "value": 13
+      },
+      "CUBLASLT_MATMUL_MATRIX_SCALE_VEC32_UE8M0": {
+        "value": 2
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtMatmulPreferenceAttributes_t": {
     "doc": "Algo search preference to fine tune the heuristic function.",
-    "members": {},
+    "members": {
+      "CUBLASLT_MATMUL_PREF_GROUPED_AVERAGE_REDUCTION_DIM": {
+        "value": 13
+      },
+      "CUBLASLT_MATMUL_PREF_GROUPED_DESC_D_AVERAGE_COLS": {
+        "value": 15
+      },
+      "CUBLASLT_MATMUL_PREF_GROUPED_DESC_D_AVERAGE_ROWS": {
+        "value": 14
+      },
+      "CUBLASLT_MATMUL_PREF_IMPL_MASK": {
+        "value": 12
+      },
+      "CUBLASLT_MATMUL_PREF_MAX_WAVES_COUNT": {
+        "value": 9
+      },
+      "CUBLASLT_MATMUL_PREF_MAX_WORKSPACE_BYTES": {
+        "value": 1
+      },
+      "CUBLASLT_MATMUL_PREF_MIN_ALIGNMENT_A_BYTES": {
+        "value": 5
+      },
+      "CUBLASLT_MATMUL_PREF_MIN_ALIGNMENT_B_BYTES": {
+        "value": 6
+      },
+      "CUBLASLT_MATMUL_PREF_MIN_ALIGNMENT_C_BYTES": {
+        "value": 7
+      },
+      "CUBLASLT_MATMUL_PREF_MIN_ALIGNMENT_D_BYTES": {
+        "value": 8
+      },
+      "CUBLASLT_MATMUL_PREF_REDUCTION_SCHEME_MASK": {
+        "value": 3
+      },
+      "CUBLASLT_MATMUL_PREF_SEARCH_MODE": {
+        "value": 0
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtMatmulPreferenceCreate": {
-    "doc": "Create new matmul heuristic search preference descriptor.\n\n\n\nretval: if memory could not be allocated\n\nretval: if desciptor was created successfully",
+    "doc": "Create new matmul heuristic search preference descriptor.",
     "kind": "function",
     "members": {},
+    "return_value": {
+      "variants": {
+        "CUBLAS_STATUS_ALLOC_FAILED": {
+          "doc": "if memory could not be allocated"
+        },
+        "CUBLAS_STATUS_SUCCESS": {
+          "doc": "if desciptor was created successfully"
+        }
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtMatmulPreferenceDestroy": {
-    "doc": "Destroy matmul heuristic search preference descriptor.\n\n\n\nretval: if operation was successful",
+    "doc": "Destroy matmul heuristic search preference descriptor.",
     "kind": "function",
     "members": {},
+    "return_value": {
+      "variants": {
+        "CUBLAS_STATUS_SUCCESS": {
+          "doc": "if operation was successful"
+        }
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtMatmulPreferenceGetAttribute": {
-    "doc": "Get matmul heuristic search preference descriptor attribute.\n\n\n\n\n\nretval: if sizeInBytes is 0 and sizeWritten is NULL, or if  sizeInBytes is non-zero and buf is NULL or sizeInBytes doesn't match size of internal storage for selected attribute\n\nretval: if attribute's value was successfully written to user memory",
+    "doc": "Get matmul heuristic search preference descriptor attribute.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -4900,12 +5989,32 @@
         "doc": "only valid when return value is CUBLAS_STATUS_SUCCESS. If sizeInBytes is non-zero: number of bytes actually written, if sizeInBytes is 0: number of bytes needed to write full contents"
       }
     },
+    "return_value": {
+      "variants": {
+        "CUBLAS_STATUS_INVALID_VALUE": {
+          "doc": "if sizeInBytes is 0 and sizeWritten is NULL, or if  sizeInBytes is non-zero and buf is NULL or sizeInBytes doesn't match size of internal storage for selected attribute"
+        },
+        "CUBLAS_STATUS_SUCCESS": {
+          "doc": "if attribute's value was successfully written to user memory"
+        }
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtMatmulPreferenceInit": {
-    "doc": "Initialize matmul heuristic search preference descriptor in pre-allocated space.\n\n\n\nretval: if size of the pre-allocated space is insufficient\n\nretval: if desciptor was created successfully",
+    "doc": "Initialize matmul heuristic search preference descriptor in pre-allocated space.",
     "kind": "function",
     "members": {},
+    "return_value": {
+      "variants": {
+        "CUBLAS_STATUS_ALLOC_FAILED": {
+          "doc": "if size of the pre-allocated space is insufficient"
+        },
+        "CUBLAS_STATUS_SUCCESS": {
+          "doc": "if desciptor was created successfully"
+        }
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtMatmulPreferenceInit_internal": {
@@ -4920,7 +6029,7 @@
     "source": "cublasLt.h"
   },
   "cublasLtMatmulPreferenceSetAttribute": {
-    "doc": "Set matmul heuristic search preference descriptor attribute.\n\n\n\n\n\nretval: if buf is NULL or sizeInBytes doesn't match size of internal storage for selected attribute\n\nretval: if attribute was set successfully",
+    "doc": "Set matmul heuristic search preference descriptor attribute.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -4937,6 +6046,16 @@
         "doc": "size of buf buffer for verification (in bytes)"
       }
     },
+    "return_value": {
+      "variants": {
+        "CUBLAS_STATUS_INVALID_VALUE": {
+          "doc": "if buf is NULL or sizeInBytes doesn't match size of internal storage for selected attribute"
+        },
+        "CUBLAS_STATUS_SUCCESS": {
+          "doc": "if attribute was set successfully"
+        }
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtMatmulPreference_t": {
@@ -4946,38 +6065,2186 @@
   },
   "cublasLtMatmulSearch_t": {
     "doc": "Matmul heuristic search mode",
-    "members": {},
+    "members": {
+      "CUBLASLT_SEARCH_BEST_FIT": {
+        "value": 0
+      },
+      "CUBLASLT_SEARCH_LIMITED_BY_ALGO_ID": {
+        "value": 1
+      },
+      "CUBLASLT_SEARCH_RESERVED_02": {
+        "value": 2
+      },
+      "CUBLASLT_SEARCH_RESERVED_03": {
+        "value": 3
+      },
+      "CUBLASLT_SEARCH_RESERVED_04": {
+        "value": 4
+      },
+      "CUBLASLT_SEARCH_RESERVED_05": {
+        "value": 5
+      },
+      "CUBLASLT_SEARCH_RESERVED_06": {
+        "value": 6
+      },
+      "CUBLASLT_SEARCH_RESERVED_07": {
+        "value": 7
+      },
+      "CUBLASLT_SEARCH_RESERVED_08": {
+        "value": 8
+      },
+      "CUBLASLT_SEARCH_RESERVED_09": {
+        "value": 9
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtMatmulStages_t": {
     "doc": "Size and number of stages in which elements are read into shared memory\n\nGeneral order of stages IDs is sorted by stage size first and by number of stages second.",
-    "members": {},
+    "members": {
+      "CUBLASLT_MATMUL_STAGES_128x1": {
+        "value": 19
+      },
+      "CUBLASLT_MATMUL_STAGES_128x2": {
+        "value": 20
+      },
+      "CUBLASLT_MATMUL_STAGES_128x3": {
+        "value": 21
+      },
+      "CUBLASLT_MATMUL_STAGES_128x4": {
+        "value": 22
+      },
+      "CUBLASLT_MATMUL_STAGES_128x5": {
+        "value": 23
+      },
+      "CUBLASLT_MATMUL_STAGES_128x6": {
+        "value": 24
+      },
+      "CUBLASLT_MATMUL_STAGES_128xAUTO": {
+        "value": 36
+      },
+      "CUBLASLT_MATMUL_STAGES_16x1": {
+        "value": 1
+      },
+      "CUBLASLT_MATMUL_STAGES_16x10": {
+        "value": 27
+      },
+      "CUBLASLT_MATMUL_STAGES_16x2": {
+        "value": 2
+      },
+      "CUBLASLT_MATMUL_STAGES_16x3": {
+        "value": 3
+      },
+      "CUBLASLT_MATMUL_STAGES_16x4": {
+        "value": 4
+      },
+      "CUBLASLT_MATMUL_STAGES_16x5": {
+        "value": 5
+      },
+      "CUBLASLT_MATMUL_STAGES_16x6": {
+        "value": 6
+      },
+      "CUBLASLT_MATMUL_STAGES_16xAUTO": {
+        "value": 33
+      },
+      "CUBLASLT_MATMUL_STAGES_256xAUTO": {
+        "value": 37
+      },
+      "CUBLASLT_MATMUL_STAGES_32x1": {
+        "value": 7
+      },
+      "CUBLASLT_MATMUL_STAGES_32x10": {
+        "value": 25
+      },
+      "CUBLASLT_MATMUL_STAGES_32x2": {
+        "value": 8
+      },
+      "CUBLASLT_MATMUL_STAGES_32x3": {
+        "value": 9
+      },
+      "CUBLASLT_MATMUL_STAGES_32x4": {
+        "value": 10
+      },
+      "CUBLASLT_MATMUL_STAGES_32x5": {
+        "value": 11
+      },
+      "CUBLASLT_MATMUL_STAGES_32x6": {
+        "value": 12
+      },
+      "CUBLASLT_MATMUL_STAGES_32xAUTO": {
+        "value": 34
+      },
+      "CUBLASLT_MATMUL_STAGES_64x1": {
+        "value": 13
+      },
+      "CUBLASLT_MATMUL_STAGES_64x2": {
+        "value": 14
+      },
+      "CUBLASLT_MATMUL_STAGES_64x3": {
+        "value": 15
+      },
+      "CUBLASLT_MATMUL_STAGES_64x4": {
+        "value": 16
+      },
+      "CUBLASLT_MATMUL_STAGES_64x5": {
+        "value": 17
+      },
+      "CUBLASLT_MATMUL_STAGES_64x6": {
+        "value": 18
+      },
+      "CUBLASLT_MATMUL_STAGES_64xAUTO": {
+        "value": 35
+      },
+      "CUBLASLT_MATMUL_STAGES_768xAUTO": {
+        "value": 38
+      },
+      "CUBLASLT_MATMUL_STAGES_8x3": {
+        "value": 31
+      },
+      "CUBLASLT_MATMUL_STAGES_8x4": {
+        "value": 26
+      },
+      "CUBLASLT_MATMUL_STAGES_8x5": {
+        "value": 28
+      },
+      "CUBLASLT_MATMUL_STAGES_8xAUTO": {
+        "value": 32
+      },
+      "CUBLASLT_MATMUL_STAGES_END": {
+        "value": 39
+      },
+      "CUBLASLT_MATMUL_STAGES_UNDEFINED": {
+        "value": 0
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtMatmulTile_t": {
     "doc": "Tile size (in C/D matrix Rows x Cols)\n\nGeneral order of tile IDs is sorted by size first and by first dimension second.",
-    "members": {},
+    "members": {
+      "CUBLASLT_MATMUL_TILE_104x128": {
+        "value": 158
+      },
+      "CUBLASLT_MATMUL_TILE_104x192": {
+        "value": 159
+      },
+      "CUBLASLT_MATMUL_TILE_104x256": {
+        "value": 160
+      },
+      "CUBLASLT_MATMUL_TILE_104x320": {
+        "value": 161
+      },
+      "CUBLASLT_MATMUL_TILE_104x384": {
+        "value": 162
+      },
+      "CUBLASLT_MATMUL_TILE_104x448": {
+        "value": 163
+      },
+      "CUBLASLT_MATMUL_TILE_104x64": {
+        "value": 157
+      },
+      "CUBLASLT_MATMUL_TILE_112x128": {
+        "value": 165
+      },
+      "CUBLASLT_MATMUL_TILE_112x192": {
+        "value": 166
+      },
+      "CUBLASLT_MATMUL_TILE_112x256": {
+        "value": 167
+      },
+      "CUBLASLT_MATMUL_TILE_112x320": {
+        "value": 168
+      },
+      "CUBLASLT_MATMUL_TILE_112x384": {
+        "value": 169
+      },
+      "CUBLASLT_MATMUL_TILE_112x64": {
+        "value": 164
+      },
+      "CUBLASLT_MATMUL_TILE_120x128": {
+        "value": 171
+      },
+      "CUBLASLT_MATMUL_TILE_120x192": {
+        "value": 172
+      },
+      "CUBLASLT_MATMUL_TILE_120x256": {
+        "value": 173
+      },
+      "CUBLASLT_MATMUL_TILE_120x320": {
+        "value": 174
+      },
+      "CUBLASLT_MATMUL_TILE_120x384": {
+        "value": 175
+      },
+      "CUBLASLT_MATMUL_TILE_120x64": {
+        "value": 170
+      },
+      "CUBLASLT_MATMUL_TILE_128x1": {
+        "value": 643
+      },
+      "CUBLASLT_MATMUL_TILE_128x104": {
+        "value": 402
+      },
+      "CUBLASLT_MATMUL_TILE_128x112": {
+        "value": 403
+      },
+      "CUBLASLT_MATMUL_TILE_128x120": {
+        "value": 404
+      },
+      "CUBLASLT_MATMUL_TILE_128x128": {
+        "value": 20
+      },
+      "CUBLASLT_MATMUL_TILE_128x136": {
+        "value": 405
+      },
+      "CUBLASLT_MATMUL_TILE_128x144": {
+        "value": 406
+      },
+      "CUBLASLT_MATMUL_TILE_128x152": {
+        "value": 407
+      },
+      "CUBLASLT_MATMUL_TILE_128x16": {
+        "value": 394
+      },
+      "CUBLASLT_MATMUL_TILE_128x160": {
+        "value": 29
+      },
+      "CUBLASLT_MATMUL_TILE_128x168": {
+        "value": 408
+      },
+      "CUBLASLT_MATMUL_TILE_128x176": {
+        "value": 409
+      },
+      "CUBLASLT_MATMUL_TILE_128x184": {
+        "value": 410
+      },
+      "CUBLASLT_MATMUL_TILE_128x192": {
+        "value": 32
+      },
+      "CUBLASLT_MATMUL_TILE_128x200": {
+        "value": 411
+      },
+      "CUBLASLT_MATMUL_TILE_128x208": {
+        "value": 412
+      },
+      "CUBLASLT_MATMUL_TILE_128x216": {
+        "value": 413
+      },
+      "CUBLASLT_MATMUL_TILE_128x224": {
+        "value": 414
+      },
+      "CUBLASLT_MATMUL_TILE_128x232": {
+        "value": 415
+      },
+      "CUBLASLT_MATMUL_TILE_128x24": {
+        "value": 395
+      },
+      "CUBLASLT_MATMUL_TILE_128x240": {
+        "value": 416
+      },
+      "CUBLASLT_MATMUL_TILE_128x248": {
+        "value": 417
+      },
+      "CUBLASLT_MATMUL_TILE_128x256": {
+        "value": 23
+      },
+      "CUBLASLT_MATMUL_TILE_128x264": {
+        "value": 418
+      },
+      "CUBLASLT_MATMUL_TILE_128x272": {
+        "value": 419
+      },
+      "CUBLASLT_MATMUL_TILE_128x280": {
+        "value": 420
+      },
+      "CUBLASLT_MATMUL_TILE_128x288": {
+        "value": 421
+      },
+      "CUBLASLT_MATMUL_TILE_128x296": {
+        "value": 422
+      },
+      "CUBLASLT_MATMUL_TILE_128x304": {
+        "value": 423
+      },
+      "CUBLASLT_MATMUL_TILE_128x312": {
+        "value": 424
+      },
+      "CUBLASLT_MATMUL_TILE_128x32": {
+        "value": 16
+      },
+      "CUBLASLT_MATMUL_TILE_128x320": {
+        "value": 176
+      },
+      "CUBLASLT_MATMUL_TILE_128x328": {
+        "value": 425
+      },
+      "CUBLASLT_MATMUL_TILE_128x336": {
+        "value": 426
+      },
+      "CUBLASLT_MATMUL_TILE_128x344": {
+        "value": 427
+      },
+      "CUBLASLT_MATMUL_TILE_128x352": {
+        "value": 428
+      },
+      "CUBLASLT_MATMUL_TILE_128x360": {
+        "value": 429
+      },
+      "CUBLASLT_MATMUL_TILE_128x368": {
+        "value": 430
+      },
+      "CUBLASLT_MATMUL_TILE_128x376": {
+        "value": 431
+      },
+      "CUBLASLT_MATMUL_TILE_128x384": {
+        "value": 177
+      },
+      "CUBLASLT_MATMUL_TILE_128x392": {
+        "value": 432
+      },
+      "CUBLASLT_MATMUL_TILE_128x40": {
+        "value": 396
+      },
+      "CUBLASLT_MATMUL_TILE_128x400": {
+        "value": 433
+      },
+      "CUBLASLT_MATMUL_TILE_128x408": {
+        "value": 434
+      },
+      "CUBLASLT_MATMUL_TILE_128x416": {
+        "value": 435
+      },
+      "CUBLASLT_MATMUL_TILE_128x424": {
+        "value": 436
+      },
+      "CUBLASLT_MATMUL_TILE_128x432": {
+        "value": 437
+      },
+      "CUBLASLT_MATMUL_TILE_128x440": {
+        "value": 438
+      },
+      "CUBLASLT_MATMUL_TILE_128x448": {
+        "value": 439
+      },
+      "CUBLASLT_MATMUL_TILE_128x456": {
+        "value": 440
+      },
+      "CUBLASLT_MATMUL_TILE_128x464": {
+        "value": 441
+      },
+      "CUBLASLT_MATMUL_TILE_128x472": {
+        "value": 442
+      },
+      "CUBLASLT_MATMUL_TILE_128x48": {
+        "value": 397
+      },
+      "CUBLASLT_MATMUL_TILE_128x480": {
+        "value": 443
+      },
+      "CUBLASLT_MATMUL_TILE_128x488": {
+        "value": 444
+      },
+      "CUBLASLT_MATMUL_TILE_128x496": {
+        "value": 445
+      },
+      "CUBLASLT_MATMUL_TILE_128x504": {
+        "value": 446
+      },
+      "CUBLASLT_MATMUL_TILE_128x512": {
+        "value": 447
+      },
+      "CUBLASLT_MATMUL_TILE_128x56": {
+        "value": 398
+      },
+      "CUBLASLT_MATMUL_TILE_128x64": {
+        "value": 18
+      },
+      "CUBLASLT_MATMUL_TILE_128x72": {
+        "value": 399
+      },
+      "CUBLASLT_MATMUL_TILE_128x8": {
+        "value": 393
+      },
+      "CUBLASLT_MATMUL_TILE_128x80": {
+        "value": 400
+      },
+      "CUBLASLT_MATMUL_TILE_128x88": {
+        "value": 401
+      },
+      "CUBLASLT_MATMUL_TILE_128x96": {
+        "value": 33
+      },
+      "CUBLASLT_MATMUL_TILE_136x128": {
+        "value": 179
+      },
+      "CUBLASLT_MATMUL_TILE_136x192": {
+        "value": 180
+      },
+      "CUBLASLT_MATMUL_TILE_136x256": {
+        "value": 181
+      },
+      "CUBLASLT_MATMUL_TILE_136x320": {
+        "value": 182
+      },
+      "CUBLASLT_MATMUL_TILE_136x64": {
+        "value": 178
+      },
+      "CUBLASLT_MATMUL_TILE_144x128": {
+        "value": 184
+      },
+      "CUBLASLT_MATMUL_TILE_144x192": {
+        "value": 185
+      },
+      "CUBLASLT_MATMUL_TILE_144x256": {
+        "value": 186
+      },
+      "CUBLASLT_MATMUL_TILE_144x320": {
+        "value": 187
+      },
+      "CUBLASLT_MATMUL_TILE_144x64": {
+        "value": 183
+      },
+      "CUBLASLT_MATMUL_TILE_152x128": {
+        "value": 189
+      },
+      "CUBLASLT_MATMUL_TILE_152x192": {
+        "value": 190
+      },
+      "CUBLASLT_MATMUL_TILE_152x256": {
+        "value": 191
+      },
+      "CUBLASLT_MATMUL_TILE_152x320": {
+        "value": 192
+      },
+      "CUBLASLT_MATMUL_TILE_152x64": {
+        "value": 188
+      },
+      "CUBLASLT_MATMUL_TILE_160x128": {
+        "value": 30
+      },
+      "CUBLASLT_MATMUL_TILE_160x192": {
+        "value": 194
+      },
+      "CUBLASLT_MATMUL_TILE_160x256": {
+        "value": 195
+      },
+      "CUBLASLT_MATMUL_TILE_160x64": {
+        "value": 193
+      },
+      "CUBLASLT_MATMUL_TILE_168x128": {
+        "value": 197
+      },
+      "CUBLASLT_MATMUL_TILE_168x192": {
+        "value": 198
+      },
+      "CUBLASLT_MATMUL_TILE_168x256": {
+        "value": 199
+      },
+      "CUBLASLT_MATMUL_TILE_168x64": {
+        "value": 196
+      },
+      "CUBLASLT_MATMUL_TILE_16x1": {
+        "value": 637
+      },
+      "CUBLASLT_MATMUL_TILE_16x128": {
+        "value": 48
+      },
+      "CUBLASLT_MATMUL_TILE_16x16": {
+        "value": 5
+      },
+      "CUBLASLT_MATMUL_TILE_16x192": {
+        "value": 49
+      },
+      "CUBLASLT_MATMUL_TILE_16x256": {
+        "value": 50
+      },
+      "CUBLASLT_MATMUL_TILE_16x32": {
+        "value": 8
+      },
+      "CUBLASLT_MATMUL_TILE_16x320": {
+        "value": 51
+      },
+      "CUBLASLT_MATMUL_TILE_16x384": {
+        "value": 52
+      },
+      "CUBLASLT_MATMUL_TILE_16x448": {
+        "value": 53
+      },
+      "CUBLASLT_MATMUL_TILE_16x512": {
+        "value": 54
+      },
+      "CUBLASLT_MATMUL_TILE_16x576": {
+        "value": 55
+      },
+      "CUBLASLT_MATMUL_TILE_16x64": {
+        "value": 47
+      },
+      "CUBLASLT_MATMUL_TILE_16x640": {
+        "value": 56
+      },
+      "CUBLASLT_MATMUL_TILE_16x704": {
+        "value": 57
+      },
+      "CUBLASLT_MATMUL_TILE_16x768": {
+        "value": 58
+      },
+      "CUBLASLT_MATMUL_TILE_16x8": {
+        "value": 3
+      },
+      "CUBLASLT_MATMUL_TILE_176x128": {
+        "value": 201
+      },
+      "CUBLASLT_MATMUL_TILE_176x192": {
+        "value": 202
+      },
+      "CUBLASLT_MATMUL_TILE_176x256": {
+        "value": 203
+      },
+      "CUBLASLT_MATMUL_TILE_176x64": {
+        "value": 200
+      },
+      "CUBLASLT_MATMUL_TILE_184x128": {
+        "value": 205
+      },
+      "CUBLASLT_MATMUL_TILE_184x192": {
+        "value": 206
+      },
+      "CUBLASLT_MATMUL_TILE_184x256": {
+        "value": 207
+      },
+      "CUBLASLT_MATMUL_TILE_184x64": {
+        "value": 204
+      },
+      "CUBLASLT_MATMUL_TILE_192x1": {
+        "value": 644
+      },
+      "CUBLASLT_MATMUL_TILE_192x104": {
+        "value": 459
+      },
+      "CUBLASLT_MATMUL_TILE_192x112": {
+        "value": 460
+      },
+      "CUBLASLT_MATMUL_TILE_192x120": {
+        "value": 461
+      },
+      "CUBLASLT_MATMUL_TILE_192x128": {
+        "value": 31
+      },
+      "CUBLASLT_MATMUL_TILE_192x136": {
+        "value": 462
+      },
+      "CUBLASLT_MATMUL_TILE_192x144": {
+        "value": 463
+      },
+      "CUBLASLT_MATMUL_TILE_192x152": {
+        "value": 464
+      },
+      "CUBLASLT_MATMUL_TILE_192x16": {
+        "value": 449
+      },
+      "CUBLASLT_MATMUL_TILE_192x160": {
+        "value": 465
+      },
+      "CUBLASLT_MATMUL_TILE_192x168": {
+        "value": 466
+      },
+      "CUBLASLT_MATMUL_TILE_192x176": {
+        "value": 467
+      },
+      "CUBLASLT_MATMUL_TILE_192x184": {
+        "value": 468
+      },
+      "CUBLASLT_MATMUL_TILE_192x192": {
+        "value": 209
+      },
+      "CUBLASLT_MATMUL_TILE_192x200": {
+        "value": 469
+      },
+      "CUBLASLT_MATMUL_TILE_192x208": {
+        "value": 470
+      },
+      "CUBLASLT_MATMUL_TILE_192x216": {
+        "value": 471
+      },
+      "CUBLASLT_MATMUL_TILE_192x224": {
+        "value": 472
+      },
+      "CUBLASLT_MATMUL_TILE_192x232": {
+        "value": 473
+      },
+      "CUBLASLT_MATMUL_TILE_192x24": {
+        "value": 450
+      },
+      "CUBLASLT_MATMUL_TILE_192x240": {
+        "value": 474
+      },
+      "CUBLASLT_MATMUL_TILE_192x248": {
+        "value": 475
+      },
+      "CUBLASLT_MATMUL_TILE_192x256": {
+        "value": 210
+      },
+      "CUBLASLT_MATMUL_TILE_192x264": {
+        "value": 476
+      },
+      "CUBLASLT_MATMUL_TILE_192x272": {
+        "value": 477
+      },
+      "CUBLASLT_MATMUL_TILE_192x280": {
+        "value": 478
+      },
+      "CUBLASLT_MATMUL_TILE_192x288": {
+        "value": 479
+      },
+      "CUBLASLT_MATMUL_TILE_192x296": {
+        "value": 480
+      },
+      "CUBLASLT_MATMUL_TILE_192x304": {
+        "value": 481
+      },
+      "CUBLASLT_MATMUL_TILE_192x312": {
+        "value": 482
+      },
+      "CUBLASLT_MATMUL_TILE_192x32": {
+        "value": 451
+      },
+      "CUBLASLT_MATMUL_TILE_192x320": {
+        "value": 483
+      },
+      "CUBLASLT_MATMUL_TILE_192x328": {
+        "value": 484
+      },
+      "CUBLASLT_MATMUL_TILE_192x336": {
+        "value": 485
+      },
+      "CUBLASLT_MATMUL_TILE_192x40": {
+        "value": 452
+      },
+      "CUBLASLT_MATMUL_TILE_192x48": {
+        "value": 453
+      },
+      "CUBLASLT_MATMUL_TILE_192x56": {
+        "value": 454
+      },
+      "CUBLASLT_MATMUL_TILE_192x64": {
+        "value": 208
+      },
+      "CUBLASLT_MATMUL_TILE_192x72": {
+        "value": 455
+      },
+      "CUBLASLT_MATMUL_TILE_192x8": {
+        "value": 448
+      },
+      "CUBLASLT_MATMUL_TILE_192x80": {
+        "value": 456
+      },
+      "CUBLASLT_MATMUL_TILE_192x88": {
+        "value": 457
+      },
+      "CUBLASLT_MATMUL_TILE_192x96": {
+        "value": 458
+      },
+      "CUBLASLT_MATMUL_TILE_200x128": {
+        "value": 212
+      },
+      "CUBLASLT_MATMUL_TILE_200x192": {
+        "value": 213
+      },
+      "CUBLASLT_MATMUL_TILE_200x64": {
+        "value": 211
+      },
+      "CUBLASLT_MATMUL_TILE_208x128": {
+        "value": 215
+      },
+      "CUBLASLT_MATMUL_TILE_208x192": {
+        "value": 216
+      },
+      "CUBLASLT_MATMUL_TILE_208x64": {
+        "value": 214
+      },
+      "CUBLASLT_MATMUL_TILE_216x128": {
+        "value": 218
+      },
+      "CUBLASLT_MATMUL_TILE_216x192": {
+        "value": 219
+      },
+      "CUBLASLT_MATMUL_TILE_216x64": {
+        "value": 217
+      },
+      "CUBLASLT_MATMUL_TILE_224x128": {
+        "value": 221
+      },
+      "CUBLASLT_MATMUL_TILE_224x192": {
+        "value": 222
+      },
+      "CUBLASLT_MATMUL_TILE_224x64": {
+        "value": 220
+      },
+      "CUBLASLT_MATMUL_TILE_232x128": {
+        "value": 224
+      },
+      "CUBLASLT_MATMUL_TILE_232x192": {
+        "value": 225
+      },
+      "CUBLASLT_MATMUL_TILE_232x64": {
+        "value": 223
+      },
+      "CUBLASLT_MATMUL_TILE_240x128": {
+        "value": 227
+      },
+      "CUBLASLT_MATMUL_TILE_240x192": {
+        "value": 228
+      },
+      "CUBLASLT_MATMUL_TILE_240x64": {
+        "value": 226
+      },
+      "CUBLASLT_MATMUL_TILE_248x128": {
+        "value": 230
+      },
+      "CUBLASLT_MATMUL_TILE_248x192": {
+        "value": 231
+      },
+      "CUBLASLT_MATMUL_TILE_248x64": {
+        "value": 229
+      },
+      "CUBLASLT_MATMUL_TILE_24x1": {
+        "value": 638
+      },
+      "CUBLASLT_MATMUL_TILE_24x128": {
+        "value": 60
+      },
+      "CUBLASLT_MATMUL_TILE_24x192": {
+        "value": 61
+      },
+      "CUBLASLT_MATMUL_TILE_24x256": {
+        "value": 62
+      },
+      "CUBLASLT_MATMUL_TILE_24x320": {
+        "value": 63
+      },
+      "CUBLASLT_MATMUL_TILE_24x384": {
+        "value": 64
+      },
+      "CUBLASLT_MATMUL_TILE_24x448": {
+        "value": 65
+      },
+      "CUBLASLT_MATMUL_TILE_24x512": {
+        "value": 66
+      },
+      "CUBLASLT_MATMUL_TILE_24x576": {
+        "value": 67
+      },
+      "CUBLASLT_MATMUL_TILE_24x64": {
+        "value": 59
+      },
+      "CUBLASLT_MATMUL_TILE_24x640": {
+        "value": 68
+      },
+      "CUBLASLT_MATMUL_TILE_24x704": {
+        "value": 69
+      },
+      "CUBLASLT_MATMUL_TILE_24x768": {
+        "value": 70
+      },
+      "CUBLASLT_MATMUL_TILE_256x1": {
+        "value": 645
+      },
+      "CUBLASLT_MATMUL_TILE_256x1024": {
+        "value": 632
+      },
+      "CUBLASLT_MATMUL_TILE_256x104": {
+        "value": 496
+      },
+      "CUBLASLT_MATMUL_TILE_256x112": {
+        "value": 497
+      },
+      "CUBLASLT_MATMUL_TILE_256x120": {
+        "value": 498
+      },
+      "CUBLASLT_MATMUL_TILE_256x128": {
+        "value": 24
+      },
+      "CUBLASLT_MATMUL_TILE_256x136": {
+        "value": 499
+      },
+      "CUBLASLT_MATMUL_TILE_256x144": {
+        "value": 500
+      },
+      "CUBLASLT_MATMUL_TILE_256x152": {
+        "value": 501
+      },
+      "CUBLASLT_MATMUL_TILE_256x16": {
+        "value": 487
+      },
+      "CUBLASLT_MATMUL_TILE_256x160": {
+        "value": 502
+      },
+      "CUBLASLT_MATMUL_TILE_256x168": {
+        "value": 503
+      },
+      "CUBLASLT_MATMUL_TILE_256x176": {
+        "value": 504
+      },
+      "CUBLASLT_MATMUL_TILE_256x184": {
+        "value": 505
+      },
+      "CUBLASLT_MATMUL_TILE_256x192": {
+        "value": 232
+      },
+      "CUBLASLT_MATMUL_TILE_256x200": {
+        "value": 506
+      },
+      "CUBLASLT_MATMUL_TILE_256x208": {
+        "value": 507
+      },
+      "CUBLASLT_MATMUL_TILE_256x216": {
+        "value": 508
+      },
+      "CUBLASLT_MATMUL_TILE_256x224": {
+        "value": 509
+      },
+      "CUBLASLT_MATMUL_TILE_256x232": {
+        "value": 510
+      },
+      "CUBLASLT_MATMUL_TILE_256x24": {
+        "value": 488
+      },
+      "CUBLASLT_MATMUL_TILE_256x240": {
+        "value": 511
+      },
+      "CUBLASLT_MATMUL_TILE_256x248": {
+        "value": 512
+      },
+      "CUBLASLT_MATMUL_TILE_256x256": {
+        "value": 513
+      },
+      "CUBLASLT_MATMUL_TILE_256x32": {
+        "value": 35
+      },
+      "CUBLASLT_MATMUL_TILE_256x40": {
+        "value": 489
+      },
+      "CUBLASLT_MATMUL_TILE_256x48": {
+        "value": 490
+      },
+      "CUBLASLT_MATMUL_TILE_256x512": {
+        "value": 631
+      },
+      "CUBLASLT_MATMUL_TILE_256x56": {
+        "value": 491
+      },
+      "CUBLASLT_MATMUL_TILE_256x64": {
+        "value": 21
+      },
+      "CUBLASLT_MATMUL_TILE_256x72": {
+        "value": 492
+      },
+      "CUBLASLT_MATMUL_TILE_256x8": {
+        "value": 486
+      },
+      "CUBLASLT_MATMUL_TILE_256x80": {
+        "value": 493
+      },
+      "CUBLASLT_MATMUL_TILE_256x88": {
+        "value": 494
+      },
+      "CUBLASLT_MATMUL_TILE_256x96": {
+        "value": 495
+      },
+      "CUBLASLT_MATMUL_TILE_264x128": {
+        "value": 234
+      },
+      "CUBLASLT_MATMUL_TILE_264x64": {
+        "value": 233
+      },
+      "CUBLASLT_MATMUL_TILE_272x128": {
+        "value": 236
+      },
+      "CUBLASLT_MATMUL_TILE_272x64": {
+        "value": 235
+      },
+      "CUBLASLT_MATMUL_TILE_280x128": {
+        "value": 238
+      },
+      "CUBLASLT_MATMUL_TILE_280x64": {
+        "value": 237
+      },
+      "CUBLASLT_MATMUL_TILE_288x128": {
+        "value": 240
+      },
+      "CUBLASLT_MATMUL_TILE_288x64": {
+        "value": 239
+      },
+      "CUBLASLT_MATMUL_TILE_296x128": {
+        "value": 242
+      },
+      "CUBLASLT_MATMUL_TILE_296x64": {
+        "value": 241
+      },
+      "CUBLASLT_MATMUL_TILE_304x128": {
+        "value": 244
+      },
+      "CUBLASLT_MATMUL_TILE_304x64": {
+        "value": 243
+      },
+      "CUBLASLT_MATMUL_TILE_312x128": {
+        "value": 246
+      },
+      "CUBLASLT_MATMUL_TILE_312x64": {
+        "value": 245
+      },
+      "CUBLASLT_MATMUL_TILE_320x104": {
+        "value": 525
+      },
+      "CUBLASLT_MATMUL_TILE_320x112": {
+        "value": 526
+      },
+      "CUBLASLT_MATMUL_TILE_320x120": {
+        "value": 527
+      },
+      "CUBLASLT_MATMUL_TILE_320x128": {
+        "value": 248
+      },
+      "CUBLASLT_MATMUL_TILE_320x136": {
+        "value": 528
+      },
+      "CUBLASLT_MATMUL_TILE_320x144": {
+        "value": 529
+      },
+      "CUBLASLT_MATMUL_TILE_320x152": {
+        "value": 530
+      },
+      "CUBLASLT_MATMUL_TILE_320x16": {
+        "value": 515
+      },
+      "CUBLASLT_MATMUL_TILE_320x160": {
+        "value": 531
+      },
+      "CUBLASLT_MATMUL_TILE_320x168": {
+        "value": 532
+      },
+      "CUBLASLT_MATMUL_TILE_320x176": {
+        "value": 533
+      },
+      "CUBLASLT_MATMUL_TILE_320x184": {
+        "value": 534
+      },
+      "CUBLASLT_MATMUL_TILE_320x192": {
+        "value": 535
+      },
+      "CUBLASLT_MATMUL_TILE_320x200": {
+        "value": 536
+      },
+      "CUBLASLT_MATMUL_TILE_320x24": {
+        "value": 516
+      },
+      "CUBLASLT_MATMUL_TILE_320x32": {
+        "value": 517
+      },
+      "CUBLASLT_MATMUL_TILE_320x40": {
+        "value": 518
+      },
+      "CUBLASLT_MATMUL_TILE_320x48": {
+        "value": 519
+      },
+      "CUBLASLT_MATMUL_TILE_320x56": {
+        "value": 520
+      },
+      "CUBLASLT_MATMUL_TILE_320x64": {
+        "value": 247
+      },
+      "CUBLASLT_MATMUL_TILE_320x72": {
+        "value": 521
+      },
+      "CUBLASLT_MATMUL_TILE_320x8": {
+        "value": 514
+      },
+      "CUBLASLT_MATMUL_TILE_320x80": {
+        "value": 522
+      },
+      "CUBLASLT_MATMUL_TILE_320x88": {
+        "value": 523
+      },
+      "CUBLASLT_MATMUL_TILE_320x96": {
+        "value": 524
+      },
+      "CUBLASLT_MATMUL_TILE_328x128": {
+        "value": 250
+      },
+      "CUBLASLT_MATMUL_TILE_328x64": {
+        "value": 249
+      },
+      "CUBLASLT_MATMUL_TILE_32x1": {
+        "value": 639
+      },
+      "CUBLASLT_MATMUL_TILE_32x128": {
+        "value": 14
+      },
+      "CUBLASLT_MATMUL_TILE_32x16": {
+        "value": 9
+      },
+      "CUBLASLT_MATMUL_TILE_32x192": {
+        "value": 71
+      },
+      "CUBLASLT_MATMUL_TILE_32x256": {
+        "value": 34
+      },
+      "CUBLASLT_MATMUL_TILE_32x32": {
+        "value": 11
+      },
+      "CUBLASLT_MATMUL_TILE_32x320": {
+        "value": 72
+      },
+      "CUBLASLT_MATMUL_TILE_32x384": {
+        "value": 73
+      },
+      "CUBLASLT_MATMUL_TILE_32x448": {
+        "value": 74
+      },
+      "CUBLASLT_MATMUL_TILE_32x512": {
+        "value": 75
+      },
+      "CUBLASLT_MATMUL_TILE_32x576": {
+        "value": 76
+      },
+      "CUBLASLT_MATMUL_TILE_32x64": {
+        "value": 12
+      },
+      "CUBLASLT_MATMUL_TILE_32x640": {
+        "value": 77
+      },
+      "CUBLASLT_MATMUL_TILE_32x704": {
+        "value": 78
+      },
+      "CUBLASLT_MATMUL_TILE_32x768": {
+        "value": 79
+      },
+      "CUBLASLT_MATMUL_TILE_32x8": {
+        "value": 6
+      },
+      "CUBLASLT_MATMUL_TILE_336x128": {
+        "value": 252
+      },
+      "CUBLASLT_MATMUL_TILE_336x64": {
+        "value": 251
+      },
+      "CUBLASLT_MATMUL_TILE_344x128": {
+        "value": 254
+      },
+      "CUBLASLT_MATMUL_TILE_344x64": {
+        "value": 253
+      },
+      "CUBLASLT_MATMUL_TILE_352x128": {
+        "value": 256
+      },
+      "CUBLASLT_MATMUL_TILE_352x64": {
+        "value": 255
+      },
+      "CUBLASLT_MATMUL_TILE_360x128": {
+        "value": 258
+      },
+      "CUBLASLT_MATMUL_TILE_360x64": {
+        "value": 257
+      },
+      "CUBLASLT_MATMUL_TILE_368x128": {
+        "value": 260
+      },
+      "CUBLASLT_MATMUL_TILE_368x64": {
+        "value": 259
+      },
+      "CUBLASLT_MATMUL_TILE_376x128": {
+        "value": 262
+      },
+      "CUBLASLT_MATMUL_TILE_376x64": {
+        "value": 261
+      },
+      "CUBLASLT_MATMUL_TILE_384x104": {
+        "value": 548
+      },
+      "CUBLASLT_MATMUL_TILE_384x112": {
+        "value": 549
+      },
+      "CUBLASLT_MATMUL_TILE_384x120": {
+        "value": 550
+      },
+      "CUBLASLT_MATMUL_TILE_384x128": {
+        "value": 264
+      },
+      "CUBLASLT_MATMUL_TILE_384x136": {
+        "value": 551
+      },
+      "CUBLASLT_MATMUL_TILE_384x144": {
+        "value": 552
+      },
+      "CUBLASLT_MATMUL_TILE_384x152": {
+        "value": 553
+      },
+      "CUBLASLT_MATMUL_TILE_384x16": {
+        "value": 538
+      },
+      "CUBLASLT_MATMUL_TILE_384x160": {
+        "value": 554
+      },
+      "CUBLASLT_MATMUL_TILE_384x168": {
+        "value": 555
+      },
+      "CUBLASLT_MATMUL_TILE_384x24": {
+        "value": 539
+      },
+      "CUBLASLT_MATMUL_TILE_384x32": {
+        "value": 540
+      },
+      "CUBLASLT_MATMUL_TILE_384x40": {
+        "value": 541
+      },
+      "CUBLASLT_MATMUL_TILE_384x48": {
+        "value": 542
+      },
+      "CUBLASLT_MATMUL_TILE_384x56": {
+        "value": 543
+      },
+      "CUBLASLT_MATMUL_TILE_384x64": {
+        "value": 263
+      },
+      "CUBLASLT_MATMUL_TILE_384x72": {
+        "value": 544
+      },
+      "CUBLASLT_MATMUL_TILE_384x8": {
+        "value": 537
+      },
+      "CUBLASLT_MATMUL_TILE_384x80": {
+        "value": 545
+      },
+      "CUBLASLT_MATMUL_TILE_384x88": {
+        "value": 546
+      },
+      "CUBLASLT_MATMUL_TILE_384x96": {
+        "value": 547
+      },
+      "CUBLASLT_MATMUL_TILE_392x64": {
+        "value": 265
+      },
+      "CUBLASLT_MATMUL_TILE_400x64": {
+        "value": 266
+      },
+      "CUBLASLT_MATMUL_TILE_408x64": {
+        "value": 267
+      },
+      "CUBLASLT_MATMUL_TILE_40x1": {
+        "value": 640
+      },
+      "CUBLASLT_MATMUL_TILE_40x128": {
+        "value": 81
+      },
+      "CUBLASLT_MATMUL_TILE_40x192": {
+        "value": 82
+      },
+      "CUBLASLT_MATMUL_TILE_40x256": {
+        "value": 83
+      },
+      "CUBLASLT_MATMUL_TILE_40x320": {
+        "value": 84
+      },
+      "CUBLASLT_MATMUL_TILE_40x384": {
+        "value": 85
+      },
+      "CUBLASLT_MATMUL_TILE_40x448": {
+        "value": 86
+      },
+      "CUBLASLT_MATMUL_TILE_40x512": {
+        "value": 87
+      },
+      "CUBLASLT_MATMUL_TILE_40x576": {
+        "value": 88
+      },
+      "CUBLASLT_MATMUL_TILE_40x64": {
+        "value": 80
+      },
+      "CUBLASLT_MATMUL_TILE_40x640": {
+        "value": 89
+      },
+      "CUBLASLT_MATMUL_TILE_40x704": {
+        "value": 90
+      },
+      "CUBLASLT_MATMUL_TILE_40x768": {
+        "value": 91
+      },
+      "CUBLASLT_MATMUL_TILE_416x64": {
+        "value": 268
+      },
+      "CUBLASLT_MATMUL_TILE_424x64": {
+        "value": 269
+      },
+      "CUBLASLT_MATMUL_TILE_432x64": {
+        "value": 270
+      },
+      "CUBLASLT_MATMUL_TILE_440x64": {
+        "value": 271
+      },
+      "CUBLASLT_MATMUL_TILE_448x104": {
+        "value": 567
+      },
+      "CUBLASLT_MATMUL_TILE_448x112": {
+        "value": 568
+      },
+      "CUBLASLT_MATMUL_TILE_448x120": {
+        "value": 569
+      },
+      "CUBLASLT_MATMUL_TILE_448x128": {
+        "value": 570
+      },
+      "CUBLASLT_MATMUL_TILE_448x136": {
+        "value": 571
+      },
+      "CUBLASLT_MATMUL_TILE_448x144": {
+        "value": 572
+      },
+      "CUBLASLT_MATMUL_TILE_448x16": {
+        "value": 557
+      },
+      "CUBLASLT_MATMUL_TILE_448x24": {
+        "value": 558
+      },
+      "CUBLASLT_MATMUL_TILE_448x32": {
+        "value": 559
+      },
+      "CUBLASLT_MATMUL_TILE_448x40": {
+        "value": 560
+      },
+      "CUBLASLT_MATMUL_TILE_448x48": {
+        "value": 561
+      },
+      "CUBLASLT_MATMUL_TILE_448x56": {
+        "value": 562
+      },
+      "CUBLASLT_MATMUL_TILE_448x64": {
+        "value": 272
+      },
+      "CUBLASLT_MATMUL_TILE_448x72": {
+        "value": 563
+      },
+      "CUBLASLT_MATMUL_TILE_448x8": {
+        "value": 556
+      },
+      "CUBLASLT_MATMUL_TILE_448x80": {
+        "value": 564
+      },
+      "CUBLASLT_MATMUL_TILE_448x88": {
+        "value": 565
+      },
+      "CUBLASLT_MATMUL_TILE_448x96": {
+        "value": 566
+      },
+      "CUBLASLT_MATMUL_TILE_456x64": {
+        "value": 273
+      },
+      "CUBLASLT_MATMUL_TILE_464x64": {
+        "value": 274
+      },
+      "CUBLASLT_MATMUL_TILE_472x64": {
+        "value": 275
+      },
+      "CUBLASLT_MATMUL_TILE_480x64": {
+        "value": 276
+      },
+      "CUBLASLT_MATMUL_TILE_488x64": {
+        "value": 277
+      },
+      "CUBLASLT_MATMUL_TILE_48x1": {
+        "value": 641
+      },
+      "CUBLASLT_MATMUL_TILE_48x128": {
+        "value": 93
+      },
+      "CUBLASLT_MATMUL_TILE_48x192": {
+        "value": 94
+      },
+      "CUBLASLT_MATMUL_TILE_48x256": {
+        "value": 95
+      },
+      "CUBLASLT_MATMUL_TILE_48x320": {
+        "value": 96
+      },
+      "CUBLASLT_MATMUL_TILE_48x384": {
+        "value": 97
+      },
+      "CUBLASLT_MATMUL_TILE_48x448": {
+        "value": 98
+      },
+      "CUBLASLT_MATMUL_TILE_48x512": {
+        "value": 99
+      },
+      "CUBLASLT_MATMUL_TILE_48x576": {
+        "value": 100
+      },
+      "CUBLASLT_MATMUL_TILE_48x64": {
+        "value": 92
+      },
+      "CUBLASLT_MATMUL_TILE_48x640": {
+        "value": 101
+      },
+      "CUBLASLT_MATMUL_TILE_48x704": {
+        "value": 102
+      },
+      "CUBLASLT_MATMUL_TILE_48x768": {
+        "value": 103
+      },
+      "CUBLASLT_MATMUL_TILE_496x64": {
+        "value": 278
+      },
+      "CUBLASLT_MATMUL_TILE_4x1": {
+        "value": 635
+      },
+      "CUBLASLT_MATMUL_TILE_504x64": {
+        "value": 279
+      },
+      "CUBLASLT_MATMUL_TILE_512x1024": {
+        "value": 634
+      },
+      "CUBLASLT_MATMUL_TILE_512x104": {
+        "value": 584
+      },
+      "CUBLASLT_MATMUL_TILE_512x112": {
+        "value": 585
+      },
+      "CUBLASLT_MATMUL_TILE_512x120": {
+        "value": 586
+      },
+      "CUBLASLT_MATMUL_TILE_512x128": {
+        "value": 587
+      },
+      "CUBLASLT_MATMUL_TILE_512x16": {
+        "value": 574
+      },
+      "CUBLASLT_MATMUL_TILE_512x24": {
+        "value": 575
+      },
+      "CUBLASLT_MATMUL_TILE_512x32": {
+        "value": 576
+      },
+      "CUBLASLT_MATMUL_TILE_512x40": {
+        "value": 577
+      },
+      "CUBLASLT_MATMUL_TILE_512x48": {
+        "value": 578
+      },
+      "CUBLASLT_MATMUL_TILE_512x512": {
+        "value": 633
+      },
+      "CUBLASLT_MATMUL_TILE_512x56": {
+        "value": 579
+      },
+      "CUBLASLT_MATMUL_TILE_512x64": {
+        "value": 25
+      },
+      "CUBLASLT_MATMUL_TILE_512x72": {
+        "value": 580
+      },
+      "CUBLASLT_MATMUL_TILE_512x8": {
+        "value": 573
+      },
+      "CUBLASLT_MATMUL_TILE_512x80": {
+        "value": 581
+      },
+      "CUBLASLT_MATMUL_TILE_512x88": {
+        "value": 582
+      },
+      "CUBLASLT_MATMUL_TILE_512x96": {
+        "value": 583
+      },
+      "CUBLASLT_MATMUL_TILE_520x64": {
+        "value": 280
+      },
+      "CUBLASLT_MATMUL_TILE_528x64": {
+        "value": 281
+      },
+      "CUBLASLT_MATMUL_TILE_536x64": {
+        "value": 282
+      },
+      "CUBLASLT_MATMUL_TILE_544x64": {
+        "value": 283
+      },
+      "CUBLASLT_MATMUL_TILE_552x64": {
+        "value": 284
+      },
+      "CUBLASLT_MATMUL_TILE_560x64": {
+        "value": 285
+      },
+      "CUBLASLT_MATMUL_TILE_568x64": {
+        "value": 286
+      },
+      "CUBLASLT_MATMUL_TILE_56x128": {
+        "value": 105
+      },
+      "CUBLASLT_MATMUL_TILE_56x192": {
+        "value": 106
+      },
+      "CUBLASLT_MATMUL_TILE_56x256": {
+        "value": 107
+      },
+      "CUBLASLT_MATMUL_TILE_56x320": {
+        "value": 108
+      },
+      "CUBLASLT_MATMUL_TILE_56x384": {
+        "value": 109
+      },
+      "CUBLASLT_MATMUL_TILE_56x448": {
+        "value": 110
+      },
+      "CUBLASLT_MATMUL_TILE_56x512": {
+        "value": 111
+      },
+      "CUBLASLT_MATMUL_TILE_56x576": {
+        "value": 112
+      },
+      "CUBLASLT_MATMUL_TILE_56x64": {
+        "value": 104
+      },
+      "CUBLASLT_MATMUL_TILE_56x640": {
+        "value": 113
+      },
+      "CUBLASLT_MATMUL_TILE_56x704": {
+        "value": 114
+      },
+      "CUBLASLT_MATMUL_TILE_56x768": {
+        "value": 115
+      },
+      "CUBLASLT_MATMUL_TILE_576x104": {
+        "value": 599
+      },
+      "CUBLASLT_MATMUL_TILE_576x112": {
+        "value": 600
+      },
+      "CUBLASLT_MATMUL_TILE_576x16": {
+        "value": 589
+      },
+      "CUBLASLT_MATMUL_TILE_576x24": {
+        "value": 590
+      },
+      "CUBLASLT_MATMUL_TILE_576x32": {
+        "value": 591
+      },
+      "CUBLASLT_MATMUL_TILE_576x40": {
+        "value": 592
+      },
+      "CUBLASLT_MATMUL_TILE_576x48": {
+        "value": 593
+      },
+      "CUBLASLT_MATMUL_TILE_576x56": {
+        "value": 594
+      },
+      "CUBLASLT_MATMUL_TILE_576x64": {
+        "value": 287
+      },
+      "CUBLASLT_MATMUL_TILE_576x72": {
+        "value": 595
+      },
+      "CUBLASLT_MATMUL_TILE_576x8": {
+        "value": 588
+      },
+      "CUBLASLT_MATMUL_TILE_576x80": {
+        "value": 596
+      },
+      "CUBLASLT_MATMUL_TILE_576x88": {
+        "value": 597
+      },
+      "CUBLASLT_MATMUL_TILE_576x96": {
+        "value": 598
+      },
+      "CUBLASLT_MATMUL_TILE_584x64": {
+        "value": 288
+      },
+      "CUBLASLT_MATMUL_TILE_592x64": {
+        "value": 289
+      },
+      "CUBLASLT_MATMUL_TILE_600x64": {
+        "value": 290
+      },
+      "CUBLASLT_MATMUL_TILE_608x64": {
+        "value": 291
+      },
+      "CUBLASLT_MATMUL_TILE_616x64": {
+        "value": 292
+      },
+      "CUBLASLT_MATMUL_TILE_624x64": {
+        "value": 293
+      },
+      "CUBLASLT_MATMUL_TILE_632x64": {
+        "value": 294
+      },
+      "CUBLASLT_MATMUL_TILE_640x16": {
+        "value": 602
+      },
+      "CUBLASLT_MATMUL_TILE_640x24": {
+        "value": 603
+      },
+      "CUBLASLT_MATMUL_TILE_640x32": {
+        "value": 604
+      },
+      "CUBLASLT_MATMUL_TILE_640x40": {
+        "value": 605
+      },
+      "CUBLASLT_MATMUL_TILE_640x48": {
+        "value": 606
+      },
+      "CUBLASLT_MATMUL_TILE_640x56": {
+        "value": 607
+      },
+      "CUBLASLT_MATMUL_TILE_640x64": {
+        "value": 295
+      },
+      "CUBLASLT_MATMUL_TILE_640x72": {
+        "value": 608
+      },
+      "CUBLASLT_MATMUL_TILE_640x8": {
+        "value": 601
+      },
+      "CUBLASLT_MATMUL_TILE_640x80": {
+        "value": 609
+      },
+      "CUBLASLT_MATMUL_TILE_640x88": {
+        "value": 610
+      },
+      "CUBLASLT_MATMUL_TILE_640x96": {
+        "value": 611
+      },
+      "CUBLASLT_MATMUL_TILE_648x64": {
+        "value": 296
+      },
+      "CUBLASLT_MATMUL_TILE_64x1": {
+        "value": 642
+      },
+      "CUBLASLT_MATMUL_TILE_64x104": {
+        "value": 320
+      },
+      "CUBLASLT_MATMUL_TILE_64x112": {
+        "value": 321
+      },
+      "CUBLASLT_MATMUL_TILE_64x120": {
+        "value": 322
+      },
+      "CUBLASLT_MATMUL_TILE_64x128": {
+        "value": 17
+      },
+      "CUBLASLT_MATMUL_TILE_64x136": {
+        "value": 323
+      },
+      "CUBLASLT_MATMUL_TILE_64x144": {
+        "value": 324
+      },
+      "CUBLASLT_MATMUL_TILE_64x152": {
+        "value": 325
+      },
+      "CUBLASLT_MATMUL_TILE_64x16": {
+        "value": 312
+      },
+      "CUBLASLT_MATMUL_TILE_64x160": {
+        "value": 326
+      },
+      "CUBLASLT_MATMUL_TILE_64x168": {
+        "value": 327
+      },
+      "CUBLASLT_MATMUL_TILE_64x176": {
+        "value": 328
+      },
+      "CUBLASLT_MATMUL_TILE_64x184": {
+        "value": 329
+      },
+      "CUBLASLT_MATMUL_TILE_64x192": {
+        "value": 116
+      },
+      "CUBLASLT_MATMUL_TILE_64x200": {
+        "value": 330
+      },
+      "CUBLASLT_MATMUL_TILE_64x208": {
+        "value": 331
+      },
+      "CUBLASLT_MATMUL_TILE_64x216": {
+        "value": 332
+      },
+      "CUBLASLT_MATMUL_TILE_64x224": {
+        "value": 333
+      },
+      "CUBLASLT_MATMUL_TILE_64x232": {
+        "value": 334
+      },
+      "CUBLASLT_MATMUL_TILE_64x24": {
+        "value": 313
+      },
+      "CUBLASLT_MATMUL_TILE_64x240": {
+        "value": 335
+      },
+      "CUBLASLT_MATMUL_TILE_64x248": {
+        "value": 336
+      },
+      "CUBLASLT_MATMUL_TILE_64x256": {
+        "value": 19
+      },
+      "CUBLASLT_MATMUL_TILE_64x264": {
+        "value": 337
+      },
+      "CUBLASLT_MATMUL_TILE_64x272": {
+        "value": 338
+      },
+      "CUBLASLT_MATMUL_TILE_64x280": {
+        "value": 339
+      },
+      "CUBLASLT_MATMUL_TILE_64x288": {
+        "value": 340
+      },
+      "CUBLASLT_MATMUL_TILE_64x296": {
+        "value": 341
+      },
+      "CUBLASLT_MATMUL_TILE_64x304": {
+        "value": 342
+      },
+      "CUBLASLT_MATMUL_TILE_64x312": {
+        "value": 343
+      },
+      "CUBLASLT_MATMUL_TILE_64x32": {
+        "value": 13
+      },
+      "CUBLASLT_MATMUL_TILE_64x320": {
+        "value": 117
+      },
+      "CUBLASLT_MATMUL_TILE_64x328": {
+        "value": 344
+      },
+      "CUBLASLT_MATMUL_TILE_64x336": {
+        "value": 345
+      },
+      "CUBLASLT_MATMUL_TILE_64x344": {
+        "value": 346
+      },
+      "CUBLASLT_MATMUL_TILE_64x352": {
+        "value": 347
+      },
+      "CUBLASLT_MATMUL_TILE_64x360": {
+        "value": 348
+      },
+      "CUBLASLT_MATMUL_TILE_64x368": {
+        "value": 349
+      },
+      "CUBLASLT_MATMUL_TILE_64x376": {
+        "value": 350
+      },
+      "CUBLASLT_MATMUL_TILE_64x384": {
+        "value": 118
+      },
+      "CUBLASLT_MATMUL_TILE_64x392": {
+        "value": 351
+      },
+      "CUBLASLT_MATMUL_TILE_64x40": {
+        "value": 314
+      },
+      "CUBLASLT_MATMUL_TILE_64x400": {
+        "value": 352
+      },
+      "CUBLASLT_MATMUL_TILE_64x408": {
+        "value": 353
+      },
+      "CUBLASLT_MATMUL_TILE_64x416": {
+        "value": 354
+      },
+      "CUBLASLT_MATMUL_TILE_64x424": {
+        "value": 355
+      },
+      "CUBLASLT_MATMUL_TILE_64x432": {
+        "value": 356
+      },
+      "CUBLASLT_MATMUL_TILE_64x440": {
+        "value": 357
+      },
+      "CUBLASLT_MATMUL_TILE_64x448": {
+        "value": 119
+      },
+      "CUBLASLT_MATMUL_TILE_64x456": {
+        "value": 358
+      },
+      "CUBLASLT_MATMUL_TILE_64x464": {
+        "value": 359
+      },
+      "CUBLASLT_MATMUL_TILE_64x472": {
+        "value": 360
+      },
+      "CUBLASLT_MATMUL_TILE_64x48": {
+        "value": 315
+      },
+      "CUBLASLT_MATMUL_TILE_64x480": {
+        "value": 361
+      },
+      "CUBLASLT_MATMUL_TILE_64x488": {
+        "value": 362
+      },
+      "CUBLASLT_MATMUL_TILE_64x496": {
+        "value": 363
+      },
+      "CUBLASLT_MATMUL_TILE_64x504": {
+        "value": 364
+      },
+      "CUBLASLT_MATMUL_TILE_64x512": {
+        "value": 22
+      },
+      "CUBLASLT_MATMUL_TILE_64x520": {
+        "value": 365
+      },
+      "CUBLASLT_MATMUL_TILE_64x528": {
+        "value": 366
+      },
+      "CUBLASLT_MATMUL_TILE_64x536": {
+        "value": 367
+      },
+      "CUBLASLT_MATMUL_TILE_64x544": {
+        "value": 368
+      },
+      "CUBLASLT_MATMUL_TILE_64x552": {
+        "value": 369
+      },
+      "CUBLASLT_MATMUL_TILE_64x56": {
+        "value": 316
+      },
+      "CUBLASLT_MATMUL_TILE_64x560": {
+        "value": 370
+      },
+      "CUBLASLT_MATMUL_TILE_64x568": {
+        "value": 371
+      },
+      "CUBLASLT_MATMUL_TILE_64x576": {
+        "value": 120
+      },
+      "CUBLASLT_MATMUL_TILE_64x584": {
+        "value": 372
+      },
+      "CUBLASLT_MATMUL_TILE_64x592": {
+        "value": 373
+      },
+      "CUBLASLT_MATMUL_TILE_64x600": {
+        "value": 374
+      },
+      "CUBLASLT_MATMUL_TILE_64x608": {
+        "value": 375
+      },
+      "CUBLASLT_MATMUL_TILE_64x616": {
+        "value": 376
+      },
+      "CUBLASLT_MATMUL_TILE_64x624": {
+        "value": 377
+      },
+      "CUBLASLT_MATMUL_TILE_64x632": {
+        "value": 378
+      },
+      "CUBLASLT_MATMUL_TILE_64x64": {
+        "value": 15
+      },
+      "CUBLASLT_MATMUL_TILE_64x640": {
+        "value": 121
+      },
+      "CUBLASLT_MATMUL_TILE_64x648": {
+        "value": 379
+      },
+      "CUBLASLT_MATMUL_TILE_64x656": {
+        "value": 380
+      },
+      "CUBLASLT_MATMUL_TILE_64x664": {
+        "value": 381
+      },
+      "CUBLASLT_MATMUL_TILE_64x672": {
+        "value": 382
+      },
+      "CUBLASLT_MATMUL_TILE_64x680": {
+        "value": 383
+      },
+      "CUBLASLT_MATMUL_TILE_64x688": {
+        "value": 384
+      },
+      "CUBLASLT_MATMUL_TILE_64x696": {
+        "value": 385
+      },
+      "CUBLASLT_MATMUL_TILE_64x704": {
+        "value": 122
+      },
+      "CUBLASLT_MATMUL_TILE_64x712": {
+        "value": 386
+      },
+      "CUBLASLT_MATMUL_TILE_64x72": {
+        "value": 317
+      },
+      "CUBLASLT_MATMUL_TILE_64x720": {
+        "value": 387
+      },
+      "CUBLASLT_MATMUL_TILE_64x728": {
+        "value": 388
+      },
+      "CUBLASLT_MATMUL_TILE_64x736": {
+        "value": 389
+      },
+      "CUBLASLT_MATMUL_TILE_64x744": {
+        "value": 390
+      },
+      "CUBLASLT_MATMUL_TILE_64x752": {
+        "value": 391
+      },
+      "CUBLASLT_MATMUL_TILE_64x760": {
+        "value": 392
+      },
+      "CUBLASLT_MATMUL_TILE_64x768": {
+        "value": 123
+      },
+      "CUBLASLT_MATMUL_TILE_64x8": {
+        "value": 10
+      },
+      "CUBLASLT_MATMUL_TILE_64x80": {
+        "value": 318
+      },
+      "CUBLASLT_MATMUL_TILE_64x88": {
+        "value": 319
+      },
+      "CUBLASLT_MATMUL_TILE_64x96": {
+        "value": 26
+      },
+      "CUBLASLT_MATMUL_TILE_656x64": {
+        "value": 297
+      },
+      "CUBLASLT_MATMUL_TILE_664x64": {
+        "value": 298
+      },
+      "CUBLASLT_MATMUL_TILE_672x64": {
+        "value": 299
+      },
+      "CUBLASLT_MATMUL_TILE_680x64": {
+        "value": 300
+      },
+      "CUBLASLT_MATMUL_TILE_688x64": {
+        "value": 301
+      },
+      "CUBLASLT_MATMUL_TILE_696x64": {
+        "value": 302
+      },
+      "CUBLASLT_MATMUL_TILE_704x16": {
+        "value": 613
+      },
+      "CUBLASLT_MATMUL_TILE_704x24": {
+        "value": 614
+      },
+      "CUBLASLT_MATMUL_TILE_704x32": {
+        "value": 615
+      },
+      "CUBLASLT_MATMUL_TILE_704x40": {
+        "value": 616
+      },
+      "CUBLASLT_MATMUL_TILE_704x48": {
+        "value": 617
+      },
+      "CUBLASLT_MATMUL_TILE_704x56": {
+        "value": 618
+      },
+      "CUBLASLT_MATMUL_TILE_704x64": {
+        "value": 303
+      },
+      "CUBLASLT_MATMUL_TILE_704x72": {
+        "value": 619
+      },
+      "CUBLASLT_MATMUL_TILE_704x8": {
+        "value": 612
+      },
+      "CUBLASLT_MATMUL_TILE_704x80": {
+        "value": 620
+      },
+      "CUBLASLT_MATMUL_TILE_704x88": {
+        "value": 621
+      },
+      "CUBLASLT_MATMUL_TILE_712x64": {
+        "value": 304
+      },
+      "CUBLASLT_MATMUL_TILE_720x64": {
+        "value": 305
+      },
+      "CUBLASLT_MATMUL_TILE_728x64": {
+        "value": 306
+      },
+      "CUBLASLT_MATMUL_TILE_72x128": {
+        "value": 125
+      },
+      "CUBLASLT_MATMUL_TILE_72x192": {
+        "value": 126
+      },
+      "CUBLASLT_MATMUL_TILE_72x256": {
+        "value": 127
+      },
+      "CUBLASLT_MATMUL_TILE_72x320": {
+        "value": 128
+      },
+      "CUBLASLT_MATMUL_TILE_72x384": {
+        "value": 129
+      },
+      "CUBLASLT_MATMUL_TILE_72x448": {
+        "value": 130
+      },
+      "CUBLASLT_MATMUL_TILE_72x512": {
+        "value": 131
+      },
+      "CUBLASLT_MATMUL_TILE_72x576": {
+        "value": 132
+      },
+      "CUBLASLT_MATMUL_TILE_72x64": {
+        "value": 124
+      },
+      "CUBLASLT_MATMUL_TILE_72x640": {
+        "value": 133
+      },
+      "CUBLASLT_MATMUL_TILE_736x64": {
+        "value": 307
+      },
+      "CUBLASLT_MATMUL_TILE_744x64": {
+        "value": 308
+      },
+      "CUBLASLT_MATMUL_TILE_752x64": {
+        "value": 309
+      },
+      "CUBLASLT_MATMUL_TILE_760x64": {
+        "value": 310
+      },
+      "CUBLASLT_MATMUL_TILE_768x16": {
+        "value": 623
+      },
+      "CUBLASLT_MATMUL_TILE_768x24": {
+        "value": 624
+      },
+      "CUBLASLT_MATMUL_TILE_768x32": {
+        "value": 625
+      },
+      "CUBLASLT_MATMUL_TILE_768x40": {
+        "value": 626
+      },
+      "CUBLASLT_MATMUL_TILE_768x48": {
+        "value": 627
+      },
+      "CUBLASLT_MATMUL_TILE_768x56": {
+        "value": 628
+      },
+      "CUBLASLT_MATMUL_TILE_768x64": {
+        "value": 311
+      },
+      "CUBLASLT_MATMUL_TILE_768x72": {
+        "value": 629
+      },
+      "CUBLASLT_MATMUL_TILE_768x8": {
+        "value": 622
+      },
+      "CUBLASLT_MATMUL_TILE_768x80": {
+        "value": 630
+      },
+      "CUBLASLT_MATMUL_TILE_80x128": {
+        "value": 135
+      },
+      "CUBLASLT_MATMUL_TILE_80x192": {
+        "value": 136
+      },
+      "CUBLASLT_MATMUL_TILE_80x256": {
+        "value": 137
+      },
+      "CUBLASLT_MATMUL_TILE_80x320": {
+        "value": 138
+      },
+      "CUBLASLT_MATMUL_TILE_80x384": {
+        "value": 139
+      },
+      "CUBLASLT_MATMUL_TILE_80x448": {
+        "value": 140
+      },
+      "CUBLASLT_MATMUL_TILE_80x512": {
+        "value": 141
+      },
+      "CUBLASLT_MATMUL_TILE_80x576": {
+        "value": 142
+      },
+      "CUBLASLT_MATMUL_TILE_80x64": {
+        "value": 134
+      },
+      "CUBLASLT_MATMUL_TILE_88x128": {
+        "value": 144
+      },
+      "CUBLASLT_MATMUL_TILE_88x192": {
+        "value": 145
+      },
+      "CUBLASLT_MATMUL_TILE_88x256": {
+        "value": 146
+      },
+      "CUBLASLT_MATMUL_TILE_88x320": {
+        "value": 147
+      },
+      "CUBLASLT_MATMUL_TILE_88x384": {
+        "value": 148
+      },
+      "CUBLASLT_MATMUL_TILE_88x448": {
+        "value": 149
+      },
+      "CUBLASLT_MATMUL_TILE_88x512": {
+        "value": 150
+      },
+      "CUBLASLT_MATMUL_TILE_88x64": {
+        "value": 143
+      },
+      "CUBLASLT_MATMUL_TILE_8x1": {
+        "value": 636
+      },
+      "CUBLASLT_MATMUL_TILE_8x128": {
+        "value": 36
+      },
+      "CUBLASLT_MATMUL_TILE_8x16": {
+        "value": 2
+      },
+      "CUBLASLT_MATMUL_TILE_8x192": {
+        "value": 37
+      },
+      "CUBLASLT_MATMUL_TILE_8x256": {
+        "value": 38
+      },
+      "CUBLASLT_MATMUL_TILE_8x32": {
+        "value": 4
+      },
+      "CUBLASLT_MATMUL_TILE_8x320": {
+        "value": 39
+      },
+      "CUBLASLT_MATMUL_TILE_8x384": {
+        "value": 40
+      },
+      "CUBLASLT_MATMUL_TILE_8x448": {
+        "value": 41
+      },
+      "CUBLASLT_MATMUL_TILE_8x512": {
+        "value": 42
+      },
+      "CUBLASLT_MATMUL_TILE_8x576": {
+        "value": 43
+      },
+      "CUBLASLT_MATMUL_TILE_8x64": {
+        "value": 7
+      },
+      "CUBLASLT_MATMUL_TILE_8x640": {
+        "value": 44
+      },
+      "CUBLASLT_MATMUL_TILE_8x704": {
+        "value": 45
+      },
+      "CUBLASLT_MATMUL_TILE_8x768": {
+        "value": 46
+      },
+      "CUBLASLT_MATMUL_TILE_8x8": {
+        "value": 1
+      },
+      "CUBLASLT_MATMUL_TILE_96x128": {
+        "value": 28
+      },
+      "CUBLASLT_MATMUL_TILE_96x192": {
+        "value": 151
+      },
+      "CUBLASLT_MATMUL_TILE_96x256": {
+        "value": 152
+      },
+      "CUBLASLT_MATMUL_TILE_96x320": {
+        "value": 153
+      },
+      "CUBLASLT_MATMUL_TILE_96x384": {
+        "value": 154
+      },
+      "CUBLASLT_MATMUL_TILE_96x448": {
+        "value": 155
+      },
+      "CUBLASLT_MATMUL_TILE_96x512": {
+        "value": 156
+      },
+      "CUBLASLT_MATMUL_TILE_96x64": {
+        "value": 27
+      },
+      "CUBLASLT_MATMUL_TILE_END": {
+        "value": 646
+      },
+      "CUBLASLT_MATMUL_TILE_UNDEFINED": {
+        "value": 0
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtMatrixLayoutAttribute_t": {
     "doc": "Attributes of memory layout",
-    "members": {},
+    "members": {
+      "CUBLASLT_GROUPED_MATRIX_LAYOUT_COLS_ARRAY": {
+        "value": 10
+      },
+      "CUBLASLT_GROUPED_MATRIX_LAYOUT_LD_ARRAY": {
+        "value": 11
+      },
+      "CUBLASLT_GROUPED_MATRIX_LAYOUT_LD_ARRAY_INTEGER_WIDTH": {
+        "value": 13
+      },
+      "CUBLASLT_GROUPED_MATRIX_LAYOUT_ROWS_ARRAY": {
+        "value": 9
+      },
+      "CUBLASLT_GROUPED_MATRIX_LAYOUT_ROWS_COLS_ARRAY_INTEGER_WIDTH": {
+        "value": 12
+      },
+      "CUBLASLT_MATRIX_LAYOUT_BATCH_COUNT": {
+        "value": 5
+      },
+      "CUBLASLT_MATRIX_LAYOUT_BATCH_MODE": {
+        "value": 8
+      },
+      "CUBLASLT_MATRIX_LAYOUT_COLS": {
+        "value": 3
+      },
+      "CUBLASLT_MATRIX_LAYOUT_LD": {
+        "value": 4
+      },
+      "CUBLASLT_MATRIX_LAYOUT_ORDER": {
+        "value": 1
+      },
+      "CUBLASLT_MATRIX_LAYOUT_PLANE_OFFSET": {
+        "value": 7
+      },
+      "CUBLASLT_MATRIX_LAYOUT_ROWS": {
+        "value": 2
+      },
+      "CUBLASLT_MATRIX_LAYOUT_STRIDED_BATCH_OFFSET": {
+        "value": 6
+      },
+      "CUBLASLT_MATRIX_LAYOUT_TYPE": {
+        "value": 0
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtMatrixLayoutCreate": {
-    "doc": "Create new matrix layout descriptor.\n\n\n\nretval: if memory could not be allocated\n\nretval: if desciptor was created successfully",
+    "doc": "Create new matrix layout descriptor.",
     "kind": "function",
     "members": {},
+    "return_value": {
+      "variants": {
+        "CUBLAS_STATUS_ALLOC_FAILED": {
+          "doc": "if memory could not be allocated"
+        },
+        "CUBLAS_STATUS_SUCCESS": {
+          "doc": "if desciptor was created successfully"
+        }
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtMatrixLayoutDestroy": {
-    "doc": "Destroy matrix layout descriptor.\n\n\n\nretval: if operation was successful",
+    "doc": "Destroy matrix layout descriptor.",
     "kind": "function",
     "members": {},
+    "return_value": {
+      "variants": {
+        "CUBLAS_STATUS_SUCCESS": {
+          "doc": "if operation was successful"
+        }
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtMatrixLayoutGetAttribute": {
-    "doc": "Get matrix layout descriptor attribute.\n\n\n\n\n\nretval: if sizeInBytes is 0 and sizeWritten is NULL, or if  sizeInBytes is non-zero and buf is NULL or sizeInBytes doesn't match size of internal storage for selected attribute\n\nretval: if attribute's value was successfully written to user memory",
+    "doc": "Get matrix layout descriptor attribute.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -4997,12 +8264,32 @@
         "doc": "only valid when return value is CUBLAS_STATUS_SUCCESS. If sizeInBytes is non-zero: number of bytes actually written, if sizeInBytes is 0: number of bytes needed to write full contents"
       }
     },
+    "return_value": {
+      "variants": {
+        "CUBLAS_STATUS_INVALID_VALUE": {
+          "doc": "if sizeInBytes is 0 and sizeWritten is NULL, or if  sizeInBytes is non-zero and buf is NULL or sizeInBytes doesn't match size of internal storage for selected attribute"
+        },
+        "CUBLAS_STATUS_SUCCESS": {
+          "doc": "if attribute's value was successfully written to user memory"
+        }
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtMatrixLayoutInit": {
-    "doc": "Initialize matrix layout descriptor in pre-allocated space.\n\n\n\nretval: if size of the pre-allocated space is insufficient\n\nretval: if desciptor was created successfully",
+    "doc": "Initialize matrix layout descriptor in pre-allocated space.",
     "kind": "function",
     "members": {},
+    "return_value": {
+      "variants": {
+        "CUBLAS_STATUS_ALLOC_FAILED": {
+          "doc": "if size of the pre-allocated space is insufficient"
+        },
+        "CUBLAS_STATUS_SUCCESS": {
+          "doc": "if desciptor was created successfully"
+        }
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtMatrixLayoutInit_internal": {
@@ -5017,7 +8304,7 @@
     "source": "cublasLt.h"
   },
   "cublasLtMatrixLayoutSetAttribute": {
-    "doc": "Set matrix layout descriptor attribute.\n\n\n\n\n\nretval: if buf is NULL or sizeInBytes doesn't match size of internal storage for selected attribute\n\nretval: if attribute was set successfully",
+    "doc": "Set matrix layout descriptor attribute.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -5034,6 +8321,16 @@
         "doc": "size of buf buffer for verification (in bytes)"
       }
     },
+    "return_value": {
+      "variants": {
+        "CUBLAS_STATUS_INVALID_VALUE": {
+          "doc": "if buf is NULL or sizeInBytes doesn't match size of internal storage for selected attribute"
+        },
+        "CUBLAS_STATUS_SUCCESS": {
+          "doc": "if attribute was set successfully"
+        }
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtMatrixLayout_t": {
@@ -5042,30 +8339,82 @@
     "source": "cublasLt.h"
   },
   "cublasLtMatrixTransform": {
-    "doc": "Matrix layout conversion helper (C = alpha * op(A) + beta * op(B))\n\nCan be used to change memory order of data or to scale and shift the values.\n\n\n\nretval: if cuBLASLt handle has not been initialized\n\nretval: if parameters are in conflict or in an impossible configuration; e.g. when A is not NULL, but Adesc is NULL\n\nretval: if current implementation on selected device doesn't support configured operation\n\nretval: if configured operation cannot be run using selected device\n\nretval: if cuda reported execution error from the device\n\nretval: if the operation completed successfully",
+    "doc": "Matrix layout conversion helper (C = alpha * op(A) + beta * op(B))\n\nCan be used to change memory order of data or to scale and shift the values.",
     "kind": "function",
     "members": {},
+    "return_value": {
+      "variants": {
+        "CUBLAS_STATUS_NOT_INITIALIZED": {
+          "doc": "if cuBLASLt handle has not been initialized"
+        },
+        "CUBLAS_STATUS_INVALID_VALUE": {
+          "doc": "if parameters are in conflict or in an impossible configuration; e.g. when A is not NULL, but Adesc is NULL"
+        },
+        "CUBLAS_STATUS_NOT_SUPPORTED": {
+          "doc": "if current implementation on selected device doesn't support configured operation"
+        },
+        "CUBLAS_STATUS_ARCH_MISMATCH": {
+          "doc": "if configured operation cannot be run using selected device"
+        },
+        "CUBLAS_STATUS_EXECUTION_FAILED": {
+          "doc": "if cuda reported execution error from the device"
+        },
+        "CUBLAS_STATUS_SUCCESS": {
+          "doc": "if the operation completed successfully"
+        }
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtMatrixTransformDescAttributes_t": {
     "doc": "Matrix transform descriptor attributes to define details of the operation.",
-    "members": {},
+    "members": {
+      "CUBLASLT_MATRIX_TRANSFORM_DESC_POINTER_MODE": {
+        "value": 1
+      },
+      "CUBLASLT_MATRIX_TRANSFORM_DESC_SCALE_TYPE": {
+        "value": 0
+      },
+      "CUBLASLT_MATRIX_TRANSFORM_DESC_TRANSA": {
+        "value": 2
+      },
+      "CUBLASLT_MATRIX_TRANSFORM_DESC_TRANSB": {
+        "value": 3
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtMatrixTransformDescCreate": {
-    "doc": "Create new matrix transform operation descriptor.\n\n\n\nretval: if memory could not be allocated\n\nretval: if desciptor was created successfully",
+    "doc": "Create new matrix transform operation descriptor.",
     "kind": "function",
     "members": {},
+    "return_value": {
+      "variants": {
+        "CUBLAS_STATUS_ALLOC_FAILED": {
+          "doc": "if memory could not be allocated"
+        },
+        "CUBLAS_STATUS_SUCCESS": {
+          "doc": "if desciptor was created successfully"
+        }
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtMatrixTransformDescDestroy": {
-    "doc": "Destroy matrix transform operation descriptor.\n\n\n\nretval: if operation was successful",
+    "doc": "Destroy matrix transform operation descriptor.",
     "kind": "function",
     "members": {},
+    "return_value": {
+      "variants": {
+        "CUBLAS_STATUS_SUCCESS": {
+          "doc": "if operation was successful"
+        }
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtMatrixTransformDescGetAttribute": {
-    "doc": "Get matrix transform operation descriptor attribute.\n\n\n\n\n\nretval: if sizeInBytes is 0 and sizeWritten is NULL, or if  sizeInBytes is non-zero and buf is NULL or sizeInBytes doesn't match size of internal storage for selected attribute\n\nretval: if attribute's value was successfully written to user memory",
+    "doc": "Get matrix transform operation descriptor attribute.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -5085,12 +8434,32 @@
         "doc": "The descriptor"
       }
     },
+    "return_value": {
+      "variants": {
+        "CUBLAS_STATUS_INVALID_VALUE": {
+          "doc": "if sizeInBytes is 0 and sizeWritten is NULL, or if  sizeInBytes is non-zero and buf is NULL or sizeInBytes doesn't match size of internal storage for selected attribute"
+        },
+        "CUBLAS_STATUS_SUCCESS": {
+          "doc": "if attribute's value was successfully written to user memory"
+        }
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtMatrixTransformDescInit": {
-    "doc": "Initialize matrix transform operation descriptor in pre-allocated space.\n\n\n\nretval: if size of the pre-allocated space is insufficient\n\nretval: if desciptor was created successfully",
+    "doc": "Initialize matrix transform operation descriptor in pre-allocated space.",
     "kind": "function",
     "members": {},
+    "return_value": {
+      "variants": {
+        "CUBLAS_STATUS_ALLOC_FAILED": {
+          "doc": "if size of the pre-allocated space is insufficient"
+        },
+        "CUBLAS_STATUS_SUCCESS": {
+          "doc": "if desciptor was created successfully"
+        }
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtMatrixTransformDescInit_internal": {
@@ -5105,7 +8474,7 @@
     "source": "cublasLt.h"
   },
   "cublasLtMatrixTransformDescSetAttribute": {
-    "doc": "Set matrix transform operation descriptor attribute.\n\n\n\n\n\nretval: if buf is NULL or sizeInBytes doesn't match size of internal storage for selected attribute\n\nretval: if attribute was set successfully",
+    "doc": "Set matrix transform operation descriptor attribute.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -5122,6 +8491,16 @@
         "doc": "The descriptor"
       }
     },
+    "return_value": {
+      "variants": {
+        "CUBLAS_STATUS_INVALID_VALUE": {
+          "doc": "if buf is NULL or sizeInBytes doesn't match size of internal storage for selected attribute"
+        },
+        "CUBLAS_STATUS_SUCCESS": {
+          "doc": "if attribute was set successfully"
+        }
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtMatrixTransformDesc_t": {
@@ -5131,33 +8510,152 @@
   },
   "cublasLtOrder_t": {
     "doc": "Enum for data ordering",
-    "members": {},
+    "members": {
+      "CUBLASLT_ORDER_COL": {
+        "value": 0
+      },
+      "CUBLASLT_ORDER_COL32": {
+        "value": 2
+      },
+      "CUBLASLT_ORDER_COL32_2R_4R4": {
+        "value": 4
+      },
+      "CUBLASLT_ORDER_COL4_4R2_8C": {
+        "value": 3
+      },
+      "CUBLASLT_ORDER_ROW": {
+        "value": 1
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtPointerModeMask_t": {
     "doc": "Mask to define pointer mode capability",
-    "members": {},
+    "members": {
+      "CUBLASLT_POINTER_MODE_MASK_ALPHA_DEVICE_VECTOR_BETA_HOST": {
+        "value": 16
+      },
+      "CUBLASLT_POINTER_MODE_MASK_ALPHA_DEVICE_VECTOR_BETA_ZERO": {
+        "value": 8
+      },
+      "CUBLASLT_POINTER_MODE_MASK_DEVICE": {
+        "value": 2
+      },
+      "CUBLASLT_POINTER_MODE_MASK_DEVICE_VECTOR": {
+        "value": 4
+      },
+      "CUBLASLT_POINTER_MODE_MASK_HOST": {
+        "value": 1
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtPointerMode_t": {
     "doc": "Pointer mode to use for alpha/beta",
-    "members": {},
+    "members": {
+      "CUBLASLT_POINTER_MODE_ALPHA_DEVICE_VECTOR_BETA_HOST": {
+        "value": 4
+      },
+      "CUBLASLT_POINTER_MODE_ALPHA_DEVICE_VECTOR_BETA_ZERO": {
+        "value": 3
+      },
+      "CUBLASLT_POINTER_MODE_DEVICE": {
+        "value": 1
+      },
+      "CUBLASLT_POINTER_MODE_DEVICE_VECTOR": {
+        "value": 2
+      },
+      "CUBLASLT_POINTER_MODE_HOST": {
+        "value": 0
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasLtReductionScheme_t": {
     "doc": "Reduction scheme for portions of the dot-product calculated in parallel (a. k. a. \"split - K\").",
-    "members": {},
+    "members": {
+      "CUBLASLT_REDUCTION_SCHEME_COMPUTE_TYPE": {
+        "value": 2
+      },
+      "CUBLASLT_REDUCTION_SCHEME_INPLACE": {
+        "value": 1
+      },
+      "CUBLASLT_REDUCTION_SCHEME_MASK": {
+        "value": 7
+      },
+      "CUBLASLT_REDUCTION_SCHEME_NONE": {
+        "value": 0
+      },
+      "CUBLASLT_REDUCTION_SCHEME_OUTPUT_TYPE": {
+        "value": 4
+      }
+    },
     "source": "cublasLt.h"
   },
   "cublasMath_t": {
     "doc": "Enum for default math mode/tensor operation",
-    "members": {},
+    "members": {
+      "CUBLAS_DEFAULT_MATH": {
+        "value": 0
+      },
+      "CUBLAS_FP32_EMULATED_BF16X9_MATH": {
+        "value": 4
+      },
+      "CUBLAS_FP64_EMULATED_FIXEDPOINT_MATH": {
+        "value": 8
+      },
+      "CUBLAS_MATH_DISALLOW_REDUCED_PRECISION_REDUCTION": {
+        "value": 16
+      },
+      "CUBLAS_PEDANTIC_MATH": {
+        "value": 2
+      },
+      "CUBLAS_TENSOR_OP_MATH": {
+        "value": 1
+      },
+      "CUBLAS_TF32_TENSOR_OP_MATH": {
+        "value": 3
+      }
+    },
     "source": "cublas_api.h"
   },
   "cublasNrm2Ex": {
     "doc": "--------------- CUBLAS BLAS1 Functions  ----------------",
     "kind": "function",
     "members": {},
+    "source": "cublas_api.h"
+  },
+  "cublasOperation_t": {
+    "doc": "",
+    "members": {
+      "CUBLAS_OP_C": {
+        "value": 2
+      },
+      "CUBLAS_OP_CONJG": {
+        "value": 3
+      },
+      "CUBLAS_OP_HERMITAN": {
+        "value": 2
+      },
+      "CUBLAS_OP_N": {
+        "value": 0
+      },
+      "CUBLAS_OP_T": {
+        "value": 1
+      }
+    },
+    "source": "cublas_api.h"
+  },
+  "cublasPointerMode_t": {
+    "doc": "",
+    "members": {
+      "CUBLAS_POINTER_MODE_DEVICE": {
+        "value": 1
+      },
+      "CUBLAS_POINTER_MODE_HOST": {
+        "value": 0
+      }
+    },
     "source": "cublas_api.h"
   },
   "cublasSdgmm": {
@@ -5230,6 +8728,18 @@
     "doc": "Batched solver based on LU factorization from getrf",
     "kind": "function",
     "members": {},
+    "source": "cublas_api.h"
+  },
+  "cublasSideMode_t": {
+    "doc": "",
+    "members": {
+      "CUBLAS_SIDE_LEFT": {
+        "value": 0
+      },
+      "CUBLAS_SIDE_RIGHT": {
+        "value": 1
+      }
+    },
     "source": "cublas_api.h"
   },
   "cublasSmatinvBatched": {
@@ -5306,7 +8816,38 @@
   },
   "cublasStatus_t": {
     "doc": "CUBLAS status type returns",
-    "members": {},
+    "members": {
+      "CUBLAS_STATUS_ALLOC_FAILED": {
+        "value": 3
+      },
+      "CUBLAS_STATUS_ARCH_MISMATCH": {
+        "value": 8
+      },
+      "CUBLAS_STATUS_EXECUTION_FAILED": {
+        "value": 13
+      },
+      "CUBLAS_STATUS_INTERNAL_ERROR": {
+        "value": 14
+      },
+      "CUBLAS_STATUS_INVALID_VALUE": {
+        "value": 7
+      },
+      "CUBLAS_STATUS_LICENSE_ERROR": {
+        "value": 16
+      },
+      "CUBLAS_STATUS_MAPPING_ERROR": {
+        "value": 11
+      },
+      "CUBLAS_STATUS_NOT_INITIALIZED": {
+        "value": 1
+      },
+      "CUBLAS_STATUS_NOT_SUPPORTED": {
+        "value": 15
+      },
+      "CUBLAS_STATUS_SUCCESS": {
+        "value": 0
+      }
+    },
     "source": "cublas_api.h"
   },
   "cublasStbmv_v2": {
@@ -5381,6 +8922,51 @@
     "members": {},
     "source": "cublas_api.h"
   },
+  "cublasXtBlasOp_t": {
+    "doc": "",
+    "members": {
+      "CUBLASXT_GEMM": {
+        "value": 0
+      },
+      "CUBLASXT_HEMM": {
+        "value": 4
+      },
+      "CUBLASXT_HER2K": {
+        "value": 7
+      },
+      "CUBLASXT_HERK": {
+        "value": 2
+      },
+      "CUBLASXT_HERKX": {
+        "value": 10
+      },
+      "CUBLASXT_ROUTINE_MAX": {
+        "value": 12
+      },
+      "CUBLASXT_SPMM": {
+        "value": 8
+      },
+      "CUBLASXT_SYMM": {
+        "value": 3
+      },
+      "CUBLASXT_SYR2K": {
+        "value": 6
+      },
+      "CUBLASXT_SYRK": {
+        "value": 1
+      },
+      "CUBLASXT_SYRKX": {
+        "value": 9
+      },
+      "CUBLASXT_TRMM": {
+        "value": 11
+      },
+      "CUBLASXT_TRSM": {
+        "value": 5
+      }
+    },
+    "source": "cublasXt.h"
+  },
   "cublasXtChemm": {
     "doc": "--------------------------------------------------------------------\n\nHEMM : Hermitian Matrix Multiply",
     "kind": "function",
@@ -5419,7 +9005,32 @@
   },
   "cublasXtOpType_t": {
     "doc": "This routines is to provide a CPU Blas routines, used for too small sizes or hybrid computation",
-    "members": {},
+    "members": {
+      "CUBLASXT_COMPLEX": {
+        "value": 2
+      },
+      "CUBLASXT_DOUBLE": {
+        "value": 1
+      },
+      "CUBLASXT_DOUBLECOMPLEX": {
+        "value": 3
+      },
+      "CUBLASXT_FLOAT": {
+        "value": 0
+      }
+    },
+    "source": "cublasXt.h"
+  },
+  "cublasXtPinnedMemMode_t": {
+    "doc": "",
+    "members": {
+      "CUBLASXT_PINNING_DISABLED": {
+        "value": 0
+      },
+      "CUBLASXT_PINNING_ENABLED": {
+        "value": 1
+      }
+    },
     "source": "cublasXt.h"
   },
   "cublasXtSetBlockDim": {

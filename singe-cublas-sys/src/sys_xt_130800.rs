@@ -15,9 +15,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: the initialization succeeded.
     /// - [`cublasStatus_t::CUBLAS_STATUS_ALLOC_FAILED`]: the resources could not be allocated.
     /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_SUPPORTED`]: cuBLASXt API is only supported on 64-bit platform.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: the initialization succeeded.
     pub fn cublasXtCreate(handle: *mut cublasXtHandle_t) -> cublasStatus_t;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -25,8 +25,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: the library was not initialized.
     /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: the shut down succeeded.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: the library was not initialized.
     pub fn cublasXtDestroy(handle: cublasXtHandle_t) -> cublasStatus_t;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -46,9 +46,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cublasStatus_t::CUBLAS_STATUS_ALLOC_FAILED`]: Some resources could not be allocated.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: Access to at least one of the device could not be done or a cuBLAS context could not be created on at least one of the device.
     /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: User call was successful.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: Access to at least one of the device could not be done or a cuBLAS context could not be created on at least one of the device.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_ALLOC_FAILED`]: Some resources could not be allocated.
     pub fn cublasXtDeviceSelect(
         handle: cublasXtHandle_t,
         nbDevices: ::core::ffi::c_int,
@@ -60,8 +60,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: blockDim &lt;= 0.
     /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: the call has been successful.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: blockDim &lt;= 0.
     pub fn cublasXtSetBlockDim(
         handle: cublasXtHandle_t,
         blockDim: ::core::ffi::c_int,
@@ -108,8 +108,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: the mode value is different from [`CUBLASXT_PINNING_DISABLED`] and [`CUBLASXT_PINNING_ENABLED`].
     /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: the call has been successful.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: the mode value is different from `cublasXtPinningMemMode_t::CUBLASXT_PINNING_DISABLED` and `cublasXtPinningMemMode_t::CUBLASXT_PINNING_ENABLED`.
     pub fn cublasXtSetPinningMemMode(
         handle: cublasXtHandle_t,
         mode: cublasXtPinnedMemMode_t,
@@ -166,9 +166,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: the call has been successful.
     /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: blasOp or type define an invalid combination.
     /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_SUPPORTED`]: CPU-GPU Hybridization for that routine is not supported.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: the call has been successful.
     pub fn cublasXtSetCpuRoutine(
         handle: cublasXtHandle_t,
         blasOp: cublasXtBlasOp_t,
@@ -181,9 +181,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: the call has been successful.
     /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: blasOp or type define an invalid combination.
     /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_SUPPORTED`]: CPU-GPU Hybridization for that routine is not supported.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: the call has been successful.
     pub fn cublasXtSetCpuRatio(
         handle: cublasXtHandle_t,
         blasOp: cublasXtBlasOp_t,
@@ -202,9 +202,9 @@ singe_loader::functions! { crate::LIBRARY;
     /// where $\alpha$ and $\beta$ are scalars, and $A$, $B$ and $C$ are matrices stored in column-major format with dimensions $\text{op}(A)$ $m \times k$, $\text{op}(B)$ $k \times n$ and $C$ $m \times n$, respectively. Also, for matrix $A$:
     /// $$
     /// \text{op}(A) = \left\\{ \begin{matrix}
-    /// A & {\text{if }\textsf{transa == $\mathrm{CUBLAS_OP_N}$}} \\\\
-    /// A^{T} & {\text{if }\textsf{transa == $\mathrm{CUBLAS_OP_T}$}} \\\\
-    /// A^{H} & {\text{if }\textsf{transa == $\mathrm{CUBLAS_OP_C}$}} \\\\
+    /// A & {\text{if }\textsf{transa == \\(\mathrm{CUBLAS\\\_OP\\\_N}\\)}} \\\\
+    /// A^{T} & {\text{if }\textsf{transa == \\(\mathrm{CUBLAS\\\_OP\\\_T}\\)}} \\\\
+    /// A^{H} & {\text{if }\textsf{transa == \\(\mathrm{CUBLAS\\\_OP\\\_C}\\)}} \\\\
     /// \end{matrix} \right.
     /// $$
     ///
@@ -233,11 +233,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `m < 0` or `n < 0` or `k < 0`, or if `transa` and `transb` are not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_C`], [`cublasOperation_t::CUBLAS_OP_T`], or if `lda < max(1, m)` when `transa == CUBLAS_OP_N` and `lda < max(1, k)` otherwise, or if `ldb < max(1, k)` when `transb == CUBLAS_OP_N` and `ldb < max(1, n)` otherwise, or if `ldc < max(1, m)`, or if `alpha` or `beta` are NULL, or if `C` is NULL when `beta` is not zero.
     /// - [`cublasStatus_t::CUBLAS_STATUS_ARCH_MISMATCH`]: In the case of [cublasHgemm()](https://docs.nvidia.com/cuda/archive/13.4.2/cublas/index.html#cublas-t-gemm) the device does not support math in half precision.
     /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `m &lt; 0` or `n &lt; 0` or `k &lt; 0`, or if `transa` and `transb` are not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_C`], [`cublasOperation_t::CUBLAS_OP_T`], or if `lda &lt; max(1, m)` when `transa == CUBLAS_OP_N` and `lda &lt; max(1, k)` otherwise, or if `ldb &lt; max(1, k)` when `transb == CUBLAS_OP_N` and `ldb &lt; max(1, n)` otherwise, or if `ldc &lt; max(1, m)`, or if `alpha` or `beta` are NULL, or if `C` is NULL when `beta` is not zero.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cublasXtSgemm(
         handle: cublasXtHandle_t,
         transa: cublasOperation_t,
@@ -266,9 +266,9 @@ singe_loader::functions! { crate::LIBRARY;
     /// where $\alpha$ and $\beta$ are scalars, and $A$, $B$ and $C$ are matrices stored in column-major format with dimensions $\text{op}(A)$ $m \times k$, $\text{op}(B)$ $k \times n$ and $C$ $m \times n$, respectively. Also, for matrix $A$:
     /// $$
     /// \text{op}(A) = \left\\{ \begin{matrix}
-    /// A & {\text{if }\textsf{transa == $\mathrm{CUBLAS_OP_N}$}} \\\\
-    /// A^{T} & {\text{if }\textsf{transa == $\mathrm{CUBLAS_OP_T}$}} \\\\
-    /// A^{H} & {\text{if }\textsf{transa == $\mathrm{CUBLAS_OP_C}$}} \\\\
+    /// A & {\text{if }\textsf{transa == \\(\mathrm{CUBLAS\\\_OP\\\_N}\\)}} \\\\
+    /// A^{T} & {\text{if }\textsf{transa == \\(\mathrm{CUBLAS\\\_OP\\\_T}\\)}} \\\\
+    /// A^{H} & {\text{if }\textsf{transa == \\(\mathrm{CUBLAS\\\_OP\\\_C}\\)}} \\\\
     /// \end{matrix} \right.
     /// $$
     ///
@@ -297,11 +297,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `m < 0` or `n < 0` or `k < 0`, or if `transa` and `transb` are not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_C`], [`cublasOperation_t::CUBLAS_OP_T`], or if `lda < max(1, m)` when `transa == CUBLAS_OP_N` and `lda < max(1, k)` otherwise, or if `ldb < max(1, k)` when `transb == CUBLAS_OP_N` and `ldb < max(1, n)` otherwise, or if `ldc < max(1, m)`, or if `alpha` or `beta` are NULL, or if `C` is NULL when `beta` is not zero.
     /// - [`cublasStatus_t::CUBLAS_STATUS_ARCH_MISMATCH`]: In the case of [cublasHgemm()](https://docs.nvidia.com/cuda/archive/13.4.2/cublas/index.html#cublas-t-gemm) the device does not support math in half precision.
     /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `m &lt; 0` or `n &lt; 0` or `k &lt; 0`, or if `transa` and `transb` are not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_C`], [`cublasOperation_t::CUBLAS_OP_T`], or if `lda &lt; max(1, m)` when `transa == CUBLAS_OP_N` and `lda &lt; max(1, k)` otherwise, or if `ldb &lt; max(1, k)` when `transb == CUBLAS_OP_N` and `ldb &lt; max(1, n)` otherwise, or if `ldc &lt; max(1, m)`, or if `alpha` or `beta` are NULL, or if `C` is NULL when `beta` is not zero.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cublasXtDgemm(
         handle: cublasXtHandle_t,
         transa: cublasOperation_t,
@@ -330,9 +330,9 @@ singe_loader::functions! { crate::LIBRARY;
     /// where $\alpha$ and $\beta$ are scalars, and $A$, $B$ and $C$ are matrices stored in column-major format with dimensions $\text{op}(A)$ $m \times k$, $\text{op}(B)$ $k \times n$ and $C$ $m \times n$, respectively. Also, for matrix $A$:
     /// $$
     /// \text{op}(A) = \left\\{ \begin{matrix}
-    /// A & {\text{if }\textsf{transa == $\mathrm{CUBLAS_OP_N}$}} \\\\
-    /// A^{T} & {\text{if }\textsf{transa == $\mathrm{CUBLAS_OP_T}$}} \\\\
-    /// A^{H} & {\text{if }\textsf{transa == $\mathrm{CUBLAS_OP_C}$}} \\\\
+    /// A & {\text{if }\textsf{transa == \\(\mathrm{CUBLAS\\\_OP\\\_N}\\)}} \\\\
+    /// A^{T} & {\text{if }\textsf{transa == \\(\mathrm{CUBLAS\\\_OP\\\_T}\\)}} \\\\
+    /// A^{H} & {\text{if }\textsf{transa == \\(\mathrm{CUBLAS\\\_OP\\\_C}\\)}} \\\\
     /// \end{matrix} \right.
     /// $$
     ///
@@ -361,11 +361,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `m < 0` or `n < 0` or `k < 0`, or if `transa` and `transb` are not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_C`], [`cublasOperation_t::CUBLAS_OP_T`], or if `lda < max(1, m)` when `transa == CUBLAS_OP_N` and `lda < max(1, k)` otherwise, or if `ldb < max(1, k)` when `transb == CUBLAS_OP_N` and `ldb < max(1, n)` otherwise, or if `ldc < max(1, m)`, or if `alpha` or `beta` are NULL, or if `C` is NULL when `beta` is not zero.
     /// - [`cublasStatus_t::CUBLAS_STATUS_ARCH_MISMATCH`]: In the case of [cublasHgemm()](https://docs.nvidia.com/cuda/archive/13.4.2/cublas/index.html#cublas-t-gemm) the device does not support math in half precision.
     /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `m &lt; 0` or `n &lt; 0` or `k &lt; 0`, or if `transa` and `transb` are not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_C`], [`cublasOperation_t::CUBLAS_OP_T`], or if `lda &lt; max(1, m)` when `transa == CUBLAS_OP_N` and `lda &lt; max(1, k)` otherwise, or if `ldb &lt; max(1, k)` when `transb == CUBLAS_OP_N` and `ldb &lt; max(1, n)` otherwise, or if `ldc &lt; max(1, m)`, or if `alpha` or `beta` are NULL, or if `C` is NULL when `beta` is not zero.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cublasXtCgemm(
         handle: cublasXtHandle_t,
         transa: cublasOperation_t,
@@ -394,9 +394,9 @@ singe_loader::functions! { crate::LIBRARY;
     /// where $\alpha$ and $\beta$ are scalars, and $A$, $B$ and $C$ are matrices stored in column-major format with dimensions $\text{op}(A)$ $m \times k$, $\text{op}(B)$ $k \times n$ and $C$ $m \times n$, respectively. Also, for matrix $A$:
     /// $$
     /// \text{op}(A) = \left\\{ \begin{matrix}
-    /// A & {\text{if }\textsf{transa == $\mathrm{CUBLAS_OP_N}$}} \\\\
-    /// A^{T} & {\text{if }\textsf{transa == $\mathrm{CUBLAS_OP_T}$}} \\\\
-    /// A^{H} & {\text{if }\textsf{transa == $\mathrm{CUBLAS_OP_C}$}} \\\\
+    /// A & {\text{if }\textsf{transa == \\(\mathrm{CUBLAS\\\_OP\\\_N}\\)}} \\\\
+    /// A^{T} & {\text{if }\textsf{transa == \\(\mathrm{CUBLAS\\\_OP\\\_T}\\)}} \\\\
+    /// A^{H} & {\text{if }\textsf{transa == \\(\mathrm{CUBLAS\\\_OP\\\_C}\\)}} \\\\
     /// \end{matrix} \right.
     /// $$
     ///
@@ -425,11 +425,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `m < 0` or `n < 0` or `k < 0`, or if `transa` and `transb` are not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_C`], [`cublasOperation_t::CUBLAS_OP_T`], or if `lda < max(1, m)` when `transa == CUBLAS_OP_N` and `lda < max(1, k)` otherwise, or if `ldb < max(1, k)` when `transb == CUBLAS_OP_N` and `ldb < max(1, n)` otherwise, or if `ldc < max(1, m)`, or if `alpha` or `beta` are NULL, or if `C` is NULL when `beta` is not zero.
     /// - [`cublasStatus_t::CUBLAS_STATUS_ARCH_MISMATCH`]: In the case of [cublasHgemm()](https://docs.nvidia.com/cuda/archive/13.4.2/cublas/index.html#cublas-t-gemm) the device does not support math in half precision.
     /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `m &lt; 0` or `n &lt; 0` or `k &lt; 0`, or if `transa` and `transb` are not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_C`], [`cublasOperation_t::CUBLAS_OP_T`], or if `lda &lt; max(1, m)` when `transa == CUBLAS_OP_N` and `lda &lt; max(1, k)` otherwise, or if `ldb &lt; max(1, k)` when `transb == CUBLAS_OP_N` and `ldb &lt; max(1, n)` otherwise, or if `ldc &lt; max(1, m)`, or if `alpha` or `beta` are NULL, or if `C` is NULL when `beta` is not zero.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cublasXtZgemm(
         handle: cublasXtHandle_t,
         transa: cublasOperation_t,
@@ -458,8 +458,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// where $\alpha$ and $\beta$ are scalars, $C$ is a symmetric matrix stored in lower or upper mode, and $A$ is a matrix with dimensions $\text{op}(A)$ $n \times k$. Also, for matrix $A$:
     /// $$
     /// \text{op}(A) = \left\\{ \begin{matrix}
-    /// A & {\text{if }\textsf{transa == $\mathrm{CUBLAS_OP_N}$}} \\\\
-    /// A^{T} & {\text{if }\textsf{transa == $\mathrm{CUBLAS_OP_T}$}} \\\\
+    /// A & {\text{if }\textsf{transa == \\(\mathrm{CUBLAS\\\_OP\\\_N}\\)}} \\\\
+    /// A^{T} & {\text{if }\textsf{transa == \\(\mathrm{CUBLAS\\\_OP\\\_T}\\)}} \\\\
     /// \end{matrix} \right.
     /// $$
     ///
@@ -483,10 +483,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `n &lt; 0` or `k &lt; 0`, or if `trans` is not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_T`] and [`cublasOperation_t::CUBLAS_OP_C`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `lda &lt; max(1, n)` when `trans == CUBLAS_OP_N`, and `lda &lt; max(1, k)` otherwise, or if `ldc &lt; max(1, n)`, or if `alpha` or `beta` are NULL, or if `C` is NULL when `beta` is not zero.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `n < 0` or `k < 0`, or if `trans` is not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_T`] and [`cublasOperation_t::CUBLAS_OP_C`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `lda < max(1, n)` when `trans == CUBLAS_OP_N`, and `lda < max(1, k)` otherwise, or if `ldc < max(1, n)`, or if `alpha` or `beta` are NULL, or if `C` is NULL when `beta` is not zero.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
     pub fn cublasXtSsyrk(
         handle: cublasXtHandle_t,
         uplo: cublasFillMode_t,
@@ -512,8 +512,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// where $\alpha$ and $\beta$ are scalars, $C$ is a symmetric matrix stored in lower or upper mode, and $A$ is a matrix with dimensions $\text{op}(A)$ $n \times k$. Also, for matrix $A$:
     /// $$
     /// \text{op}(A) = \left\\{ \begin{matrix}
-    /// A & {\text{if }\textsf{transa == $\mathrm{CUBLAS_OP_N}$}} \\\\
-    /// A^{T} & {\text{if }\textsf{transa == $\mathrm{CUBLAS_OP_T}$}} \\\\
+    /// A & {\text{if }\textsf{transa == \\(\mathrm{CUBLAS\\\_OP\\\_N}\\)}} \\\\
+    /// A^{T} & {\text{if }\textsf{transa == \\(\mathrm{CUBLAS\\\_OP\\\_T}\\)}} \\\\
     /// \end{matrix} \right.
     /// $$
     ///
@@ -537,10 +537,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `n &lt; 0` or `k &lt; 0`, or if `trans` is not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_T`] and [`cublasOperation_t::CUBLAS_OP_C`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `lda &lt; max(1, n)` when `trans == CUBLAS_OP_N`, and `lda &lt; max(1, k)` otherwise, or if `ldc &lt; max(1, n)`, or if `alpha` or `beta` are NULL, or if `C` is NULL when `beta` is not zero.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `n < 0` or `k < 0`, or if `trans` is not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_T`] and [`cublasOperation_t::CUBLAS_OP_C`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `lda < max(1, n)` when `trans == CUBLAS_OP_N`, and `lda < max(1, k)` otherwise, or if `ldc < max(1, n)`, or if `alpha` or `beta` are NULL, or if `C` is NULL when `beta` is not zero.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
     pub fn cublasXtDsyrk(
         handle: cublasXtHandle_t,
         uplo: cublasFillMode_t,
@@ -566,8 +566,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// where $\alpha$ and $\beta$ are scalars, $C$ is a symmetric matrix stored in lower or upper mode, and $A$ is a matrix with dimensions $\text{op}(A)$ $n \times k$. Also, for matrix $A$:
     /// $$
     /// \text{op}(A) = \left\\{ \begin{matrix}
-    /// A & {\text{if }\textsf{transa == $\mathrm{CUBLAS_OP_N}$}} \\\\
-    /// A^{T} & {\text{if }\textsf{transa == $\mathrm{CUBLAS_OP_T}$}} \\\\
+    /// A & {\text{if }\textsf{transa == \\(\mathrm{CUBLAS\\\_OP\\\_N}\\)}} \\\\
+    /// A^{T} & {\text{if }\textsf{transa == \\(\mathrm{CUBLAS\\\_OP\\\_T}\\)}} \\\\
     /// \end{matrix} \right.
     /// $$
     ///
@@ -591,10 +591,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `n &lt; 0` or `k &lt; 0`, or if `trans` is not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_T`] and [`cublasOperation_t::CUBLAS_OP_C`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `lda &lt; max(1, n)` when `trans == CUBLAS_OP_N`, and `lda &lt; max(1, k)` otherwise, or if `ldc &lt; max(1, n)`, or if `alpha` or `beta` are NULL, or if `C` is NULL when `beta` is not zero.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `n < 0` or `k < 0`, or if `trans` is not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_T`] and [`cublasOperation_t::CUBLAS_OP_C`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `lda < max(1, n)` when `trans == CUBLAS_OP_N`, and `lda < max(1, k)` otherwise, or if `ldc < max(1, n)`, or if `alpha` or `beta` are NULL, or if `C` is NULL when `beta` is not zero.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
     pub fn cublasXtCsyrk(
         handle: cublasXtHandle_t,
         uplo: cublasFillMode_t,
@@ -620,8 +620,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// where $\alpha$ and $\beta$ are scalars, $C$ is a symmetric matrix stored in lower or upper mode, and $A$ is a matrix with dimensions $\text{op}(A)$ $n \times k$. Also, for matrix $A$:
     /// $$
     /// \text{op}(A) = \left\\{ \begin{matrix}
-    /// A & {\text{if }\textsf{transa == $\mathrm{CUBLAS_OP_N}$}} \\\\
-    /// A^{T} & {\text{if }\textsf{transa == $\mathrm{CUBLAS_OP_T}$}} \\\\
+    /// A & {\text{if }\textsf{transa == \\(\mathrm{CUBLAS\\\_OP\\\_N}\\)}} \\\\
+    /// A^{T} & {\text{if }\textsf{transa == \\(\mathrm{CUBLAS\\\_OP\\\_T}\\)}} \\\\
     /// \end{matrix} \right.
     /// $$
     ///
@@ -645,10 +645,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `n &lt; 0` or `k &lt; 0`, or if `trans` is not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_T`] and [`cublasOperation_t::CUBLAS_OP_C`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `lda &lt; max(1, n)` when `trans == CUBLAS_OP_N`, and `lda &lt; max(1, k)` otherwise, or if `ldc &lt; max(1, n)`, or if `alpha` or `beta` are NULL, or if `C` is NULL when `beta` is not zero.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `n < 0` or `k < 0`, or if `trans` is not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_T`] and [`cublasOperation_t::CUBLAS_OP_C`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `lda < max(1, n)` when `trans == CUBLAS_OP_N`, and `lda < max(1, k)` otherwise, or if `ldc < max(1, n)`, or if `alpha` or `beta` are NULL, or if `C` is NULL when `beta` is not zero.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
     pub fn cublasXtZsyrk(
         handle: cublasXtHandle_t,
         uplo: cublasFillMode_t,
@@ -674,8 +674,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// where $\alpha$ and $\beta$ are scalars, $C$ is a Hermitian matrix stored in lower or upper mode, and $A$ is a matrix with dimensions $\text{op}(A)$ $n \times k$. Also, for matrix $A$:
     /// $$
     /// \text{op}(A) = \left\\{ \begin{matrix}
-    /// A & {\text{if }\textsf{transa == $\mathrm{CUBLAS_OP_N}$}} \\\\
-    /// A^{H} & {\text{if }\textsf{transa == $\mathrm{CUBLAS_OP_C}$}} \\\\
+    /// A & {\text{if }\textsf{transa == \\(\mathrm{CUBLAS\\\_OP\\\_N}\\)}} \\\\
+    /// A^{H} & {\text{if }\textsf{transa == \\(\mathrm{CUBLAS\\\_OP\\\_C}\\)}} \\\\
     /// \end{matrix} \right.
     /// $$
     ///
@@ -699,10 +699,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `n &lt; 0` or `k &lt; 0`, or if `trans` is not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_T`] and [`cublasOperation_t::CUBLAS_OP_C`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `lda &lt; max(1, n)` when `trans == CUBLAS_OP_N`, and `lda &lt; max(1, k)` otherwise, or if `ldc &lt; max(1, n)`, or if `alpha` or `beta` are NULL, or if `C` is NULL when `beta` is not zero.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `n < 0` or `k < 0`, or if `trans` is not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_T`] and [`cublasOperation_t::CUBLAS_OP_C`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `lda < max(1, n)` when `trans == CUBLAS_OP_N`, and `lda < max(1, k)` otherwise, or if `ldc < max(1, n)`, or if `alpha` or `beta` are NULL, or if `C` is NULL when `beta` is not zero.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
     pub fn cublasXtCherk(
         handle: cublasXtHandle_t,
         uplo: cublasFillMode_t,
@@ -728,8 +728,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// where $\alpha$ and $\beta$ are scalars, $C$ is a Hermitian matrix stored in lower or upper mode, and $A$ is a matrix with dimensions $\text{op}(A)$ $n \times k$. Also, for matrix $A$:
     /// $$
     /// \text{op}(A) = \left\\{ \begin{matrix}
-    /// A & {\text{if }\textsf{transa == $\mathrm{CUBLAS_OP_N}$}} \\\\
-    /// A^{H} & {\text{if }\textsf{transa == $\mathrm{CUBLAS_OP_C}$}} \\\\
+    /// A & {\text{if }\textsf{transa == \\(\mathrm{CUBLAS\\\_OP\\\_N}\\)}} \\\\
+    /// A^{H} & {\text{if }\textsf{transa == \\(\mathrm{CUBLAS\\\_OP\\\_C}\\)}} \\\\
     /// \end{matrix} \right.
     /// $$
     ///
@@ -753,10 +753,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `n &lt; 0` or `k &lt; 0`, or if `trans` is not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_T`] and [`cublasOperation_t::CUBLAS_OP_C`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `lda &lt; max(1, n)` when `trans == CUBLAS_OP_N`, and `lda &lt; max(1, k)` otherwise, or if `ldc &lt; max(1, n)`, or if `alpha` or `beta` are NULL, or if `C` is NULL when `beta` is not zero.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `n < 0` or `k < 0`, or if `trans` is not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_T`] and [`cublasOperation_t::CUBLAS_OP_C`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `lda < max(1, n)` when `trans == CUBLAS_OP_N`, and `lda < max(1, k)` otherwise, or if `ldc < max(1, n)`, or if `alpha` or `beta` are NULL, or if `C` is NULL when `beta` is not zero.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
     pub fn cublasXtZherk(
         handle: cublasXtHandle_t,
         uplo: cublasFillMode_t,
@@ -782,8 +782,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// where $\alpha$ and $\beta$ are scalars, $C$ is a symmetric matrix stored in lower or upper mode, and $A$ and $B$ are matrices with dimensions $\text{op}(A)$ $n \times k$ and $\text{op}(B)$ $n \times k$, respectively. Also, for matrix $A$ and $B$:
     /// $$
     /// \text{op(}A\text{) and op(}B\text{)} = \left\\{ \begin{matrix}
-    /// {A\text{ and }B} & {\text{if }\textsf{trans == $\mathrm{CUBLAS_OP_N}$}} \\\\
-    /// {A^{T}\text{ and }B^{T}} & {\text{if }\textsf{trans == $\mathrm{CUBLAS_OP_T}$}} \\\\
+    /// {A\text{ and }B} & {\text{if }\textsf{trans == \\(\mathrm{CUBLAS\\\_OP\\\_N}\\)}} \\\\
+    /// {A^{T}\text{ and }B^{T}} & {\text{if }\textsf{trans == \\(\mathrm{CUBLAS\\\_OP\\\_T}\\)}} \\\\
     /// \end{matrix} \right.
     /// $$
     ///
@@ -809,10 +809,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `n &lt; 0` or `k &lt; 0`, or if `trans` is not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_T`] and [`cublasOperation_t::CUBLAS_OP_C`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `lda &lt; max(1, n)` when `trans == CUBLAS_OP_N`, and `lda &lt; max(1, k)` otherwise, or if `ldb &lt; max(1, n)` when `trans == CUBLAS_OP_N`, and `ldb &lt; max(1, k)` otherwise, or if `ldc &lt; max(1, n)`, or if `alpha` or `beta` are NULL, or if `C` is NULL when `beta` is not zero.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `n < 0` or `k < 0`, or if `trans` is not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_T`] and [`cublasOperation_t::CUBLAS_OP_C`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `lda < max(1, n)` when `trans == CUBLAS_OP_N`, and `lda < max(1, k)` otherwise, or if `ldb < max(1, n)` when `trans == CUBLAS_OP_N`, and `ldb < max(1, k)` otherwise, or if `ldc < max(1, n)`, or if `alpha` or `beta` are NULL, or if `C` is NULL when `beta` is not zero.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
     pub fn cublasXtSsyr2k(
         handle: cublasXtHandle_t,
         uplo: cublasFillMode_t,
@@ -840,8 +840,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// where $\alpha$ and $\beta$ are scalars, $C$ is a symmetric matrix stored in lower or upper mode, and $A$ and $B$ are matrices with dimensions $\text{op}(A)$ $n \times k$ and $\text{op}(B)$ $n \times k$, respectively. Also, for matrix $A$ and $B$:
     /// $$
     /// \text{op(}A\text{) and op(}B\text{)} = \left\\{ \begin{matrix}
-    /// {A\text{ and }B} & {\text{if }\textsf{trans == $\mathrm{CUBLAS_OP_N}$}} \\\\
-    /// {A^{T}\text{ and }B^{T}} & {\text{if }\textsf{trans == $\mathrm{CUBLAS_OP_T}$}} \\\\
+    /// {A\text{ and }B} & {\text{if }\textsf{trans == \\(\mathrm{CUBLAS\\\_OP\\\_N}\\)}} \\\\
+    /// {A^{T}\text{ and }B^{T}} & {\text{if }\textsf{trans == \\(\mathrm{CUBLAS\\\_OP\\\_T}\\)}} \\\\
     /// \end{matrix} \right.
     /// $$
     ///
@@ -867,10 +867,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `n &lt; 0` or `k &lt; 0`, or if `trans` is not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_T`] and [`cublasOperation_t::CUBLAS_OP_C`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `lda &lt; max(1, n)` when `trans == CUBLAS_OP_N`, and `lda &lt; max(1, k)` otherwise, or if `ldb &lt; max(1, n)` when `trans == CUBLAS_OP_N`, and `ldb &lt; max(1, k)` otherwise, or if `ldc &lt; max(1, n)`, or if `alpha` or `beta` are NULL, or if `C` is NULL when `beta` is not zero.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `n < 0` or `k < 0`, or if `trans` is not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_T`] and [`cublasOperation_t::CUBLAS_OP_C`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `lda < max(1, n)` when `trans == CUBLAS_OP_N`, and `lda < max(1, k)` otherwise, or if `ldb < max(1, n)` when `trans == CUBLAS_OP_N`, and `ldb < max(1, k)` otherwise, or if `ldc < max(1, n)`, or if `alpha` or `beta` are NULL, or if `C` is NULL when `beta` is not zero.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
     pub fn cublasXtDsyr2k(
         handle: cublasXtHandle_t,
         uplo: cublasFillMode_t,
@@ -898,8 +898,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// where $\alpha$ and $\beta$ are scalars, $C$ is a symmetric matrix stored in lower or upper mode, and $A$ and $B$ are matrices with dimensions $\text{op}(A)$ $n \times k$ and $\text{op}(B)$ $n \times k$, respectively. Also, for matrix $A$ and $B$:
     /// $$
     /// \text{op(}A\text{) and op(}B\text{)} = \left\\{ \begin{matrix}
-    /// {A\text{ and }B} & {\text{if }\textsf{trans == $\mathrm{CUBLAS_OP_N}$}} \\\\
-    /// {A^{T}\text{ and }B^{T}} & {\text{if }\textsf{trans == $\mathrm{CUBLAS_OP_T}$}} \\\\
+    /// {A\text{ and }B} & {\text{if }\textsf{trans == \\(\mathrm{CUBLAS\\\_OP\\\_N}\\)}} \\\\
+    /// {A^{T}\text{ and }B^{T}} & {\text{if }\textsf{trans == \\(\mathrm{CUBLAS\\\_OP\\\_T}\\)}} \\\\
     /// \end{matrix} \right.
     /// $$
     ///
@@ -925,10 +925,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `n &lt; 0` or `k &lt; 0`, or if `trans` is not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_T`] and [`cublasOperation_t::CUBLAS_OP_C`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `lda &lt; max(1, n)` when `trans == CUBLAS_OP_N`, and `lda &lt; max(1, k)` otherwise, or if `ldb &lt; max(1, n)` when `trans == CUBLAS_OP_N`, and `ldb &lt; max(1, k)` otherwise, or if `ldc &lt; max(1, n)`, or if `alpha` or `beta` are NULL, or if `C` is NULL when `beta` is not zero.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `n < 0` or `k < 0`, or if `trans` is not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_T`] and [`cublasOperation_t::CUBLAS_OP_C`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `lda < max(1, n)` when `trans == CUBLAS_OP_N`, and `lda < max(1, k)` otherwise, or if `ldb < max(1, n)` when `trans == CUBLAS_OP_N`, and `ldb < max(1, k)` otherwise, or if `ldc < max(1, n)`, or if `alpha` or `beta` are NULL, or if `C` is NULL when `beta` is not zero.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
     pub fn cublasXtCsyr2k(
         handle: cublasXtHandle_t,
         uplo: cublasFillMode_t,
@@ -956,8 +956,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// where $\alpha$ and $\beta$ are scalars, $C$ is a symmetric matrix stored in lower or upper mode, and $A$ and $B$ are matrices with dimensions $\text{op}(A)$ $n \times k$ and $\text{op}(B)$ $n \times k$, respectively. Also, for matrix $A$ and $B$:
     /// $$
     /// \text{op(}A\text{) and op(}B\text{)} = \left\\{ \begin{matrix}
-    /// {A\text{ and }B} & {\text{if }\textsf{trans == $\mathrm{CUBLAS_OP_N}$}} \\\\
-    /// {A^{T}\text{ and }B^{T}} & {\text{if }\textsf{trans == $\mathrm{CUBLAS_OP_T}$}} \\\\
+    /// {A\text{ and }B} & {\text{if }\textsf{trans == \\(\mathrm{CUBLAS\\\_OP\\\_N}\\)}} \\\\
+    /// {A^{T}\text{ and }B^{T}} & {\text{if }\textsf{trans == \\(\mathrm{CUBLAS\\\_OP\\\_T}\\)}} \\\\
     /// \end{matrix} \right.
     /// $$
     ///
@@ -983,10 +983,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `n &lt; 0` or `k &lt; 0`, or if `trans` is not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_T`] and [`cublasOperation_t::CUBLAS_OP_C`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `lda &lt; max(1, n)` when `trans == CUBLAS_OP_N`, and `lda &lt; max(1, k)` otherwise, or if `ldb &lt; max(1, n)` when `trans == CUBLAS_OP_N`, and `ldb &lt; max(1, k)` otherwise, or if `ldc &lt; max(1, n)`, or if `alpha` or `beta` are NULL, or if `C` is NULL when `beta` is not zero.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `n < 0` or `k < 0`, or if `trans` is not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_T`] and [`cublasOperation_t::CUBLAS_OP_C`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `lda < max(1, n)` when `trans == CUBLAS_OP_N`, and `lda < max(1, k)` otherwise, or if `ldb < max(1, n)` when `trans == CUBLAS_OP_N`, and `ldb < max(1, k)` otherwise, or if `ldc < max(1, n)`, or if `alpha` or `beta` are NULL, or if `C` is NULL when `beta` is not zero.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
     pub fn cublasXtZsyr2k(
         handle: cublasXtHandle_t,
         uplo: cublasFillMode_t,
@@ -1014,8 +1014,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// where $\alpha$ and $\beta$ are scalars, $C$ is a Hermitian matrix stored in lower or upper mode, and $A$ and $B$ are matrices with dimensions $\text{op}(A)$ $n \times k$ and $\text{op}(B)$ $n \times k$, respectively. Also, for matrix $A$ and $B$:
     /// $$
     /// \text{op(}A\text{) and op(}B\text{)} = \left\\{ \begin{matrix}
-    /// {A\text{ and }B} & {\text{if }\textsf{trans == $\mathrm{CUBLAS_OP_N}$}} \\\\
-    /// {A^{H}\text{ and }B^{H}} & {\text{if }\textsf{trans == $\mathrm{CUBLAS_OP_C}$}} \\\\
+    /// {A\text{ and }B} & {\text{if }\textsf{trans == \\(\mathrm{CUBLAS\\\_OP\\\_N}\\)}} \\\\
+    /// {A^{H}\text{ and }B^{H}} & {\text{if }\textsf{trans == \\(\mathrm{CUBLAS\\\_OP\\\_C}\\)}} \\\\
     /// \end{matrix} \right.
     /// $$
     ///
@@ -1045,10 +1045,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `n &lt; 0` or `k &lt; 0`, or if `trans` is not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_T`] and [`cublasOperation_t::CUBLAS_OP_C`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `lda &lt; max(1, n)` when `trans == CUBLAS_OP_N`, and `lda &lt; max(1, k)` otherwise, or if `ldc &lt; max(1, n)`, or if `alpha` or `beta` are NULL, or if `C` is NULL when `beta` is not zero.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `n < 0` or `k < 0`, or if `trans` is not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_T`] and [`cublasOperation_t::CUBLAS_OP_C`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `lda < max(1, n)` when `trans == CUBLAS_OP_N`, and `lda < max(1, k)` otherwise, or if `ldc < max(1, n)`, or if `alpha` or `beta` are NULL, or if `C` is NULL when `beta` is not zero.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
     pub fn cublasXtCherkx(
         handle: cublasXtHandle_t,
         uplo: cublasFillMode_t,
@@ -1076,8 +1076,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// where $\alpha$ and $\beta$ are scalars, $C$ is a Hermitian matrix stored in lower or upper mode, and $A$ and $B$ are matrices with dimensions $\text{op}(A)$ $n \times k$ and $\text{op}(B)$ $n \times k$, respectively. Also, for matrix $A$ and $B$:
     /// $$
     /// \text{op(}A\text{) and op(}B\text{)} = \left\\{ \begin{matrix}
-    /// {A\text{ and }B} & {\text{if }\textsf{trans == $\mathrm{CUBLAS_OP_N}$}} \\\\
-    /// {A^{H}\text{ and }B^{H}} & {\text{if }\textsf{trans == $\mathrm{CUBLAS_OP_C}$}} \\\\
+    /// {A\text{ and }B} & {\text{if }\textsf{trans == \\(\mathrm{CUBLAS\\\_OP\\\_N}\\)}} \\\\
+    /// {A^{H}\text{ and }B^{H}} & {\text{if }\textsf{trans == \\(\mathrm{CUBLAS\\\_OP\\\_C}\\)}} \\\\
     /// \end{matrix} \right.
     /// $$
     ///
@@ -1107,10 +1107,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `n &lt; 0` or `k &lt; 0`, or if `trans` is not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_T`] and [`cublasOperation_t::CUBLAS_OP_C`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `lda &lt; max(1, n)` when `trans == CUBLAS_OP_N`, and `lda &lt; max(1, k)` otherwise, or if `ldc &lt; max(1, n)`, or if `alpha` or `beta` are NULL, or if `C` is NULL when `beta` is not zero.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `n < 0` or `k < 0`, or if `trans` is not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_T`] and [`cublasOperation_t::CUBLAS_OP_C`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `lda < max(1, n)` when `trans == CUBLAS_OP_N`, and `lda < max(1, k)` otherwise, or if `ldc < max(1, n)`, or if `alpha` or `beta` are NULL, or if `C` is NULL when `beta` is not zero.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
     pub fn cublasXtZherkx(
         handle: cublasXtHandle_t,
         uplo: cublasFillMode_t,
@@ -1133,17 +1133,17 @@ singe_loader::functions! { crate::LIBRARY;
     /// This function solves the triangular linear system with multiple right-hand-sides:
     /// $$
     /// \left\\{ \begin{matrix}
-    /// {\text{op}(A)X = \alpha B} & {\text{if }\textsf{side == $\mathrm{CUBLAS_SIDE_LEFT}$}} \\\\
-    /// {X\text{op}(A) = \alpha B} & {\text{if }\textsf{side == $\mathrm{CUBLAS_SIDE_RIGHT}$}} \\\\
+    /// {\text{op}(A)X = \alpha B} & {\text{if }\textsf{side == \\(\mathrm{CUBLAS\\\_SIDE\\\_LEFT}\\)}} \\\\
+    /// {X\text{op}(A) = \alpha B} & {\text{if }\textsf{side == \\(\mathrm{CUBLAS\\\_SIDE\\\_RIGHT}\\)}} \\\\
     /// \end{matrix} \right.
     /// $$
     ///
     /// where $A$ is a triangular matrix stored in lower or upper mode with or without the main diagonal, $X$ and $B$ are $m \times n$ matrices, and $\alpha$ is a scalar. Also, for matrix $A$:
     /// $$
     /// \text{op}(A) = \left\\{ \begin{matrix}
-    /// A & {\text{if }\textsf{transa == $\mathrm{CUBLAS_OP_N}$}} \\\\
-    /// A^{T} & {\text{if }\textsf{transa == $\mathrm{CUBLAS_OP_T}$}} \\\\
-    /// A^{H} & {\text{if }\textsf{transa == $\mathrm{CUBLAS_OP_C}$}} \\\\
+    /// A & {\text{if }\textsf{transa == \\(\mathrm{CUBLAS\\\_OP\\\_N}\\)}} \\\\
+    /// A^{T} & {\text{if }\textsf{transa == \\(\mathrm{CUBLAS\\\_OP\\\_T}\\)}} \\\\
+    /// A^{H} & {\text{if }\textsf{transa == \\(\mathrm{CUBLAS\\\_OP\\\_C}\\)}} \\\\
     /// \end{matrix} \right.
     /// $$
     ///
@@ -1172,10 +1172,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `m &lt; 0`, `n &lt; 0`, or if `trans` is not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_T`] and [`cublasOperation_t::CUBLAS_OP_C`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `side` is not one of [`cublasSideMode_t::CUBLAS_SIDE_LEFT`] and [`cublasSideMode_t::CUBLAS_SIDE_RIGHT`], or if `diag` is not one of [`cublasDiagType_t::CUBLAS_DIAG_UNIT`] and [`cublasDiagType_t::CUBLAS_DIAG_NON_UNIT`], or if `lda &lt; max(1, m)` if `side == CUBLAS_SIDE_LEFT`, and `lda &lt; max(1, n)` otherwise, or if `ldb &lt; max(1, m)`, or if `alpha` is NULL.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `m < 0`, `n < 0`, or if `trans` is not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_T`] and [`cublasOperation_t::CUBLAS_OP_C`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `side` is not one of [`cublasSideMode_t::CUBLAS_SIDE_LEFT`] and [`cublasSideMode_t::CUBLAS_SIDE_RIGHT`], or if `diag` is not one of [`cublasDiagType_t::CUBLAS_DIAG_UNIT`] and [`cublasDiagType_t::CUBLAS_DIAG_NON_UNIT`], or if `lda < max(1, m)` if `side == CUBLAS_SIDE_LEFT`, and `lda < max(1, n)` otherwise, or if `ldb < max(1, m)`, or if `alpha` is NULL.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
     pub fn cublasXtStrsm(
         handle: cublasXtHandle_t,
         side: cublasSideMode_t,
@@ -1197,17 +1197,17 @@ singe_loader::functions! { crate::LIBRARY;
     /// This function solves the triangular linear system with multiple right-hand-sides:
     /// $$
     /// \left\\{ \begin{matrix}
-    /// {\text{op}(A)X = \alpha B} & {\text{if }\textsf{side == $\mathrm{CUBLAS_SIDE_LEFT}$}} \\\\
-    /// {X\text{op}(A) = \alpha B} & {\text{if }\textsf{side == $\mathrm{CUBLAS_SIDE_RIGHT}$}} \\\\
+    /// {\text{op}(A)X = \alpha B} & {\text{if }\textsf{side == \\(\mathrm{CUBLAS\\\_SIDE\\\_LEFT}\\)}} \\\\
+    /// {X\text{op}(A) = \alpha B} & {\text{if }\textsf{side == \\(\mathrm{CUBLAS\\\_SIDE\\\_RIGHT}\\)}} \\\\
     /// \end{matrix} \right.
     /// $$
     ///
     /// where $A$ is a triangular matrix stored in lower or upper mode with or without the main diagonal, $X$ and $B$ are $m \times n$ matrices, and $\alpha$ is a scalar. Also, for matrix $A$:
     /// $$
     /// \text{op}(A) = \left\\{ \begin{matrix}
-    /// A & {\text{if }\textsf{transa == $\mathrm{CUBLAS_OP_N}$}} \\\\
-    /// A^{T} & {\text{if }\textsf{transa == $\mathrm{CUBLAS_OP_T}$}} \\\\
-    /// A^{H} & {\text{if }\textsf{transa == $\mathrm{CUBLAS_OP_C}$}} \\\\
+    /// A & {\text{if }\textsf{transa == \\(\mathrm{CUBLAS\\\_OP\\\_N}\\)}} \\\\
+    /// A^{T} & {\text{if }\textsf{transa == \\(\mathrm{CUBLAS\\\_OP\\\_T}\\)}} \\\\
+    /// A^{H} & {\text{if }\textsf{transa == \\(\mathrm{CUBLAS\\\_OP\\\_C}\\)}} \\\\
     /// \end{matrix} \right.
     /// $$
     ///
@@ -1236,10 +1236,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `m &lt; 0`, `n &lt; 0`, or if `trans` is not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_T`] and [`cublasOperation_t::CUBLAS_OP_C`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `side` is not one of [`cublasSideMode_t::CUBLAS_SIDE_LEFT`] and [`cublasSideMode_t::CUBLAS_SIDE_RIGHT`], or if `diag` is not one of [`cublasDiagType_t::CUBLAS_DIAG_UNIT`] and [`cublasDiagType_t::CUBLAS_DIAG_NON_UNIT`], or if `lda &lt; max(1, m)` if `side == CUBLAS_SIDE_LEFT`, and `lda &lt; max(1, n)` otherwise, or if `ldb &lt; max(1, m)`, or if `alpha` is NULL.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `m < 0`, `n < 0`, or if `trans` is not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_T`] and [`cublasOperation_t::CUBLAS_OP_C`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `side` is not one of [`cublasSideMode_t::CUBLAS_SIDE_LEFT`] and [`cublasSideMode_t::CUBLAS_SIDE_RIGHT`], or if `diag` is not one of [`cublasDiagType_t::CUBLAS_DIAG_UNIT`] and [`cublasDiagType_t::CUBLAS_DIAG_NON_UNIT`], or if `lda < max(1, m)` if `side == CUBLAS_SIDE_LEFT`, and `lda < max(1, n)` otherwise, or if `ldb < max(1, m)`, or if `alpha` is NULL.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
     pub fn cublasXtDtrsm(
         handle: cublasXtHandle_t,
         side: cublasSideMode_t,
@@ -1261,17 +1261,17 @@ singe_loader::functions! { crate::LIBRARY;
     /// This function solves the triangular linear system with multiple right-hand-sides:
     /// $$
     /// \left\\{ \begin{matrix}
-    /// {\text{op}(A)X = \alpha B} & {\text{if }\textsf{side == $\mathrm{CUBLAS_SIDE_LEFT}$}} \\\\
-    /// {X\text{op}(A) = \alpha B} & {\text{if }\textsf{side == $\mathrm{CUBLAS_SIDE_RIGHT}$}} \\\\
+    /// {\text{op}(A)X = \alpha B} & {\text{if }\textsf{side == \\(\mathrm{CUBLAS\\\_SIDE\\\_LEFT}\\)}} \\\\
+    /// {X\text{op}(A) = \alpha B} & {\text{if }\textsf{side == \\(\mathrm{CUBLAS\\\_SIDE\\\_RIGHT}\\)}} \\\\
     /// \end{matrix} \right.
     /// $$
     ///
     /// where $A$ is a triangular matrix stored in lower or upper mode with or without the main diagonal, $X$ and $B$ are $m \times n$ matrices, and $\alpha$ is a scalar. Also, for matrix $A$:
     /// $$
     /// \text{op}(A) = \left\\{ \begin{matrix}
-    /// A & {\text{if }\textsf{transa == $\mathrm{CUBLAS_OP_N}$}} \\\\
-    /// A^{T} & {\text{if }\textsf{transa == $\mathrm{CUBLAS_OP_T}$}} \\\\
-    /// A^{H} & {\text{if }\textsf{transa == $\mathrm{CUBLAS_OP_C}$}} \\\\
+    /// A & {\text{if }\textsf{transa == \\(\mathrm{CUBLAS\\\_OP\\\_N}\\)}} \\\\
+    /// A^{T} & {\text{if }\textsf{transa == \\(\mathrm{CUBLAS\\\_OP\\\_T}\\)}} \\\\
+    /// A^{H} & {\text{if }\textsf{transa == \\(\mathrm{CUBLAS\\\_OP\\\_C}\\)}} \\\\
     /// \end{matrix} \right.
     /// $$
     ///
@@ -1300,10 +1300,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `m &lt; 0`, `n &lt; 0`, or if `trans` is not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_T`] and [`cublasOperation_t::CUBLAS_OP_C`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `side` is not one of [`cublasSideMode_t::CUBLAS_SIDE_LEFT`] and [`cublasSideMode_t::CUBLAS_SIDE_RIGHT`], or if `diag` is not one of [`cublasDiagType_t::CUBLAS_DIAG_UNIT`] and [`cublasDiagType_t::CUBLAS_DIAG_NON_UNIT`], or if `lda &lt; max(1, m)` if `side == CUBLAS_SIDE_LEFT`, and `lda &lt; max(1, n)` otherwise, or if `ldb &lt; max(1, m)`, or if `alpha` is NULL.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `m < 0`, `n < 0`, or if `trans` is not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_T`] and [`cublasOperation_t::CUBLAS_OP_C`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `side` is not one of [`cublasSideMode_t::CUBLAS_SIDE_LEFT`] and [`cublasSideMode_t::CUBLAS_SIDE_RIGHT`], or if `diag` is not one of [`cublasDiagType_t::CUBLAS_DIAG_UNIT`] and [`cublasDiagType_t::CUBLAS_DIAG_NON_UNIT`], or if `lda < max(1, m)` if `side == CUBLAS_SIDE_LEFT`, and `lda < max(1, n)` otherwise, or if `ldb < max(1, m)`, or if `alpha` is NULL.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
     pub fn cublasXtCtrsm(
         handle: cublasXtHandle_t,
         side: cublasSideMode_t,
@@ -1325,17 +1325,17 @@ singe_loader::functions! { crate::LIBRARY;
     /// This function solves the triangular linear system with multiple right-hand-sides:
     /// $$
     /// \left\\{ \begin{matrix}
-    /// {\text{op}(A)X = \alpha B} & {\text{if }\textsf{side == $\mathrm{CUBLAS_SIDE_LEFT}$}} \\\\
-    /// {X\text{op}(A) = \alpha B} & {\text{if }\textsf{side == $\mathrm{CUBLAS_SIDE_RIGHT}$}} \\\\
+    /// {\text{op}(A)X = \alpha B} & {\text{if }\textsf{side == \\(\mathrm{CUBLAS\\\_SIDE\\\_LEFT}\\)}} \\\\
+    /// {X\text{op}(A) = \alpha B} & {\text{if }\textsf{side == \\(\mathrm{CUBLAS\\\_SIDE\\\_RIGHT}\\)}} \\\\
     /// \end{matrix} \right.
     /// $$
     ///
     /// where $A$ is a triangular matrix stored in lower or upper mode with or without the main diagonal, $X$ and $B$ are $m \times n$ matrices, and $\alpha$ is a scalar. Also, for matrix $A$:
     /// $$
     /// \text{op}(A) = \left\\{ \begin{matrix}
-    /// A & {\text{if }\textsf{transa == $\mathrm{CUBLAS_OP_N}$}} \\\\
-    /// A^{T} & {\text{if }\textsf{transa == $\mathrm{CUBLAS_OP_T}$}} \\\\
-    /// A^{H} & {\text{if }\textsf{transa == $\mathrm{CUBLAS_OP_C}$}} \\\\
+    /// A & {\text{if }\textsf{transa == \\(\mathrm{CUBLAS\\\_OP\\\_N}\\)}} \\\\
+    /// A^{T} & {\text{if }\textsf{transa == \\(\mathrm{CUBLAS\\\_OP\\\_T}\\)}} \\\\
+    /// A^{H} & {\text{if }\textsf{transa == \\(\mathrm{CUBLAS\\\_OP\\\_C}\\)}} \\\\
     /// \end{matrix} \right.
     /// $$
     ///
@@ -1364,10 +1364,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `m &lt; 0`, `n &lt; 0`, or if `trans` is not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_T`] and [`cublasOperation_t::CUBLAS_OP_C`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `side` is not one of [`cublasSideMode_t::CUBLAS_SIDE_LEFT`] and [`cublasSideMode_t::CUBLAS_SIDE_RIGHT`], or if `diag` is not one of [`cublasDiagType_t::CUBLAS_DIAG_UNIT`] and [`cublasDiagType_t::CUBLAS_DIAG_NON_UNIT`], or if `lda &lt; max(1, m)` if `side == CUBLAS_SIDE_LEFT`, and `lda &lt; max(1, n)` otherwise, or if `ldb &lt; max(1, m)`, or if `alpha` is NULL.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `m < 0`, `n < 0`, or if `trans` is not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_T`] and [`cublasOperation_t::CUBLAS_OP_C`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `side` is not one of [`cublasSideMode_t::CUBLAS_SIDE_LEFT`] and [`cublasSideMode_t::CUBLAS_SIDE_RIGHT`], or if `diag` is not one of [`cublasDiagType_t::CUBLAS_DIAG_UNIT`] and [`cublasDiagType_t::CUBLAS_DIAG_NON_UNIT`], or if `lda < max(1, m)` if `side == CUBLAS_SIDE_LEFT`, and `lda < max(1, n)` otherwise, or if `ldb < max(1, m)`, or if `alpha` is NULL.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
     pub fn cublasXtZtrsm(
         handle: cublasXtHandle_t,
         side: cublasSideMode_t,
@@ -1389,8 +1389,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// This function performs the symmetric matrix-matrix multiplication:
     /// $$
     /// C = \left\\{ \begin{matrix}
-    /// {\alpha AB + \beta C} & {\text{if }\textsf{side == $\mathrm{CUBLAS_SIDE_LEFT}$}} \\\\
-    /// {\alpha BA + \beta C} & {\text{if }\textsf{side == $\mathrm{CUBLAS_SIDE_RIGHT}$}} \\\\
+    /// {\alpha AB + \beta C} & {\text{if }\textsf{side == \\(\mathrm{CUBLAS\\\_SIDE\\\_LEFT}\\)}} \\\\
+    /// {\alpha BA + \beta C} & {\text{if }\textsf{side == \\(\mathrm{CUBLAS\\\_SIDE\\\_RIGHT}\\)}} \\\\
     /// \end{matrix} \right.
     /// $$
     ///
@@ -1418,10 +1418,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `m &lt; 0` or `n &lt; 0`, or if `side` is not one of [`cublasSideMode_t::CUBLAS_SIDE_LEFT`] and [`cublasSideMode_t::CUBLAS_SIDE_RIGHT`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `lda &lt; max(1, m)` when `side == CUBLAS_SIDE_LEFT`, and `lda &lt; max(1, n)` otherwise, or if `ldb &lt; max(1, m)`, or if `ldc &lt; max(1, m)`, or if `alpha` or `beta` are NULL, or if `C` is NULL when `beta` is not zero.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `m < 0` or `n < 0`, or if `side` is not one of [`cublasSideMode_t::CUBLAS_SIDE_LEFT`] and [`cublasSideMode_t::CUBLAS_SIDE_RIGHT`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `lda < max(1, m)` when `side == CUBLAS_SIDE_LEFT`, and `lda < max(1, n)` otherwise, or if `ldb < max(1, m)`, or if `ldc < max(1, m)`, or if `alpha` or `beta` are NULL, or if `C` is NULL when `beta` is not zero.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
     pub fn cublasXtSsymm(
         handle: cublasXtHandle_t,
         side: cublasSideMode_t,
@@ -1444,8 +1444,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// This function performs the symmetric matrix-matrix multiplication:
     /// $$
     /// C = \left\\{ \begin{matrix}
-    /// {\alpha AB + \beta C} & {\text{if }\textsf{side == $\mathrm{CUBLAS_SIDE_LEFT}$}} \\\\
-    /// {\alpha BA + \beta C} & {\text{if }\textsf{side == $\mathrm{CUBLAS_SIDE_RIGHT}$}} \\\\
+    /// {\alpha AB + \beta C} & {\text{if }\textsf{side == \\(\mathrm{CUBLAS\\\_SIDE\\\_LEFT}\\)}} \\\\
+    /// {\alpha BA + \beta C} & {\text{if }\textsf{side == \\(\mathrm{CUBLAS\\\_SIDE\\\_RIGHT}\\)}} \\\\
     /// \end{matrix} \right.
     /// $$
     ///
@@ -1473,10 +1473,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `m &lt; 0` or `n &lt; 0`, or if `side` is not one of [`cublasSideMode_t::CUBLAS_SIDE_LEFT`] and [`cublasSideMode_t::CUBLAS_SIDE_RIGHT`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `lda &lt; max(1, m)` when `side == CUBLAS_SIDE_LEFT`, and `lda &lt; max(1, n)` otherwise, or if `ldb &lt; max(1, m)`, or if `ldc &lt; max(1, m)`, or if `alpha` or `beta` are NULL, or if `C` is NULL when `beta` is not zero.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `m < 0` or `n < 0`, or if `side` is not one of [`cublasSideMode_t::CUBLAS_SIDE_LEFT`] and [`cublasSideMode_t::CUBLAS_SIDE_RIGHT`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `lda < max(1, m)` when `side == CUBLAS_SIDE_LEFT`, and `lda < max(1, n)` otherwise, or if `ldb < max(1, m)`, or if `ldc < max(1, m)`, or if `alpha` or `beta` are NULL, or if `C` is NULL when `beta` is not zero.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
     pub fn cublasXtDsymm(
         handle: cublasXtHandle_t,
         side: cublasSideMode_t,
@@ -1499,8 +1499,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// This function performs the symmetric matrix-matrix multiplication:
     /// $$
     /// C = \left\\{ \begin{matrix}
-    /// {\alpha AB + \beta C} & {\text{if }\textsf{side == $\mathrm{CUBLAS_SIDE_LEFT}$}} \\\\
-    /// {\alpha BA + \beta C} & {\text{if }\textsf{side == $\mathrm{CUBLAS_SIDE_RIGHT}$}} \\\\
+    /// {\alpha AB + \beta C} & {\text{if }\textsf{side == \\(\mathrm{CUBLAS\\\_SIDE\\\_LEFT}\\)}} \\\\
+    /// {\alpha BA + \beta C} & {\text{if }\textsf{side == \\(\mathrm{CUBLAS\\\_SIDE\\\_RIGHT}\\)}} \\\\
     /// \end{matrix} \right.
     /// $$
     ///
@@ -1528,10 +1528,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `m &lt; 0` or `n &lt; 0`, or if `side` is not one of [`cublasSideMode_t::CUBLAS_SIDE_LEFT`] and [`cublasSideMode_t::CUBLAS_SIDE_RIGHT`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `lda &lt; max(1, m)` when `side == CUBLAS_SIDE_LEFT`, and `lda &lt; max(1, n)` otherwise, or if `ldb &lt; max(1, m)`, or if `ldc &lt; max(1, m)`, or if `alpha` or `beta` are NULL, or if `C` is NULL when `beta` is not zero.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `m < 0` or `n < 0`, or if `side` is not one of [`cublasSideMode_t::CUBLAS_SIDE_LEFT`] and [`cublasSideMode_t::CUBLAS_SIDE_RIGHT`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `lda < max(1, m)` when `side == CUBLAS_SIDE_LEFT`, and `lda < max(1, n)` otherwise, or if `ldb < max(1, m)`, or if `ldc < max(1, m)`, or if `alpha` or `beta` are NULL, or if `C` is NULL when `beta` is not zero.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
     pub fn cublasXtCsymm(
         handle: cublasXtHandle_t,
         side: cublasSideMode_t,
@@ -1554,8 +1554,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// This function performs the symmetric matrix-matrix multiplication:
     /// $$
     /// C = \left\\{ \begin{matrix}
-    /// {\alpha AB + \beta C} & {\text{if }\textsf{side == $\mathrm{CUBLAS_SIDE_LEFT}$}} \\\\
-    /// {\alpha BA + \beta C} & {\text{if }\textsf{side == $\mathrm{CUBLAS_SIDE_RIGHT}$}} \\\\
+    /// {\alpha AB + \beta C} & {\text{if }\textsf{side == \\(\mathrm{CUBLAS\\\_SIDE\\\_LEFT}\\)}} \\\\
+    /// {\alpha BA + \beta C} & {\text{if }\textsf{side == \\(\mathrm{CUBLAS\\\_SIDE\\\_RIGHT}\\)}} \\\\
     /// \end{matrix} \right.
     /// $$
     ///
@@ -1583,10 +1583,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `m &lt; 0` or `n &lt; 0`, or if `side` is not one of [`cublasSideMode_t::CUBLAS_SIDE_LEFT`] and [`cublasSideMode_t::CUBLAS_SIDE_RIGHT`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `lda &lt; max(1, m)` when `side == CUBLAS_SIDE_LEFT`, and `lda &lt; max(1, n)` otherwise, or if `ldb &lt; max(1, m)`, or if `ldc &lt; max(1, m)`, or if `alpha` or `beta` are NULL, or if `C` is NULL when `beta` is not zero.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `m < 0` or `n < 0`, or if `side` is not one of [`cublasSideMode_t::CUBLAS_SIDE_LEFT`] and [`cublasSideMode_t::CUBLAS_SIDE_RIGHT`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `lda < max(1, m)` when `side == CUBLAS_SIDE_LEFT`, and `lda < max(1, n)` otherwise, or if `ldb < max(1, m)`, or if `ldc < max(1, m)`, or if `alpha` or `beta` are NULL, or if `C` is NULL when `beta` is not zero.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
     pub fn cublasXtZsymm(
         handle: cublasXtHandle_t,
         side: cublasSideMode_t,
@@ -1609,8 +1609,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// This function performs the Hermitian matrix-matrix multiplication:
     /// $$
     /// C = \left\\{ \begin{matrix}
-    /// {\alpha AB + \beta C} & {\text{if }\textsf{side == $\mathrm{CUBLAS_SIDE_LEFT}$}} \\\\
-    /// {\alpha BA + \beta C} & {\text{if }\textsf{side == $\mathrm{CUBLAS_SIDE_RIGHT}$}} \\\\
+    /// {\alpha AB + \beta C} & {\text{if }\textsf{side == \\(\mathrm{CUBLAS\\\_SIDE\\\_LEFT}\\)}} \\\\
+    /// {\alpha BA + \beta C} & {\text{if }\textsf{side == \\(\mathrm{CUBLAS\\\_SIDE\\\_RIGHT}\\)}} \\\\
     /// \end{matrix} \right.
     /// $$
     ///
@@ -1638,10 +1638,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `m &lt; 0` or `n &lt; 0`, or if `side` is not one of [`cublasSideMode_t::CUBLAS_SIDE_LEFT`] and [`cublasSideMode_t::CUBLAS_SIDE_RIGHT`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `lda &lt; max(1, m)` when `side == CUBLAS_SIDE_LEFT`, and `lda &lt; max(1, n)` otherwise, or if `ldb &lt; max(1, m)`, or if `ldc &lt; max(1, m)`, or if `alpha` or `beta` are NULL, or if `C` is NULL when `beta` is not zero.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `m < 0` or `n < 0`, or if `side` is not one of [`cublasSideMode_t::CUBLAS_SIDE_LEFT`] and [`cublasSideMode_t::CUBLAS_SIDE_RIGHT`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `lda < max(1, m)` when `side == CUBLAS_SIDE_LEFT`, and `lda < max(1, n)` otherwise, or if `ldb < max(1, m)`, or if `ldc < max(1, m)`, or if `alpha` or `beta` are NULL, or if `C` is NULL when `beta` is not zero.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
     pub fn cublasXtChemm(
         handle: cublasXtHandle_t,
         side: cublasSideMode_t,
@@ -1664,8 +1664,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// This function performs the Hermitian matrix-matrix multiplication:
     /// $$
     /// C = \left\\{ \begin{matrix}
-    /// {\alpha AB + \beta C} & {\text{if }\textsf{side == $\mathrm{CUBLAS_SIDE_LEFT}$}} \\\\
-    /// {\alpha BA + \beta C} & {\text{if }\textsf{side == $\mathrm{CUBLAS_SIDE_RIGHT}$}} \\\\
+    /// {\alpha AB + \beta C} & {\text{if }\textsf{side == \\(\mathrm{CUBLAS\\\_SIDE\\\_LEFT}\\)}} \\\\
+    /// {\alpha BA + \beta C} & {\text{if }\textsf{side == \\(\mathrm{CUBLAS\\\_SIDE\\\_RIGHT}\\)}} \\\\
     /// \end{matrix} \right.
     /// $$
     ///
@@ -1693,10 +1693,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `m &lt; 0` or `n &lt; 0`, or if `side` is not one of [`cublasSideMode_t::CUBLAS_SIDE_LEFT`] and [`cublasSideMode_t::CUBLAS_SIDE_RIGHT`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `lda &lt; max(1, m)` when `side == CUBLAS_SIDE_LEFT`, and `lda &lt; max(1, n)` otherwise, or if `ldb &lt; max(1, m)`, or if `ldc &lt; max(1, m)`, or if `alpha` or `beta` are NULL, or if `C` is NULL when `beta` is not zero.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `m < 0` or `n < 0`, or if `side` is not one of [`cublasSideMode_t::CUBLAS_SIDE_LEFT`] and [`cublasSideMode_t::CUBLAS_SIDE_RIGHT`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `lda < max(1, m)` when `side == CUBLAS_SIDE_LEFT`, and `lda < max(1, n)` otherwise, or if `ldb < max(1, m)`, or if `ldc < max(1, m)`, or if `alpha` or `beta` are NULL, or if `C` is NULL when `beta` is not zero.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
     pub fn cublasXtZhemm(
         handle: cublasXtHandle_t,
         side: cublasSideMode_t,
@@ -1724,8 +1724,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// where $\alpha$ and $\beta$ are scalars, $C$ is a symmetric matrix stored in lower or upper mode, and $A$ and $B$ are matrices with dimensions $\text{op}(A)$ $n \times k$ and $\text{op}(B)$ $n \times k$, respectively. Also, for matrices $A$ and $B$:
     /// $$
     /// \text{op(}A\text{) and op(}B\text{)} = \left\\{ \begin{matrix}
-    /// {A\text{ and }B} & {\text{if }\textsf{trans == $\mathrm{CUBLAS_OP_N}$}} \\\\
-    /// {A^{T}\text{ and }B^{T}} & {\text{if }\textsf{trans == $\mathrm{CUBLAS_OP_T}$}} \\\\
+    /// {A\text{ and }B} & {\text{if }\textsf{trans == \\(\mathrm{CUBLAS\\\_OP\\\_N}\\)}} \\\\
+    /// {A^{T}\text{ and }B^{T}} & {\text{if }\textsf{trans == \\(\mathrm{CUBLAS\\\_OP\\\_T}\\)}} \\\\
     /// \end{matrix} \right.
     /// $$
     ///
@@ -1755,10 +1755,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `n &lt; 0` or `k &lt; 0`, or if `trans` is not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_T`] and [`cublasOperation_t::CUBLAS_OP_C`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `lda &lt; max(1, n)` when `trans == CUBLAS_OP_N`, and `lda &lt; max(1, k)` otherwise, or if `ldb &lt; max(1, n)` when `trans == CUBLAS_OP_N`, and `ldb &lt; max(1, k)` otherwise, or if `ldc &lt; max(1, n)`, or if `alpha` or `beta` are NULL, or if `C` is NULL when `beta` is not zero.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `n < 0` or `k < 0`, or if `trans` is not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_T`] and [`cublasOperation_t::CUBLAS_OP_C`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `lda < max(1, n)` when `trans == CUBLAS_OP_N`, and `lda < max(1, k)` otherwise, or if `ldb < max(1, n)` when `trans == CUBLAS_OP_N`, and `ldb < max(1, k)` otherwise, or if `ldc < max(1, n)`, or if `alpha` or `beta` are NULL, or if `C` is NULL when `beta` is not zero.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
     pub fn cublasXtSsyrkx(
         handle: cublasXtHandle_t,
         uplo: cublasFillMode_t,
@@ -1786,8 +1786,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// where $\alpha$ and $\beta$ are scalars, $C$ is a symmetric matrix stored in lower or upper mode, and $A$ and $B$ are matrices with dimensions $\text{op}(A)$ $n \times k$ and $\text{op}(B)$ $n \times k$, respectively. Also, for matrices $A$ and $B$:
     /// $$
     /// \text{op(}A\text{) and op(}B\text{)} = \left\\{ \begin{matrix}
-    /// {A\text{ and }B} & {\text{if }\textsf{trans == $\mathrm{CUBLAS_OP_N}$}} \\\\
-    /// {A^{T}\text{ and }B^{T}} & {\text{if }\textsf{trans == $\mathrm{CUBLAS_OP_T}$}} \\\\
+    /// {A\text{ and }B} & {\text{if }\textsf{trans == \\(\mathrm{CUBLAS\\\_OP\\\_N}\\)}} \\\\
+    /// {A^{T}\text{ and }B^{T}} & {\text{if }\textsf{trans == \\(\mathrm{CUBLAS\\\_OP\\\_T}\\)}} \\\\
     /// \end{matrix} \right.
     /// $$
     ///
@@ -1817,10 +1817,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `n &lt; 0` or `k &lt; 0`, or if `trans` is not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_T`] and [`cublasOperation_t::CUBLAS_OP_C`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `lda &lt; max(1, n)` when `trans == CUBLAS_OP_N`, and `lda &lt; max(1, k)` otherwise, or if `ldb &lt; max(1, n)` when `trans == CUBLAS_OP_N`, and `ldb &lt; max(1, k)` otherwise, or if `ldc &lt; max(1, n)`, or if `alpha` or `beta` are NULL, or if `C` is NULL when `beta` is not zero.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `n < 0` or `k < 0`, or if `trans` is not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_T`] and [`cublasOperation_t::CUBLAS_OP_C`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `lda < max(1, n)` when `trans == CUBLAS_OP_N`, and `lda < max(1, k)` otherwise, or if `ldb < max(1, n)` when `trans == CUBLAS_OP_N`, and `ldb < max(1, k)` otherwise, or if `ldc < max(1, n)`, or if `alpha` or `beta` are NULL, or if `C` is NULL when `beta` is not zero.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
     pub fn cublasXtDsyrkx(
         handle: cublasXtHandle_t,
         uplo: cublasFillMode_t,
@@ -1848,8 +1848,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// where $\alpha$ and $\beta$ are scalars, $C$ is a symmetric matrix stored in lower or upper mode, and $A$ and $B$ are matrices with dimensions $\text{op}(A)$ $n \times k$ and $\text{op}(B)$ $n \times k$, respectively. Also, for matrices $A$ and $B$:
     /// $$
     /// \text{op(}A\text{) and op(}B\text{)} = \left\\{ \begin{matrix}
-    /// {A\text{ and }B} & {\text{if }\textsf{trans == $\mathrm{CUBLAS_OP_N}$}} \\\\
-    /// {A^{T}\text{ and }B^{T}} & {\text{if }\textsf{trans == $\mathrm{CUBLAS_OP_T}$}} \\\\
+    /// {A\text{ and }B} & {\text{if }\textsf{trans == \\(\mathrm{CUBLAS\\\_OP\\\_N}\\)}} \\\\
+    /// {A^{T}\text{ and }B^{T}} & {\text{if }\textsf{trans == \\(\mathrm{CUBLAS\\\_OP\\\_T}\\)}} \\\\
     /// \end{matrix} \right.
     /// $$
     ///
@@ -1879,10 +1879,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `n &lt; 0` or `k &lt; 0`, or if `trans` is not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_T`] and [`cublasOperation_t::CUBLAS_OP_C`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `lda &lt; max(1, n)` when `trans == CUBLAS_OP_N`, and `lda &lt; max(1, k)` otherwise, or if `ldb &lt; max(1, n)` when `trans == CUBLAS_OP_N`, and `ldb &lt; max(1, k)` otherwise, or if `ldc &lt; max(1, n)`, or if `alpha` or `beta` are NULL, or if `C` is NULL when `beta` is not zero.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `n < 0` or `k < 0`, or if `trans` is not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_T`] and [`cublasOperation_t::CUBLAS_OP_C`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `lda < max(1, n)` when `trans == CUBLAS_OP_N`, and `lda < max(1, k)` otherwise, or if `ldb < max(1, n)` when `trans == CUBLAS_OP_N`, and `ldb < max(1, k)` otherwise, or if `ldc < max(1, n)`, or if `alpha` or `beta` are NULL, or if `C` is NULL when `beta` is not zero.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
     pub fn cublasXtCsyrkx(
         handle: cublasXtHandle_t,
         uplo: cublasFillMode_t,
@@ -1910,8 +1910,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// where $\alpha$ and $\beta$ are scalars, $C$ is a symmetric matrix stored in lower or upper mode, and $A$ and $B$ are matrices with dimensions $\text{op}(A)$ $n \times k$ and $\text{op}(B)$ $n \times k$, respectively. Also, for matrices $A$ and $B$:
     /// $$
     /// \text{op(}A\text{) and op(}B\text{)} = \left\\{ \begin{matrix}
-    /// {A\text{ and }B} & {\text{if }\textsf{trans == $\mathrm{CUBLAS_OP_N}$}} \\\\
-    /// {A^{T}\text{ and }B^{T}} & {\text{if }\textsf{trans == $\mathrm{CUBLAS_OP_T}$}} \\\\
+    /// {A\text{ and }B} & {\text{if }\textsf{trans == \\(\mathrm{CUBLAS\\\_OP\\\_N}\\)}} \\\\
+    /// {A^{T}\text{ and }B^{T}} & {\text{if }\textsf{trans == \\(\mathrm{CUBLAS\\\_OP\\\_T}\\)}} \\\\
     /// \end{matrix} \right.
     /// $$
     ///
@@ -1941,10 +1941,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `n &lt; 0` or `k &lt; 0`, or if `trans` is not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_T`] and [`cublasOperation_t::CUBLAS_OP_C`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `lda &lt; max(1, n)` when `trans == CUBLAS_OP_N`, and `lda &lt; max(1, k)` otherwise, or if `ldb &lt; max(1, n)` when `trans == CUBLAS_OP_N`, and `ldb &lt; max(1, k)` otherwise, or if `ldc &lt; max(1, n)`, or if `alpha` or `beta` are NULL, or if `C` is NULL when `beta` is not zero.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `n < 0` or `k < 0`, or if `trans` is not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_T`] and [`cublasOperation_t::CUBLAS_OP_C`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `lda < max(1, n)` when `trans == CUBLAS_OP_N`, and `lda < max(1, k)` otherwise, or if `ldb < max(1, n)` when `trans == CUBLAS_OP_N`, and `ldb < max(1, k)` otherwise, or if `ldc < max(1, n)`, or if `alpha` or `beta` are NULL, or if `C` is NULL when `beta` is not zero.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
     pub fn cublasXtZsyrkx(
         handle: cublasXtHandle_t,
         uplo: cublasFillMode_t,
@@ -1972,8 +1972,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// where $\alpha$ and $\beta$ are scalars, $C$ is a Hermitian matrix stored in lower or upper mode, and $A$ and $B$ are matrices with dimensions $\text{op}(A)$ $n \times k$ and $\text{op}(B)$ $n \times k$, respectively. Also, for matrix $A$ and $B$:
     /// $$
     /// \text{op(}A\text{) and op(}B\text{)} = \left\\{ \begin{matrix}
-    /// {A\text{ and }B} & {\text{if }\textsf{trans == $\mathrm{CUBLAS_OP_N}$}} \\\\
-    /// {A^{H}\text{ and }B^{H}} & {\text{if }\textsf{trans == $\mathrm{CUBLAS_OP_C}$}} \\\\
+    /// {A\text{ and }B} & {\text{if }\textsf{trans == \\(\mathrm{CUBLAS\\\_OP\\\_N}\\)}} \\\\
+    /// {A^{H}\text{ and }B^{H}} & {\text{if }\textsf{trans == \\(\mathrm{CUBLAS\\\_OP\\\_C}\\)}} \\\\
     /// \end{matrix} \right.
     /// $$
     ///
@@ -1999,10 +1999,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `n &lt; 0` or `k &lt; 0`, or if `trans` is not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_T`] and [`cublasOperation_t::CUBLAS_OP_C`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `lda &lt; max(1, n)` when `trans == CUBLAS_OP_N`, and `lda &lt; max(1, k)` otherwise, or if `ldc &lt; max(1, n)`, or if `alpha` or `beta` are NULL, or if `C` is NULL when `beta` is not zero.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `n < 0` or `k < 0`, or if `trans` is not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_T`] and [`cublasOperation_t::CUBLAS_OP_C`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `lda < max(1, n)` when `trans == CUBLAS_OP_N`, and `lda < max(1, k)` otherwise, or if `ldc < max(1, n)`, or if `alpha` or `beta` are NULL, or if `C` is NULL when `beta` is not zero.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
     pub fn cublasXtCher2k(
         handle: cublasXtHandle_t,
         uplo: cublasFillMode_t,
@@ -2030,8 +2030,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// where $\alpha$ and $\beta$ are scalars, $C$ is a Hermitian matrix stored in lower or upper mode, and $A$ and $B$ are matrices with dimensions $\text{op}(A)$ $n \times k$ and $\text{op}(B)$ $n \times k$, respectively. Also, for matrix $A$ and $B$:
     /// $$
     /// \text{op(}A\text{) and op(}B\text{)} = \left\\{ \begin{matrix}
-    /// {A\text{ and }B} & {\text{if }\textsf{trans == $\mathrm{CUBLAS_OP_N}$}} \\\\
-    /// {A^{H}\text{ and }B^{H}} & {\text{if }\textsf{trans == $\mathrm{CUBLAS_OP_C}$}} \\\\
+    /// {A\text{ and }B} & {\text{if }\textsf{trans == \\(\mathrm{CUBLAS\\\_OP\\\_N}\\)}} \\\\
+    /// {A^{H}\text{ and }B^{H}} & {\text{if }\textsf{trans == \\(\mathrm{CUBLAS\\\_OP\\\_C}\\)}} \\\\
     /// \end{matrix} \right.
     /// $$
     ///
@@ -2057,10 +2057,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `n &lt; 0` or `k &lt; 0`, or if `trans` is not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_T`] and [`cublasOperation_t::CUBLAS_OP_C`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `lda &lt; max(1, n)` when `trans == CUBLAS_OP_N`, and `lda &lt; max(1, k)` otherwise, or if `ldc &lt; max(1, n)`, or if `alpha` or `beta` are NULL, or if `C` is NULL when `beta` is not zero.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `n < 0` or `k < 0`, or if `trans` is not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_T`] and [`cublasOperation_t::CUBLAS_OP_C`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `lda < max(1, n)` when `trans == CUBLAS_OP_N`, and `lda < max(1, k)` otherwise, or if `ldc < max(1, n)`, or if `alpha` or `beta` are NULL, or if `C` is NULL when `beta` is not zero.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
     pub fn cublasXtZher2k(
         handle: cublasXtHandle_t,
         uplo: cublasFillMode_t,
@@ -2081,16 +2081,16 @@ singe_loader::functions! { crate::LIBRARY;
     /// This function performs the symmetric packed matrix-matrix multiplication:
     /// $$
     /// C = \left\\{ \begin{matrix}
-    /// {\alpha AB + \beta C} & {\text{if }\textsf{side == $\mathrm{CUBLAS_SIDE_LEFT}$}} \\\\
-    /// {\alpha BA + \beta C} & {\text{if }\textsf{side == $\mathrm{CUBLAS_SIDE_RIGHT}$}} \\\\
+    /// {\alpha AB + \beta C} & {\text{if }\textsf{side == \\(\mathrm{CUBLAS\\\_SIDE\\\_LEFT}\\)}} \\\\
+    /// {\alpha BA + \beta C} & {\text{if }\textsf{side == \\(\mathrm{CUBLAS\\\_SIDE\\\_RIGHT}\\)}} \\\\
     /// \end{matrix} \right.
     /// $$
     ///
     /// where $A$ is a $n \times n$ symmetric matrix stored in packed format, $B$ and $C$ are $m \times n$ matrices, and $\alpha$ and $\beta$ are scalars.
     ///
-    /// If `uplo == CUBLAS_FILL_MODE_LOWER` then the elements in the lower triangular part of the symmetric matrix $A$ are packed together column by column without gaps, so that the element $A(i,j)$ is stored in the memory location `AP\[i+((2*n-j+1)*j)/2\]` for $j = 1,\ldots,n$ and $i \geq j$. Consequently, the packed format requires only $\frac{n(n + 1)}{2}$ elements for storage.
+    /// If `uplo == CUBLAS_FILL_MODE_LOWER` then the elements in the lower triangular part of the symmetric matrix $A$ are packed together column by column without gaps, so that the element $A(i,j)$ is stored in the memory location `AP[i+((2*n-j+1)*j)/2]` for $j = 1,\ldots,n$ and $i \geq j$. Consequently, the packed format requires only $\frac{n(n + 1)}{2}$ elements for storage.
     ///
-    /// If `uplo == CUBLAS_FILL_MODE_UPPER` then the elements in the upper triangular part of the symmetric matrix $A$ are packed together column by column without gaps, so that the element $A(i,j)$ is stored in the memory location `AP\[i+(j*(j+1))/2\]` for $j = 1,\ldots,n$ and $i \leq j$. Consequently, the packed format requires only $\frac{n(n + 1)}{2}$ elements for storage.
+    /// If `uplo == CUBLAS_FILL_MODE_UPPER` then the elements in the upper triangular part of the symmetric matrix $A$ are packed together column by column without gaps, so that the element $A(i,j)$ is stored in the memory location `AP[i+(j*(j+1))/2]` for $j = 1,\ldots,n$ and $i \leq j$. Consequently, the packed format requires only $\frac{n(n + 1)}{2}$ elements for storage.
     ///
     /// For references please refer to NETLIB documentation:
     ///
@@ -2113,11 +2113,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: the function failed to launch on the GPU.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: the parameters `m &lt; 0` or `n &lt; 0`.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: the library was not initialized.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_SUPPORTED`]: the matrix AP is located on a GPU device.
     /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: the operation completed successfully.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: the library was not initialized.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: the parameters `m < 0` or `n < 0`.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_SUPPORTED`]: the matrix AP is located on a GPU device.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: the function failed to launch on the GPU.
     pub fn cublasXtSspmm(
         handle: cublasXtHandle_t,
         side: cublasSideMode_t,
@@ -2137,16 +2137,16 @@ singe_loader::functions! { crate::LIBRARY;
     /// This function performs the symmetric packed matrix-matrix multiplication:
     /// $$
     /// C = \left\\{ \begin{matrix}
-    /// {\alpha AB + \beta C} & {\text{if }\textsf{side == $\mathrm{CUBLAS_SIDE_LEFT}$}} \\\\
-    /// {\alpha BA + \beta C} & {\text{if }\textsf{side == $\mathrm{CUBLAS_SIDE_RIGHT}$}} \\\\
+    /// {\alpha AB + \beta C} & {\text{if }\textsf{side == \\(\mathrm{CUBLAS\\\_SIDE\\\_LEFT}\\)}} \\\\
+    /// {\alpha BA + \beta C} & {\text{if }\textsf{side == \\(\mathrm{CUBLAS\\\_SIDE\\\_RIGHT}\\)}} \\\\
     /// \end{matrix} \right.
     /// $$
     ///
     /// where $A$ is a $n \times n$ symmetric matrix stored in packed format, $B$ and $C$ are $m \times n$ matrices, and $\alpha$ and $\beta$ are scalars.
     ///
-    /// If `uplo == CUBLAS_FILL_MODE_LOWER` then the elements in the lower triangular part of the symmetric matrix $A$ are packed together column by column without gaps, so that the element $A(i,j)$ is stored in the memory location `AP\[i+((2*n-j+1)*j)/2\]` for $j = 1,\ldots,n$ and $i \geq j$. Consequently, the packed format requires only $\frac{n(n + 1)}{2}$ elements for storage.
+    /// If `uplo == CUBLAS_FILL_MODE_LOWER` then the elements in the lower triangular part of the symmetric matrix $A$ are packed together column by column without gaps, so that the element $A(i,j)$ is stored in the memory location `AP[i+((2*n-j+1)*j)/2]` for $j = 1,\ldots,n$ and $i \geq j$. Consequently, the packed format requires only $\frac{n(n + 1)}{2}$ elements for storage.
     ///
-    /// If `uplo == CUBLAS_FILL_MODE_UPPER` then the elements in the upper triangular part of the symmetric matrix $A$ are packed together column by column without gaps, so that the element $A(i,j)$ is stored in the memory location `AP\[i+(j*(j+1))/2\]` for $j = 1,\ldots,n$ and $i \leq j$. Consequently, the packed format requires only $\frac{n(n + 1)}{2}$ elements for storage.
+    /// If `uplo == CUBLAS_FILL_MODE_UPPER` then the elements in the upper triangular part of the symmetric matrix $A$ are packed together column by column without gaps, so that the element $A(i,j)$ is stored in the memory location `AP[i+(j*(j+1))/2]` for $j = 1,\ldots,n$ and $i \leq j$. Consequently, the packed format requires only $\frac{n(n + 1)}{2}$ elements for storage.
     ///
     /// For references please refer to NETLIB documentation:
     ///
@@ -2169,11 +2169,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: the function failed to launch on the GPU.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: the parameters `m &lt; 0` or `n &lt; 0`.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: the library was not initialized.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_SUPPORTED`]: the matrix AP is located on a GPU device.
     /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: the operation completed successfully.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: the library was not initialized.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: the parameters `m < 0` or `n < 0`.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_SUPPORTED`]: the matrix AP is located on a GPU device.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: the function failed to launch on the GPU.
     pub fn cublasXtDspmm(
         handle: cublasXtHandle_t,
         side: cublasSideMode_t,
@@ -2193,16 +2193,16 @@ singe_loader::functions! { crate::LIBRARY;
     /// This function performs the symmetric packed matrix-matrix multiplication:
     /// $$
     /// C = \left\\{ \begin{matrix}
-    /// {\alpha AB + \beta C} & {\text{if }\textsf{side == $\mathrm{CUBLAS_SIDE_LEFT}$}} \\\\
-    /// {\alpha BA + \beta C} & {\text{if }\textsf{side == $\mathrm{CUBLAS_SIDE_RIGHT}$}} \\\\
+    /// {\alpha AB + \beta C} & {\text{if }\textsf{side == \\(\mathrm{CUBLAS\\\_SIDE\\\_LEFT}\\)}} \\\\
+    /// {\alpha BA + \beta C} & {\text{if }\textsf{side == \\(\mathrm{CUBLAS\\\_SIDE\\\_RIGHT}\\)}} \\\\
     /// \end{matrix} \right.
     /// $$
     ///
     /// where $A$ is a $n \times n$ symmetric matrix stored in packed format, $B$ and $C$ are $m \times n$ matrices, and $\alpha$ and $\beta$ are scalars.
     ///
-    /// If `uplo == CUBLAS_FILL_MODE_LOWER` then the elements in the lower triangular part of the symmetric matrix $A$ are packed together column by column without gaps, so that the element $A(i,j)$ is stored in the memory location `AP\[i+((2*n-j+1)*j)/2\]` for $j = 1,\ldots,n$ and $i \geq j$. Consequently, the packed format requires only $\frac{n(n + 1)}{2}$ elements for storage.
+    /// If `uplo == CUBLAS_FILL_MODE_LOWER` then the elements in the lower triangular part of the symmetric matrix $A$ are packed together column by column without gaps, so that the element $A(i,j)$ is stored in the memory location `AP[i+((2*n-j+1)*j)/2]` for $j = 1,\ldots,n$ and $i \geq j$. Consequently, the packed format requires only $\frac{n(n + 1)}{2}$ elements for storage.
     ///
-    /// If `uplo == CUBLAS_FILL_MODE_UPPER` then the elements in the upper triangular part of the symmetric matrix $A$ are packed together column by column without gaps, so that the element $A(i,j)$ is stored in the memory location `AP\[i+(j*(j+1))/2\]` for $j = 1,\ldots,n$ and $i \leq j$. Consequently, the packed format requires only $\frac{n(n + 1)}{2}$ elements for storage.
+    /// If `uplo == CUBLAS_FILL_MODE_UPPER` then the elements in the upper triangular part of the symmetric matrix $A$ are packed together column by column without gaps, so that the element $A(i,j)$ is stored in the memory location `AP[i+(j*(j+1))/2]` for $j = 1,\ldots,n$ and $i \leq j$. Consequently, the packed format requires only $\frac{n(n + 1)}{2}$ elements for storage.
     ///
     /// For references please refer to NETLIB documentation:
     ///
@@ -2225,11 +2225,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: the function failed to launch on the GPU.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: the parameters `m &lt; 0` or `n &lt; 0`.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: the library was not initialized.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_SUPPORTED`]: the matrix AP is located on a GPU device.
     /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: the operation completed successfully.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: the library was not initialized.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: the parameters `m < 0` or `n < 0`.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_SUPPORTED`]: the matrix AP is located on a GPU device.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: the function failed to launch on the GPU.
     pub fn cublasXtCspmm(
         handle: cublasXtHandle_t,
         side: cublasSideMode_t,
@@ -2249,16 +2249,16 @@ singe_loader::functions! { crate::LIBRARY;
     /// This function performs the symmetric packed matrix-matrix multiplication:
     /// $$
     /// C = \left\\{ \begin{matrix}
-    /// {\alpha AB + \beta C} & {\text{if }\textsf{side == $\mathrm{CUBLAS_SIDE_LEFT}$}} \\\\
-    /// {\alpha BA + \beta C} & {\text{if }\textsf{side == $\mathrm{CUBLAS_SIDE_RIGHT}$}} \\\\
+    /// {\alpha AB + \beta C} & {\text{if }\textsf{side == \\(\mathrm{CUBLAS\\\_SIDE\\\_LEFT}\\)}} \\\\
+    /// {\alpha BA + \beta C} & {\text{if }\textsf{side == \\(\mathrm{CUBLAS\\\_SIDE\\\_RIGHT}\\)}} \\\\
     /// \end{matrix} \right.
     /// $$
     ///
     /// where $A$ is a $n \times n$ symmetric matrix stored in packed format, $B$ and $C$ are $m \times n$ matrices, and $\alpha$ and $\beta$ are scalars.
     ///
-    /// If `uplo == CUBLAS_FILL_MODE_LOWER` then the elements in the lower triangular part of the symmetric matrix $A$ are packed together column by column without gaps, so that the element $A(i,j)$ is stored in the memory location `AP\[i+((2*n-j+1)*j)/2\]` for $j = 1,\ldots,n$ and $i \geq j$. Consequently, the packed format requires only $\frac{n(n + 1)}{2}$ elements for storage.
+    /// If `uplo == CUBLAS_FILL_MODE_LOWER` then the elements in the lower triangular part of the symmetric matrix $A$ are packed together column by column without gaps, so that the element $A(i,j)$ is stored in the memory location `AP[i+((2*n-j+1)*j)/2]` for $j = 1,\ldots,n$ and $i \geq j$. Consequently, the packed format requires only $\frac{n(n + 1)}{2}$ elements for storage.
     ///
-    /// If `uplo == CUBLAS_FILL_MODE_UPPER` then the elements in the upper triangular part of the symmetric matrix $A$ are packed together column by column without gaps, so that the element $A(i,j)$ is stored in the memory location `AP\[i+(j*(j+1))/2\]` for $j = 1,\ldots,n$ and $i \leq j$. Consequently, the packed format requires only $\frac{n(n + 1)}{2}$ elements for storage.
+    /// If `uplo == CUBLAS_FILL_MODE_UPPER` then the elements in the upper triangular part of the symmetric matrix $A$ are packed together column by column without gaps, so that the element $A(i,j)$ is stored in the memory location `AP[i+(j*(j+1))/2]` for $j = 1,\ldots,n$ and $i \leq j$. Consequently, the packed format requires only $\frac{n(n + 1)}{2}$ elements for storage.
     ///
     /// For references please refer to NETLIB documentation:
     ///
@@ -2281,11 +2281,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: the function failed to launch on the GPU.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: the parameters `m &lt; 0` or `n &lt; 0`.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: the library was not initialized.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_SUPPORTED`]: the matrix AP is located on a GPU device.
     /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: the operation completed successfully.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: the library was not initialized.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: the parameters `m < 0` or `n < 0`.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_SUPPORTED`]: the matrix AP is located on a GPU device.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: the function failed to launch on the GPU.
     pub fn cublasXtZspmm(
         handle: cublasXtHandle_t,
         side: cublasSideMode_t,
@@ -2307,17 +2307,17 @@ singe_loader::functions! { crate::LIBRARY;
     /// This function performs the triangular matrix-matrix multiplication:
     /// $$
     /// C = \left\\{ \begin{matrix}
-    /// {\alpha\text{op}(A)B} & {\text{if }\textsf{side == $\mathrm{CUBLAS_SIDE_LEFT}$}} \\\\
-    /// {\alpha B\text{op}(A)} & {\text{if }\textsf{side == $\mathrm{CUBLAS_SIDE_RIGHT}$}} \\\\
+    /// {\alpha\text{op}(A)B} & {\text{if }\textsf{side == \\(\mathrm{CUBLAS\\\_SIDE\\\_LEFT}\\)}} \\\\
+    /// {\alpha B\text{op}(A)} & {\text{if }\textsf{side == \\(\mathrm{CUBLAS\\\_SIDE\\\_RIGHT}\\)}} \\\\
     /// \end{matrix} \right.
     /// $$
     ///
     /// where $A$ is a triangular matrix stored in lower or upper mode with or without the main diagonal, $B$ and $C$ are $m \times n$ matrix, and $\alpha$ is a scalar. Also, for matrix $A$:
     /// $$
     /// \text{op}(A) = \left\\{ \begin{matrix}
-    /// A & {\text{if }\textsf{transa == $\mathrm{CUBLAS_OP_N}$}} \\\\
-    /// A^{T} & {\text{if }\textsf{transa == $\mathrm{CUBLAS_OP_T}$}} \\\\
-    /// A^{H} & {\text{if }\textsf{transa == $\mathrm{CUBLAS_OP_C}$}} \\\\
+    /// A & {\text{if }\textsf{transa == \\(\mathrm{CUBLAS\\\_OP\\\_N}\\)}} \\\\
+    /// A^{T} & {\text{if }\textsf{transa == \\(\mathrm{CUBLAS\\\_OP\\\_T}\\)}} \\\\
+    /// A^{H} & {\text{if }\textsf{transa == \\(\mathrm{CUBLAS\\\_OP\\\_C}\\)}} \\\\
     /// \end{matrix} \right.
     /// $$
     ///
@@ -2346,10 +2346,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `m &lt; 0`, `n &lt; 0`, or if `trans` is not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_T`] and [`cublasOperation_t::CUBLAS_OP_C`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `side` is not one of [`cublasSideMode_t::CUBLAS_SIDE_LEFT`] and [`cublasSideMode_t::CUBLAS_SIDE_RIGHT`], or if `lda &lt; max(1, m)` if `side == CUBLAS_SIDE_LEFT`, and `lda &lt; max(1, n)` otherwise, or if `ldb &lt; max(1, m)`, or if `ldc &lt; max(1, m)`, or if `alpha` is NULL.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `m < 0`, `n < 0`, or if `trans` is not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_T`] and [`cublasOperation_t::CUBLAS_OP_C`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `side` is not one of [`cublasSideMode_t::CUBLAS_SIDE_LEFT`] and [`cublasSideMode_t::CUBLAS_SIDE_RIGHT`], or if `lda < max(1, m)` if `side == CUBLAS_SIDE_LEFT`, and `lda < max(1, n)` otherwise, or if `ldb < max(1, m)`, or if `ldc < max(1, m)`, or if `alpha` is NULL.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
     pub fn cublasXtStrmm(
         handle: cublasXtHandle_t,
         side: cublasSideMode_t,
@@ -2373,17 +2373,17 @@ singe_loader::functions! { crate::LIBRARY;
     /// This function performs the triangular matrix-matrix multiplication:
     /// $$
     /// C = \left\\{ \begin{matrix}
-    /// {\alpha\text{op}(A)B} & {\text{if }\textsf{side == $\mathrm{CUBLAS_SIDE_LEFT}$}} \\\\
-    /// {\alpha B\text{op}(A)} & {\text{if }\textsf{side == $\mathrm{CUBLAS_SIDE_RIGHT}$}} \\\\
+    /// {\alpha\text{op}(A)B} & {\text{if }\textsf{side == \\(\mathrm{CUBLAS\\\_SIDE\\\_LEFT}\\)}} \\\\
+    /// {\alpha B\text{op}(A)} & {\text{if }\textsf{side == \\(\mathrm{CUBLAS\\\_SIDE\\\_RIGHT}\\)}} \\\\
     /// \end{matrix} \right.
     /// $$
     ///
     /// where $A$ is a triangular matrix stored in lower or upper mode with or without the main diagonal, $B$ and $C$ are $m \times n$ matrix, and $\alpha$ is a scalar. Also, for matrix $A$:
     /// $$
     /// \text{op}(A) = \left\\{ \begin{matrix}
-    /// A & {\text{if }\textsf{transa == $\mathrm{CUBLAS_OP_N}$}} \\\\
-    /// A^{T} & {\text{if }\textsf{transa == $\mathrm{CUBLAS_OP_T}$}} \\\\
-    /// A^{H} & {\text{if }\textsf{transa == $\mathrm{CUBLAS_OP_C}$}} \\\\
+    /// A & {\text{if }\textsf{transa == \\(\mathrm{CUBLAS\\\_OP\\\_N}\\)}} \\\\
+    /// A^{T} & {\text{if }\textsf{transa == \\(\mathrm{CUBLAS\\\_OP\\\_T}\\)}} \\\\
+    /// A^{H} & {\text{if }\textsf{transa == \\(\mathrm{CUBLAS\\\_OP\\\_C}\\)}} \\\\
     /// \end{matrix} \right.
     /// $$
     ///
@@ -2412,10 +2412,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `m &lt; 0`, `n &lt; 0`, or if `trans` is not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_T`] and [`cublasOperation_t::CUBLAS_OP_C`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `side` is not one of [`cublasSideMode_t::CUBLAS_SIDE_LEFT`] and [`cublasSideMode_t::CUBLAS_SIDE_RIGHT`], or if `lda &lt; max(1, m)` if `side == CUBLAS_SIDE_LEFT`, and `lda &lt; max(1, n)` otherwise, or if `ldb &lt; max(1, m)`, or if `ldc &lt; max(1, m)`, or if `alpha` is NULL.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `m < 0`, `n < 0`, or if `trans` is not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_T`] and [`cublasOperation_t::CUBLAS_OP_C`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `side` is not one of [`cublasSideMode_t::CUBLAS_SIDE_LEFT`] and [`cublasSideMode_t::CUBLAS_SIDE_RIGHT`], or if `lda < max(1, m)` if `side == CUBLAS_SIDE_LEFT`, and `lda < max(1, n)` otherwise, or if `ldb < max(1, m)`, or if `ldc < max(1, m)`, or if `alpha` is NULL.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
     pub fn cublasXtDtrmm(
         handle: cublasXtHandle_t,
         side: cublasSideMode_t,
@@ -2439,17 +2439,17 @@ singe_loader::functions! { crate::LIBRARY;
     /// This function performs the triangular matrix-matrix multiplication:
     /// $$
     /// C = \left\\{ \begin{matrix}
-    /// {\alpha\text{op}(A)B} & {\text{if }\textsf{side == $\mathrm{CUBLAS_SIDE_LEFT}$}} \\\\
-    /// {\alpha B\text{op}(A)} & {\text{if }\textsf{side == $\mathrm{CUBLAS_SIDE_RIGHT}$}} \\\\
+    /// {\alpha\text{op}(A)B} & {\text{if }\textsf{side == \\(\mathrm{CUBLAS\\\_SIDE\\\_LEFT}\\)}} \\\\
+    /// {\alpha B\text{op}(A)} & {\text{if }\textsf{side == \\(\mathrm{CUBLAS\\\_SIDE\\\_RIGHT}\\)}} \\\\
     /// \end{matrix} \right.
     /// $$
     ///
     /// where $A$ is a triangular matrix stored in lower or upper mode with or without the main diagonal, $B$ and $C$ are $m \times n$ matrix, and $\alpha$ is a scalar. Also, for matrix $A$:
     /// $$
     /// \text{op}(A) = \left\\{ \begin{matrix}
-    /// A & {\text{if }\textsf{transa == $\mathrm{CUBLAS_OP_N}$}} \\\\
-    /// A^{T} & {\text{if }\textsf{transa == $\mathrm{CUBLAS_OP_T}$}} \\\\
-    /// A^{H} & {\text{if }\textsf{transa == $\mathrm{CUBLAS_OP_C}$}} \\\\
+    /// A & {\text{if }\textsf{transa == \\(\mathrm{CUBLAS\\\_OP\\\_N}\\)}} \\\\
+    /// A^{T} & {\text{if }\textsf{transa == \\(\mathrm{CUBLAS\\\_OP\\\_T}\\)}} \\\\
+    /// A^{H} & {\text{if }\textsf{transa == \\(\mathrm{CUBLAS\\\_OP\\\_C}\\)}} \\\\
     /// \end{matrix} \right.
     /// $$
     ///
@@ -2478,10 +2478,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `m &lt; 0`, `n &lt; 0`, or if `trans` is not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_T`] and [`cublasOperation_t::CUBLAS_OP_C`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `side` is not one of [`cublasSideMode_t::CUBLAS_SIDE_LEFT`] and [`cublasSideMode_t::CUBLAS_SIDE_RIGHT`], or if `lda &lt; max(1, m)` if `side == CUBLAS_SIDE_LEFT`, and `lda &lt; max(1, n)` otherwise, or if `ldb &lt; max(1, m)`, or if `ldc &lt; max(1, m)`, or if `alpha` is NULL.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `m < 0`, `n < 0`, or if `trans` is not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_T`] and [`cublasOperation_t::CUBLAS_OP_C`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `side` is not one of [`cublasSideMode_t::CUBLAS_SIDE_LEFT`] and [`cublasSideMode_t::CUBLAS_SIDE_RIGHT`], or if `lda < max(1, m)` if `side == CUBLAS_SIDE_LEFT`, and `lda < max(1, n)` otherwise, or if `ldb < max(1, m)`, or if `ldc < max(1, m)`, or if `alpha` is NULL.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
     pub fn cublasXtCtrmm(
         handle: cublasXtHandle_t,
         side: cublasSideMode_t,
@@ -2505,17 +2505,17 @@ singe_loader::functions! { crate::LIBRARY;
     /// This function performs the triangular matrix-matrix multiplication:
     /// $$
     /// C = \left\\{ \begin{matrix}
-    /// {\alpha\text{op}(A)B} & {\text{if }\textsf{side == $\mathrm{CUBLAS_SIDE_LEFT}$}} \\\\
-    /// {\alpha B\text{op}(A)} & {\text{if }\textsf{side == $\mathrm{CUBLAS_SIDE_RIGHT}$}} \\\\
+    /// {\alpha\text{op}(A)B} & {\text{if }\textsf{side == \\(\mathrm{CUBLAS\\\_SIDE\\\_LEFT}\\)}} \\\\
+    /// {\alpha B\text{op}(A)} & {\text{if }\textsf{side == \\(\mathrm{CUBLAS\\\_SIDE\\\_RIGHT}\\)}} \\\\
     /// \end{matrix} \right.
     /// $$
     ///
     /// where $A$ is a triangular matrix stored in lower or upper mode with or without the main diagonal, $B$ and $C$ are $m \times n$ matrix, and $\alpha$ is a scalar. Also, for matrix $A$:
     /// $$
     /// \text{op}(A) = \left\\{ \begin{matrix}
-    /// A & {\text{if }\textsf{transa == $\mathrm{CUBLAS_OP_N}$}} \\\\
-    /// A^{T} & {\text{if }\textsf{transa == $\mathrm{CUBLAS_OP_T}$}} \\\\
-    /// A^{H} & {\text{if }\textsf{transa == $\mathrm{CUBLAS_OP_C}$}} \\\\
+    /// A & {\text{if }\textsf{transa == \\(\mathrm{CUBLAS\\\_OP\\\_N}\\)}} \\\\
+    /// A^{T} & {\text{if }\textsf{transa == \\(\mathrm{CUBLAS\\\_OP\\\_T}\\)}} \\\\
+    /// A^{H} & {\text{if }\textsf{transa == \\(\mathrm{CUBLAS\\\_OP\\\_C}\\)}} \\\\
     /// \end{matrix} \right.
     /// $$
     ///
@@ -2544,10 +2544,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `m &lt; 0`, `n &lt; 0`, or if `trans` is not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_T`] and [`cublasOperation_t::CUBLAS_OP_C`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `side` is not one of [`cublasSideMode_t::CUBLAS_SIDE_LEFT`] and [`cublasSideMode_t::CUBLAS_SIDE_RIGHT`], or if `lda &lt; max(1, m)` if `side == CUBLAS_SIDE_LEFT`, and `lda &lt; max(1, n)` otherwise, or if `ldb &lt; max(1, m)`, or if `ldc &lt; max(1, m)`, or if `alpha` is NULL.
-    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
     /// - [`cublasStatus_t::CUBLAS_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`]: The library was not initialized.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_INVALID_VALUE`]: If `m < 0`, `n < 0`, or if `trans` is not one of [`cublasOperation_t::CUBLAS_OP_N`], [`cublasOperation_t::CUBLAS_OP_T`] and [`cublasOperation_t::CUBLAS_OP_C`], or if `uplo` is not one of [`cublasFillMode_t::CUBLAS_FILL_MODE_LOWER`] and [`cublasFillMode_t::CUBLAS_FILL_MODE_UPPER`], or if `side` is not one of [`cublasSideMode_t::CUBLAS_SIDE_LEFT`] and [`cublasSideMode_t::CUBLAS_SIDE_RIGHT`], or if `lda < max(1, m)` if `side == CUBLAS_SIDE_LEFT`, and `lda < max(1, n)` otherwise, or if `ldb < max(1, m)`, or if `ldc < max(1, m)`, or if `alpha` is NULL.
+    /// - [`cublasStatus_t::CUBLAS_STATUS_EXECUTION_FAILED`]: The function failed to launch on the GPU.
     pub fn cublasXtZtrmm(
         handle: cublasXtHandle_t,
         side: cublasSideMode_t,

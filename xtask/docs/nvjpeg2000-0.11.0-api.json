@@ -50,7 +50,7 @@
     "signature": "nvjpeg2kStatus_t nvjpeg2kCreateSimple(nvjpeg2kHandle_t * handle)",
     "parameters": {
       "handle": {
-        "doc": "Pointer to the library handle to initialize.",
+        "doc": "Pointer to the library handle to initialize. Set to `NULL` if this call fails.",
         "output": true
       }
     },
@@ -77,7 +77,7 @@
         "doc": "See `nvjpeg2kPinnedAllocator_t`. If `NULL`, default `cudaHostAlloc()` / `cudaFreeHost()` are used."
       },
       "handle": {
-        "doc": "Pointer to the library handle to initialize.",
+        "doc": "Pointer to the library handle to initialize. Set to `NULL` if this call fails.",
         "output": true
       }
     },
@@ -104,7 +104,7 @@
         "doc": "See `nvjpeg2kPinnedAllocatorV2_t`. Cannot be `NULL`."
       },
       "handle": {
-        "doc": "Pointer to the library handle to initialize.",
+        "doc": "Pointer to the library handle to initialize. Set to `NULL` if this call fails.",
         "output": true
       }
     },
@@ -133,7 +133,7 @@
   "nvjpeg2kSetDeviceMemoryPadding": {
     "kind": "function",
     "uri": "https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#_CPPv430nvjpeg2kSetDeviceMemoryPadding6size_t16nvjpeg2kHandle_t",
-    "doc": "Set padding for device memory allocations.\n\nAfter success on this call, any device memory allocation would be padded to the multiple of specified number of bytes. This helps minimize the number of device memory reallocations.",
+    "doc": "Set padding for device memory allocations.\n\nAfter success on this call, any device memory allocation would be padded to the multiple of specified number of bytes. This helps minimize the number of device memory reallocations.\n\nThis padding also applies to an encoder created from `handle` with `nvjpeg2kEncoderCreate()`. It is read at allocation time, so a change applies to allocations made after it; buffers already large enough are not reallocated, so it does not resize existing allocations.\n\nThe padding is read, without synchronization, by every call that sizes a buffer allocated through `handle`, whether or not the buffer then grows. When multiple threads share `handle`, this call must not run concurrently with any other call that uses `handle`, including calls on an encoder created from it with `nvjpeg2kEncoderCreate()` and on the decode and encode states created from them. Serialize it with those calls under a lock, or set the padding before sharing `handle`.",
     "page": "apireference.md",
     "anchor": "_CPPv430nvjpeg2kSetDeviceMemoryPadding6size_t16nvjpeg2kHandle_t",
     "signature": "nvjpeg2kStatus_t nvjpeg2kSetDeviceMemoryPadding(size_t padding, nvjpeg2kHandle_t handle)",
@@ -175,7 +175,7 @@
   "nvjpeg2kSetPinnedMemoryPadding": {
     "kind": "function",
     "uri": "https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#_CPPv430nvjpeg2kSetPinnedMemoryPadding6size_t16nvjpeg2kHandle_t",
-    "doc": "Set padding for pinned host memory allocations.\n\nAfter success on this call, any pinned host memory allocation would be padded to the multiple of specified number of bytes. This helps minimize the number of pinned memory reallocations.",
+    "doc": "Set padding for pinned host memory allocations.\n\nAfter success on this call, any pinned host memory allocation would be padded to the multiple of specified number of bytes. This helps minimize the number of pinned memory reallocations.\n\nThis padding also applies to an encoder created from `handle` with `nvjpeg2kEncoderCreate()`. It is read at allocation time, so a change applies to allocations made after it; buffers already large enough are not reallocated, so it does not resize existing allocations.\n\nThe padding is read, without synchronization, by every call that sizes a buffer allocated through `handle`, whether or not the buffer then grows. When multiple threads share `handle`, this call must not run concurrently with any other call that uses `handle`, including calls on an encoder created from it with `nvjpeg2kEncoderCreate()` and on the decode and encode states created from them. Serialize it with those calls under a lock, or set the padding before sharing `handle`.",
     "page": "apireference.md",
     "anchor": "_CPPv430nvjpeg2kSetPinnedMemoryPadding6size_t16nvjpeg2kHandle_t",
     "signature": "nvjpeg2kStatus_t nvjpeg2kSetPinnedMemoryPadding(size_t padding, nvjpeg2kHandle_t handle)",
@@ -217,7 +217,7 @@
   "nvjpeg2kDecodeStateCreate": {
     "kind": "function",
     "uri": "https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#_CPPv425nvjpeg2kDecodeStateCreate16nvjpeg2kHandle_tP21nvjpeg2kDecodeState_t",
-    "doc": "Create an instance of the decode state.",
+    "doc": "Create an instance of the decode state.\n\nThe decode state owns internal buffers that every decode call issued on it reuses. Before calling `nvjpeg2kDecode()`, `nvjpeg2kDecodeImage()` or `nvjpeg2kDecodeTile()` again with the same `decode_state`, synchronize the stream the previous decode was issued on (or an event recorded on it). Otherwise a decode can run with another image\u2019s or tile\u2019s parameters and produce wrong output.\n\nThe buffers only grow: each decode enlarges them as the current image requires, so a state retains its peak device and pinned host memory use until `nvjpeg2kDecodeStateDestroy()` releases it.\n\nThe buffers are allocated through the allocators `handle` was created with, and honor the padding set on it via `nvjpeg2kSetDeviceMemoryPadding()` and `nvjpeg2kSetPinnedMemoryPadding()`. Padding is read at allocation time, so a change applies to allocations made after it, including those of decode states that already exist. A change must not run concurrently with any call that uses `handle`, including this one and decode calls on its decode states; see `nvjpeg2kSetDeviceMemoryPadding()`.",
     "page": "apireference.md",
     "anchor": "_CPPv425nvjpeg2kDecodeStateCreate16nvjpeg2kHandle_tP21nvjpeg2kDecodeState_t",
     "signature": "nvjpeg2kStatus_t nvjpeg2kDecodeStateCreate(nvjpeg2kHandle_t handle, nvjpeg2kDecodeState_t * decode_state)",
@@ -226,7 +226,7 @@
         "doc": "Library handle."
       },
       "decode_state": {
-        "doc": "Pointer to the decode state handle to initialize.",
+        "doc": "Pointer to the decode state handle to initialize. Set to `NULL` if this call fails.",
         "output": true
       }
     },
@@ -238,7 +238,7 @@
   "nvjpeg2kDecodeStateDestroy": {
     "kind": "function",
     "uri": "https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#_CPPv426nvjpeg2kDecodeStateDestroy21nvjpeg2kDecodeState_t",
-    "doc": "Release the decode state handle.",
+    "doc": "Release the decode state handle.\n\nBefore calling this, synchronize the stream (or an event recorded on it) of every `nvjpeg2kDecode()`, `nvjpeg2kDecodeImage()` and `nvjpeg2kDecodeTile()` call issued with `decode_state`.\n\nIf an allocator\u2019s free callback fails, the state is still destroyed and its remaining buffers are released, but [`nvjpeg2kStatus_t::NVJPEG2K_STATUS_ALLOCATOR_FAILURE`] is returned.",
     "page": "apireference.md",
     "anchor": "_CPPv426nvjpeg2kDecodeStateDestroy21nvjpeg2kDecodeState_t",
     "signature": "nvjpeg2kStatus_t nvjpeg2kDecodeStateDestroy(nvjpeg2kDecodeState_t decode_state)",
@@ -261,7 +261,7 @@
     "signature": "nvjpeg2kStatus_t nvjpeg2kStreamCreate(nvjpeg2kStream_t * stream_handle)",
     "parameters": {
       "stream_handle": {
-        "doc": "Pointer to the bitstream handle to initialize.",
+        "doc": "Pointer to the bitstream handle to initialize. Set to `NULL` if this call fails.",
         "output": true
       }
     },
@@ -273,7 +273,7 @@
   "nvjpeg2kStreamDestroy": {
     "kind": "function",
     "uri": "https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#_CPPv421nvjpeg2kStreamDestroy16nvjpeg2kStream_t",
-    "doc": "Release the bitstream handle.",
+    "doc": "Release the bitstream handle.\n\nThe handle is released even when this call reports an error (closing the file opened by `nvjpeg2kStreamParseFile()` can fail), so it must not be passed to this function a second time.",
     "page": "apireference.md",
     "anchor": "_CPPv421nvjpeg2kStreamDestroy16nvjpeg2kStream_t",
     "signature": "nvjpeg2kStatus_t nvjpeg2kStreamDestroy(nvjpeg2kStream_t stream_handle)",
@@ -296,7 +296,7 @@
     "signature": "nvjpeg2kStatus_t nvjpeg2kDecodeParamsCreate(nvjpeg2kDecodeParams_t * decode_params)",
     "parameters": {
       "decode_params": {
-        "doc": "Pointer to the decode parameters handle to initialize.",
+        "doc": "Pointer to the decode parameters handle to initialize. Set to `NULL` if this call fails.",
         "output": true
       }
     },
@@ -322,16 +322,37 @@
     },
     "deprecated": false
   },
+  "nvjpeg2kEncoderCreate": {
+    "kind": "function",
+    "uri": "https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#_CPPv421nvjpeg2kEncoderCreate16nvjpeg2kHandle_tP17nvjpeg2kEncoder_t",
+    "doc": "Create an nvJPEG2000 encoder handle that uses a library handle\u2019s allocators.\n\nEvery encode state created from the encoder allocates device and pinned memory through the allocators `handle` was created with, and honors the padding set on that handle via `nvjpeg2kSetDeviceMemoryPadding()` and `nvjpeg2kSetPinnedMemoryPadding()`. Padding is read at allocation time, so a change applies to allocations made after it, including those of encode states that already exist. Buffers already large enough are not reallocated, so a change does not resize existing allocations. A change must not run concurrently with calls on the encoder, including `nvjpeg2kEncodeStateCreate()`, or on its encode states; see `nvjpeg2kSetDeviceMemoryPadding()`.\n\n`handle` must outlive the encoder and every encode state created from it, and the encoder must outlive every encode state created from it. An encode state frees its buffers through the allocators it was built with, which belong to `handle`, or to the encoder when `handle` is `NULL`.",
+    "page": "apireference.md",
+    "anchor": "_CPPv421nvjpeg2kEncoderCreate16nvjpeg2kHandle_tP17nvjpeg2kEncoder_t",
+    "signature": "nvjpeg2kStatus_t nvjpeg2kEncoderCreate(nvjpeg2kHandle_t handle, nvjpeg2kEncoder_t * enc_handle)",
+    "parameters": {
+      "handle": {
+        "doc": "Library handle from `nvjpeg2kCreate()` or `nvjpeg2kCreateV2()`. If `NULL`, the default `cudaMalloc()` / `cudaHostAlloc()` allocators are used with the library\u2019s default padding, identical to `nvjpeg2kEncoderCreateSimple()`."
+      },
+      "enc_handle": {
+        "doc": "Pointer to the encoder handle to initialize. Set to `NULL` if this call fails.",
+        "output": true
+      }
+    },
+    "return_value": {
+      "doc": "An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#nvjpeg2k_8h_1nvjpeg2kStatus_t)."
+    },
+    "deprecated": false
+  },
   "nvjpeg2kEncoderCreateSimple": {
     "kind": "function",
     "uri": "https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#_CPPv427nvjpeg2kEncoderCreateSimpleP17nvjpeg2kEncoder_t",
-    "doc": "Create an nvJPEG2000 encoder handle with default settings.",
+    "doc": "Create an nvJPEG2000 encoder handle with default settings.\n\nThe encoder must outlive every encode state created from it: an encode state frees its buffers through the encoder\u2019s allocators, so destroying the encoder first leaves the state freeing through a dangling reference.",
     "page": "apireference.md",
     "anchor": "_CPPv427nvjpeg2kEncoderCreateSimpleP17nvjpeg2kEncoder_t",
     "signature": "nvjpeg2kStatus_t nvjpeg2kEncoderCreateSimple(nvjpeg2kEncoder_t * enc_handle)",
     "parameters": {
       "enc_handle": {
-        "doc": "Pointer to the encoder handle to initialize.",
+        "doc": "Pointer to the encoder handle to initialize. Set to `NULL` if this call fails.",
         "output": true
       }
     },
@@ -360,7 +381,7 @@
   "nvjpeg2kEncodeStateCreate": {
     "kind": "function",
     "uri": "https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#_CPPv425nvjpeg2kEncodeStateCreate17nvjpeg2kEncoder_tP21nvjpeg2kEncodeState_t",
-    "doc": "Create an instance of the encode state.",
+    "doc": "Create an instance of the encode state.\n\nThe encode state owns internal buffers that every encode call issued on it reuses. The buffers only grow: each encode enlarges them as the current image\u2019s dimensions, tiling and component count require, so a state retains its peak device and pinned host memory use until `nvjpeg2kEncodeStateDestroy()` releases it.",
     "page": "apireference.md",
     "anchor": "_CPPv425nvjpeg2kEncodeStateCreate17nvjpeg2kEncoder_tP21nvjpeg2kEncodeState_t",
     "signature": "nvjpeg2kStatus_t nvjpeg2kEncodeStateCreate(nvjpeg2kEncoder_t enc_handle, nvjpeg2kEncodeState_t * encode_state)",
@@ -369,7 +390,7 @@
         "doc": "Encoder handle."
       },
       "encode_state": {
-        "doc": "Pointer to the encode state handle to initialize.",
+        "doc": "Pointer to the encode state handle to initialize. Set to `NULL` if this call fails.",
         "output": true
       }
     },
@@ -381,7 +402,7 @@
   "nvjpeg2kEncodeStateDestroy": {
     "kind": "function",
     "uri": "https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#_CPPv426nvjpeg2kEncodeStateDestroy21nvjpeg2kEncodeState_t",
-    "doc": "Release the encode state handle.",
+    "doc": "Release the encode state handle.\n\nBefore calling this, synchronize the stream (or an event recorded on it) of every `nvjpeg2kEncode()` and `nvjpeg2kEncodeRetrieveBitstream()` call issued with `encode_state`.\n\nIf an allocator\u2019s free callback fails, the state is still destroyed and its remaining buffers are released, but [`nvjpeg2kStatus_t::NVJPEG2K_STATUS_ALLOCATOR_FAILURE`] is returned.",
     "page": "apireference.md",
     "anchor": "_CPPv426nvjpeg2kEncodeStateDestroy21nvjpeg2kEncodeState_t",
     "signature": "nvjpeg2kStatus_t nvjpeg2kEncodeStateDestroy(nvjpeg2kEncodeState_t encode_state)",
@@ -404,7 +425,7 @@
     "signature": "nvjpeg2kStatus_t nvjpeg2kEncodeParamsCreate(nvjpeg2kEncodeParams_t * encode_params)",
     "parameters": {
       "encode_params": {
-        "doc": "Pointer to the encode parameters handle to initialize.",
+        "doc": "Pointer to the encode parameters handle to initialize. Set to `NULL` if this call fails.",
         "output": true
       }
     },
@@ -433,7 +454,7 @@
   "nvjpeg2kStreamParse": {
     "kind": "function",
     "uri": "https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#_CPPv419nvjpeg2kStreamParse16nvjpeg2kHandle_tPKh6size_tii16nvjpeg2kStream_t",
-    "doc": "Parse a JPEG2000 bitstream from a host memory buffer.\n\nThis function is the first step in decoding a JPEG2000 bitstream. It accepts the bitstream buffer on host memory as input and parses the JPEG2000 header information. The parsed information is stored in the stream handle and can be retrieved by the stream query APIs.",
+    "doc": "Parse a JPEG2000 bitstream from a host memory buffer.\n\nThis function is the first step in decoding a JPEG2000 bitstream. It accepts the bitstream buffer on host memory as input and parses the JPEG2000 header information. The parsed information is stored in the stream handle and can be retrieved by the stream query APIs.\n\nOn failure the stream handle is left with no parsed information: any data from a previous successful parse is discarded, and the stream query APIs return [`nvjpeg2kStatus_t::NVJPEG2K_STATUS_INVALID_PARAMETER`] until the handle is parsed successfully again.",
     "page": "apireference.md",
     "anchor": "_CPPv419nvjpeg2kStreamParse16nvjpeg2kHandle_tPKh6size_tii16nvjpeg2kStream_t",
     "signature": "nvjpeg2kStatus_t nvjpeg2kStreamParse(nvjpeg2kHandle_t handle, const unsigned char * data, size_t length, int save_metadata, int save_stream, nvjpeg2kStream_t stream_handle)",
@@ -465,7 +486,7 @@
   "nvjpeg2kStreamParseFile": {
     "kind": "function",
     "uri": "https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#_CPPv423nvjpeg2kStreamParseFile16nvjpeg2kHandle_tPKc16nvjpeg2kStream_t",
-    "doc": "Parse a JPEG2000 file from disk.\n\nAccepts a JPEG2000 file on disk as input and parses the JPEG2000 header information. The parsed information is stored in the stream handle and can be retrieved by the stream query APIs.",
+    "doc": "Parse a JPEG2000 file from disk.\n\nAccepts a JPEG2000 file on disk as input and parses the JPEG2000 header information. The parsed information is stored in the stream handle and can be retrieved by the stream query APIs.\n\nOn failure the stream handle is left with no parsed information: any data from a previous successful parse is discarded, and the stream query APIs return [`nvjpeg2kStatus_t::NVJPEG2K_STATUS_INVALID_PARAMETER`] until the handle is parsed successfully again.",
     "page": "apireference.md",
     "anchor": "_CPPv423nvjpeg2kStreamParseFile16nvjpeg2kHandle_tPKc16nvjpeg2kStream_t",
     "signature": "nvjpeg2kStatus_t nvjpeg2kStreamParseFile(nvjpeg2kHandle_t handle, const char * filename, nvjpeg2kStream_t stream_handle)",
@@ -523,6 +544,30 @@
       },
       "component_id": {
         "doc": "Component index."
+      }
+    },
+    "return_value": {
+      "doc": "An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#nvjpeg2k_8h_1nvjpeg2kStatus_t)."
+    },
+    "deprecated": false
+  },
+  "nvjpeg2kStreamGetComponentNLTInfo": {
+    "kind": "function",
+    "uri": "https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#_CPPv433nvjpeg2kStreamGetComponentNLTInfo16nvjpeg2kStream_t8uint32_tP17nvjpeg2kNLTInfo_t",
+    "doc": "Retrieve nonlinear-transformation (NLT marker) information for a single component.\n\nIf the parsed bitstream contains an NLT marker that applies to `component_id` (either `Cnlt` = `component_id` or `Cnlt` = 65535 for \u201call components\u201d), `nlt_info->type` reports the marker\u2019s `Tnlt` and `nlt_info->bit_depth` reports `BDnlt`. Otherwise `nlt_info->type` is [`nvjpeg2kNLTType_t::NVJPEG2K_NLT_NONE`] and `nlt_info->bit_depth` falls back to the SIZ marker precision.\n\nUse this to choose the destination type for an NLT-type-3 stream:\n\n* [`nvjpeg2kImageType_t::NVJPEG2K_FP16`] \u2014 when every component `BDnlt` = 16.\n* [`nvjpeg2kImageType_t::NVJPEG2K_FP32`] \u2014 when every component `BDnlt` \u2208 {16, 32} and at least one is \u2265 16. `BDnlt` = 16 components are widened via `__half2float` at decode time. See `nvjpeg2kImageType_t` for the full destination-type restrictions.",
+    "page": "apireference.md",
+    "anchor": "_CPPv433nvjpeg2kStreamGetComponentNLTInfo16nvjpeg2kStream_t8uint32_tP17nvjpeg2kNLTInfo_t",
+    "signature": "nvjpeg2kStatus_t nvjpeg2kStreamGetComponentNLTInfo(nvjpeg2kStream_t stream_handle, uint32_t component_id, nvjpeg2kNLTInfo_t * nlt_info)",
+    "parameters": {
+      "stream_handle": {
+        "doc": "Bitstream handle."
+      },
+      "component_id": {
+        "doc": "Component index (0..`num_components-1`)."
+      },
+      "nlt_info": {
+        "doc": "Pointer to `nvjpeg2kNLTInfo_t` to populate.",
+        "output": true
       }
     },
     "return_value": {
@@ -588,7 +633,7 @@
   "nvjpeg2kStreamGetResolutionComponentDim": {
     "kind": "function",
     "uri": "https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#_CPPv439nvjpeg2kStreamGetResolutionComponentDim16nvjpeg2kStream_t8uint32_t8uint32_t8uint32_tP8uint32_tP8uint32_t",
-    "doc": "Retrieve dimensions at a resolution level for a tile component.\n\nThe resolution dimensions are computed as follows:\n\n* `res_scale = 1 &lt;&lt; (num_resolutions - res_level - 1)`\n* `res_width = (tile_width + res_scale - 1) >> res_scale`\n* `res_height = (tile_height + res_scale - 1) >> res_scale`.",
+    "doc": "Retrieve dimensions at a resolution level for a tile component.\n\n`res_level` runs from 0, the lowest resolution, to `num_resolutions - 1` as reported by `nvjpeg2kStreamGetResolutionsInTile()`; at that top level the size is the one `nvjpeg2kStreamGetTileComponentDim()` returns.\n\nQuery each level rather than halving the full size: the two ends of the extent round up independently, so a level\u2019s size is not simply the full size divided by the reduction factor.",
     "page": "apireference.md",
     "anchor": "_CPPv439nvjpeg2kStreamGetResolutionComponentDim16nvjpeg2kStream_t8uint32_t8uint32_t8uint32_tP8uint32_tP8uint32_t",
     "signature": "nvjpeg2kStatus_t nvjpeg2kStreamGetResolutionComponentDim(nvjpeg2kStream_t stream_handle, uint32_t component_id, uint32_t tile_id, uint32_t res_level, uint32_t * res_width, uint32_t * res_height)",
@@ -643,7 +688,7 @@
   "nvjpeg2kDecode": {
     "kind": "function",
     "uri": "https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#_CPPv414nvjpeg2kDecode16nvjpeg2kHandle_t21nvjpeg2kDecodeState_t16nvjpeg2kStream_tP15nvjpeg2kImage_t12cudaStream_t",
-    "doc": "Decode a single JPEG2000 image.\n\nDecodes a single image and writes it to the output device buffers. The function is asynchronous with respect to the host. All GPU tasks will be submitted to the provided `stream`. Prior to calling this function, the user must parse the bitstream using `nvjpeg2kStreamParse()` such that the bitstream information is stored in `jpeg2k_stream`.",
+    "doc": "Decode a single JPEG2000 image.\n\nDecodes a single image and writes it to the output device buffers. The function is asynchronous with respect to the host. All GPU tasks will be submitted to the provided `stream`. Prior to calling this function, the user must parse the bitstream using `nvjpeg2kStreamParse()` such that the bitstream information is stored in `jpeg2k_stream`.\n\nEquivalent to `nvjpeg2kDecodeImage()` called with `decode_params` set to `NULL`.\n\nBecause the call is asynchronous, `decode_state` must not be handed to another decode until this one has completed on `stream`. See `nvjpeg2kDecodeStateCreate()`.",
     "page": "apireference.md",
     "anchor": "_CPPv414nvjpeg2kDecode16nvjpeg2kHandle_t21nvjpeg2kDecodeState_t16nvjpeg2kStream_tP15nvjpeg2kImage_t12cudaStream_t",
     "signature": "nvjpeg2kStatus_t nvjpeg2kDecode(nvjpeg2kHandle_t handle, nvjpeg2kDecodeState_t decode_state, nvjpeg2kStream_t jpeg2k_stream, nvjpeg2kImage_t * decode_output, cudaStream_t stream)",
@@ -673,7 +718,7 @@
   "nvjpeg2kDecodeImage": {
     "kind": "function",
     "uri": "https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#_CPPv419nvjpeg2kDecodeImage16nvjpeg2kHandle_t21nvjpeg2kDecodeState_t16nvjpeg2kStream_t22nvjpeg2kDecodeParams_tP15nvjpeg2kImage_t12cudaStream_t",
-    "doc": "Decode a single JPEG2000 image with decode parameters.\n\nDecodes a single image and writes it to the output device buffers. The function is asynchronous with respect to the host. All GPU tasks will be submitted to the provided `stream`. Prior to calling this function, the user must parse the bitstream using `nvjpeg2kStreamParse()` such that the bitstream information is stored in `jpeg2k_stream`. It is possible to control the decode output using an instance of `nvjpeg2kDecodeParams_t`.",
+    "doc": "Decode a single JPEG2000 image with decode parameters.\n\nDecodes a single image and writes it to the output device buffers. The function is asynchronous with respect to the host. All GPU tasks will be submitted to the provided `stream`. Prior to calling this function, the user must parse the bitstream using `nvjpeg2kStreamParse()` such that the bitstream information is stored in `jpeg2k_stream`. It is possible to control the decode output using an instance of `nvjpeg2kDecodeParams_t`.\n\nBecause the call is asynchronous, `decode_state` must not be handed to another decode until this one has completed on `stream`. See `nvjpeg2kDecodeStateCreate()`.",
     "page": "apireference.md",
     "anchor": "_CPPv419nvjpeg2kDecodeImage16nvjpeg2kHandle_t21nvjpeg2kDecodeState_t16nvjpeg2kStream_t22nvjpeg2kDecodeParams_tP15nvjpeg2kImage_t12cudaStream_t",
     "signature": "nvjpeg2kStatus_t nvjpeg2kDecodeImage(nvjpeg2kHandle_t handle, nvjpeg2kDecodeState_t decode_state, nvjpeg2kStream_t jpeg2k_stream, nvjpeg2kDecodeParams_t decode_params, nvjpeg2kImage_t * decode_output, cudaStream_t stream)",
@@ -706,7 +751,7 @@
   "nvjpeg2kDecodeTile": {
     "kind": "function",
     "uri": "https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#_CPPv418nvjpeg2kDecodeTile16nvjpeg2kHandle_t21nvjpeg2kDecodeState_t16nvjpeg2kStream_t22nvjpeg2kDecodeParams_t8uint32_t8uint32_tP15nvjpeg2kImage_t12cudaStream_t",
-    "doc": "Decode a single tile within a JPEG2000 image.\n\nDecodes a tile within an image and writes it to the output device buffers. The function is asynchronous with respect to the host. All GPU tasks will be submitted to the provided `stream`. Prior to calling this function, the user must parse the bitstream using `nvjpeg2kStreamParse()` such that the bitstream information is stored in `jpeg2k_stream`.",
+    "doc": "Decode a single tile within a JPEG2000 image.\n\nDecodes a tile within an image and writes it to the output device buffers. The function is asynchronous with respect to the host. All GPU tasks will be submitted to the provided `stream`. Prior to calling this function, the user must parse the bitstream using `nvjpeg2kStreamParse()` such that the bitstream information is stored in `jpeg2k_stream`.\n\nBecause the call is asynchronous, `decode_state` must not be handed to another decode until this one has completed on `stream`. See `nvjpeg2kDecodeStateCreate()`.",
     "page": "apireference.md",
     "anchor": "_CPPv418nvjpeg2kDecodeTile16nvjpeg2kHandle_t21nvjpeg2kDecodeState_t16nvjpeg2kStream_t22nvjpeg2kDecodeParams_t8uint32_t8uint32_tP15nvjpeg2kImage_t12cudaStream_t",
     "signature": "nvjpeg2kStatus_t nvjpeg2kDecodeTile(nvjpeg2kHandle_t handle, nvjpeg2kDecodeState_t decode_state, nvjpeg2kStream_t jpeg2k_stream, nvjpeg2kDecodeParams_t decode_params, uint32_t tile_id, uint32_t num_res_levels, nvjpeg2kImage_t * decode_output, cudaStream_t stream)",
@@ -745,7 +790,7 @@
   "nvjpeg2kDecodeParamsSetDecodeArea": {
     "kind": "function",
     "uri": "https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#_CPPv433nvjpeg2kDecodeParamsSetDecodeArea22nvjpeg2kDecodeParams_t8uint32_t8uint32_t8uint32_t8uint32_t",
-    "doc": "Set the decode area of interest.\n\nThe coordinates are relative to the image origin and should be within the tile of interest. If the coordinates are set to 0, the entire tile will be decoded.",
+    "doc": "Set the decode area of interest.\n\nThe coordinates are relative to the decoded image and form a half-open range `[start, end)`: `(0, 0)` is the first decoded pixel, the one at the top-left of the output `nvjpeg2kDecodeImage` produces without a decode area.\n\nSetting all four coordinates to 0 disables the decode area, decoding the entire image or tile.\n\nWith `nvjpeg2kDecodeTile` the area must also lie within the requested tile. When `num_res_levels` selects fewer than all resolutions, the coordinates, like the image and the tile, are at that reduced resolution. `nvjpeg2kStreamGetResolutionComponentDim` for component `0` reports the tile\u2019s size at a given resolution level.\n\nAn empty area (`start >= end` on either axis) is rejected here with [`nvjpeg2kStatus_t::NVJPEG2K_STATUS_INVALID_PARAMETER`]. Whether the area fits the image is not checked here, because the same handle can be reused across images of different sizes; an area outside the applicable range is reported as [`nvjpeg2kStatus_t::NVJPEG2K_STATUS_INVALID_PARAMETER`] by the subsequent decode call.",
     "page": "apireference.md",
     "anchor": "_CPPv433nvjpeg2kDecodeParamsSetDecodeArea22nvjpeg2kDecodeParams_t8uint32_t8uint32_t8uint32_t8uint32_t",
     "signature": "nvjpeg2kStatus_t nvjpeg2kDecodeParamsSetDecodeArea(nvjpeg2kDecodeParams_t decode_params, uint32_t start_x, uint32_t end_x, uint32_t start_y, uint32_t end_y)",
@@ -755,16 +800,16 @@
         "output": true
       },
       "start_x": {
-        "doc": "Left coordinate of the decode area."
+        "doc": "Left coordinate of the decode area, inclusive."
       },
       "end_x": {
-        "doc": "Right coordinate of the decode area."
+        "doc": "Right coordinate of the decode area, exclusive."
       },
       "start_y": {
-        "doc": "Top coordinate of the decode area."
+        "doc": "Top coordinate of the decode area, inclusive."
       },
       "end_y": {
-        "doc": "Bottom coordinate of the decode area."
+        "doc": "Bottom coordinate of the decode area, exclusive."
       }
     },
     "return_value": {
@@ -775,7 +820,7 @@
   "nvjpeg2kDecodeParamsSetRGBOutput": {
     "kind": "function",
     "uri": "https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#_CPPv432nvjpeg2kDecodeParamsSetRGBOutput22nvjpeg2kDecodeParams_t7int32_t",
-    "doc": "Enable RGB decode output for chroma-subsampled images.\n\nEnables RGB decode output for images with 422/420 chroma subsampling. It is ignored for other chroma subsampling values. YCC to RGB conversion is based on sYCC, Amendment 1 to IEC 61966-2-1. The color conversion is applied at a tile granularity due to which the chroma reconstruction may not be accurate for tiles with odd dimensions.",
+    "doc": "Enable RGB decode output for chroma-subsampled images.\n\nEnables RGB decode output for images with 444/422/420 chroma subsampling when the stream\u2019s color space is sYCC. It is ignored for other color spaces (e.g. sRGB 444). YCC to RGB conversion is based on sYCC, Amendment 1 to IEC 61966-2-1. The color conversion is applied at a tile granularity due to which the chroma reconstruction may not be accurate for tiles with odd dimensions.\n\nThe chroma components are upsampled onto the luma grid, so on a 422/420 image components `1` and `2` are written at component `0's` width and height, not at the smaller dimensions `nvjpeg2kStreamGetImageComponentInfo()` reports for them. Size all three planes of the `nvjpeg2kImage_t` from component `0`: a chroma plane whose `pitch_in_bytes` entry only covers its own width is rejected with [`nvjpeg2kStatus_t::NVJPEG2K_STATUS_INVALID_PARAMETER`].\n\nThe conversion covers the first three components only. Components at index 3 and above take no part in it and are passed through unchanged, at any component count.\n\nOn a stream the conversion applies to, a component list (`nvjpeg2kDecodeParamsSetDecodeComponents()`) must contain all or none of components `0`, `1` and `2`. If it contains none of them, the listed components are decoded without conversion.\n\nStreams with an NLT type 3 marker do not support the conversion: a decode it would apply to returns [`nvjpeg2kStatus_t::NVJPEG2K_STATUS_JPEG_NOT_SUPPORTED`].",
     "page": "apireference.md",
     "anchor": "_CPPv432nvjpeg2kDecodeParamsSetRGBOutput22nvjpeg2kDecodeParams_t7int32_t",
     "signature": "nvjpeg2kStatus_t nvjpeg2kDecodeParamsSetRGBOutput(nvjpeg2kDecodeParams_t decode_params, int32_t force_rgb)",
@@ -796,7 +841,7 @@
   "nvjpeg2kDecodeParamsSetOutputFormat": {
     "kind": "function",
     "uri": "https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#_CPPv435nvjpeg2kDecodeParamsSetOutputFormat22nvjpeg2kDecodeParams_t21nvjpeg2kImageFormat_t",
-    "doc": "Set the decode output format.\n\nSets the decode output format. When using [`nvjpeg2kImageFormat_t::NVJPEG2K_FORMAT_INTERLEAVED`] with 420/422 chroma subsampling, RGB output (`nvjpeg2kDecodeParamsSetRGBOutput()`) must also be enabled.\n\nThe decode output buffer should be allocated in the following manner to support `NVJPEG2K_FORMAT_INTERLEAVED:`\n\n```text\nnvjpeg2kImage_t decode_output;\n\n// When decode_output.pixel_type is NVJPEG2K_UINT8:  bytes_per_sample = 1\n// When decode_output.pixel_type is NVJPEG2K_UINT16 or NVJPEG2K_INT16: bytes_per_sample = 2\n\ndecode_output.pitch_in_bytes[0] = image_width * num_components * bytes_per_sample;\ndecode_output.pixel_data[0]     = decode_output.pitch_in_bytes[0] * info.image_height;\ndecode_output.num_components    = num_components;\n```",
+    "doc": "Set the decode output format.\n\nSets the decode output format. [`nvjpeg2kImageFormat_t::NVJPEG2K_FORMAT_INTERLEAVED`] is allowed when every selected component (`nvjpeg2kDecodeParamsSetDecodeComponents()`, all of them by default) is at full resolution, or when forced RGB output (`nvjpeg2kDecodeParamsSetRGBOutput()`) converts all of components `0` to `2` to full resolution. Otherwise the decode returns [`nvjpeg2kStatus_t::NVJPEG2K_STATUS_INVALID_PARAMETER`].\n\nThe decode output buffer should be allocated in the following manner to support `NVJPEG2K_FORMAT_INTERLEAVED:`\n\n```text\nnvjpeg2kImage_t decode_output;\n\n// When decode_output.pixel_type is NVJPEG2K_UINT8:  bytes_per_sample = 1\n// When decode_output.pixel_type is NVJPEG2K_UINT16 or NVJPEG2K_INT16: bytes_per_sample = 2\n\ndecode_output.pitch_in_bytes[0] = image_width * num_components * bytes_per_sample;\ndecode_output.pixel_data[0]     = decode_output.pitch_in_bytes[0] * info.image_height;\ndecode_output.num_components    = num_components;\n```",
     "page": "apireference.md",
     "anchor": "_CPPv435nvjpeg2kDecodeParamsSetOutputFormat22nvjpeg2kDecodeParams_t21nvjpeg2kImageFormat_t",
     "signature": "nvjpeg2kStatus_t nvjpeg2kDecodeParamsSetOutputFormat(nvjpeg2kDecodeParams_t decode_params, nvjpeg2kImageFormat_t format)",
@@ -807,6 +852,30 @@
       },
       "format": {
         "doc": "Output format. Defaults to [`nvjpeg2kImageFormat_t::NVJPEG2K_FORMAT_PLANAR`]."
+      }
+    },
+    "return_value": {
+      "doc": "An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#nvjpeg2k_8h_1nvjpeg2kStatus_t)."
+    },
+    "deprecated": false
+  },
+  "nvjpeg2kDecodeParamsSetDecodeComponents": {
+    "kind": "function",
+    "uri": "https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#_CPPv439nvjpeg2kDecodeParamsSetDecodeComponents22nvjpeg2kDecodeParams_tPK8uint32_t8uint32_t",
+    "doc": "Select the components to decode.\n\nDecodes only the listed components. Entropy decoding, the inverse wavelet transform, the output conversion and the per-component device memory then scale with the number of listed components. The whole codestream is still parsed, and each tile\u2019s compressed data is still copied to the device in full.\n\n`component_ids` must be strictly increasing: a list with an entry repeated or out of order is rejected with [`nvjpeg2kStatus_t::NVJPEG2K_STATUS_JPEG_NOT_SUPPORTED`]. Every entry must be below 16384, the largest component count a codestream can have (ISO/IEC 15444-1 Table A.9). An entry of 16384 or more, more than 16384 entries, or a `NULL` `component_ids` with a non-zero `num_components` is rejected with [`nvjpeg2kStatus_t::NVJPEG2K_STATUS_INVALID_PARAMETER`].\n\n`component_ids` must point to at least `num_components` entries. The library cannot check this, so, as with the sizes of the `nvjpeg2kImage_t` buffers, it is the caller\u2019s responsibility. The list is copied, so it need not outlive this call. Passing 0 as `num_components` clears the list, so every component is decoded, as by default. `component_ids` is then not read and may be `NULL`. A rejected call leaves the previous list in place.\n\nWith a list set, `nvjpeg2kImage_t::num_components` must equal its length, and destination entry `k` receives component `component_ids[k]`, sized as a decode without a list sizes that component. The destination\u2019s `pixel_type` only needs to hold the listed components, and [`nvjpeg2kImageFormat_t::NVJPEG2K_FORMAT_INTERLEAVED`] interleaves them in list order.\n\nThe list is checked against the image by the decode call, which returns [`nvjpeg2kStatus_t::NVJPEG2K_STATUS_INVALID_PARAMETER`] before any work is submitted when:\n\n* an entry is not below the image\u2019s component count;\n* the list holds some but not all of components 0, 1 and 2 on a tile that uses the multiple component transform, or with forced RGB output (`nvjpeg2kDecodeParamsSetRGBOutput()`) on a stream it applies to;\n* [`nvjpeg2kImageFormat_t::NVJPEG2K_FORMAT_INTERLEAVED`] is set and a listed component is subsampled, other than components 0 to 2 under forced RGB output.\n\nDo not modify `decode_params` while a decode call that was given it is running.",
+    "page": "apireference.md",
+    "anchor": "_CPPv439nvjpeg2kDecodeParamsSetDecodeComponents22nvjpeg2kDecodeParams_tPK8uint32_t8uint32_t",
+    "signature": "nvjpeg2kStatus_t nvjpeg2kDecodeParamsSetDecodeComponents(nvjpeg2kDecodeParams_t decode_params, const uint32_t * component_ids, uint32_t num_components)",
+    "parameters": {
+      "decode_params": {
+        "doc": "Decode parameters handle.",
+        "output": true
+      },
+      "component_ids": {
+        "doc": "Host array of `num_components` component indices. Not read when `num_components` is 0, and may then be `NULL`."
+      },
+      "num_components": {
+        "doc": "Number of entries in `component_ids`. 0 clears the list."
       }
     },
     "return_value": {
@@ -877,7 +946,7 @@
   "nvjpeg2kEncodeParamsSetEncodeConfig": {
     "kind": "function",
     "uri": "https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#_CPPv435nvjpeg2kEncodeParamsSetEncodeConfig22nvjpeg2kEncodeParams_tP22nvjpeg2kEncodeConfig_t",
-    "doc": "Set the JPEG2000 encode configuration.\n\nSets the JPEG2000 header parameters defined in `nvjpeg2kEncodeConfig_t`. This function should always be called during the encode process.",
+    "doc": "Set the JPEG2000 encode configuration.\n\nSets the JPEG2000 header parameters defined in `nvjpeg2kEncodeConfig_t`. This function should always be called during the encode process.\n\nEach `image_comp_info` entry must give the size of a correctly subsampled component, as the JPEG 2000 standard defines it (ISO/IEC 15444-1, Equation B-2): `image_width` and `image_height` divided by the component\u2019s horizontal and vertical subsampling factors, rounded up. These are the sizes `nvjpeg2kEncode()` reads from each input plane. A size that matches no subsampling factor the encoder supports returns [`nvjpeg2kStatus_t::NVJPEG2K_STATUS_INVALID_PARAMETER`]. Only components 1 and 2 may be subsampled, both 4:2:2 or both 4:2:0; any other combination returns [`nvjpeg2kStatus_t::NVJPEG2K_STATUS_JPEG_NOT_SUPPORTED`].\n\nThis call clears any NLT type 3 configuration held by `encode_params`, since that configuration is sized to the component count being replaced. To encode with NLT type 3, call `nvjpeg2kEncodeParamsSetNLTInfo()` after every call to this function; otherwise the encode proceeds without NLT type 3, which rejects FP16 and FP32 input with [`nvjpeg2kStatus_t::NVJPEG2K_STATUS_INVALID_PARAMETER`].",
     "page": "apireference.md",
     "anchor": "_CPPv435nvjpeg2kEncodeParamsSetEncodeConfig22nvjpeg2kEncodeParams_tP22nvjpeg2kEncodeConfig_t",
     "signature": "nvjpeg2kStatus_t nvjpeg2kEncodeParamsSetEncodeConfig(nvjpeg2kEncodeParams_t encode_params, nvjpeg2kEncodeConfig_t * encoder_config)",
@@ -898,7 +967,7 @@
   "nvjpeg2kEncodeParamsSpecifyQuality": {
     "kind": "function",
     "uri": "https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#_CPPv434nvjpeg2kEncodeParamsSpecifyQuality22nvjpeg2kEncodeParams_t21nvjpeg2kQualityType_td",
-    "doc": "Set quality type and value for lossy encoding.\n\nAllows the application to set quality type (algorithm) and quality value, which controls how good the encoded image should look. Refer to [nvjpeg2kQualityType_t](https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#nvjpeg2k_8h_1nvjpeg2kQualityType_t) for the allowed values for each quality type. Will overwrite any existing quality setting.\n\n`nvjpeg2kEncodeParamsSetEncodeConfig()` should be called before this function.\n\nWill return [`nvjpeg2kStatus_t::NVJPEG2K_STATUS_INVALID_PARAMETER`] if:\n\n* `nvjpeg2kEncodeParamsSetEncodeConfig()` was not yet called\n* `quality_value` is negative\n* Encoding mode is set to reversible\n* Quality type is [`nvjpeg2kQualityType_t::NVJPEG2K_QUALITY_TYPE_TARGET_PSNR`] and HT encoder is enabled\n* Quality type is [`nvjpeg2kQualityType_t::NVJPEG2K_QUALITY_TYPE_Q_FACTOR`] and `quality_value` is larger than 100\n* Quality type is [`nvjpeg2kQualityType_t::NVJPEG2K_QUALITY_TYPE_Q_FACTOR`] and `mct` = 0 and input color space is sRGB.",
+    "doc": "Set quality type and value for lossy encoding.\n\nAllows the application to set quality type (algorithm) and quality value, which controls how good the encoded image should look. Refer to [nvjpeg2kQualityType_t](https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#nvjpeg2k_8h_1nvjpeg2kQualityType_t) for the allowed values for each quality type. Will overwrite any existing quality setting.\n\n`nvjpeg2kEncodeParamsSetEncodeConfig()` should be called before this function.\n\nWill return [`nvjpeg2kStatus_t::NVJPEG2K_STATUS_INVALID_PARAMETER`] if:\n\n* `nvjpeg2kEncodeParamsSetEncodeConfig()` was not yet called\n* `quality_value` is negative or NaN\n* Encoding mode is set to reversible\n* Quality type is [`nvjpeg2kQualityType_t::NVJPEG2K_QUALITY_TYPE_TARGET_PSNR`] and HT encoder is enabled\n* Quality type is [`nvjpeg2kQualityType_t::NVJPEG2K_QUALITY_TYPE_Q_FACTOR`] and `quality_value` is larger than 100\n* The quantization is too coarse: [`nvjpeg2kQualityType_t::NVJPEG2K_QUALITY_TYPE_Q_FACTOR`] below 1 (other than 0), or [`nvjpeg2kQualityType_t::NVJPEG2K_QUALITY_TYPE_QUANTIZATION_STEP`] of 2^18 or more\n* Quality type is [`nvjpeg2kQualityType_t::NVJPEG2K_QUALITY_TYPE_Q_FACTOR`] and `mct` = 0 and input color space is sRGB.",
     "page": "apireference.md",
     "anchor": "_CPPv434nvjpeg2kEncodeParamsSpecifyQuality22nvjpeg2kEncodeParams_t21nvjpeg2kQualityType_td",
     "signature": "nvjpeg2kStatus_t nvjpeg2kEncodeParamsSpecifyQuality(nvjpeg2kEncodeParams_t encode_params, nvjpeg2kQualityType_t quality_type, double quality_value)",
@@ -940,6 +1009,30 @@
     },
     "deprecated": false
   },
+  "nvjpeg2kEncodeParamsSetNLTInfo": {
+    "kind": "function",
+    "uri": "https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#_CPPv430nvjpeg2kEncodeParamsSetNLTInfo22nvjpeg2kEncodeParams_tPK17nvjpeg2kNLTInfo_t8uint32_t",
+    "doc": "Configure NLT type 3 encoding for the input data.\n\nWhen `num_components` is non-zero, every entry must set `nlt_info`[c].type to [`nvjpeg2kNLTType_t::NVJPEG2K_NLT_TYPE3`], and the encoder applies the forward NLT type 3 transform (signed-magnitude binary complement, ISO/IEC 15444-2 Annex A.4.10) to every component, using the shared `nlt_info`[c].bit_depth as `BDnlt`. Per the forward mapping, signed-magnitude integer `v` becomes `v` when `v` >= 0 and `-v` - (2^(BDnlt-1)+1) otherwise.\n\n[`nvjpeg2kNLTType_t::NVJPEG2K_NLT_NONE`] is not an input to this function \u2013 it is an output of `nvjpeg2kStreamGetComponentNLTInfo()`. NLT type 3 is all-or-nothing across components, so an `nlt_info` array holding [`nvjpeg2kNLTType_t::NVJPEG2K_NLT_NONE`], or any type other than [`nvjpeg2kNLTType_t::NVJPEG2K_NLT_TYPE3`], in any position returns [`nvjpeg2kStatus_t::NVJPEG2K_STATUS_INVALID_PARAMETER`]. Pass `num_components` = 0 to encode without NLT type 3 (the standard level-shift path) instead.\n\nThe encoder emits a single Cnlt = 65535 \u201call components\u201d NLT marker carrying the shared `BDnlt` \u2014 per-component markers are not produced.\n\nOrdering: `nvjpeg2kEncodeParamsSetEncodeConfig()` must be called before this function so the NLT type 3 configuration can be validated against the encode config (HT mode, component count). Calling this function before `nvjpeg2kEncodeParamsSetEncodeConfig()` returns [`nvjpeg2kStatus_t::NVJPEG2K_STATUS_INVALID_PARAMETER`]. This applies to disable calls (`num_components` = 0) as well. Every call to `nvjpeg2kEncodeParamsSetEncodeConfig()` also clears what this function set, so it has to be called again after each one, not only the first; otherwise the encode proceeds without NLT type 3.\n\nA call that returns an error leaves any previous NLT type 3 configuration in force. Everything is validated before anything is stored, so a rejected call neither applies the new settings nor clears the old ones \u2013 zeroing `nlt_info` is therefore not a way to disable NLT type 3, only `num_components` = 0 is.\n\nRestrictions:\n\n* **HTJ2K only.** NLT type 3 is rejected on Part 1 codestreams. Set `encode_modes` = `NVJPEG2K_MODE_HT` (and `rsiz` = `NVJPEG2K_RSIZ_HT`) on the `nvjpeg2kEncodeConfig_t` before calling this function. Otherwise the call returns [`nvjpeg2kStatus_t::NVJPEG2K_STATUS_JPEG_NOT_SUPPORTED`].\n* Only the reversible (5/3) wavelet is supported with NLT type 3. Calling `nvjpeg2kEncode()` with the irreversible wavelet and any component set to NLT type 3 returns [`nvjpeg2kStatus_t::NVJPEG2K_STATUS_JPEG_NOT_SUPPORTED`].\n* All components must use NLT type 3 or none.\n* \\*\\*Uniform `BDnlt`.\\*\\* All NLT type 3 components must share the same `bit_depth`. Mismatched BDnlts return [`nvjpeg2kStatus_t::NVJPEG2K_STATUS_INVALID_PARAMETER`].\n* Allowed input pixel types:\n  + [`nvjpeg2kImageType_t::NVJPEG2K_FP16`] with `BDnlt` = 16 \u2014 the half bit pattern is interpreted as the signed-magnitude int16 representation of the sample;\n  + [`nvjpeg2kImageType_t::NVJPEG2K_FP32`] with `BDnlt` \u2208 {16, 32}.\n\nPass `num_components` = 0 to disable NLT type 3 encoding (default).",
+    "page": "apireference.md",
+    "anchor": "_CPPv430nvjpeg2kEncodeParamsSetNLTInfo22nvjpeg2kEncodeParams_tPK17nvjpeg2kNLTInfo_t8uint32_t",
+    "signature": "nvjpeg2kStatus_t nvjpeg2kEncodeParamsSetNLTInfo(nvjpeg2kEncodeParams_t encode_params, const nvjpeg2kNLTInfo_t * nlt_info, uint32_t num_components)",
+    "parameters": {
+      "encode_params": {
+        "doc": "Encode parameters handle.",
+        "output": true
+      },
+      "nlt_info": {
+        "doc": "Array of per-component NLT settings. Must point to at least `num_components` valid `nvjpeg2kNLTInfo_t` elements. May be `NULL` when `num_components` is 0."
+      },
+      "num_components": {
+        "doc": "Number of entries in `nlt_info`. Must be either 0 (disable NLT) or exactly equal to `nvjpeg2kEncodeConfig_t::num_components` as passed to `nvjpeg2kEncodeParamsSetEncodeConfig()`; any other value returns [`nvjpeg2kStatus_t::NVJPEG2K_STATUS_INVALID_PARAMETER`]. The encoder accepts up to 16384 components."
+      }
+    },
+    "return_value": {
+      "doc": "An error code as specified in [API Return Status Codes](https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#nvjpeg2k_8h_1nvjpeg2kStatus_t)."
+    },
+    "deprecated": false
+  },
   "nvjpeg2kStatus_t": {
     "kind": "enum",
     "uri": "https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#_CPPv416nvjpeg2kStatus_t",
@@ -961,7 +1054,7 @@
         "doc": "Cannot parse the JPEG2000 stream. Likely due to a corruption that cannot be handled."
       },
       "NVJPEG2K_STATUS_JPEG_NOT_SUPPORTED": {
-        "doc": "Attempting to decode a JPEG2000 stream that is not supported by the nvJPEG2000 library."
+        "doc": "Attempting to decode a JPEG2000 stream, or to encode with a configuration, that is not supported by the nvJPEG2000 library."
       },
       "NVJPEG2K_STATUS_ALLOCATOR_FAILURE": {
         "doc": "The user-provided allocator functions, for either memory allocation or for releasing the memory, returned a non-zero code."
@@ -977,6 +1070,9 @@
       },
       "NVJPEG2K_STATUS_IMPLEMENTATION_NOT_SUPPORTED": {
         "doc": "API is not supported by the backend."
+      },
+      "NVJPEG2K_STATUS_TILE_TOO_LARGE": {
+        "doc": "The encoded data of a tile is too large to be represented. Psot (ISO/IEC 15444-1 Table A.5) gives the length of a tile-part in four bytes, so no tile-part may exceed 4 GB. Re-encode with smaller tiles."
       }
     },
     "deprecated": false
@@ -1328,6 +1424,48 @@
     },
     "deprecated": false
   },
+  "nvjpeg2kNLTType_t": {
+    "kind": "enum",
+    "uri": "https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#_CPPv417nvjpeg2kNLTType_t",
+    "doc": "Nonlinear transformation (NLT marker) type.\n\nIdentifies which NLT type, per ISO/IEC 15444-2 Annex A.4.10, applies to a component. Tnlt = 1 (BT.709) and Tnlt = 2 (LUT) are reserved for future support; encountering them in a bitstream produces an [`nvjpeg2kStatus_t::NVJPEG2K_STATUS_JPEG_NOT_SUPPORTED`] parse error today.",
+    "page": "apireference.md",
+    "anchor": "_CPPv417nvjpeg2kNLTType_t",
+    "signature": "enum nvjpeg2kNLTType_t",
+    "members": {
+      "NVJPEG2K_NLT_NONE": {
+        "doc": "Component has no NLT marker (or marker with Tnlt=0)."
+      },
+      "NVJPEG2K_NLT_TYPE3": {
+        "doc": "Signed-magnitude binary complement (Tnlt=3)."
+      }
+    },
+    "deprecated": false
+  },
+  "nvjpeg2kNLTInfo_t": {
+    "kind": "type",
+    "uri": "https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#_CPPv417nvjpeg2kNLTInfo_t",
+    "doc": "Per-component NLT marker information.\n\nReports the nonlinear-transformation parameters that apply to a single component, as parsed from the bitstream\u2019s NLT marker (or markers).",
+    "page": "apireference.md",
+    "anchor": "_CPPv417nvjpeg2kNLTInfo_t",
+    "signature": "struct nvjpeg2kNLTInfo_t",
+    "fields": {
+      "type": {
+        "kind": "field",
+        "uri": "https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#_CPPv4N17nvjpeg2kNLTInfo_t4typeE",
+        "doc": "Nonlinearity type for this component.",
+        "signature": "",
+        "deprecated": false
+      },
+      "bit_depth": {
+        "kind": "field",
+        "uri": "https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#_CPPv4N17nvjpeg2kNLTInfo_t9bit_depthE",
+        "doc": "Post-NLT bit-depth (BDnlt, 1..128). When `type` is [`nvjpeg2kNLTType_t::NVJPEG2K_NLT_NONE`] this falls back to the SIZ marker precision, so this field always reflects the effective output integer range.",
+        "signature": "",
+        "deprecated": false
+      }
+    },
+    "deprecated": false
+  },
   "nvjpeg2kImageInfo_t": {
     "kind": "type",
     "uri": "https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#_CPPv419nvjpeg2kImageInfo_t",
@@ -1353,14 +1491,14 @@
       "tile_width": {
         "kind": "field",
         "uri": "https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#_CPPv4N19nvjpeg2kImageInfo_t10tile_widthE",
-        "doc": "Width of a tile in pixels.",
+        "doc": "Nominal tile width in pixels (`XTsiz` in the SIZ marker segment). An individual tile is narrower than this where the image boundary clips it, and the leftmost column of tiles is narrower by `XOsiz - XTOsiz` whenever the image origin does not fall on the tile grid origin. Use `nvjpeg2kStreamGetTileComponentDim` for the actual size of a given tile.",
         "signature": "",
         "deprecated": false
       },
       "tile_height": {
         "kind": "field",
         "uri": "https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#_CPPv4N19nvjpeg2kImageInfo_t11tile_heightE",
-        "doc": "Height of a tile in pixels.",
+        "doc": "Nominal tile height in pixels (`YTsiz` in the SIZ marker segment). See `tile_width` for how an individual tile differs from the nominal size.",
         "signature": "",
         "deprecated": false
       },
@@ -1391,7 +1529,7 @@
   "nvjpeg2kImageType_t": {
     "kind": "enum",
     "uri": "https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#_CPPv419nvjpeg2kImageType_t",
-    "doc": "Pixel data types supported by nvJPEG2000.",
+    "doc": "Pixel data types supported by nvJPEG2000.\n\nDecode destinations accept these types subject to per-stream constraints. [`nvjpeg2kImageType_t::NVJPEG2K_UINT8`], [`nvjpeg2kImageType_t::NVJPEG2K_UINT16`], and [`nvjpeg2kImageType_t::NVJPEG2K_INT16`] are valid for non-NLT-type-3 streams so long as the destination width is at least the SIZ-marker per-component precision.\n\nStreams that carry an NLT type 3 marker (signed-magnitude binary complement, ISO/IEC 15444-2 Annex A.4.10) on every component used by the decode pipeline (which by upstream rules implies HTJ2K + reversible 5/3 wavelet) must use a floating-point destination:\n\n* [`nvjpeg2kImageType_t::NVJPEG2K_FP16`] requires every component `BDnlt` = 16.\n* [`nvjpeg2kImageType_t::NVJPEG2K_FP32`] requires every component `BDnlt` \u2208 {16, 32}. `BDnlt` = 16 components are numerically widened with `__half2float`; `BDnlt` = 32 components are bit-reinterpreted as `float`.\n\nFor NLT type 3 streams the sample value is computed by the inverse signed-magnitude transform (`v` if `v\u22650`, otherwise `-v` - (2^(B-1)+1) where B is the per-component bit depth from the NLT marker, falling back to the SIZ precision when the marker omits it). For floating-point destinations the resulting bit pattern is the IEEE-754 encoding of the decoded sample.",
     "page": "apireference.md",
     "anchor": "_CPPv419nvjpeg2kImageType_t",
     "signature": "enum nvjpeg2kImageType_t",
@@ -1404,6 +1542,12 @@
       },
       "NVJPEG2K_INT16": {
         "doc": "Signed 16-bit integer."
+      },
+      "NVJPEG2K_FP16": {
+        "doc": "IEEE-754 binary16. Requires NLT type 3 on every component with `BDnlt` = 16."
+      },
+      "NVJPEG2K_FP32": {
+        "doc": "IEEE-754 binary32. Requires NLT type 3 on every component with `BDnlt` \u2208 {16, 32}. `BDnlt` = 16 components are promoted via `__half2float`; `BDnlt` = 32 components are bit-reinterpreted as `float`."
       }
     },
     "deprecated": false
@@ -1411,7 +1555,7 @@
   "nvjpeg2kImage_t": {
     "kind": "type",
     "uri": "https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#_CPPv415nvjpeg2kImage_t",
-    "doc": "Image container for decode/encode operations.\n\nContains an array of pointers, one per component, and a corresponding array of pitch values. `pixel_type` determines the data type of `pixel_data`.",
+    "doc": "Image container for decode/encode operations.\n\nContains an array of pointers, one per component, and a corresponding array of pitch values. `pixel_type` determines the data type of `pixel_data`.\n\nFor planar layout (the default; see `nvjpeg2kDecodeParamsSetOutputFormat` and `nvjpeg2kEncodeParamsSetInputFormat`), entries `0` through `num_components - 1` of both arrays are used, and each `pitch_in_bytes`[c] must be at least one component row, that is `component_width * bytes_per_sample`. For interleaved layout only entry `0` is used, and `pitch_in_bytes`[0] must be at least `component_width * num_components * bytes_per_sample`. In both layouts `pitch_in_bytes`[c] must also be a multiple of `bytes_per_sample`, so that every row starts aligned for `pixel_type`.\n\n`component_width` above is the width decoded into (or encoded from) component `c`.\n\nOn decode with RGB output forced (`nvjpeg2kDecodeParamsSetRGBOutput()`) the first three components are all written at component `0's` size, so take `component_width` for all of them from component `0`.\n\nWhen a component list is set (`nvjpeg2kDecodeParamsSetDecodeComponents()`), `num_components` is the list\u2019s length and entry `k` holds component `component_ids[k]`; the rules above apply to those entries.\n\n`nvjpeg2kImage_t` carries no allocation size, so the library cannot verify that a buffer holds every row. Sizing each allocation to at least `pitch_in_bytes[c] * component_height` remains the caller\u2019s responsibility.\n\nUnused entries should be `NULL` with a zero pitch.",
     "page": "apireference.md",
     "anchor": "_CPPv415nvjpeg2kImage_t",
     "signature": "struct nvjpeg2kImage_t",
@@ -1459,7 +1603,7 @@
         "doc": "All components are stored in separate planes."
       },
       "NVJPEG2K_FORMAT_INTERLEAVED": {
-        "doc": "All components are stored in interleaved order. Not supported when component dimensions differ."
+        "doc": "Components are stored in interleaved order. On encode, not supported when a component is subsampled. On decode, not supported when a decoded component is subsampled, unless only components 0 to 2 are subsampled and RGB output (`nvjpeg2kDecodeParamsSetRGBOutput()`) is enabled."
       }
     },
     "deprecated": false
@@ -1467,7 +1611,7 @@
   "nvjpeg2kHandle_t": {
     "kind": "typedef",
     "uri": "https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#_CPPv416nvjpeg2kHandle_t",
-    "doc": "Handle to the nvJPEG2000 library instance.\n\nThis handle should be instantiated prior to using any of the decode APIs. It is thread safe and can be used by multiple threads simultaneously.",
+    "doc": "Handle to the nvJPEG2000 library instance.\n\nThis handle should be instantiated prior to using any of the decode APIs. It is thread safe and can be used by multiple threads simultaneously, except that changing its configuration, such as with `nvjpeg2kSetDeviceMemoryPadding()` or `nvjpeg2kSetPinnedMemoryPadding()`, must not overlap with any other use of it.",
     "page": "apireference.md",
     "anchor": "_CPPv416nvjpeg2kHandle_t",
     "signature": "typedef struct nvjpeg2kHandle * nvjpeg2kHandle_t",
@@ -1503,7 +1647,7 @@
   "nvjpeg2kEncoder_t": {
     "kind": "typedef",
     "uri": "https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#_CPPv417nvjpeg2kEncoder_t",
-    "doc": "Handle to the nvJPEG2000 encoder instance.\n\nThis handle should be instantiated prior to using any of the encode APIs. It is thread safe and can be used across host threads.",
+    "doc": "Handle to the nvJPEG2000 encoder instance.\n\nThis handle should be instantiated prior to using any of the encode APIs. It is thread safe and can be used across host threads. An encoder created with `nvjpeg2kEncoderCreate()` uses its library handle\u2019s configuration, so that configuration must not change while the encoder is in use; see `nvjpeg2kSetDeviceMemoryPadding()`.",
     "page": "apireference.md",
     "anchor": "_CPPv417nvjpeg2kEncoder_t",
     "signature": "typedef struct nvjpeg2kEncoder * nvjpeg2kEncoder_t",
@@ -1681,7 +1825,7 @@
       "num_components": {
         "kind": "field",
         "uri": "https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#_CPPv4N22nvjpeg2kEncodeConfig_t14num_componentsE",
-        "doc": "Number of image components (1-4).",
+        "doc": "Number of image components (1-16384).",
         "signature": "",
         "deprecated": false
       },
@@ -1737,14 +1881,14 @@
       "code_block_w": {
         "kind": "field",
         "uri": "https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#_CPPv4N22nvjpeg2kEncodeConfig_t12code_block_wE",
-        "doc": "Code block width. Valid values: 32, 64.",
+        "doc": "Code block width. Valid values: 32, 64, 128. 128 requires HTJ2K (encode_modes = [NVJPEG2K_MODE_HT](https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#nvjpeg2k_8h_1a66d1e4ca0abd12a0cde4806ab09d8246)) and is subject to the spec area limit `code_block_w` \\* `code_block_h` &lt;= 4096.",
         "signature": "",
         "deprecated": false
       },
       "code_block_h": {
         "kind": "field",
         "uri": "https://docs.nvidia.com/cuda/nvjpeg2000/apireference.html#_CPPv4N22nvjpeg2kEncodeConfig_t12code_block_hE",
-        "doc": "Code block height. Valid values: 32, 64.",
+        "doc": "Code block height. Valid values: 32, 64. Same area limit as `code_block_w` applies.",
         "signature": "",
         "deprecated": false
       },

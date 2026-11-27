@@ -126,12 +126,20 @@
   },
   "cufftCompatibility": {
     "doc": "CUFFT supports the following data layouts",
-    "members": {},
+    "members": {
+      "CUFFT_COMPATIBILITY_FFTW_PADDING": {
+        "value": 1
+      }
+    },
     "source": "cufft.h"
   },
   "cufftCompatibility_t": {
     "doc": "CUFFT supports the following data layouts",
-    "members": {},
+    "members": {
+      "CUFFT_COMPATIBILITY_FFTW_PADDING": {
+        "value": 1
+      }
+    },
     "source": "cufft.h"
   },
   "cufftComplex": {
@@ -151,12 +159,38 @@
   },
   "cufftProperty": {
     "doc": "Set/Get PlanProperty APIs configures per-plan behavior",
-    "members": {},
+    "members": {
+      "NVFFT_PLAN_PROPERTY_INT64_BLUESTEIN_ONLY": {
+        "value": 3
+      },
+      "NVFFT_PLAN_PROPERTY_INT64_DISABLE_FMA": {
+        "value": 4
+      },
+      "NVFFT_PLAN_PROPERTY_INT64_MAX_NUM_HOST_THREADS": {
+        "value": 2
+      },
+      "NVFFT_PLAN_PROPERTY_INT64_PATIENT_JIT": {
+        "value": 1
+      }
+    },
     "source": "cufft.h"
   },
   "cufftProperty_t": {
     "doc": "Set/Get PlanProperty APIs configures per-plan behavior",
-    "members": {},
+    "members": {
+      "NVFFT_PLAN_PROPERTY_INT64_BLUESTEIN_ONLY": {
+        "value": 3
+      },
+      "NVFFT_PLAN_PROPERTY_INT64_DISABLE_FMA": {
+        "value": 4
+      },
+      "NVFFT_PLAN_PROPERTY_INT64_MAX_NUM_HOST_THREADS": {
+        "value": 2
+      },
+      "NVFFT_PLAN_PROPERTY_INT64_PATIENT_JIT": {
+        "value": 1
+      }
+    },
     "source": "cufft.h"
   },
   "cufftReal": {
@@ -166,12 +200,122 @@
   },
   "cufftResult": {
     "doc": "CUFFT API function return values",
-    "members": {},
+    "members": {
+      "CUFFT_ALLOC_FAILED": {
+        "value": 2
+      },
+      "CUFFT_EXEC_FAILED": {
+        "value": 6
+      },
+      "CUFFT_INTERNAL_ERROR": {
+        "value": 5
+      },
+      "CUFFT_INVALID_DEVICE": {
+        "value": 11
+      },
+      "CUFFT_INVALID_PLAN": {
+        "value": 1
+      },
+      "CUFFT_INVALID_SIZE": {
+        "value": 8
+      },
+      "CUFFT_INVALID_TYPE": {
+        "value": 3
+      },
+      "CUFFT_INVALID_VALUE": {
+        "value": 4
+      },
+      "CUFFT_MISSING_DEPENDENCY": {
+        "value": 17
+      },
+      "CUFFT_NOT_IMPLEMENTED": {
+        "value": 14
+      },
+      "CUFFT_NOT_SUPPORTED": {
+        "value": 16
+      },
+      "CUFFT_NO_WORKSPACE": {
+        "value": 13
+      },
+      "CUFFT_NVJITLINK_FAILURE": {
+        "value": 19
+      },
+      "CUFFT_NVRTC_FAILURE": {
+        "value": 18
+      },
+      "CUFFT_NVSHMEM_FAILURE": {
+        "value": 20
+      },
+      "CUFFT_SETUP_FAILED": {
+        "value": 7
+      },
+      "CUFFT_SUCCESS": {
+        "value": 0
+      },
+      "CUFFT_UNALIGNED_DATA": {
+        "value": 9
+      }
+    },
     "source": "cufft.h"
   },
   "cufftResult_t": {
     "doc": "CUFFT API function return values",
-    "members": {},
+    "members": {
+      "CUFFT_ALLOC_FAILED": {
+        "value": 2
+      },
+      "CUFFT_EXEC_FAILED": {
+        "value": 6
+      },
+      "CUFFT_INTERNAL_ERROR": {
+        "value": 5
+      },
+      "CUFFT_INVALID_DEVICE": {
+        "value": 11
+      },
+      "CUFFT_INVALID_PLAN": {
+        "value": 1
+      },
+      "CUFFT_INVALID_SIZE": {
+        "value": 8
+      },
+      "CUFFT_INVALID_TYPE": {
+        "value": 3
+      },
+      "CUFFT_INVALID_VALUE": {
+        "value": 4
+      },
+      "CUFFT_MISSING_DEPENDENCY": {
+        "value": 17
+      },
+      "CUFFT_NOT_IMPLEMENTED": {
+        "value": 14
+      },
+      "CUFFT_NOT_SUPPORTED": {
+        "value": 16
+      },
+      "CUFFT_NO_WORKSPACE": {
+        "value": 13
+      },
+      "CUFFT_NVJITLINK_FAILURE": {
+        "value": 19
+      },
+      "CUFFT_NVRTC_FAILURE": {
+        "value": 18
+      },
+      "CUFFT_NVSHMEM_FAILURE": {
+        "value": 20
+      },
+      "CUFFT_SETUP_FAILED": {
+        "value": 7
+      },
+      "CUFFT_SUCCESS": {
+        "value": 0
+      },
+      "CUFFT_UNALIGNED_DATA": {
+        "value": 9
+      }
+    },
     "source": "cufft.h"
   },
   "cufftSetStream": {
@@ -182,32 +326,152 @@
   },
   "cufftType": {
     "doc": "CUFFT supports the following transform types",
-    "members": {},
+    "members": {
+      "CUFFT_C2C": {
+        "value": 41
+      },
+      "CUFFT_C2R": {
+        "value": 44
+      },
+      "CUFFT_D2Z": {
+        "value": 106
+      },
+      "CUFFT_R2C": {
+        "value": 42
+      },
+      "CUFFT_Z2D": {
+        "value": 108
+      },
+      "CUFFT_Z2Z": {
+        "value": 105
+      }
+    },
     "source": "cufft.h"
   },
   "cufftType_t": {
     "doc": "CUFFT supports the following transform types",
-    "members": {},
+    "members": {
+      "CUFFT_C2C": {
+        "value": 41
+      },
+      "CUFFT_C2R": {
+        "value": 44
+      },
+      "CUFFT_D2Z": {
+        "value": 106
+      },
+      "CUFFT_R2C": {
+        "value": 42
+      },
+      "CUFFT_Z2D": {
+        "value": 108
+      },
+      "CUFFT_Z2Z": {
+        "value": 105
+      }
+    },
     "source": "cufft.h"
   },
   "cufftXtCallbackType": {
     "doc": "callbacks",
-    "members": {},
+    "members": {
+      "CUFFT_CB_LD_COMPLEX": {
+        "value": 0
+      },
+      "CUFFT_CB_LD_COMPLEX_DOUBLE": {
+        "value": 1
+      },
+      "CUFFT_CB_LD_REAL": {
+        "value": 2
+      },
+      "CUFFT_CB_LD_REAL_DOUBLE": {
+        "value": 3
+      },
+      "CUFFT_CB_ST_COMPLEX": {
+        "value": 4
+      },
+      "CUFFT_CB_ST_COMPLEX_DOUBLE": {
+        "value": 5
+      },
+      "CUFFT_CB_ST_REAL": {
+        "value": 6
+      },
+      "CUFFT_CB_ST_REAL_DOUBLE": {
+        "value": 7
+      },
+      "CUFFT_CB_UNDEFINED": {
+        "value": 8
+      }
+    },
     "source": "cufftXt.h"
   },
   "cufftXtCallbackType_t": {
     "doc": "callbacks",
-    "members": {},
+    "members": {
+      "CUFFT_CB_LD_COMPLEX": {
+        "value": 0
+      },
+      "CUFFT_CB_LD_COMPLEX_DOUBLE": {
+        "value": 1
+      },
+      "CUFFT_CB_LD_REAL": {
+        "value": 2
+      },
+      "CUFFT_CB_LD_REAL_DOUBLE": {
+        "value": 3
+      },
+      "CUFFT_CB_ST_COMPLEX": {
+        "value": 4
+      },
+      "CUFFT_CB_ST_COMPLEX_DOUBLE": {
+        "value": 5
+      },
+      "CUFFT_CB_ST_REAL": {
+        "value": 6
+      },
+      "CUFFT_CB_ST_REAL_DOUBLE": {
+        "value": 7
+      },
+      "CUFFT_CB_UNDEFINED": {
+        "value": 8
+      }
+    },
     "source": "cufftXt.h"
   },
   "cufftXtCopyType": {
     "doc": "cufftXtCopyType specifies the type of copy for cufftXtMemcpy",
-    "members": {},
+    "members": {
+      "CUFFT_COPY_DEVICE_TO_DEVICE": {
+        "value": 2
+      },
+      "CUFFT_COPY_DEVICE_TO_HOST": {
+        "value": 1
+      },
+      "CUFFT_COPY_HOST_TO_DEVICE": {
+        "value": 0
+      },
+      "CUFFT_COPY_UNDEFINED": {
+        "value": 3
+      }
+    },
     "source": "cufftXt.h"
   },
   "cufftXtCopyType_t": {
     "doc": "cufftXtCopyType specifies the type of copy for cufftXtMemcpy",
-    "members": {},
+    "members": {
+      "CUFFT_COPY_DEVICE_TO_DEVICE": {
+        "value": 2
+      },
+      "CUFFT_COPY_DEVICE_TO_HOST": {
+        "value": 1
+      },
+      "CUFFT_COPY_HOST_TO_DEVICE": {
+        "value": 0
+      },
+      "CUFFT_COPY_UNDEFINED": {
+        "value": 3
+      }
+    },
     "source": "cufftXt.h"
   },
   "cufftXtQueryPlan": {
@@ -218,12 +482,26 @@
   },
   "cufftXtQueryType": {
     "doc": "cufftXtQueryType specifies the type of query for cufftXtQueryPlan",
-    "members": {},
+    "members": {
+      "CUFFT_QUERY_1D_FACTORS": {
+        "value": 0
+      },
+      "CUFFT_QUERY_UNDEFINED": {
+        "value": 1
+      }
+    },
     "source": "cufftXt.h"
   },
   "cufftXtQueryType_t": {
     "doc": "cufftXtQueryType specifies the type of query for cufftXtQueryPlan",
-    "members": {},
+    "members": {
+      "CUFFT_QUERY_1D_FACTORS": {
+        "value": 0
+      },
+      "CUFFT_QUERY_UNDEFINED": {
+        "value": 1
+      }
+    },
     "source": "cufftXt.h"
   },
   "cufftXtSetGPUs": {
@@ -234,22 +512,92 @@
   },
   "cufftXtSubFormat": {
     "doc": "cufftXtSubFormat identifies the data layout of a memory descriptor owned by cufft. note that multi GPU cufft does not yet support out-of-place transforms",
-    "members": {},
+    "members": {
+      "CUFFT_FORMAT_UNDEFINED": {
+        "value": 7
+      },
+      "CUFFT_XT_FORMAT_1D_INPUT_SHUFFLED": {
+        "value": 4
+      },
+      "CUFFT_XT_FORMAT_DISTRIBUTED_INPUT": {
+        "value": 5
+      },
+      "CUFFT_XT_FORMAT_DISTRIBUTED_OUTPUT": {
+        "value": 6
+      },
+      "CUFFT_XT_FORMAT_INPLACE": {
+        "value": 2
+      },
+      "CUFFT_XT_FORMAT_INPLACE_SHUFFLED": {
+        "value": 3
+      },
+      "CUFFT_XT_FORMAT_INPUT": {
+        "value": 0
+      },
+      "CUFFT_XT_FORMAT_OUTPUT": {
+        "value": 1
+      }
+    },
     "source": "cufftXt.h"
   },
   "cufftXtSubFormat_t": {
     "doc": "cufftXtSubFormat identifies the data layout of a memory descriptor owned by cufft. note that multi GPU cufft does not yet support out-of-place transforms",
-    "members": {},
+    "members": {
+      "CUFFT_FORMAT_UNDEFINED": {
+        "value": 7
+      },
+      "CUFFT_XT_FORMAT_1D_INPUT_SHUFFLED": {
+        "value": 4
+      },
+      "CUFFT_XT_FORMAT_DISTRIBUTED_INPUT": {
+        "value": 5
+      },
+      "CUFFT_XT_FORMAT_DISTRIBUTED_OUTPUT": {
+        "value": 6
+      },
+      "CUFFT_XT_FORMAT_INPLACE": {
+        "value": 2
+      },
+      "CUFFT_XT_FORMAT_INPLACE_SHUFFLED": {
+        "value": 3
+      },
+      "CUFFT_XT_FORMAT_INPUT": {
+        "value": 0
+      },
+      "CUFFT_XT_FORMAT_OUTPUT": {
+        "value": 1
+      }
+    },
     "source": "cufftXt.h"
   },
   "cufftXtWorkAreaPolicy": {
     "doc": "cufftXtWorkAreaPolicy specifies policy for cufftXtSetWorkAreaPolicy",
-    "members": {},
+    "members": {
+      "CUFFT_WORKAREA_MINIMAL": {
+        "value": 0
+      },
+      "CUFFT_WORKAREA_PERFORMANCE": {
+        "value": 2
+      },
+      "CUFFT_WORKAREA_USER": {
+        "value": 1
+      }
+    },
     "source": "cufftXt.h"
   },
   "cufftXtWorkAreaPolicy_t": {
     "doc": "cufftXtWorkAreaPolicy specifies policy for cufftXtSetWorkAreaPolicy",
-    "members": {},
+    "members": {
+      "CUFFT_WORKAREA_MINIMAL": {
+        "value": 0
+      },
+      "CUFFT_WORKAREA_PERFORMANCE": {
+        "value": 2
+      },
+      "CUFFT_WORKAREA_USER": {
+        "value": 1
+      }
+    },
     "source": "cufftXt.h"
   }
 }

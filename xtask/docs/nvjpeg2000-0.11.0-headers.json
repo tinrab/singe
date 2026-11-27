@@ -70,7 +70,7 @@
     "source": "nvjpeg2k.h"
   },
   "NVJPEG2K_MODE_HT": {
-    "doc": "To enable High throughput JPEG2000 Encode, set `encode_modes` in `nvjpeg2kEncodeConfig_t` to `::NVJPEG2K_MODE_HT`",
+    "doc": "To enable High throughput JPEG2000 Encode, set `encode_modes` in `nvjpeg2kEncodeConfig_t` to ``NVJPEG2K_MODE_HT``",
     "members": {},
     "source": "nvjpeg2k.h"
   },
@@ -115,7 +115,7 @@
     "source": "nvjpeg2k.h"
   },
   "NVJPEG2K_RSIZ_HT": {
-    "doc": "To enable High throughput JPEG2000 Encode, set `rsiz` in `nvjpeg2kEncodeConfig_t` to `::NVJPEG2K_RSIZ_HT`",
+    "doc": "To enable High throughput JPEG2000 Encode, set `rsiz` in `nvjpeg2kEncodeConfig_t` to ``NVJPEG2K_RSIZ_HT``",
     "members": {},
     "source": "nvjpeg2k.h"
   },
@@ -211,31 +211,65 @@
   },
   "nvjpeg2kBackend_t": {
     "doc": "Backend selection for the nvJPEG2000 library.\n\nAllows the user to select a different internal implementation. A single implementation is currently supported. Additional implementations may be added in the future.",
-    "members": {},
+    "members": {
+      "NVJPEG2K_BACKEND_DEFAULT": {
+        "value": 0
+      }
+    },
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kBitstreamType": {
-    "doc": "JPEG2000 bitstream type.\n\n`::NVJPEG2K_STREAM_J2K` corresponds to the JPEG2000 codestream. `::NVJPEG2K_STREAM_JP2` corresponds to the .jp2 container.",
-    "members": {},
+    "doc": "JPEG2000 bitstream type.\n\n``NVJPEG2K_STREAM_J2K`` corresponds to the JPEG2000 codestream. ``NVJPEG2K_STREAM_JP2`` corresponds to the .jp2 container.",
+    "members": {
+      "NVJPEG2K_STREAM_J2K": {
+        "value": 0
+      },
+      "NVJPEG2K_STREAM_JP2": {
+        "value": 1
+      }
+    },
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kBitstreamType_t": {
-    "doc": "JPEG2000 bitstream type.\n\n`::NVJPEG2K_STREAM_J2K` corresponds to the JPEG2000 codestream. `::NVJPEG2K_STREAM_JP2` corresponds to the .jp2 container.",
-    "members": {},
+    "doc": "JPEG2000 bitstream type.\n\n``NVJPEG2K_STREAM_J2K`` corresponds to the JPEG2000 codestream. ``NVJPEG2K_STREAM_JP2`` corresponds to the .jp2 container.",
+    "members": {
+      "NVJPEG2K_STREAM_J2K": {
+        "value": 0
+      },
+      "NVJPEG2K_STREAM_JP2": {
+        "value": 1
+      }
+    },
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kColorSpace_t": {
     "doc": "Color space values for JP2 files.\n\nCorresponds to the colorspace values which are part of the JP2 file format specification.",
-    "members": {},
+    "members": {
+      "NVJPEG2K_COLORSPACE_GRAY": {
+        "value": 2
+      },
+      "NVJPEG2K_COLORSPACE_NOT_SUPPORTED": {
+        "value": -1
+      },
+      "NVJPEG2K_COLORSPACE_SRGB": {
+        "value": 1
+      },
+      "NVJPEG2K_COLORSPACE_SYCC": {
+        "value": 3
+      },
+      "NVJPEG2K_COLORSPACE_UNKNOWN": {
+        "value": 0
+      }
+    },
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kCreate": {
-    "doc": "Create an nvJPEG2000 library handle with custom allocators.\n\nCreates an instance of the library using the input arguments. The user has flexibility to choose the backend implementation and provide allocators.\n\n\n\n# Return value\n\nAn error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\".",
+    "doc": "Create an nvJPEG2000 library handle with custom allocators.\n\nCreates an instance of the library using the input arguments. The user has flexibility to choose the backend implementation and provide allocators.",
     "kind": "function",
     "members": {},
     "parameters": {
       "backend": {
-        "doc": "[in] Backend to use. Currently `::NVJPEG2K_BACKEND_DEFAULT` is supported."
+        "doc": "[in] Backend to use. Currently ``NVJPEG2K_BACKEND_DEFAULT`` is supported."
       },
       "device_allocator": {
         "doc": "[in] See `nvjpeg2kDeviceAllocator_t`. If `NULL`, default `cudaMalloc()` / `cudaFree()` are used."
@@ -247,10 +281,13 @@
         "doc": "[in] See `nvjpeg2kPinnedAllocator_t`. If `NULL`, default `cudaHostAlloc()` / `cudaFreeHost()` are used."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kCreateSimple": {
-    "doc": "Create an nvJPEG2000 library handle with default settings.\n\nCreates an instance of the library handle with default backend and memory allocators.\n\n\n\n# Return value\n\nAn error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\".",
+    "doc": "Create an nvJPEG2000 library handle with default settings.\n\nCreates an instance of the library handle with default backend and memory allocators.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -258,15 +295,18 @@
         "doc": "[in/out] Pointer to the library handle to initialize."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kCreateV2": {
-    "doc": "Create an nvJPEG2000 library handle with extended custom allocators.\n\nCreates an instance of the library using extended allocators that accept CUDA streams and user context.\n\n\n\n# Return value\n\nAn error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\".",
+    "doc": "Create an nvJPEG2000 library handle with extended custom allocators.\n\nCreates an instance of the library using extended allocators that accept CUDA streams and user context.",
     "kind": "function",
     "members": {},
     "parameters": {
       "backend": {
-        "doc": "[in] Backend to use. Currently `::NVJPEG2K_BACKEND_DEFAULT` is supported."
+        "doc": "[in] Backend to use. Currently ``NVJPEG2K_BACKEND_DEFAULT`` is supported."
       },
       "dev_allocator": {
         "doc": "[in] See `nvjpeg2kDeviceAllocatorV2_t`. Cannot be `NULL`."
@@ -278,10 +318,13 @@
         "doc": "[in] See `nvjpeg2kPinnedAllocatorV2_t`. Cannot be `NULL`."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kDecode": {
-    "doc": "Decode a single JPEG2000 image.\n\nDecodes a single image and writes it to the output device buffers. The function is asynchronous with respect to the host. All GPU tasks will be submitted to the provided `stream`. Prior to calling this function, the user must parse the bitstream using `nvjpeg2kStreamParse()` such that the bitstream information is stored in `jpeg2k_stream`.\n\n\n\n# Return value\n\nAn error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\".",
+    "doc": "Decode a single JPEG2000 image.\n\nDecodes a single image and writes it to the output device buffers. The function is asynchronous with respect to the host. All GPU tasks will be submitted to the provided `stream`. Prior to calling this function, the user must parse the bitstream using `nvjpeg2kStreamParse()` such that the bitstream information is stored in `jpeg2k_stream`.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -301,10 +344,13 @@
         "doc": "[in] CUDA stream. Can be set to 0."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kDecodeImage": {
-    "doc": "Decode a single JPEG2000 image with decode parameters.\n\nDecodes a single image and writes it to the output device buffers. The function is asynchronous with respect to the host. All GPU tasks will be submitted to the provided `stream`. Prior to calling this function, the user must parse the bitstream using `nvjpeg2kStreamParse()` such that the bitstream information is stored in `jpeg2k_stream`. It is possible to control the decode output using an instance of `::nvjpeg2kDecodeParams_t`.\n\n\n\n# Return value\n\nAn error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\".",
+    "doc": "Decode a single JPEG2000 image with decode parameters.\n\nDecodes a single image and writes it to the output device buffers. The function is asynchronous with respect to the host. All GPU tasks will be submitted to the provided `stream`. Prior to calling this function, the user must parse the bitstream using `nvjpeg2kStreamParse()` such that the bitstream information is stored in `jpeg2k_stream`. It is possible to control the decode output using an instance of ``nvjpeg2kDecodeParams_t``.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -327,6 +373,9 @@
         "doc": "[in] CUDA stream. Can be set to 0."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kDecodeParams": {
@@ -335,7 +384,7 @@
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kDecodeParamsCreate": {
-    "doc": "Create an instance of the decode output parameters handle.\n\n\n\n# Return value\n\nAn error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\".",
+    "doc": "Create an instance of the decode output parameters handle.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -343,10 +392,13 @@
         "doc": "[in/out] Pointer to the decode parameters handle to initialize."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kDecodeParamsDestroy": {
-    "doc": "Release the decode output parameters handle.\n\n\n\n# Return value\n\nAn error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\".",
+    "doc": "Release the decode output parameters handle.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -354,10 +406,13 @@
         "doc": "[in] Decode parameters handle to release."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kDecodeParamsSetDecodeArea": {
-    "doc": "Set the decode area of interest.\n\nThe coordinates are relative to the image origin and should be within the tile of interest. If the coordinates are set to 0, the entire tile will be decoded.\n\n\n\n# Return value\n\nAn error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\".",
+    "doc": "Set the decode area of interest.\n\nThe coordinates are relative to the image origin and should be within the tile of interest. If the coordinates are set to 0, the entire tile will be decoded.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -377,10 +432,13 @@
         "doc": "[in] Top coordinate of the decode area."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kDecodeParamsSetOutputFormat": {
-    "doc": "Set the decode output format.\n\nSets the decode output format. When using `::NVJPEG2K_FORMAT_INTERLEAVED` with 420/422 chroma subsampling, RGB output (`nvjpeg2kDecodeParamsSetRGBOutput())` must also be enabled.\n\nThe decode output buffer should be allocated in the following manner to support `::NVJPEG2K_FORMAT_INTERLEAVED`:\n\n\n\n\n\n```text\n{.cpp}\n nvjpeg2kImage_t decode_output;\n\n // When decode_output.pixel_type is NVJPEG2K_UINT8:  bytes_per_sample = 1\n // When decode_output.pixel_type is NVJPEG2K_UINT16 or NVJPEG2K_INT16: bytes_per_sample = 2\n\n decode_output.pitch_in_bytes[0] = image_width * num_components * bytes_per_sample;\n decode_output.pixel_data[0]     = decode_output.pitch_in_bytes[0] * info.image_height;\n decode_output.num_components    = num_components;\n```\n\n\n\n# Return value\n\nAn error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\".",
+    "doc": "Set the decode output format.\n\nSets the decode output format. When using ``NVJPEG2K_FORMAT_INTERLEAVED`` with 420/422 chroma subsampling, RGB output (`nvjpeg2kDecodeParamsSetRGBOutput())` must also be enabled.\n\nThe decode output buffer should be allocated in the following manner to support ``NVJPEG2K_FORMAT_INTERLEAVED``:\n\n```text\n{.cpp}\n nvjpeg2kImage_t decode_output;\n\n // When decode_output.pixel_type is NVJPEG2K_UINT8:  bytes_per_sample = 1\n // When decode_output.pixel_type is NVJPEG2K_UINT16 or NVJPEG2K_INT16: bytes_per_sample = 2\n\n decode_output.pitch_in_bytes[0] = image_width * num_components * bytes_per_sample;\n decode_output.pixel_data[0]     = decode_output.pitch_in_bytes[0] * info.image_height;\n decode_output.num_components    = num_components;\n```",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -388,13 +446,16 @@
         "doc": "[in/out] Decode parameters handle."
       },
       "format": {
-        "doc": "[in] Output format. Defaults to `::NVJPEG2K_FORMAT_PLANAR`."
+        "doc": "[in] Output format. Defaults to ``NVJPEG2K_FORMAT_PLANAR``."
       }
+    },
+    "return_value": {
+      "doc": "An error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\"."
     },
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kDecodeParamsSetRGBOutput": {
-    "doc": "Enable RGB decode output for chroma-subsampled images.\n\nEnables RGB decode output for images with 444/422/420 chroma subsampling when the stream's color space is sYCC. It is ignored for other color spaces (e.g. sRGB 444). YCC to RGB conversion is based on sYCC, Amendment 1 to IEC 61966-2-1. The color conversion is applied at a tile granularity due to which the chroma reconstruction may not be accurate for tiles with odd dimensions.\n\n\n\n# Return value\n\nAn error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\".",
+    "doc": "Enable RGB decode output for chroma-subsampled images.\n\nEnables RGB decode output for images with 444/422/420 chroma subsampling when the stream's color space is sYCC. It is ignored for other color spaces (e.g. sRGB 444). YCC to RGB conversion is based on sYCC, Amendment 1 to IEC 61966-2-1. The color conversion is applied at a tile granularity due to which the chroma reconstruction may not be accurate for tiles with odd dimensions.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -404,6 +465,9 @@
       "force_rgb": {
         "doc": "[in] Set to 1 to enable RGB output."
       }
+    },
+    "return_value": {
+      "doc": "An error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\"."
     },
     "source": "nvjpeg2k.h"
   },
@@ -418,7 +482,7 @@
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kDecodeStateCreate": {
-    "doc": "Create an instance of the decode state.\n\n\n\n# Return value\n\nAn error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\".",
+    "doc": "Create an instance of the decode state.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -429,16 +493,22 @@
         "doc": "[in] Library handle."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kDecodeStateDestroy": {
-    "doc": "Release the decode state handle.\n\n\n\n# Return value\n\nAn error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\".",
+    "doc": "Release the decode state handle.",
     "kind": "function",
     "members": {},
     "parameters": {
       "decode_state": {
         "doc": "[in] Decode state handle to release."
       }
+    },
+    "return_value": {
+      "doc": "An error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\"."
     },
     "source": "nvjpeg2k.h"
   },
@@ -448,7 +518,7 @@
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kDecodeTile": {
-    "doc": "Decode a single tile within a JPEG2000 image.\n\nDecodes a tile within an image and writes it to the output device buffers. The function is asynchronous with respect to the host. All GPU tasks will be submitted to the provided `stream`. Prior to calling this function, the user must parse the bitstream using `nvjpeg2kStreamParse()` such that the bitstream information is stored in `jpeg2k_stream`.\n\n\n\n# Return value\n\nAn error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\".",
+    "doc": "Decode a single tile within a JPEG2000 image.\n\nDecodes a tile within an image and writes it to the output device buffers. The function is asynchronous with respect to the host. All GPU tasks will be submitted to the provided `stream`. Prior to calling this function, the user must parse the bitstream using `nvjpeg2kStreamParse()` such that the bitstream information is stored in `jpeg2k_stream`.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -477,16 +547,22 @@
         "doc": "[in] Raster scan based tile index."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kDestroy": {
-    "doc": "Release the nvJPEG2000 library handle and resources.\n\n\n\n# Return value\n\nAn error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\".",
+    "doc": "Release the nvJPEG2000 library handle and resources.",
     "kind": "function",
     "members": {},
     "parameters": {
       "handle": {
         "doc": "[in] Library handle to release."
       }
+    },
+    "return_value": {
+      "doc": "An error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\"."
     },
     "source": "nvjpeg2k.h"
   },
@@ -533,27 +609,39 @@
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kDeviceFree": {
-    "doc": "Prototype for device memory release, modelled after `cudaFree()`.\n\nParameters: pointer to memory to free (in).\n\n# Return value\n\n0 on success, non-zero on failure.",
+    "doc": "Prototype for device memory release, modelled after `cudaFree()`.\n\nParameters: pointer to memory to free (in).",
     "members": {},
+    "return_value": {
+      "doc": "0 on success, non-zero on failure."
+    },
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kDeviceFreeV2": {
-    "doc": "Prototype for extended device memory release with stream and context.\n\n\n\n[in] User-defined context pointer.\n\n[in] Pointer to memory to free.\n\n[in] Size in bytes of the allocation.\n\n[in] CUDA stream for ordered deallocation.\n\n# Return value\n\n0 on success, non-zero on failure.",
+    "doc": "Prototype for extended device memory release with stream and context.\n\n[in] User-defined context pointer.\n\n[in] Pointer to memory to free.\n\n[in] Size in bytes of the allocation.\n\n[in] CUDA stream for ordered deallocation.",
     "members": {},
+    "return_value": {
+      "doc": "0 on success, non-zero on failure."
+    },
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kDeviceMalloc": {
-    "doc": "Prototype for device memory allocation, modelled after `cudaMalloc()`.\n\nParameters: pointer to allocated memory (out), size in bytes to allocate (in).\n\n# Return value\n\n0 on success, non-zero on failure.",
+    "doc": "Prototype for device memory allocation, modelled after `cudaMalloc()`.\n\nParameters: pointer to allocated memory (out), size in bytes to allocate (in).",
     "members": {},
+    "return_value": {
+      "doc": "0 on success, non-zero on failure."
+    },
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kDeviceMallocV2": {
-    "doc": "Prototype for extended device memory allocation with stream and context.\n\n\n\n[in] User-defined context pointer.\n\n[out] Pointer to allocated memory.\n\n[in] Size in bytes to allocate.\n\n[in] CUDA stream for ordered allocation.\n\n# Return value\n\n0 on success, non-zero on failure.",
+    "doc": "Prototype for extended device memory allocation with stream and context.\n\n[in] User-defined context pointer.\n\n[out] Pointer to allocated memory.\n\n[in] Size in bytes to allocate.\n\n[in] CUDA stream for ordered allocation.",
     "members": {},
+    "return_value": {
+      "doc": "0 on success, non-zero on failure."
+    },
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kEncode": {
-    "doc": "Compress an image in JPEG2000 format.\n\nCompresses the input image in JPEG2000 format and stores it within `encode_state`. All GPU tasks will be submitted to the provided `stream`. The function is asynchronous with respect to the host.\n\n\n\n# Return value\n\nAn error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\".",
+    "doc": "Compress an image in JPEG2000 format.\n\nCompresses the input image in JPEG2000 format and stores it within `encode_state`. All GPU tasks will be submitted to the provided `stream`. The function is asynchronous with respect to the host.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -573,6 +661,9 @@
         "doc": "[in] CUDA stream for all device operations."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kEncodeConfig_t": {
@@ -582,7 +673,7 @@
         "doc": "Code block height. Valid values: 32, 64. Same area limit as `code_block_w` applies."
       },
       "code_block_w": {
-        "doc": "Code block width.  Valid values: 32, 64, 128. 128 requires HTJ2K (encode_modes = ::NVJPEG2K_MODE_HT) and is subject to the spec area limit `code_block_w` * `code_block_h` <= 4096."
+        "doc": "Code block width.  Valid values: 32, 64, 128. 128 requires HTJ2K (encode_modes = `NVJPEG2K_MODE_HT`) and is subject to the spec area limit `code_block_w` * `code_block_h` <= 4096."
       },
       "color_space": {
         "doc": "Color space of the image."
@@ -597,7 +688,7 @@
         "doc": "Set to 1 to enable tiling, 0 to disable."
       },
       "encode_modes": {
-        "doc": "Should be set to 0 for J2K or `::NVJPEG2K_MODE_HT` for HTJ2K."
+        "doc": "Should be set to 0 for J2K or ``NVJPEG2K_MODE_HT`` for HTJ2K."
       },
       "image_comp_info": {
         "doc": "Pointer to per-component information. Must be a valid pointer."
@@ -636,7 +727,7 @@
         "doc": "Progression order."
       },
       "rsiz": {
-        "doc": "Should be set to 0 for J2K or `::NVJPEG2K_RSIZ_HT` for HTJ2K."
+        "doc": "Should be set to 0 for J2K or ``NVJPEG2K_RSIZ_HT`` for HTJ2K."
       },
       "stream_type": {
         "doc": "Bitstream type (J2K or JP2)."
@@ -656,7 +747,7 @@
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kEncodeParamsCreate": {
-    "doc": "Create an instance of the encode parameters handle.\n\n\n\n# Return value\n\nAn error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\".",
+    "doc": "Create an instance of the encode parameters handle.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -664,10 +755,13 @@
         "doc": "[in/out] Pointer to the encode parameters handle to initialize."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kEncodeParamsDestroy": {
-    "doc": "Release the encode parameters handle.\n\n\n\n# Return value\n\nAn error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\".",
+    "doc": "Release the encode parameters handle.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -675,10 +769,13 @@
         "doc": "[in] Encode parameters handle to release."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kEncodeParamsSetEncodeConfig": {
-    "doc": "Set the JPEG2000 encode configuration.\n\nSets the JPEG2000 header parameters defined in `nvjpeg2kEncodeConfig_t`. This function should always be called during the encode process.\n\n\n\n# Return value\n\nAn error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\".",
+    "doc": "Set the JPEG2000 encode configuration.\n\nSets the JPEG2000 header parameters defined in `nvjpeg2kEncodeConfig_t`. This function should always be called during the encode process.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -689,10 +786,13 @@
         "doc": "[in] Pointer to `nvjpeg2kEncodeConfig_t`."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kEncodeParamsSetInputFormat": {
-    "doc": "Set the encode input format.\n\nSets the encode input format. `::NVJPEG2K_FORMAT_INTERLEAVED` is supported by the encoder only when all component dimensions are the same.\n\nThe encode input buffer should be allocated in the following manner to support `::NVJPEG2K_FORMAT_INTERLEAVED`:\n\n\n\n\n\n```text\n{.cpp}\n nvjpeg2kImage_t encode_input;\n\n // When encode_input.pixel_type is NVJPEG2K_UINT8:  bytes_per_sample = 1\n // When encode_input.pixel_type is NVJPEG2K_UINT16 or NVJPEG2K_INT16: bytes_per_sample = 2\n\n encode_input.pitch_in_bytes[0] = image_width * num_components * bytes_per_sample;\n encode_input.pixel_data[0]     = encode_input.pitch_in_bytes[0] * info.image_height;\n encode_input.num_components    = num_components;\n```\n\n\n\n# Return value\n\nAn error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\".",
+    "doc": "Set the encode input format.\n\nSets the encode input format. ``NVJPEG2K_FORMAT_INTERLEAVED`` is supported by the encoder only when all component dimensions are the same.\n\nThe encode input buffer should be allocated in the following manner to support ``NVJPEG2K_FORMAT_INTERLEAVED``:\n\n```text\n{.cpp}\n nvjpeg2kImage_t encode_input;\n\n // When encode_input.pixel_type is NVJPEG2K_UINT8:  bytes_per_sample = 1\n // When encode_input.pixel_type is NVJPEG2K_UINT16 or NVJPEG2K_INT16: bytes_per_sample = 2\n\n encode_input.pitch_in_bytes[0] = image_width * num_components * bytes_per_sample;\n encode_input.pixel_data[0]     = encode_input.pitch_in_bytes[0] * info.image_height;\n encode_input.num_components    = num_components;\n```",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -700,13 +800,16 @@
         "doc": "[in/out] Encode parameters handle."
       },
       "format": {
-        "doc": "[in] Input format. Defaults to `::NVJPEG2K_FORMAT_PLANAR`."
+        "doc": "[in] Input format. Defaults to ``NVJPEG2K_FORMAT_PLANAR``."
       }
+    },
+    "return_value": {
+      "doc": "An error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\"."
     },
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kEncodeParamsSetNLTInfo": {
-    "doc": "Configure NLT type 3 encoding for the input data.\n\nWhen `num_components` is non-zero, the encoder applies the forward NLT type 3 transform (signed-magnitude binary complement, ISO/IEC 15444-2 Annex A.4.10) to each component `c` whose `nlt_info[c].type` is `::NVJPEG2K_NLT_TYPE3`, using `nlt_info[c].bit_depth` as `BDnlt`. Per the forward mapping, signed-magnitude integer `v` becomes `v` when `v` >= 0 and `-v` - (2^(BDnlt-1)+1) otherwise. Components with `::NVJPEG2K_NLT_NONE` are encoded with the standard level-shift path.\n\nThe encoder emits a single Cnlt = 65535 \"all components\" NLT marker carrying the shared `BDnlt` — per-component markers are not produced.\n\nOrdering: `nvjpeg2kEncodeParamsSetEncodeConfig()` must be called before this function so the NLT3 configuration can be validated against the encode config (HT mode, component count). Calling this function before `nvjpeg2kEncodeParamsSetEncodeConfig()` returns `::NVJPEG2K_STATUS_INVALID_PARAMETER`. This applies to disable calls (`num_components` = 0) as well.\n\nRestrictions:\n- **HTJ2K only.** NLT type 3 is rejected on Part 1 codestreams. Set `encode_modes` = `::NVJPEG2K_MODE_HT` (and `rsiz` = `::NVJPEG2K_RSIZ_HT)` on the `nvjpeg2kEncodeConfig_t` before calling this function. Otherwise the call returns `::NVJPEG2K_STATUS_JPEG_NOT_SUPPORTED`.\n- Only the reversible (5/3) wavelet is supported with NLT3. Calling `nvjpeg2kEncode()` with the irreversible wavelet and any component set to NLT3 returns `::NVJPEG2K_STATUS_JPEG_NOT_SUPPORTED`.\n- All components must use NLT3 or none.\n- **Uniform `BDnlt.**` All NLT3 components must share the same `bit_depth`. Mismatched BDnlts return `::NVJPEG2K_STATUS_INVALID_PARAMETER`.\n- Allowed input pixel types:\n- `::NVJPEG2K_FP16` with `BDnlt` = 16 — the half bit pattern is interpreted as the signed-magnitude int16 representation of the sample;\n- `::NVJPEG2K_FP32` with `BDnlt` ∈ {16, 32}.\n\nPass `num_components` = 0 to disable NLT3 encoding (default).\n\n\n\n# Return value\n\nAn error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\".",
+    "doc": "Configure NLT type 3 encoding for the input data.\n\nWhen `num_components` is non-zero, the encoder applies the forward NLT type 3 transform (signed-magnitude binary complement, ISO/IEC 15444-2 Annex A.4.10) to each component `c` whose `nlt_info[c].type` is ``NVJPEG2K_NLT_TYPE3``, using `nlt_info[c].bit_depth` as `BDnlt`. Per the forward mapping, signed-magnitude integer `v` becomes `v` when `v` >= 0 and `-v` - (2^(BDnlt-1)+1) otherwise. Components with ``NVJPEG2K_NLT_NONE`` are encoded with the standard level-shift path.\n\nThe encoder emits a single Cnlt = 65535 \"all components\" NLT marker carrying the shared `BDnlt` — per-component markers are not produced.\n\nOrdering: `nvjpeg2kEncodeParamsSetEncodeConfig()` must be called before this function so the NLT3 configuration can be validated against the encode config (HT mode, component count). Calling this function before `nvjpeg2kEncodeParamsSetEncodeConfig()` returns ``NVJPEG2K_STATUS_INVALID_PARAMETER``. This applies to disable calls (`num_components` = 0) as well.\n\nRestrictions:\n- **HTJ2K only.** NLT type 3 is rejected on Part 1 codestreams. Set `encode_modes` = ``NVJPEG2K_MODE_HT`` (and `rsiz` = ``NVJPEG2K_RSIZ_HT`)` on the `nvjpeg2kEncodeConfig_t` before calling this function. Otherwise the call returns ``NVJPEG2K_STATUS_JPEG_NOT_SUPPORTED``.\n- Only the reversible (5/3) wavelet is supported with NLT3. Calling `nvjpeg2kEncode()` with the irreversible wavelet and any component set to NLT3 returns ``NVJPEG2K_STATUS_JPEG_NOT_SUPPORTED``.\n- All components must use NLT3 or none.\n- **Uniform `BDnlt.**` All NLT3 components must share the same `bit_depth`. Mismatched BDnlts return ``NVJPEG2K_STATUS_INVALID_PARAMETER``.\n- Allowed input pixel types:\n- ``NVJPEG2K_FP16`` with `BDnlt` = 16 — the half bit pattern is interpreted as the signed-magnitude int16 representation of the sample;\n- ``NVJPEG2K_FP32`` with `BDnlt` ∈ {16, 32}.\n\nPass `num_components` = 0 to disable NLT3 encoding (default).",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -720,10 +823,13 @@
         "doc": "[in] Number of entries in `nlt_info`. Must be 0 or match the number of components passed at encode time. Maximum 16384 (per the JPEG 2000 spec); the encoder accepts up to 4 components."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kEncodeParamsSpecifyQuality": {
-    "doc": "Set quality type and value for lossy encoding.\n\nAllows the application to set quality type (algorithm) and quality value, which controls how good the encoded image should look. Refer to `nvjpeg2kQualityType_t` \"nvjpeg2kQualityType_t\" for the allowed values for each quality type. Will overwrite any existing quality setting.\n\n`nvjpeg2kEncodeParamsSetEncodeConfig()` should be called before this function.\n\nWill return `::NVJPEG2K_STATUS_INVALID_PARAMETER` if:\n- `nvjpeg2kEncodeParamsSetEncodeConfig()` was not yet called\n- `quality_value` is negative\n- Encoding mode is set to reversible\n- Quality type is `::NVJPEG2K_QUALITY_TYPE_TARGET_PSNR` and HT encoder is enabled\n- Quality type is `::NVJPEG2K_QUALITY_TYPE_Q_FACTOR` and `quality_value` is larger than 100\n- Quality type is `::NVJPEG2K_QUALITY_TYPE_Q_FACTOR` and `mct` = 0 and input color space is sRGB\n\n\n\n# Return value\n\nAn error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\".",
+    "doc": "Set quality type and value for lossy encoding.\n\nAllows the application to set quality type (algorithm) and quality value, which controls how good the encoded image should look. Refer to `nvjpeg2kQualityType_t` \"nvjpeg2kQualityType_t\" for the allowed values for each quality type. Will overwrite any existing quality setting.\n\n`nvjpeg2kEncodeParamsSetEncodeConfig()` should be called before this function.\n\nWill return ``NVJPEG2K_STATUS_INVALID_PARAMETER`` if:\n- `nvjpeg2kEncodeParamsSetEncodeConfig()` was not yet called\n- `quality_value` is negative\n- Encoding mode is set to reversible\n- Quality type is ``NVJPEG2K_QUALITY_TYPE_TARGET_PSNR`` and HT encoder is enabled\n- Quality type is ``NVJPEG2K_QUALITY_TYPE_Q_FACTOR`` and `quality_value` is larger than 100\n- Quality type is ``NVJPEG2K_QUALITY_TYPE_Q_FACTOR`` and `mct` = 0 and input color space is sRGB",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -737,6 +843,9 @@
         "doc": "[in] Quality value. Interpretation depends on `quality_type`."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kEncodeParams_t": {
@@ -745,7 +854,7 @@
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kEncodeRetrieveBitstream": {
-    "doc": "Retrieve the compressed JPEG2000 bitstream.\n\nRetrieves the compressed stream from the encoder state that was previously used by the encoder function.\n\n- If `compressed_data` is `NULL`, the encoder will return the compressed JPEG2000 bitstream size in the `length` parameter.\n- If `compressed_data` is not `NULL`, the `length` parameter should contain the data buffer size. If the length is less than the compressed stream size, an error will be returned. Otherwise the compressed stream will be stored in the data buffer and the actual compressed buffer size will be stored in `length`.\n- When `compressed_data` is `NULL`, the API is synchronous with the host.\n- When `compressed_data` is not `NULL`, the application should call `cudaStreamSynchronize()` to ensure the bitstream copy is successful.\n\n\n\n# Return value\n\nAn error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\".",
+    "doc": "Retrieve the compressed JPEG2000 bitstream.\n\nRetrieves the compressed stream from the encoder state that was previously used by the encoder function.\n\n- If `compressed_data` is `NULL`, the encoder will return the compressed JPEG2000 bitstream size in the `length` parameter.\n- If `compressed_data` is not `NULL`, the `length` parameter should contain the data buffer size. If the length is less than the compressed stream size, an error will be returned. Otherwise the compressed stream will be stored in the data buffer and the actual compressed buffer size will be stored in `length`.\n- When `compressed_data` is `NULL`, the API is synchronous with the host.\n- When `compressed_data` is not `NULL`, the application should call `cudaStreamSynchronize()` to ensure the bitstream copy is successful.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -765,6 +874,9 @@
         "doc": "[in] CUDA stream for device operations."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kEncodeState": {
@@ -773,7 +885,7 @@
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kEncodeStateCreate": {
-    "doc": "Create an instance of the encode state.\n\n\n\n# Return value\n\nAn error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\".",
+    "doc": "Create an instance of the encode state.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -784,16 +896,22 @@
         "doc": "[in/out] Pointer to the encode state handle to initialize."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kEncodeStateDestroy": {
-    "doc": "Release the encode state handle.\n\n\n\n# Return value\n\nAn error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\".",
+    "doc": "Release the encode state handle.",
     "kind": "function",
     "members": {},
     "parameters": {
       "encode_state": {
         "doc": "[in] Encode state handle to release."
       }
+    },
+    "return_value": {
+      "doc": "An error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\"."
     },
     "source": "nvjpeg2k.h"
   },
@@ -808,7 +926,7 @@
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kEncoderCreateSimple": {
-    "doc": "Create an nvJPEG2000 encoder handle with default settings.\n\n\n\n# Return value\n\nAn error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\".",
+    "doc": "Create an nvJPEG2000 encoder handle with default settings.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -816,16 +934,22 @@
         "doc": "[in/out] Pointer to the encoder handle to initialize."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kEncoderDestroy": {
-    "doc": "Release the nvJPEG2000 encoder handle.\n\n\n\n# Return value\n\nAn error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\".",
+    "doc": "Release the nvJPEG2000 encoder handle.",
     "kind": "function",
     "members": {},
     "parameters": {
       "enc_handle": {
         "doc": "[in] Encoder handle to release."
       }
+    },
+    "return_value": {
+      "doc": "An error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\"."
     },
     "source": "nvjpeg2k.h"
   },
@@ -835,7 +959,7 @@
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kGetCudartProperty": {
-    "doc": "Get the CUDA Toolkit version used to build the library.\n\nReturns the numeric value for the major version, minor version, or the patch level of the CUDA toolkit that was used to build the nvJPEG2000 library.\n\n\n\n# Return value\n\nAn error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\".",
+    "doc": "Get the CUDA Toolkit version used to build the library.\n\nReturns the numeric value for the major version, minor version, or the patch level of the CUDA toolkit that was used to build the nvJPEG2000 library.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -846,10 +970,13 @@
         "doc": "[out] The numeric value corresponding to the requested property."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kGetDeviceMemoryPadding": {
-    "doc": "Retrieve padding for device memory allocations.\n\n\n\n# Return value\n\nAn error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\".",
+    "doc": "Retrieve padding for device memory allocations.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -860,10 +987,13 @@
         "doc": "[out] Current device memory padding size in bytes."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kGetPinnedMemoryPadding": {
-    "doc": "Retrieve padding for pinned host memory allocations.\n\n\n\n# Return value\n\nAn error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\".",
+    "doc": "Retrieve padding for pinned host memory allocations.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -874,10 +1004,13 @@
         "doc": "[out] Current pinned memory padding size in bytes."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kGetProperty": {
-    "doc": "Get the nvJPEG2000 library version.\n\nReturns the numeric value for the major version, minor version, or the patch level of the nvJPEG2000 library.\n\n\n\n# Return value\n\nAn error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\".",
+    "doc": "Get the nvJPEG2000 library version.\n\nReturns the numeric value for the major version, minor version, or the patch level of the nvJPEG2000 library.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -887,6 +1020,9 @@
       "value": {
         "doc": "[out] The numeric value corresponding to the requested property."
       }
+    },
+    "return_value": {
+      "doc": "An error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\"."
     },
     "source": "nvjpeg2k.h"
   },
@@ -920,7 +1056,14 @@
   },
   "nvjpeg2kImageFormat_t": {
     "doc": "Image memory layout format.\n\nDescribes how an image is stored in memory.",
-    "members": {},
+    "members": {
+      "NVJPEG2K_FORMAT_INTERLEAVED": {
+        "value": 1
+      },
+      "NVJPEG2K_FORMAT_PLANAR": {
+        "value": 0
+      }
+    },
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kImageInfo_t": {
@@ -951,8 +1094,24 @@
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kImageType_t": {
-    "doc": "Pixel data types supported by nvJPEG2000.\n\nDecode destinations accept these types subject to per-stream constraints. `::NVJPEG2K_UINT8`, `::NVJPEG2K_UINT16`, and `::NVJPEG2K_INT16` are valid for non-NLT-type-3 streams so long as the destination width is at least the SIZ-marker per-component precision.\n\nStreams that carry an NLT type 3 marker (signed-magnitude binary complement, ISO/IEC 15444-2 Annex A.4.10) on every component used by the decode pipeline (which by upstream rules implies HTJ2K + reversible 5/3 wavelet) must use a floating-point destination:\n- `::NVJPEG2K_FP16` requires every component `BDnlt` = 16.\n- `::NVJPEG2K_FP32` requires every component `BDnlt` ∈ {16, 32}. `BDnlt` = 16 components are numerically widened with `__half2float`; `BDnlt` = 32 components are bit-reinterpreted as `float`.\n\nFor NLT type 3 streams the sample value is computed by the inverse signed-magnitude transform (`v` if `v≥0`, otherwise `-v` - (2^(B-1)+1) where B is the per-component bit depth from the NLT marker, falling back to the SIZ precision when the marker omits it). For floating-point destinations the resulting bit pattern is the IEEE-754 encoding of the decoded sample.",
-    "members": {},
+    "doc": "Pixel data types supported by nvJPEG2000.\n\nDecode destinations accept these types subject to per-stream constraints. ``NVJPEG2K_UINT8``, ``NVJPEG2K_UINT16``, and ``NVJPEG2K_INT16`` are valid for non-NLT-type-3 streams so long as the destination width is at least the SIZ-marker per-component precision.\n\nStreams that carry an NLT type 3 marker (signed-magnitude binary complement, ISO/IEC 15444-2 Annex A.4.10) on every component used by the decode pipeline (which by upstream rules implies HTJ2K + reversible 5/3 wavelet) must use a floating-point destination:\n- ``NVJPEG2K_FP16`` requires every component `BDnlt` = 16.\n- ``NVJPEG2K_FP32`` requires every component `BDnlt` ∈ {16, 32}. `BDnlt` = 16 components are numerically widened with `__half2float`; `BDnlt` = 32 components are bit-reinterpreted as `float`.\n\nFor NLT type 3 streams the sample value is computed by the inverse signed-magnitude transform (`v` if `v≥0`, otherwise `-v` - (2^(B-1)+1) where B is the per-component bit depth from the NLT marker, falling back to the SIZ precision when the marker omits it). For floating-point destinations the resulting bit pattern is the IEEE-754 encoding of the decoded sample.",
+    "members": {
+      "NVJPEG2K_FP16": {
+        "value": 3
+      },
+      "NVJPEG2K_FP32": {
+        "value": 4
+      },
+      "NVJPEG2K_INT16": {
+        "value": 2
+      },
+      "NVJPEG2K_UINT16": {
+        "value": 1
+      },
+      "NVJPEG2K_UINT8": {
+        "value": 0
+      }
+    },
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kImage_t": {
@@ -977,7 +1136,7 @@
     "doc": "Per-component NLT marker information.\n\nReports the nonlinear-transformation parameters that apply to a single component, as parsed from the bitstream's NLT marker (or markers).",
     "members": {
       "bit_depth": {
-        "doc": "Post-NLT bit-depth (BDnlt, 1..128). When `type` is `::NVJPEG2K_NLT_NONE` this falls back to the SIZ marker precision, so this field always reflects the effective output integer range."
+        "doc": "Post-NLT bit-depth (BDnlt, 1..128). When `type` is ``NVJPEG2K_NLT_NONE`` this falls back to the SIZ marker precision, so this field always reflects the effective output integer range."
       },
       "type": {
         "doc": "Nonlinearity type for this component."
@@ -989,7 +1148,7 @@
     "doc": "Per-component NLT marker information.\n\nReports the nonlinear-transformation parameters that apply to a single component, as parsed from the bitstream's NLT marker (or markers).",
     "members": {
       "bit_depth": {
-        "doc": "Post-NLT bit-depth (BDnlt, 1..128). When `type` is `::NVJPEG2K_NLT_NONE` this falls back to the SIZ marker precision, so this field always reflects the effective output integer range."
+        "doc": "Post-NLT bit-depth (BDnlt, 1..128). When `type` is ``NVJPEG2K_NLT_NONE`` this falls back to the SIZ marker precision, so this field always reflects the effective output integer range."
       },
       "type": {
         "doc": "Nonlinearity type for this component."
@@ -998,13 +1157,27 @@
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kNLTType": {
-    "doc": "Nonlinear transformation (NLT marker) type.\n\nIdentifies which NLT type, per ISO/IEC 15444-2 Annex A.4.10, applies to a component. Tnlt = 1 (BT.709) and Tnlt = 2 (LUT) are reserved for future support; encountering them in a bitstream produces an `::NVJPEG2K_STATUS_NOT_SUPPORTED` parse error today.",
-    "members": {},
+    "doc": "Nonlinear transformation (NLT marker) type.\n\nIdentifies which NLT type, per ISO/IEC 15444-2 Annex A.4.10, applies to a component. Tnlt = 1 (BT.709) and Tnlt = 2 (LUT) are reserved for future support; encountering them in a bitstream produces an ``NVJPEG2K_STATUS_NOT_SUPPORTED`` parse error today.",
+    "members": {
+      "NVJPEG2K_NLT_NONE": {
+        "value": 0
+      },
+      "NVJPEG2K_NLT_TYPE3": {
+        "value": 3
+      }
+    },
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kNLTType_t": {
-    "doc": "Nonlinear transformation (NLT marker) type.\n\nIdentifies which NLT type, per ISO/IEC 15444-2 Annex A.4.10, applies to a component. Tnlt = 1 (BT.709) and Tnlt = 2 (LUT) are reserved for future support; encountering them in a bitstream produces an `::NVJPEG2K_STATUS_NOT_SUPPORTED` parse error today.",
-    "members": {},
+    "doc": "Nonlinear transformation (NLT marker) type.\n\nIdentifies which NLT type, per ISO/IEC 15444-2 Annex A.4.10, applies to a component. Tnlt = 1 (BT.709) and Tnlt = 2 (LUT) are reserved for future support; encountering them in a bitstream produces an ``NVJPEG2K_STATUS_NOT_SUPPORTED`` parse error today.",
+    "members": {
+      "NVJPEG2K_NLT_NONE": {
+        "value": 0
+      },
+      "NVJPEG2K_NLT_TYPE3": {
+        "value": 3
+      }
+    },
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kPinnedAllocatorV2": {
@@ -1050,47 +1223,111 @@
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kPinnedFree": {
-    "doc": "Prototype for pinned memory release, modelled after `cudaFreeHost()`.\n\nParameters: pointer to memory to free (in).\n\n# Return value\n\n0 on success, non-zero on failure.",
+    "doc": "Prototype for pinned memory release, modelled after `cudaFreeHost()`.\n\nParameters: pointer to memory to free (in).",
     "members": {},
+    "return_value": {
+      "doc": "0 on success, non-zero on failure."
+    },
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kPinnedFreeV2": {
-    "doc": "Prototype for extended pinned memory release with stream and context.\n\n\n\n[in] User-defined context pointer.\n\n[in] Pointer to memory to free.\n\n[in] Size in bytes of the allocation.\n\n[in] CUDA stream for ordered deallocation.\n\n# Return value\n\n0 on success, non-zero on failure.",
+    "doc": "Prototype for extended pinned memory release with stream and context.\n\n[in] User-defined context pointer.\n\n[in] Pointer to memory to free.\n\n[in] Size in bytes of the allocation.\n\n[in] CUDA stream for ordered deallocation.",
     "members": {},
+    "return_value": {
+      "doc": "0 on success, non-zero on failure."
+    },
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kPinnedMalloc": {
-    "doc": "Prototype for pinned memory allocation, modelled after `cudaHostAlloc()`.\n\nParameters: pointer to allocated memory (out), size in bytes to allocate (in), allocation flags (in).\n\n# Return value\n\n0 on success, non-zero on failure.",
+    "doc": "Prototype for pinned memory allocation, modelled after `cudaHostAlloc()`.\n\nParameters: pointer to allocated memory (out), size in bytes to allocate (in), allocation flags (in).",
     "members": {},
+    "return_value": {
+      "doc": "0 on success, non-zero on failure."
+    },
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kPinnedMallocV2": {
-    "doc": "Prototype for extended pinned memory allocation with stream and context.\n\n\n\n[in] User-defined context pointer.\n\n[out] Pointer to allocated memory.\n\n[in] Size in bytes to allocate.\n\n[in] CUDA stream for ordered allocation.\n\n# Return value\n\n0 on success, non-zero on failure.",
+    "doc": "Prototype for extended pinned memory allocation with stream and context.\n\n[in] User-defined context pointer.\n\n[out] Pointer to allocated memory.\n\n[in] Size in bytes to allocate.\n\n[in] CUDA stream for ordered allocation.",
     "members": {},
+    "return_value": {
+      "doc": "0 on success, non-zero on failure."
+    },
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kProgOrder": {
     "doc": "Progression orders defined in the JPEG2000 standard.",
-    "members": {},
+    "members": {
+      "NVJPEG2K_CPRL": {
+        "value": 4
+      },
+      "NVJPEG2K_LRCP": {
+        "value": 0
+      },
+      "NVJPEG2K_PCRL": {
+        "value": 3
+      },
+      "NVJPEG2K_RLCP": {
+        "value": 1
+      },
+      "NVJPEG2K_RPCL": {
+        "value": 2
+      }
+    },
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kProgOrder_t": {
     "doc": "Progression orders defined in the JPEG2000 standard.",
-    "members": {},
+    "members": {
+      "NVJPEG2K_CPRL": {
+        "value": 4
+      },
+      "NVJPEG2K_LRCP": {
+        "value": 0
+      },
+      "NVJPEG2K_PCRL": {
+        "value": 3
+      },
+      "NVJPEG2K_RLCP": {
+        "value": 1
+      },
+      "NVJPEG2K_RPCL": {
+        "value": 2
+      }
+    },
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kQualityType": {
     "doc": "Quality type selection for lossy encoding.\n\nCan be used with `nvjpeg2kEncodeParamsSpecifyQuality()`.",
-    "members": {},
+    "members": {
+      "NVJPEG2K_QUALITY_TYPE_QUANTIZATION_STEP": {
+        "value": 1
+      },
+      "NVJPEG2K_QUALITY_TYPE_Q_FACTOR": {
+        "value": 2
+      },
+      "NVJPEG2K_QUALITY_TYPE_TARGET_PSNR": {
+        "value": 0
+      }
+    },
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kQualityType_t": {
     "doc": "Quality type selection for lossy encoding.\n\nCan be used with `nvjpeg2kEncodeParamsSpecifyQuality()`.",
-    "members": {},
+    "members": {
+      "NVJPEG2K_QUALITY_TYPE_QUANTIZATION_STEP": {
+        "value": 1
+      },
+      "NVJPEG2K_QUALITY_TYPE_Q_FACTOR": {
+        "value": 2
+      },
+      "NVJPEG2K_QUALITY_TYPE_TARGET_PSNR": {
+        "value": 0
+      }
+    },
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kSetDeviceMemoryPadding": {
-    "doc": "Set padding for device memory allocations.\n\nAfter success on this call, any device memory allocation would be padded to the multiple of specified number of bytes. This helps minimize the number of device memory reallocations.\n\n\n\n# Return value\n\nAn error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\".",
+    "doc": "Set padding for device memory allocations.\n\nAfter success on this call, any device memory allocation would be padded to the multiple of specified number of bytes. This helps minimize the number of device memory reallocations.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1101,10 +1338,13 @@
         "doc": "[in] Padding size in bytes."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kSetPinnedMemoryPadding": {
-    "doc": "Set padding for pinned host memory allocations.\n\nAfter success on this call, any pinned host memory allocation would be padded to the multiple of specified number of bytes. This helps minimize the number of pinned memory reallocations.\n\n\n\n# Return value\n\nAn error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\".",
+    "doc": "Set padding for pinned host memory allocations.\n\nAfter success on this call, any pinned host memory allocation would be padded to the multiple of specified number of bytes. This helps minimize the number of pinned memory reallocations.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1114,12 +1354,46 @@
       "padding": {
         "doc": "[in] Padding size in bytes."
       }
+    },
+    "return_value": {
+      "doc": "An error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\"."
     },
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kStatus_t": {
     "doc": "Return status codes for nvJPEG2000 APIs.",
-    "members": {},
+    "members": {
+      "NVJPEG2K_STATUS_ALLOCATOR_FAILURE": {
+        "value": 5
+      },
+      "NVJPEG2K_STATUS_ARCH_MISMATCH": {
+        "value": 7
+      },
+      "NVJPEG2K_STATUS_BAD_JPEG": {
+        "value": 3
+      },
+      "NVJPEG2K_STATUS_EXECUTION_FAILED": {
+        "value": 6
+      },
+      "NVJPEG2K_STATUS_IMPLEMENTATION_NOT_SUPPORTED": {
+        "value": 9
+      },
+      "NVJPEG2K_STATUS_INTERNAL_ERROR": {
+        "value": 8
+      },
+      "NVJPEG2K_STATUS_INVALID_PARAMETER": {
+        "value": 2
+      },
+      "NVJPEG2K_STATUS_JPEG_NOT_SUPPORTED": {
+        "value": 4
+      },
+      "NVJPEG2K_STATUS_NOT_INITIALIZED": {
+        "value": 1
+      },
+      "NVJPEG2K_STATUS_SUCCESS": {
+        "value": 0
+      }
+    },
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kStream": {
@@ -1128,7 +1402,7 @@
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kStreamCreate": {
-    "doc": "Create an instance of the bitstream handle.\n\n\n\n# Return value\n\nAn error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\".",
+    "doc": "Create an instance of the bitstream handle.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1136,10 +1410,13 @@
         "doc": "[in/out] Pointer to the bitstream handle to initialize."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kStreamDestroy": {
-    "doc": "Release the bitstream handle.\n\n\n\n# Return value\n\nAn error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\".",
+    "doc": "Release the bitstream handle.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1147,10 +1424,13 @@
         "doc": "[in] Bitstream handle to release."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kStreamGetColorSpace": {
-    "doc": "Retrieve color space information from a parsed JP2 file.\n\nFor a JPEG2000 codestream (.j2k file), this function will retrieve `::NVJPEG2K_COLORSPACE_UNKNOWN` since color space information is not available.\n\n\n\n# Return value\n\nAn error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\".",
+    "doc": "Retrieve color space information from a parsed JP2 file.\n\nFor a JPEG2000 codestream (.j2k file), this function will retrieve ``NVJPEG2K_COLORSPACE_UNKNOWN`` since color space information is not available.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1161,10 +1441,13 @@
         "doc": "[in] Bitstream handle."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kStreamGetComponentNLTInfo": {
-    "doc": "Retrieve nonlinear-transformation (NLT marker) information for a single component.\n\nIf the parsed bitstream contains an NLT marker that applies to `component_id` (either `Cnlt` = `component_id` or `Cnlt` = 65535 for \"all components\"), `nlt_info->type` reports the marker's `Tnlt` and `nlt_info->bit_depth` reports `BDnlt`. Otherwise `nlt_info->type` is `::NVJPEG2K_NLT_NONE` and `nlt_info->bit_depth` falls back to the SIZ marker precision.\n\nUse this to choose the destination type for an NLT-type-3 stream:\n- `::NVJPEG2K_FP16` — when every component `BDnlt` = 16.\n- `::NVJPEG2K_FP32` — when every component `BDnlt` ∈ {16, 32} and at least one is ≥ 16. `BDnlt` = 16 components are widened via `__half2float` at decode time. See `::nvjpeg2kImageType_t` for the full destination-type restrictions.\n\n\n\n# Return value\n\nAn error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\".",
+    "doc": "Retrieve nonlinear-transformation (NLT marker) information for a single component.\n\nIf the parsed bitstream contains an NLT marker that applies to `component_id` (either `Cnlt` = `component_id` or `Cnlt` = 65535 for \"all components\"), `nlt_info->type` reports the marker's `Tnlt` and `nlt_info->bit_depth` reports `BDnlt`. Otherwise `nlt_info->type` is ``NVJPEG2K_NLT_NONE`` and `nlt_info->bit_depth` falls back to the SIZ marker precision.\n\nUse this to choose the destination type for an NLT-type-3 stream:\n- ``NVJPEG2K_FP16`` — when every component `BDnlt` = 16.\n- ``NVJPEG2K_FP32`` — when every component `BDnlt` ∈ {16, 32} and at least one is ≥ 16. `BDnlt` = 16 components are widened via `__half2float` at decode time. See ``nvjpeg2kImageType_t`` for the full destination-type restrictions.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1178,10 +1461,13 @@
         "doc": "[in] Bitstream handle."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kStreamGetImageComponentInfo": {
-    "doc": "Retrieve component-level information from a parsed bitstream.\n\nRetrieves the component level information defined in `nvjpeg2kImageComponentInfo_t`. This information can be used in allocating output buffers on device memory. Component level information is useful when the dimensions vary across components.\n\n\n\n# Return value\n\nAn error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\".",
+    "doc": "Retrieve component-level information from a parsed bitstream.\n\nRetrieves the component level information defined in `nvjpeg2kImageComponentInfo_t`. This information can be used in allocating output buffers on device memory. Component level information is useful when the dimensions vary across components.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1195,10 +1481,13 @@
         "doc": "[in] Bitstream handle."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kStreamGetImageInfo": {
-    "doc": "Retrieve image-level information from a parsed bitstream.\n\nRetrieves the image information defined in `nvjpeg2kImageInfo_t`. This information is useful in allocating output buffers on device memory.\n\n\n\n# Return value\n\nAn error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\".",
+    "doc": "Retrieve image-level information from a parsed bitstream.\n\nRetrieves the image information defined in `nvjpeg2kImageInfo_t`. This information is useful in allocating output buffers on device memory.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1209,10 +1498,13 @@
         "doc": "[in] Bitstream handle."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kStreamGetResolutionComponentDim": {
-    "doc": "Retrieve dimensions at a resolution level for a tile component.\n\nThe resolution dimensions are computed as follows:\n- <tt>res_scale = 1 << (num_resolutions - res_level - 1)</tt>\n- <tt>res_width = (tile_width + res_scale - 1) >> res_scale</tt>\n- <tt>res_height = (tile_height + res_scale - 1) >> res_scale</tt>\n\n\n\n# Return value\n\nAn error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\".",
+    "doc": "Retrieve dimensions at a resolution level for a tile component.\n\nThe resolution dimensions are computed as follows:\n- <tt>res_scale = 1 << (num_resolutions - res_level - 1)</tt>\n- <tt>res_width = (tile_width + res_scale - 1) >> res_scale</tt>\n- <tt>res_height = (tile_height + res_scale - 1) >> res_scale</tt>",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1235,10 +1527,13 @@
         "doc": "[in] Raster scan based tile index."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kStreamGetResolutionsInTile": {
-    "doc": "Retrieve the number of resolutions present in a tile.\n\nThe number of resolutions is defined as: <tt>numResolutions = numWaveletDecompositionLevels + 1</tt>. Tiles in JPEG2000 are indexed in raster scan order. `nvjpeg2kStreamGetImageInfo()` retrieves the number of tiles present along both the x and y directions. For tile coordinates tile_x, tile_y: <tt>tile_id = tile_y * num_tiles_x + tile_x</tt>.\n\n\n\n# Return value\n\nAn error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\".",
+    "doc": "Retrieve the number of resolutions present in a tile.\n\nThe number of resolutions is defined as: <tt>numResolutions = numWaveletDecompositionLevels + 1</tt>. Tiles in JPEG2000 are indexed in raster scan order. `nvjpeg2kStreamGetImageInfo()` retrieves the number of tiles present along both the x and y directions. For tile coordinates tile_x, tile_y: <tt>tile_id = tile_y * num_tiles_x + tile_x</tt>.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1252,10 +1547,13 @@
         "doc": "[in] Raster scan based tile index."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kStreamGetTileComponentDim": {
-    "doc": "Retrieve tile dimensions for a tile component.\n\nThis function is useful when the tile dimensions in `nvjpeg2kImageInfo_t` are not a multiple of the image dimensions.\n\n\n\n# Return value\n\nAn error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\".",
+    "doc": "Retrieve tile dimensions for a tile component.\n\nThis function is useful when the tile dimensions in `nvjpeg2kImageInfo_t` are not a multiple of the image dimensions.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1275,10 +1573,13 @@
         "doc": "[out] Tile width for the specified tile component."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kStreamParse": {
-    "doc": "Parse a JPEG2000 bitstream from a host memory buffer.\n\nThis function is the first step in decoding a JPEG2000 bitstream. It accepts the bitstream buffer on host memory as input and parses the JPEG2000 header information. The parsed information is stored in the stream handle and can be retrieved by the stream query APIs.\n\n\n\n# Return value\n\nAn error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\".",
+    "doc": "Parse a JPEG2000 bitstream from a host memory buffer.\n\nThis function is the first step in decoding a JPEG2000 bitstream. It accepts the bitstream buffer on host memory as input and parses the JPEG2000 header information. The parsed information is stored in the stream handle and can be retrieved by the stream query APIs.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1301,10 +1602,13 @@
         "doc": "[in] Bitstream handle to store parsed information."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvjpeg2k.h"
   },
   "nvjpeg2kStreamParseFile": {
-    "doc": "Parse a JPEG2000 file from disk.\n\nAccepts a JPEG2000 file on disk as input and parses the JPEG2000 header information. The parsed information is stored in the stream handle and can be retrieved by the stream query APIs.\n\n\n\n# Return value\n\nAn error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\".",
+    "doc": "Parse a JPEG2000 file from disk.\n\nAccepts a JPEG2000 file on disk as input and parses the JPEG2000 header information. The parsed information is stored in the stream handle and can be retrieved by the stream query APIs.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1317,6 +1621,9 @@
       "stream_handle": {
         "doc": "[in] Bitstream handle to store parsed information."
       }
+    },
+    "return_value": {
+      "doc": "An error code as specified in `nvjpeg2kStatus_t` \"API Return Status Codes\"."
     },
     "source": "nvjpeg2k.h"
   },

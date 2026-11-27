@@ -614,7 +614,7 @@ impl cusparseMatrixType_t {
 ///
 /// The whole idea of matrix type and fill mode is to keep minimum storage for symmetric/Hermitian matrix, and also to take advantage of symmetric property on SpMV (Sparse Matrix Vector multiplication). To compute `y=A*x` when `A` is symmetric and only lower triangular part is stored, two steps are needed. First step is to compute `y=(L+D)*x` and second step is to compute `y=L^T*x + y`. Given the fact that the transpose operation `y=L^T*x` is 10x slower than non-transpose version `y=L*x`, the symmetric property does not show up any performance gain. It is better for the user to extend the symmetric matrix to a general matrix and apply `y=A*x` with matrix type [`cusparseMatrixType_t::CUSPARSE_MATRIX_TYPE_GENERAL`].
 ///
-/// In general, SpMV, preconditioners (incomplete Cholesky or incomplete LU) and triangular solver are combined together in iterative solvers, for example PCG and GMRES. If the user always uses general matrix (instead of symmetric matrix), there is no need to support other than general matrix in preconditioners. Therefore the new routines, `\[bsr|csr\]sv2` (triangular solver), `\[bsr|csr\]ilu02` (incomplete LU) and `\[bsr|csr\]ic02` (incomplete Cholesky), only support matrix type [`cusparseMatrixType_t::CUSPARSE_MATRIX_TYPE_GENERAL`].
+/// In general, SpMV, preconditioners (incomplete Cholesky or incomplete LU) and triangular solver are combined together in iterative solvers, for example PCG and GMRES. If the user always uses general matrix (instead of symmetric matrix), there is no need to support other than general matrix in preconditioners. Therefore the new routines, `[bsr|csr]sv2` (triangular solver), `[bsr|csr]ilu02` (incomplete LU) and `[bsr|csr]ic02` (incomplete Cholesky), only support matrix type [`cusparseMatrixType_t::CUSPARSE_MATRIX_TYPE_GENERAL`].
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct cusparseMatrixType_t(pub ::core::ffi::c_uint);
@@ -894,6 +894,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Parameters
     ///
     /// - `descrA`: the matrix descriptor.
+    ///
+    /// # Return value
+    ///
+    /// One of the enumerated matrix types.
     pub fn cusparseGetMatType(descrA: cusparseMatDescr_t) -> cusparseMatrixType_t;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -913,6 +917,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Parameters
     ///
     /// - `descrA`: the matrix descriptor.
+    ///
+    /// # Return value
+    ///
+    /// One of the enumerated fillMode types.
     pub fn cusparseGetMatFillMode(descrA: cusparseMatDescr_t) -> cusparseFillMode_t;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -932,6 +940,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Parameters
     ///
     /// - `descrA`: the matrix descriptor.
+    ///
+    /// # Return value
+    ///
+    /// One of the enumerated diagType types.
     pub fn cusparseGetMatDiagType(descrA: cusparseMatDescr_t) -> cusparseDiagType_t;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -951,6 +963,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Parameters
     ///
     /// - `descrA`: the matrix descriptor.
+    ///
+    /// # Return value
+    ///
+    /// One of the enumerated indexBase types.
     pub fn cusparseGetMatIndexBase(descrA: cusparseMatDescr_t) -> cusparseIndexBase_t;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -1112,8 +1128,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{op}(A) =
     /// \begin{cases}
-    /// A & \text{if } trans = \text{CUSPARSE_OPERATION_NON_TRANSPOSE} \\
-    /// A^T & \text{if } trans = \text{CUSPARSE_OPERATION_TRANSPOSE}
+    /// A & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE} \\\\
+    /// A^T & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_TRANSPOSE}
     /// \end{cases}
     /// $$
     ///
@@ -1164,8 +1180,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{op}(A) =
     /// \begin{cases}
-    /// A & \text{if } trans = \text{CUSPARSE_OPERATION_NON_TRANSPOSE} \\
-    /// A^T & \text{if } trans = \text{CUSPARSE_OPERATION_TRANSPOSE}
+    /// A & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE} \\\\
+    /// A^T & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_TRANSPOSE}
     /// \end{cases}
     /// $$
     ///
@@ -1216,8 +1232,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{op}(A) =
     /// \begin{cases}
-    /// A & \text{if } trans = \text{CUSPARSE_OPERATION_NON_TRANSPOSE} \\
-    /// A^T & \text{if } trans = \text{CUSPARSE_OPERATION_TRANSPOSE}
+    /// A & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE} \\\\
+    /// A^T & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_TRANSPOSE}
     /// \end{cases}
     /// $$
     ///
@@ -1268,8 +1284,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{op}(A) =
     /// \begin{cases}
-    /// A & \text{if } trans = \text{CUSPARSE_OPERATION_NON_TRANSPOSE} \\
-    /// A^T & \text{if } trans = \text{CUSPARSE_OPERATION_TRANSPOSE}
+    /// A & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE} \\\\
+    /// A^T & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_TRANSPOSE}
     /// \end{cases}
     /// $$
     ///
@@ -1320,9 +1336,9 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{op}(A) =
     /// \begin{cases}
-    /// A & \text{if } trans = \text{CUSPARSE_OPERATION_NON_TRANSPOSE} \\
-    /// A^T & \text{if } trans = \text{CUSPARSE_OPERATION_TRANSPOSE} \\
-    /// A^H & \text{if } trans = \text{CUSPARSE_OPERATION_CONJUGATE_TRANSPOSE}
+    /// A & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE} \\\\
+    /// A^T & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_TRANSPOSE} \\\\
+    /// A^H & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_CONJUGATE\\\_TRANSPOSE}
     /// \end{cases}
     /// $$
     ///
@@ -1370,9 +1386,9 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{op}(A) =
     /// \begin{cases}
-    /// A & \text{if } trans = \text{CUSPARSE_OPERATION_NON_TRANSPOSE} \\
-    /// A^T & \text{if } trans = \text{CUSPARSE_OPERATION_TRANSPOSE} \\
-    /// A^H & \text{if } trans = \text{CUSPARSE_OPERATION_CONJUGATE_TRANSPOSE}
+    /// A & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE} \\\\
+    /// A^T & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_TRANSPOSE} \\\\
+    /// A^H & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_CONJUGATE\\\_TRANSPOSE}
     /// \end{cases}
     /// $$
     ///
@@ -1420,9 +1436,9 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{op}(A) =
     /// \begin{cases}
-    /// A & \text{if } trans = \text{CUSPARSE_OPERATION_NON_TRANSPOSE} \\
-    /// A^T & \text{if } trans = \text{CUSPARSE_OPERATION_TRANSPOSE} \\
-    /// A^H & \text{if } trans = \text{CUSPARSE_OPERATION_CONJUGATE_TRANSPOSE}
+    /// A & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE} \\\\
+    /// A^T & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_TRANSPOSE} \\\\
+    /// A^H & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_CONJUGATE\\\_TRANSPOSE}
     /// \end{cases}
     /// $$
     ///
@@ -1470,9 +1486,9 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{op}(A) =
     /// \begin{cases}
-    /// A & \text{if } trans = \text{CUSPARSE_OPERATION_NON_TRANSPOSE} \\
-    /// A^T & \text{if } trans = \text{CUSPARSE_OPERATION_TRANSPOSE} \\
-    /// A^H & \text{if } trans = \text{CUSPARSE_OPERATION_CONJUGATE_TRANSPOSE}
+    /// A & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE} \\\\
+    /// A^T & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_TRANSPOSE} \\\\
+    /// A^H & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_CONJUGATE\\\_TRANSPOSE}
     /// \end{cases}
     /// $$
     ///
@@ -1520,9 +1536,9 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{op}(A) =
     /// \begin{cases}
-    /// A & \text{if } trans = \text{CUSPARSE_OPERATION_NON_TRANSPOSE} \\
-    /// A^T & \text{if } trans = \text{CUSPARSE_OPERATION_TRANSPOSE} \\
-    /// A^H & \text{if } trans = \text{CUSPARSE_OPERATION_CONJUGATE_TRANSPOSE}
+    /// A & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE} \\\\
+    /// A^T & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_TRANSPOSE} \\\\
+    /// A^H & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_CONJUGATE\\\_TRANSPOSE}
     /// \end{cases}
     /// $$
     ///
@@ -1538,13 +1554,13 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// For example, the following `bsrRowPtr` and `bsrEndPtr` can represent matrix $\bar{A}$:
     ///
-    /// Further we can use a mask operator (specified by array `bsrMaskPtr`) to update particular block row indices of $y$ only because $y_{1}$ is never changed. In this case, `bsrMaskPtr`$=$ \[2\] and `sizeOfMask`=1.
+    /// Further we can use a mask operator (specified by array `bsrMaskPtr`) to update particular block row indices of $y$ only because $y\_{1}$ is never changed. In this case, `bsrMaskPtr`$=$ \[2\] and `sizeOfMask`=1.
     ///
     /// The mask operator is equivalent to the following operation:
     ///
     /// If a block row is not present in the `bsrMaskPtr`, then no calculation is performed on that row, and the corresponding value in `y` is unmodified. The question mark “?” is used to inidcate row blocks not in `bsrMaskPtr`.
     ///
-    /// In this case, first row block is not present in `bsrMaskPtr`, so `bsrRowPtr\[0\]` and `bsrEndPtr\[0\]` are not touched also.
+    /// In this case, first row block is not present in `bsrMaskPtr`, so `bsrRowPtr[0]` and `bsrEndPtr[0]` are not touched also.
     ///
     /// `bsrxmv()` has the following properties:
     ///
@@ -1598,9 +1614,9 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{op}(A) =
     /// \begin{cases}
-    /// A & \text{if } trans = \text{CUSPARSE_OPERATION_NON_TRANSPOSE} \\
-    /// A^T & \text{if } trans = \text{CUSPARSE_OPERATION_TRANSPOSE} \\
-    /// A^H & \text{if } trans = \text{CUSPARSE_OPERATION_CONJUGATE_TRANSPOSE}
+    /// A & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE} \\\\
+    /// A^T & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_TRANSPOSE} \\\\
+    /// A^H & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_CONJUGATE\\\_TRANSPOSE}
     /// \end{cases}
     /// $$
     ///
@@ -1616,13 +1632,13 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// For example, the following `bsrRowPtr` and `bsrEndPtr` can represent matrix $\bar{A}$:
     ///
-    /// Further we can use a mask operator (specified by array `bsrMaskPtr`) to update particular block row indices of $y$ only because $y_{1}$ is never changed. In this case, `bsrMaskPtr`$=$ \[2\] and `sizeOfMask`=1.
+    /// Further we can use a mask operator (specified by array `bsrMaskPtr`) to update particular block row indices of $y$ only because $y\_{1}$ is never changed. In this case, `bsrMaskPtr`$=$ \[2\] and `sizeOfMask`=1.
     ///
     /// The mask operator is equivalent to the following operation:
     ///
     /// If a block row is not present in the `bsrMaskPtr`, then no calculation is performed on that row, and the corresponding value in `y` is unmodified. The question mark “?” is used to inidcate row blocks not in `bsrMaskPtr`.
     ///
-    /// In this case, first row block is not present in `bsrMaskPtr`, so `bsrRowPtr\[0\]` and `bsrEndPtr\[0\]` are not touched also.
+    /// In this case, first row block is not present in `bsrMaskPtr`, so `bsrRowPtr[0]` and `bsrEndPtr[0]` are not touched also.
     ///
     /// `bsrxmv()` has the following properties:
     ///
@@ -1676,9 +1692,9 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{op}(A) =
     /// \begin{cases}
-    /// A & \text{if } trans = \text{CUSPARSE_OPERATION_NON_TRANSPOSE} \\
-    /// A^T & \text{if } trans = \text{CUSPARSE_OPERATION_TRANSPOSE} \\
-    /// A^H & \text{if } trans = \text{CUSPARSE_OPERATION_CONJUGATE_TRANSPOSE}
+    /// A & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE} \\\\
+    /// A^T & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_TRANSPOSE} \\\\
+    /// A^H & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_CONJUGATE\\\_TRANSPOSE}
     /// \end{cases}
     /// $$
     ///
@@ -1694,13 +1710,13 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// For example, the following `bsrRowPtr` and `bsrEndPtr` can represent matrix $\bar{A}$:
     ///
-    /// Further we can use a mask operator (specified by array `bsrMaskPtr`) to update particular block row indices of $y$ only because $y_{1}$ is never changed. In this case, `bsrMaskPtr`$=$ \[2\] and `sizeOfMask`=1.
+    /// Further we can use a mask operator (specified by array `bsrMaskPtr`) to update particular block row indices of $y$ only because $y\_{1}$ is never changed. In this case, `bsrMaskPtr`$=$ \[2\] and `sizeOfMask`=1.
     ///
     /// The mask operator is equivalent to the following operation:
     ///
     /// If a block row is not present in the `bsrMaskPtr`, then no calculation is performed on that row, and the corresponding value in `y` is unmodified. The question mark “?” is used to inidcate row blocks not in `bsrMaskPtr`.
     ///
-    /// In this case, first row block is not present in `bsrMaskPtr`, so `bsrRowPtr\[0\]` and `bsrEndPtr\[0\]` are not touched also.
+    /// In this case, first row block is not present in `bsrMaskPtr`, so `bsrRowPtr[0]` and `bsrEndPtr[0]` are not touched also.
     ///
     /// `bsrxmv()` has the following properties:
     ///
@@ -1754,9 +1770,9 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{op}(A) =
     /// \begin{cases}
-    /// A & \text{if } trans = \text{CUSPARSE_OPERATION_NON_TRANSPOSE} \\
-    /// A^T & \text{if } trans = \text{CUSPARSE_OPERATION_TRANSPOSE} \\
-    /// A^H & \text{if } trans = \text{CUSPARSE_OPERATION_CONJUGATE_TRANSPOSE}
+    /// A & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE} \\\\
+    /// A^T & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_TRANSPOSE} \\\\
+    /// A^H & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_CONJUGATE\\\_TRANSPOSE}
     /// \end{cases}
     /// $$
     ///
@@ -1772,13 +1788,13 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// For example, the following `bsrRowPtr` and `bsrEndPtr` can represent matrix $\bar{A}$:
     ///
-    /// Further we can use a mask operator (specified by array `bsrMaskPtr`) to update particular block row indices of $y$ only because $y_{1}$ is never changed. In this case, `bsrMaskPtr`$=$ \[2\] and `sizeOfMask`=1.
+    /// Further we can use a mask operator (specified by array `bsrMaskPtr`) to update particular block row indices of $y$ only because $y\_{1}$ is never changed. In this case, `bsrMaskPtr`$=$ \[2\] and `sizeOfMask`=1.
     ///
     /// The mask operator is equivalent to the following operation:
     ///
     /// If a block row is not present in the `bsrMaskPtr`, then no calculation is performed on that row, and the corresponding value in `y` is unmodified. The question mark “?” is used to inidcate row blocks not in `bsrMaskPtr`.
     ///
-    /// In this case, first row block is not present in `bsrMaskPtr`, so `bsrRowPtr\[0\]` and `bsrEndPtr\[0\]` are not touched also.
+    /// In this case, first row block is not present in `bsrMaskPtr`, so `bsrRowPtr[0]` and `bsrEndPtr[0]` are not touched also.
     ///
     /// `bsrxmv()` has the following properties:
     ///
@@ -1855,9 +1871,9 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{op}(A) =
     /// \begin{cases}
-    /// A & \text{if } trans = \text{CUSPARSE_OPERATION_NON_TRANSPOSE} \\
-    /// A^T & \text{if } trans = \text{CUSPARSE_OPERATION_TRANSPOSE} \\
-    /// A^H & \text{if } trans = \text{CUSPARSE_OPERATION_CONJUGATE_TRANSPOSE}
+    /// A & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE} \\\\
+    /// A^T & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_TRANSPOSE} \\\\
+    /// A^H & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_CONJUGATE\\\_TRANSPOSE}
     /// \end{cases}
     /// $$
     ///
@@ -1893,9 +1909,9 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{op}(A) =
     /// \begin{cases}
-    /// A & \text{if } trans = \text{CUSPARSE_OPERATION_NON_TRANSPOSE} \\
-    /// A^T & \text{if } trans = \text{CUSPARSE_OPERATION_TRANSPOSE} \\
-    /// A^H & \text{if } trans = \text{CUSPARSE_OPERATION_CONJUGATE_TRANSPOSE}
+    /// A & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE} \\\\
+    /// A^T & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_TRANSPOSE} \\\\
+    /// A^H & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_CONJUGATE\\\_TRANSPOSE}
     /// \end{cases}
     /// $$
     ///
@@ -1931,9 +1947,9 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{op}(A) =
     /// \begin{cases}
-    /// A & \text{if } trans = \text{CUSPARSE_OPERATION_NON_TRANSPOSE} \\
-    /// A^T & \text{if } trans = \text{CUSPARSE_OPERATION_TRANSPOSE} \\
-    /// A^H & \text{if } trans = \text{CUSPARSE_OPERATION_CONJUGATE_TRANSPOSE}
+    /// A & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE} \\\\
+    /// A^T & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_TRANSPOSE} \\\\
+    /// A^H & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_CONJUGATE\\\_TRANSPOSE}
     /// \end{cases}
     /// $$
     ///
@@ -1969,9 +1985,9 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{op}(A) =
     /// \begin{cases}
-    /// A & \text{if } trans = \text{CUSPARSE_OPERATION_NON_TRANSPOSE} \\
-    /// A^T & \text{if } trans = \text{CUSPARSE_OPERATION_TRANSPOSE} \\
-    /// A^H & \text{if } trans = \text{CUSPARSE_OPERATION_CONJUGATE_TRANSPOSE}
+    /// A & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE} \\\\
+    /// A^T & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_TRANSPOSE} \\\\
+    /// A^H & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_CONJUGATE\\\_TRANSPOSE}
     /// \end{cases}
     /// $$
     ///
@@ -2091,9 +2107,9 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{op}(A) =
     /// \begin{cases}
-    /// A & \text{if } trans = \text{CUSPARSE_OPERATION_NON_TRANSPOSE} \\
-    /// A^T & \text{if } trans = \text{CUSPARSE_OPERATION_TRANSPOSE} \\
-    /// A^H & \text{if } trans = \text{CUSPARSE_OPERATION_CONJUGATE_TRANSPOSE}
+    /// A & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE} \\\\
+    /// A^T & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_TRANSPOSE} \\\\
+    /// A^H & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_CONJUGATE\\\_TRANSPOSE}
     /// \end{cases}
     /// $$
     ///
@@ -2139,9 +2155,9 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{op}(A) =
     /// \begin{cases}
-    /// A & \text{if } trans = \text{CUSPARSE_OPERATION_NON_TRANSPOSE} \\
-    /// A^T & \text{if } trans = \text{CUSPARSE_OPERATION_TRANSPOSE} \\
-    /// A^H & \text{if } trans = \text{CUSPARSE_OPERATION_CONJUGATE_TRANSPOSE}
+    /// A & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE} \\\\
+    /// A^T & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_TRANSPOSE} \\\\
+    /// A^H & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_CONJUGATE\\\_TRANSPOSE}
     /// \end{cases}
     /// $$
     ///
@@ -2187,9 +2203,9 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{op}(A) =
     /// \begin{cases}
-    /// A & \text{if } trans = \text{CUSPARSE_OPERATION_NON_TRANSPOSE} \\
-    /// A^T & \text{if } trans = \text{CUSPARSE_OPERATION_TRANSPOSE} \\
-    /// A^H & \text{if } trans = \text{CUSPARSE_OPERATION_CONJUGATE_TRANSPOSE}
+    /// A & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE} \\\\
+    /// A^T & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_TRANSPOSE} \\\\
+    /// A^H & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_CONJUGATE\\\_TRANSPOSE}
     /// \end{cases}
     /// $$
     ///
@@ -2235,9 +2251,9 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{op}(A) =
     /// \begin{cases}
-    /// A & \text{if } trans = \text{CUSPARSE_OPERATION_NON_TRANSPOSE} \\
-    /// A^T & \text{if } trans = \text{CUSPARSE_OPERATION_TRANSPOSE} \\
-    /// A^H & \text{if } trans = \text{CUSPARSE_OPERATION_CONJUGATE_TRANSPOSE}
+    /// A & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE} \\\\
+    /// A^T & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_TRANSPOSE} \\\\
+    /// A^H & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_CONJUGATE\\\_TRANSPOSE}
     /// \end{cases}
     /// $$
     ///
@@ -2283,9 +2299,9 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{op}(A) =
     /// \begin{cases}
-    /// A & \text{if } trans = \text{CUSPARSE_OPERATION_NON_TRANSPOSE} \\
-    /// A^T & \text{if } trans = \text{CUSPARSE_OPERATION_TRANSPOSE} \\
-    /// A^H & \text{if } trans = \text{CUSPARSE_OPERATION_CONJUGATE_TRANSPOSE}
+    /// A & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE} \\\\
+    /// A^T & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_TRANSPOSE} \\\\
+    /// A^H & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_CONJUGATE\\\_TRANSPOSE}
     /// \end{cases}
     /// $$
     ///
@@ -2336,9 +2352,9 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{op}(A) =
     /// \begin{cases}
-    /// A & \text{if } trans = \text{CUSPARSE_OPERATION_NON_TRANSPOSE} \\
-    /// A^T & \text{if } trans = \text{CUSPARSE_OPERATION_TRANSPOSE} \\
-    /// A^H & \text{if } trans = \text{CUSPARSE_OPERATION_CONJUGATE_TRANSPOSE}
+    /// A & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE} \\\\
+    /// A^T & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_TRANSPOSE} \\\\
+    /// A^H & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_CONJUGATE\\\_TRANSPOSE}
     /// \end{cases}
     /// $$
     ///
@@ -2389,9 +2405,9 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{op}(A) =
     /// \begin{cases}
-    /// A & \text{if } trans = \text{CUSPARSE_OPERATION_NON_TRANSPOSE} \\
-    /// A^T & \text{if } trans = \text{CUSPARSE_OPERATION_TRANSPOSE} \\
-    /// A^H & \text{if } trans = \text{CUSPARSE_OPERATION_CONJUGATE_TRANSPOSE}
+    /// A & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE} \\\\
+    /// A^T & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_TRANSPOSE} \\\\
+    /// A^H & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_CONJUGATE\\\_TRANSPOSE}
     /// \end{cases}
     /// $$
     ///
@@ -2442,9 +2458,9 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{op}(A) =
     /// \begin{cases}
-    /// A & \text{if } trans = \text{CUSPARSE_OPERATION_NON_TRANSPOSE} \\
-    /// A^T & \text{if } trans = \text{CUSPARSE_OPERATION_TRANSPOSE} \\
-    /// A^H & \text{if } trans = \text{CUSPARSE_OPERATION_CONJUGATE_TRANSPOSE}
+    /// A & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE} \\\\
+    /// A^T & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_TRANSPOSE} \\\\
+    /// A^H & \text{if } trans = \text{CUSPARSE\\\_OPERATION\\\_CONJUGATE\\\_TRANSPOSE}
     /// \end{cases}
     /// $$
     ///
@@ -2495,9 +2511,9 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{op}(A) =
     /// \begin{cases}
-    /// A & \text{if } transA = \text{CUSPARSE_OPERATION_NON_TRANSPOSE} \\
-    /// A^T & \text{if } transA = \text{CUSPARSE_OPERATION_TRANSPOSE (not supported)} \\
-    /// A^H & \text{if } transA = \text{CUSPARSE_OPERATION_CONJUGATE_TRANSPOSE (not supported)}
+    /// A & \text{if } transA = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE} \\\\
+    /// A^T & \text{if } transA = \text{CUSPARSE\\\_OPERATION\\\_TRANSPOSE (not supported)} \\\\
+    /// A^H & \text{if } transA = \text{CUSPARSE\\\_OPERATION\\\_CONJUGATE\\\_TRANSPOSE (not supported)}
     /// \end{cases}
     /// $$
     ///
@@ -2505,9 +2521,9 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{op}(B) =
     /// \begin{cases}
-    /// B & \text{if } transB = \text{CUSPARSE_OPERATION_NON_TRANSPOSE} \\
-    /// B^T & \text{if } transB = \text{CUSPARSE_OPERATION_TRANSPOSE} \\
-    /// B^H & \text{if } transB = \text{CUSPARSE_OPERATION_CONJUGATE_TRANSPOSE (not supported)}
+    /// B & \text{if } transB = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE} \\\\
+    /// B^T & \text{if } transB = \text{CUSPARSE\\\_OPERATION\\\_TRANSPOSE} \\\\
+    /// B^H & \text{if } transB = \text{CUSPARSE\\\_OPERATION\\\_CONJUGATE\\\_TRANSPOSE (not supported)}
     /// \end{cases}
     /// $$
     ///
@@ -2563,9 +2579,9 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{op}(A) =
     /// \begin{cases}
-    /// A & \text{if } transA = \text{CUSPARSE_OPERATION_NON_TRANSPOSE} \\
-    /// A^T & \text{if } transA = \text{CUSPARSE_OPERATION_TRANSPOSE (not supported)} \\
-    /// A^H & \text{if } transA = \text{CUSPARSE_OPERATION_CONJUGATE_TRANSPOSE (not supported)}
+    /// A & \text{if } transA = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE} \\\\
+    /// A^T & \text{if } transA = \text{CUSPARSE\\\_OPERATION\\\_TRANSPOSE (not supported)} \\\\
+    /// A^H & \text{if } transA = \text{CUSPARSE\\\_OPERATION\\\_CONJUGATE\\\_TRANSPOSE (not supported)}
     /// \end{cases}
     /// $$
     ///
@@ -2573,9 +2589,9 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{op}(B) =
     /// \begin{cases}
-    /// B & \text{if } transB = \text{CUSPARSE_OPERATION_NON_TRANSPOSE} \\
-    /// B^T & \text{if } transB = \text{CUSPARSE_OPERATION_TRANSPOSE} \\
-    /// B^H & \text{if } transB = \text{CUSPARSE_OPERATION_CONJUGATE_TRANSPOSE (not supported)}
+    /// B & \text{if } transB = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE} \\\\
+    /// B^T & \text{if } transB = \text{CUSPARSE\\\_OPERATION\\\_TRANSPOSE} \\\\
+    /// B^H & \text{if } transB = \text{CUSPARSE\\\_OPERATION\\\_CONJUGATE\\\_TRANSPOSE (not supported)}
     /// \end{cases}
     /// $$
     ///
@@ -2631,9 +2647,9 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{op}(A) =
     /// \begin{cases}
-    /// A & \text{if } transA = \text{CUSPARSE_OPERATION_NON_TRANSPOSE} \\
-    /// A^T & \text{if } transA = \text{CUSPARSE_OPERATION_TRANSPOSE (not supported)} \\
-    /// A^H & \text{if } transA = \text{CUSPARSE_OPERATION_CONJUGATE_TRANSPOSE (not supported)}
+    /// A & \text{if } transA = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE} \\\\
+    /// A^T & \text{if } transA = \text{CUSPARSE\\\_OPERATION\\\_TRANSPOSE (not supported)} \\\\
+    /// A^H & \text{if } transA = \text{CUSPARSE\\\_OPERATION\\\_CONJUGATE\\\_TRANSPOSE (not supported)}
     /// \end{cases}
     /// $$
     ///
@@ -2641,9 +2657,9 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{op}(B) =
     /// \begin{cases}
-    /// B & \text{if } transB = \text{CUSPARSE_OPERATION_NON_TRANSPOSE} \\
-    /// B^T & \text{if } transB = \text{CUSPARSE_OPERATION_TRANSPOSE} \\
-    /// B^H & \text{if } transB = \text{CUSPARSE_OPERATION_CONJUGATE_TRANSPOSE (not supported)}
+    /// B & \text{if } transB = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE} \\\\
+    /// B^T & \text{if } transB = \text{CUSPARSE\\\_OPERATION\\\_TRANSPOSE} \\\\
+    /// B^H & \text{if } transB = \text{CUSPARSE\\\_OPERATION\\\_CONJUGATE\\\_TRANSPOSE (not supported)}
     /// \end{cases}
     /// $$
     ///
@@ -2699,9 +2715,9 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{op}(A) =
     /// \begin{cases}
-    /// A & \text{if } transA = \text{CUSPARSE_OPERATION_NON_TRANSPOSE} \\
-    /// A^T & \text{if } transA = \text{CUSPARSE_OPERATION_TRANSPOSE (not supported)} \\
-    /// A^H & \text{if } transA = \text{CUSPARSE_OPERATION_CONJUGATE_TRANSPOSE (not supported)}
+    /// A & \text{if } transA = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE} \\\\
+    /// A^T & \text{if } transA = \text{CUSPARSE\\\_OPERATION\\\_TRANSPOSE (not supported)} \\\\
+    /// A^H & \text{if } transA = \text{CUSPARSE\\\_OPERATION\\\_CONJUGATE\\\_TRANSPOSE (not supported)}
     /// \end{cases}
     /// $$
     ///
@@ -2709,9 +2725,9 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{op}(B) =
     /// \begin{cases}
-    /// B & \text{if } transB = \text{CUSPARSE_OPERATION_NON_TRANSPOSE} \\
-    /// B^T & \text{if } transB = \text{CUSPARSE_OPERATION_TRANSPOSE} \\
-    /// B^H & \text{if } transB = \text{CUSPARSE_OPERATION_CONJUGATE_TRANSPOSE (not supported)}
+    /// B & \text{if } transB = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE} \\\\
+    /// B^T & \text{if } transB = \text{CUSPARSE\\\_OPERATION\\\_TRANSPOSE} \\\\
+    /// B^H & \text{if } transB = \text{CUSPARSE\\\_OPERATION\\\_CONJUGATE\\\_TRANSPOSE (not supported)}
     /// \end{cases}
     /// $$
     ///
@@ -2788,7 +2804,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// `A` is an `(mb*blockDim)x(mb*blockDim)` sparse matrix that is defined in BSR storage format by the three arrays `bsrValA`, `bsrRowPtrA`, and `bsrColIndA`); `B` and `X` are the right-hand-side and the solution matrices; $\alpha$ is a scalar; and
     ///
-    /// $\operatorname{op}(A) = \text{CUSPARSE_OPERATION_NON_TRANSPOSE}$
+    /// $\operatorname{op}(A) = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE}$
     ///
     /// Although there are six combinations in terms of parameter `trans` and the upper (and lower) triangular part of `A`, `bsrsm2_bufferSize()` returns the maximum size of the buffer among these combinations. The buffer size depends on dimension `mb,blockDim` and the number of nonzeros of the matrix, `nnzb`. If the user changes the matrix, it is necessary to call `bsrsm2_bufferSize()` again to get the correct buffer size, otherwise a segmentation fault may occur.
     ///
@@ -2822,7 +2838,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// `A` is an `(mb*blockDim)x(mb*blockDim)` sparse matrix that is defined in BSR storage format by the three arrays `bsrValA`, `bsrRowPtrA`, and `bsrColIndA`); `B` and `X` are the right-hand-side and the solution matrices; $\alpha$ is a scalar; and
     ///
-    /// $\operatorname{op}(A) = \text{CUSPARSE_OPERATION_NON_TRANSPOSE}$
+    /// $\operatorname{op}(A) = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE}$
     ///
     /// Although there are six combinations in terms of parameter `trans` and the upper (and lower) triangular part of `A`, `bsrsm2_bufferSize()` returns the maximum size of the buffer among these combinations. The buffer size depends on dimension `mb,blockDim` and the number of nonzeros of the matrix, `nnzb`. If the user changes the matrix, it is necessary to call `bsrsm2_bufferSize()` again to get the correct buffer size, otherwise a segmentation fault may occur.
     ///
@@ -2856,7 +2872,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// `A` is an `(mb*blockDim)x(mb*blockDim)` sparse matrix that is defined in BSR storage format by the three arrays `bsrValA`, `bsrRowPtrA`, and `bsrColIndA`); `B` and `X` are the right-hand-side and the solution matrices; $\alpha$ is a scalar; and
     ///
-    /// $\operatorname{op}(A) = \text{CUSPARSE_OPERATION_NON_TRANSPOSE}$
+    /// $\operatorname{op}(A) = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE}$
     ///
     /// Although there are six combinations in terms of parameter `trans` and the upper (and lower) triangular part of `A`, `bsrsm2_bufferSize()` returns the maximum size of the buffer among these combinations. The buffer size depends on dimension `mb,blockDim` and the number of nonzeros of the matrix, `nnzb`. If the user changes the matrix, it is necessary to call `bsrsm2_bufferSize()` again to get the correct buffer size, otherwise a segmentation fault may occur.
     ///
@@ -2890,7 +2906,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// `A` is an `(mb*blockDim)x(mb*blockDim)` sparse matrix that is defined in BSR storage format by the three arrays `bsrValA`, `bsrRowPtrA`, and `bsrColIndA`); `B` and `X` are the right-hand-side and the solution matrices; $\alpha$ is a scalar; and
     ///
-    /// $\operatorname{op}(A) = \text{CUSPARSE_OPERATION_NON_TRANSPOSE}$
+    /// $\operatorname{op}(A) = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE}$
     ///
     /// Although there are six combinations in terms of parameter `trans` and the upper (and lower) triangular part of `A`, `bsrsm2_bufferSize()` returns the maximum size of the buffer among these combinations. The buffer size depends on dimension `mb,blockDim` and the number of nonzeros of the matrix, `nnzb`. If the user changes the matrix, it is necessary to call `bsrsm2_bufferSize()` again to get the correct buffer size, otherwise a segmentation fault may occur.
     ///
@@ -3016,15 +3032,15 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// `A` is an `(mb*blockDim)x(mb*blockDim)` sparse matrix that is defined in BSR storage format by the three arrays `bsrValA`, `bsrRowPtrA`, and `bsrColIndA`); `B` and `X` are the right-hand-side and the solution matrices; $\alpha$ is a scalar; and
     ///
-    /// $\operatorname{op}(A) = \text{CUSPARSE_OPERATION_NON_TRANSPOSE}$
+    /// $\operatorname{op}(A) = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE}$
     ///
     /// and:
     /// $$
     /// \operatorname{op}(X) =
     /// \begin{cases}
-    /// X & \text{if } transX = \text{CUSPARSE_OPERATION_NON_TRANSPOSE} \\
-    /// X^T & \text{if } transX = \text{CUSPARSE_OPERATION_TRANSPOSE} \\
-    /// X^H & \text{if } transX = \text{CUSPARSE_OPERATION_CONJUGATE_TRANSPOSE (not supported)}
+    /// X & \text{if } transX = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE} \\\\
+    /// X^T & \text{if } transX = \text{CUSPARSE\\\_OPERATION\\\_TRANSPOSE} \\\\
+    /// X^H & \text{if } transX = \text{CUSPARSE\\\_OPERATION\\\_CONJUGATE\\\_TRANSPOSE (not supported)}
     /// \end{cases}
     /// $$
     ///
@@ -3072,15 +3088,15 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// `A` is an `(mb*blockDim)x(mb*blockDim)` sparse matrix that is defined in BSR storage format by the three arrays `bsrValA`, `bsrRowPtrA`, and `bsrColIndA`); `B` and `X` are the right-hand-side and the solution matrices; $\alpha$ is a scalar; and
     ///
-    /// $\operatorname{op}(A) = \text{CUSPARSE_OPERATION_NON_TRANSPOSE}$
+    /// $\operatorname{op}(A) = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE}$
     ///
     /// and:
     /// $$
     /// \operatorname{op}(X) =
     /// \begin{cases}
-    /// X & \text{if } transX = \text{CUSPARSE_OPERATION_NON_TRANSPOSE} \\
-    /// X^T & \text{if } transX = \text{CUSPARSE_OPERATION_TRANSPOSE} \\
-    /// X^H & \text{if } transX = \text{CUSPARSE_OPERATION_CONJUGATE_TRANSPOSE (not supported)}
+    /// X & \text{if } transX = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE} \\\\
+    /// X^T & \text{if } transX = \text{CUSPARSE\\\_OPERATION\\\_TRANSPOSE} \\\\
+    /// X^H & \text{if } transX = \text{CUSPARSE\\\_OPERATION\\\_CONJUGATE\\\_TRANSPOSE (not supported)}
     /// \end{cases}
     /// $$
     ///
@@ -3128,15 +3144,15 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// `A` is an `(mb*blockDim)x(mb*blockDim)` sparse matrix that is defined in BSR storage format by the three arrays `bsrValA`, `bsrRowPtrA`, and `bsrColIndA`); `B` and `X` are the right-hand-side and the solution matrices; $\alpha$ is a scalar; and
     ///
-    /// $\operatorname{op}(A) = \text{CUSPARSE_OPERATION_NON_TRANSPOSE}$
+    /// $\operatorname{op}(A) = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE}$
     ///
     /// and:
     /// $$
     /// \operatorname{op}(X) =
     /// \begin{cases}
-    /// X & \text{if } transX = \text{CUSPARSE_OPERATION_NON_TRANSPOSE} \\
-    /// X^T & \text{if } transX = \text{CUSPARSE_OPERATION_TRANSPOSE} \\
-    /// X^H & \text{if } transX = \text{CUSPARSE_OPERATION_CONJUGATE_TRANSPOSE (not supported)}
+    /// X & \text{if } transX = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE} \\\\
+    /// X^T & \text{if } transX = \text{CUSPARSE\\\_OPERATION\\\_TRANSPOSE} \\\\
+    /// X^H & \text{if } transX = \text{CUSPARSE\\\_OPERATION\\\_CONJUGATE\\\_TRANSPOSE (not supported)}
     /// \end{cases}
     /// $$
     ///
@@ -3184,15 +3200,15 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// `A` is an `(mb*blockDim)x(mb*blockDim)` sparse matrix that is defined in BSR storage format by the three arrays `bsrValA`, `bsrRowPtrA`, and `bsrColIndA`); `B` and `X` are the right-hand-side and the solution matrices; $\alpha$ is a scalar; and
     ///
-    /// $\operatorname{op}(A) = \text{CUSPARSE_OPERATION_NON_TRANSPOSE}$
+    /// $\operatorname{op}(A) = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE}$
     ///
     /// and:
     /// $$
     /// \operatorname{op}(X) =
     /// \begin{cases}
-    /// X & \text{if } transX = \text{CUSPARSE_OPERATION_NON_TRANSPOSE} \\
-    /// X^T & \text{if } transX = \text{CUSPARSE_OPERATION_TRANSPOSE} \\
-    /// X^H & \text{if } transX = \text{CUSPARSE_OPERATION_CONJUGATE_TRANSPOSE (not supported)}
+    /// X & \text{if } transX = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE} \\\\
+    /// X^T & \text{if } transX = \text{CUSPARSE\\\_OPERATION\\\_TRANSPOSE} \\\\
+    /// X^H & \text{if } transX = \text{CUSPARSE\\\_OPERATION\\\_CONJUGATE\\\_TRANSPOSE (not supported)}
     /// \end{cases}
     /// $$
     ///
@@ -3240,14 +3256,14 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// `A` is an `(mb*blockDim)x(mb*blockDim)` sparse matrix that is defined in BSR storage format by the three arrays `bsrValA`, `bsrRowPtrA`, and `bsrColIndA`); `B` and `X` are the right-hand-side and the solution matrices; $\alpha$ is a scalar, and
     ///
-    /// $\operatorname{op}(A) = \text{CUSPARSE_OPERATION_NON_TRANSPOSE}$
+    /// $\operatorname{op}(A) = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE}$
     ///
     /// and:
     /// $$
     /// \operatorname{op}(X) =
     /// \begin{cases}
-    /// X & \text{if } transX = \text{CUSPARSE_OPERATION_NON_TRANSPOSE} \\
-    /// X^T & \text{if } transX = \text{CUSPARSE_OPERATION_TRANSPOSE} \\
+    /// X & \text{if } transX = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE} \\\\
+    /// X^T & \text{if } transX = \text{CUSPARSE\\\_OPERATION\\\_TRANSPOSE} \\\\
     /// X^H & \text{not supported}
     /// \end{cases}
     /// $$
@@ -3307,14 +3323,14 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// `A` is an `(mb*blockDim)x(mb*blockDim)` sparse matrix that is defined in BSR storage format by the three arrays `bsrValA`, `bsrRowPtrA`, and `bsrColIndA`); `B` and `X` are the right-hand-side and the solution matrices; $\alpha$ is a scalar, and
     ///
-    /// $\operatorname{op}(A) = \text{CUSPARSE_OPERATION_NON_TRANSPOSE}$
+    /// $\operatorname{op}(A) = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE}$
     ///
     /// and:
     /// $$
     /// \operatorname{op}(X) =
     /// \begin{cases}
-    /// X & \text{if } transX = \text{CUSPARSE_OPERATION_NON_TRANSPOSE} \\
-    /// X^T & \text{if } transX = \text{CUSPARSE_OPERATION_TRANSPOSE} \\
+    /// X & \text{if } transX = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE} \\\\
+    /// X^T & \text{if } transX = \text{CUSPARSE\\\_OPERATION\\\_TRANSPOSE} \\\\
     /// X^H & \text{not supported}
     /// \end{cases}
     /// $$
@@ -3374,14 +3390,14 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// `A` is an `(mb*blockDim)x(mb*blockDim)` sparse matrix that is defined in BSR storage format by the three arrays `bsrValA`, `bsrRowPtrA`, and `bsrColIndA`); `B` and `X` are the right-hand-side and the solution matrices; $\alpha$ is a scalar, and
     ///
-    /// $\operatorname{op}(A) = \text{CUSPARSE_OPERATION_NON_TRANSPOSE}$
+    /// $\operatorname{op}(A) = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE}$
     ///
     /// and:
     /// $$
     /// \operatorname{op}(X) =
     /// \begin{cases}
-    /// X & \text{if } transX = \text{CUSPARSE_OPERATION_NON_TRANSPOSE} \\
-    /// X^T & \text{if } transX = \text{CUSPARSE_OPERATION_TRANSPOSE} \\
+    /// X & \text{if } transX = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE} \\\\
+    /// X^T & \text{if } transX = \text{CUSPARSE\\\_OPERATION\\\_TRANSPOSE} \\\\
     /// X^H & \text{not supported}
     /// \end{cases}
     /// $$
@@ -3441,14 +3457,14 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// `A` is an `(mb*blockDim)x(mb*blockDim)` sparse matrix that is defined in BSR storage format by the three arrays `bsrValA`, `bsrRowPtrA`, and `bsrColIndA`); `B` and `X` are the right-hand-side and the solution matrices; $\alpha$ is a scalar, and
     ///
-    /// $\operatorname{op}(A) = \text{CUSPARSE_OPERATION_NON_TRANSPOSE}$
+    /// $\operatorname{op}(A) = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE}$
     ///
     /// and:
     /// $$
     /// \operatorname{op}(X) =
     /// \begin{cases}
-    /// X & \text{if } transX = \text{CUSPARSE_OPERATION_NON_TRANSPOSE} \\
-    /// X^T & \text{if } transX = \text{CUSPARSE_OPERATION_TRANSPOSE} \\
+    /// X & \text{if } transX = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE} \\\\
+    /// X^T & \text{if } transX = \text{CUSPARSE\\\_OPERATION\\\_TRANSPOSE} \\\\
     /// X^H & \text{not supported}
     /// \end{cases}
     /// $$
@@ -4239,7 +4255,7 @@ singe_loader::functions! { crate::LIBRARY;
     /// | [`cusparseStatus_t::CUSPARSE_STATUS_SUCCESS`] | the operation completed successfully. |
     /// | [`cusparseStatus_t::CUSPARSE_STATUS_NOT_INITIALIZED`] | the library was not initialized. |
     /// | [`cusparseStatus_t::CUSPARSE_STATUS_ALLOC_FAILED`] | the resources could not be allocated. |
-    /// | [`cusparseStatus_t::CUSPARSE_STATUS_INVALID_VALUE`] | invalid parameters were passed (`mb,nnzb&lt;=0`), base index is not 0 or 1. |
+    /// | [`cusparseStatus_t::CUSPARSE_STATUS_INVALID_VALUE`] | invalid parameters were passed (`mb,nnzb<=0`), base index is not 0 or 1. |
     /// | [`cusparseStatus_t::CUSPARSE_STATUS_ARCH_MISMATCH`] | the device only supports compute capability 2.0 and above. |
     /// | [`cusparseStatus_t::CUSPARSE_STATUS_INTERNAL_ERROR`] | an internal operation failed. |
     /// | [`cusparseStatus_t::CUSPARSE_STATUS_MATRIX_TYPE_NOT_SUPPORTED`] | the matrix type is not supported. |
@@ -4276,7 +4292,7 @@ singe_loader::functions! { crate::LIBRARY;
     /// | [`cusparseStatus_t::CUSPARSE_STATUS_SUCCESS`] | the operation completed successfully. |
     /// | [`cusparseStatus_t::CUSPARSE_STATUS_NOT_INITIALIZED`] | the library was not initialized. |
     /// | [`cusparseStatus_t::CUSPARSE_STATUS_ALLOC_FAILED`] | the resources could not be allocated. |
-    /// | [`cusparseStatus_t::CUSPARSE_STATUS_INVALID_VALUE`] | invalid parameters were passed (`mb,nnzb&lt;=0`), base index is not 0 or 1. |
+    /// | [`cusparseStatus_t::CUSPARSE_STATUS_INVALID_VALUE`] | invalid parameters were passed (`mb,nnzb<=0`), base index is not 0 or 1. |
     /// | [`cusparseStatus_t::CUSPARSE_STATUS_ARCH_MISMATCH`] | the device only supports compute capability 2.0 and above. |
     /// | [`cusparseStatus_t::CUSPARSE_STATUS_INTERNAL_ERROR`] | an internal operation failed. |
     /// | [`cusparseStatus_t::CUSPARSE_STATUS_MATRIX_TYPE_NOT_SUPPORTED`] | the matrix type is not supported. |
@@ -4313,7 +4329,7 @@ singe_loader::functions! { crate::LIBRARY;
     /// | [`cusparseStatus_t::CUSPARSE_STATUS_SUCCESS`] | the operation completed successfully. |
     /// | [`cusparseStatus_t::CUSPARSE_STATUS_NOT_INITIALIZED`] | the library was not initialized. |
     /// | [`cusparseStatus_t::CUSPARSE_STATUS_ALLOC_FAILED`] | the resources could not be allocated. |
-    /// | [`cusparseStatus_t::CUSPARSE_STATUS_INVALID_VALUE`] | invalid parameters were passed (`mb,nnzb&lt;=0`), base index is not 0 or 1. |
+    /// | [`cusparseStatus_t::CUSPARSE_STATUS_INVALID_VALUE`] | invalid parameters were passed (`mb,nnzb<=0`), base index is not 0 or 1. |
     /// | [`cusparseStatus_t::CUSPARSE_STATUS_ARCH_MISMATCH`] | the device only supports compute capability 2.0 and above. |
     /// | [`cusparseStatus_t::CUSPARSE_STATUS_INTERNAL_ERROR`] | an internal operation failed. |
     /// | [`cusparseStatus_t::CUSPARSE_STATUS_MATRIX_TYPE_NOT_SUPPORTED`] | the matrix type is not supported. |
@@ -4350,7 +4366,7 @@ singe_loader::functions! { crate::LIBRARY;
     /// | [`cusparseStatus_t::CUSPARSE_STATUS_SUCCESS`] | the operation completed successfully. |
     /// | [`cusparseStatus_t::CUSPARSE_STATUS_NOT_INITIALIZED`] | the library was not initialized. |
     /// | [`cusparseStatus_t::CUSPARSE_STATUS_ALLOC_FAILED`] | the resources could not be allocated. |
-    /// | [`cusparseStatus_t::CUSPARSE_STATUS_INVALID_VALUE`] | invalid parameters were passed (`mb,nnzb&lt;=0`), base index is not 0 or 1. |
+    /// | [`cusparseStatus_t::CUSPARSE_STATUS_INVALID_VALUE`] | invalid parameters were passed (`mb,nnzb<=0`), base index is not 0 or 1. |
     /// | [`cusparseStatus_t::CUSPARSE_STATUS_ARCH_MISMATCH`] | the device only supports compute capability 2.0 and above. |
     /// | [`cusparseStatus_t::CUSPARSE_STATUS_INTERNAL_ERROR`] | an internal operation failed. |
     /// | [`cusparseStatus_t::CUSPARSE_STATUS_MATRIX_TYPE_NOT_SUPPORTED`] | the matrix type is not supported. |
@@ -4464,7 +4480,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function requires a buffer size returned by `bsrilu02_bufferSize()`. The address of `pBuffer` must be multiple of 128 bytes. If it is not, [`cusparseStatus_t::CUSPARSE_STATUS_INVALID_VALUE`] is returned.
     ///
-    /// Function `bsrilu02_analysis()` reports a structural zero and computes level information stored in the opaque structure `info`. The level information can extract more parallelism during incomplete LU factorization. However `bsrilu02()` can be done without level information. To disable level information, the user needs to specify the parameter `policy` of `bsrilu02\[_analysis| \]` as [`cusparseSolvePolicy_t::CUSPARSE_SOLVE_POLICY_NO_LEVEL`].
+    /// Function `bsrilu02_analysis()` reports a structural zero and computes level information stored in the opaque structure `info`. The level information can extract more parallelism during incomplete LU factorization. However `bsrilu02()` can be done without level information. To disable level information, the user needs to specify the parameter `policy` of `bsrilu02[_analysis| ]` as [`cusparseSolvePolicy_t::CUSPARSE_SOLVE_POLICY_NO_LEVEL`].
     ///
     /// Function `bsrilu02_analysis()` always reports the first structural zero, even with parameter `policy` is [`cusparseSolvePolicy_t::CUSPARSE_SOLVE_POLICY_NO_LEVEL`]. The user must call [`cusparseXbsrilu02_zeroPivot`] to know where the structural zero is.
     ///
@@ -4503,7 +4519,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function requires a buffer size returned by `bsrilu02_bufferSize()`. The address of `pBuffer` must be multiple of 128 bytes. If it is not, [`cusparseStatus_t::CUSPARSE_STATUS_INVALID_VALUE`] is returned.
     ///
-    /// Function `bsrilu02_analysis()` reports a structural zero and computes level information stored in the opaque structure `info`. The level information can extract more parallelism during incomplete LU factorization. However `bsrilu02()` can be done without level information. To disable level information, the user needs to specify the parameter `policy` of `bsrilu02\[_analysis| \]` as [`cusparseSolvePolicy_t::CUSPARSE_SOLVE_POLICY_NO_LEVEL`].
+    /// Function `bsrilu02_analysis()` reports a structural zero and computes level information stored in the opaque structure `info`. The level information can extract more parallelism during incomplete LU factorization. However `bsrilu02()` can be done without level information. To disable level information, the user needs to specify the parameter `policy` of `bsrilu02[_analysis| ]` as [`cusparseSolvePolicy_t::CUSPARSE_SOLVE_POLICY_NO_LEVEL`].
     ///
     /// Function `bsrilu02_analysis()` always reports the first structural zero, even with parameter `policy` is [`cusparseSolvePolicy_t::CUSPARSE_SOLVE_POLICY_NO_LEVEL`]. The user must call [`cusparseXbsrilu02_zeroPivot`] to know where the structural zero is.
     ///
@@ -4542,7 +4558,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function requires a buffer size returned by `bsrilu02_bufferSize()`. The address of `pBuffer` must be multiple of 128 bytes. If it is not, [`cusparseStatus_t::CUSPARSE_STATUS_INVALID_VALUE`] is returned.
     ///
-    /// Function `bsrilu02_analysis()` reports a structural zero and computes level information stored in the opaque structure `info`. The level information can extract more parallelism during incomplete LU factorization. However `bsrilu02()` can be done without level information. To disable level information, the user needs to specify the parameter `policy` of `bsrilu02\[_analysis| \]` as [`cusparseSolvePolicy_t::CUSPARSE_SOLVE_POLICY_NO_LEVEL`].
+    /// Function `bsrilu02_analysis()` reports a structural zero and computes level information stored in the opaque structure `info`. The level information can extract more parallelism during incomplete LU factorization. However `bsrilu02()` can be done without level information. To disable level information, the user needs to specify the parameter `policy` of `bsrilu02[_analysis| ]` as [`cusparseSolvePolicy_t::CUSPARSE_SOLVE_POLICY_NO_LEVEL`].
     ///
     /// Function `bsrilu02_analysis()` always reports the first structural zero, even with parameter `policy` is [`cusparseSolvePolicy_t::CUSPARSE_SOLVE_POLICY_NO_LEVEL`]. The user must call [`cusparseXbsrilu02_zeroPivot`] to know where the structural zero is.
     ///
@@ -4581,7 +4597,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function requires a buffer size returned by `bsrilu02_bufferSize()`. The address of `pBuffer` must be multiple of 128 bytes. If it is not, [`cusparseStatus_t::CUSPARSE_STATUS_INVALID_VALUE`] is returned.
     ///
-    /// Function `bsrilu02_analysis()` reports a structural zero and computes level information stored in the opaque structure `info`. The level information can extract more parallelism during incomplete LU factorization. However `bsrilu02()` can be done without level information. To disable level information, the user needs to specify the parameter `policy` of `bsrilu02\[_analysis| \]` as [`cusparseSolvePolicy_t::CUSPARSE_SOLVE_POLICY_NO_LEVEL`].
+    /// Function `bsrilu02_analysis()` reports a structural zero and computes level information stored in the opaque structure `info`. The level information can extract more parallelism during incomplete LU factorization. However `bsrilu02()` can be done without level information. To disable level information, the user needs to specify the parameter `policy` of `bsrilu02[_analysis| ]` as [`cusparseSolvePolicy_t::CUSPARSE_SOLVE_POLICY_NO_LEVEL`].
     ///
     /// Function `bsrilu02_analysis()` always reports the first structural zero, even with parameter `policy` is [`cusparseSolvePolicy_t::CUSPARSE_SOLVE_POLICY_NO_LEVEL`]. The user must call [`cusparseXbsrilu02_zeroPivot`] to know where the structural zero is.
     ///
@@ -5434,7 +5450,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function requires a buffer size returned by `bsric02_bufferSize90`. The address of `pBuffer` must be a multiple of 128 bytes. If it is not, [`cusparseStatus_t::CUSPARSE_STATUS_INVALID_VALUE`] is returned.
     ///
-    /// Function `bsric02_analysis()` reports structural zero and computes level information stored in the opaque structure `info`. The level information can extract more parallelism during incomplete Cholesky factorization. However `bsric02()` can be done without level information. To disable level information, the user needs to specify the parameter `policy` of `bsric02\[_analysis| \]` as [`cusparseSolvePolicy_t::CUSPARSE_SOLVE_POLICY_NO_LEVEL`].
+    /// Function `bsric02_analysis()` reports structural zero and computes level information stored in the opaque structure `info`. The level information can extract more parallelism during incomplete Cholesky factorization. However `bsric02()` can be done without level information. To disable level information, the user needs to specify the parameter `policy` of `bsric02[_analysis| ]` as [`cusparseSolvePolicy_t::CUSPARSE_SOLVE_POLICY_NO_LEVEL`].
     ///
     /// Function `bsric02_analysis` always reports the first structural zero, even when parameter `policy` is [`cusparseSolvePolicy_t::CUSPARSE_SOLVE_POLICY_NO_LEVEL`]. The user must call [`cusparseXbsric02_zeroPivot`] to know where the structural zero is.
     ///
@@ -5469,7 +5485,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function requires a buffer size returned by `bsric02_bufferSize90`. The address of `pBuffer` must be a multiple of 128 bytes. If it is not, [`cusparseStatus_t::CUSPARSE_STATUS_INVALID_VALUE`] is returned.
     ///
-    /// Function `bsric02_analysis()` reports structural zero and computes level information stored in the opaque structure `info`. The level information can extract more parallelism during incomplete Cholesky factorization. However `bsric02()` can be done without level information. To disable level information, the user needs to specify the parameter `policy` of `bsric02\[_analysis| \]` as [`cusparseSolvePolicy_t::CUSPARSE_SOLVE_POLICY_NO_LEVEL`].
+    /// Function `bsric02_analysis()` reports structural zero and computes level information stored in the opaque structure `info`. The level information can extract more parallelism during incomplete Cholesky factorization. However `bsric02()` can be done without level information. To disable level information, the user needs to specify the parameter `policy` of `bsric02[_analysis| ]` as [`cusparseSolvePolicy_t::CUSPARSE_SOLVE_POLICY_NO_LEVEL`].
     ///
     /// Function `bsric02_analysis` always reports the first structural zero, even when parameter `policy` is [`cusparseSolvePolicy_t::CUSPARSE_SOLVE_POLICY_NO_LEVEL`]. The user must call [`cusparseXbsric02_zeroPivot`] to know where the structural zero is.
     ///
@@ -5504,7 +5520,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function requires a buffer size returned by `bsric02_bufferSize90`. The address of `pBuffer` must be a multiple of 128 bytes. If it is not, [`cusparseStatus_t::CUSPARSE_STATUS_INVALID_VALUE`] is returned.
     ///
-    /// Function `bsric02_analysis()` reports structural zero and computes level information stored in the opaque structure `info`. The level information can extract more parallelism during incomplete Cholesky factorization. However `bsric02()` can be done without level information. To disable level information, the user needs to specify the parameter `policy` of `bsric02\[_analysis| \]` as [`cusparseSolvePolicy_t::CUSPARSE_SOLVE_POLICY_NO_LEVEL`].
+    /// Function `bsric02_analysis()` reports structural zero and computes level information stored in the opaque structure `info`. The level information can extract more parallelism during incomplete Cholesky factorization. However `bsric02()` can be done without level information. To disable level information, the user needs to specify the parameter `policy` of `bsric02[_analysis| ]` as [`cusparseSolvePolicy_t::CUSPARSE_SOLVE_POLICY_NO_LEVEL`].
     ///
     /// Function `bsric02_analysis` always reports the first structural zero, even when parameter `policy` is [`cusparseSolvePolicy_t::CUSPARSE_SOLVE_POLICY_NO_LEVEL`]. The user must call [`cusparseXbsric02_zeroPivot`] to know where the structural zero is.
     ///
@@ -5539,7 +5555,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function requires a buffer size returned by `bsric02_bufferSize90`. The address of `pBuffer` must be a multiple of 128 bytes. If it is not, [`cusparseStatus_t::CUSPARSE_STATUS_INVALID_VALUE`] is returned.
     ///
-    /// Function `bsric02_analysis()` reports structural zero and computes level information stored in the opaque structure `info`. The level information can extract more parallelism during incomplete Cholesky factorization. However `bsric02()` can be done without level information. To disable level information, the user needs to specify the parameter `policy` of `bsric02\[_analysis| \]` as [`cusparseSolvePolicy_t::CUSPARSE_SOLVE_POLICY_NO_LEVEL`].
+    /// Function `bsric02_analysis()` reports structural zero and computes level information stored in the opaque structure `info`. The level information can extract more parallelism during incomplete Cholesky factorization. However `bsric02()` can be done without level information. To disable level information, the user needs to specify the parameter `policy` of `bsric02[_analysis| ]` as [`cusparseSolvePolicy_t::CUSPARSE_SOLVE_POLICY_NO_LEVEL`].
     ///
     /// Function `bsric02_analysis` always reports the first structural zero, even when parameter `policy` is [`cusparseSolvePolicy_t::CUSPARSE_SOLVE_POLICY_NO_LEVEL`]. The user must call [`cusparseXbsric02_zeroPivot`] to know where the structural zero is.
     ///
@@ -7018,7 +7034,7 @@ singe_loader::functions! { crate::LIBRARY;
 singe_loader::functions! { crate::LIBRARY;
     /// This function performs following matrix-matrix operation
     ///
-    /// where `A`, `B`, and `C` are $m \times n$ sparse matrices (defined in CSR storage format by the three arrays `csrValA|csrValB|csrValC`, `csrRowPtrA|csrRowPtrB|csrRowPtrC`, and `csrColIndA|csrColIndB|csrcolIndC` respectively), and $\alpha\text{~and~}\beta$ are scalars. Since `A` and `B` have different sparsity patterns, cuSPARSE adopts a two-step approach to complete sparse matrix `C`. In the first step, the user allocates `csrRowPtrC` of `m+1 `elements and uses function [`cusparseXcsrgeam2Nnz`] to determine `csrRowPtrC` and the total number of nonzero elements. In the second step, the user gathers `nnzC` (number of nonzero elements of matrix `C`) from either `(nnzC=*nnzTotalDevHostPtr)` or `(nnzC=csrRowPtrC(m)-csrRowPtrC(0))` and allocates `csrValC, csrColIndC` of `nnzC` elements respectively, then finally calls function `cusparse\[S|D|C|Z\]csrgeam2()` to complete matrix `C`.
+    /// where `A`, `B`, and `C` are $m \times n$ sparse matrices (defined in CSR storage format by the three arrays `csrValA|csrValB|csrValC`, `csrRowPtrA|csrRowPtrB|csrRowPtrC`, and `csrColIndA|csrColIndB|csrcolIndC` respectively), and $\alpha\text{~and~}\beta$ are scalars. Since `A` and `B` have different sparsity patterns, cuSPARSE adopts a two-step approach to complete sparse matrix `C`. In the first step, the user allocates `csrRowPtrC` of `m+1 `elements and uses function [`cusparseXcsrgeam2Nnz`] to determine `csrRowPtrC` and the total number of nonzero elements. In the second step, the user gathers `nnzC` (number of nonzero elements of matrix `C`) from either `(nnzC=*nnzTotalDevHostPtr)` or `(nnzC=csrRowPtrC(m)-csrRowPtrC(0))` and allocates `csrValC, csrColIndC` of `nnzC` elements respectively, then finally calls function `cusparse[S|D|C|Z]csrgeam2()` to complete matrix `C`.
     ///
     /// The general procedure is as follows:
     ///
@@ -7026,7 +7042,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// * The other three combinations, NT, TN, and TT, are not supported by cuSPARSE. In order to do any one of the three, the user should use the routine `csr2csc()` to convert $A$ | $B$ to $A^{T}$ | $B^{T}$.
     /// * Only [`cusparseMatrixType_t::CUSPARSE_MATRIX_TYPE_GENERAL`] is supported. If either `A` or `B` is symmetric or Hermitian, then the user must extend the matrix to a full one and reconfigure the `MatrixType` field of the descriptor to [`cusparseMatrixType_t::CUSPARSE_MATRIX_TYPE_GENERAL`].
-    /// * If the sparsity pattern of matrix `C` is known, the user can skip the call to function [`cusparseXcsrgeam2Nnz`]. For example, suppose that the user has an iterative algorithm which would update `A` and `B` iteratively but keep the sparsity patterns. The user can call function [`cusparseXcsrgeam2Nnz`] once to set up the sparsity pattern of `C`, then call function `cusparse\[S|D|C|Z\]geam()` only for each iteration.
+    /// * If the sparsity pattern of matrix `C` is known, the user can skip the call to function [`cusparseXcsrgeam2Nnz`]. For example, suppose that the user has an iterative algorithm which would update `A` and `B` iteratively but keep the sparsity patterns. The user can call function [`cusparseXcsrgeam2Nnz`] once to set up the sparsity pattern of `C`, then call function `cusparse[S|D|C|Z]geam()` only for each iteration.
     /// * The pointers `alpha` and `beta` must be valid.
     /// * When `alpha` or `beta` is zero, it is not considered a special case by cuSPARSE. The sparsity pattern of `C` is independent of the value of `alpha` and `beta`. If the user wants $C = 0 \times A + 1 \times B^{T}$, then `csr2csc()` is better than `csrgeam2()`.
     /// * `csrgeam2()` is the same as `csrgeam()` except `csrgeam2()` needs explicit buffer where `csrgeam()` allocates the buffer internally.
@@ -7059,7 +7075,7 @@ singe_loader::functions! { crate::LIBRARY;
 singe_loader::functions! { crate::LIBRARY;
     /// This function performs following matrix-matrix operation
     ///
-    /// where `A`, `B`, and `C` are $m \times n$ sparse matrices (defined in CSR storage format by the three arrays `csrValA|csrValB|csrValC`, `csrRowPtrA|csrRowPtrB|csrRowPtrC`, and `csrColIndA|csrColIndB|csrcolIndC` respectively), and $\alpha\text{~and~}\beta$ are scalars. Since `A` and `B` have different sparsity patterns, cuSPARSE adopts a two-step approach to complete sparse matrix `C`. In the first step, the user allocates `csrRowPtrC` of `m+1 `elements and uses function [`cusparseXcsrgeam2Nnz`] to determine `csrRowPtrC` and the total number of nonzero elements. In the second step, the user gathers `nnzC` (number of nonzero elements of matrix `C`) from either `(nnzC=*nnzTotalDevHostPtr)` or `(nnzC=csrRowPtrC(m)-csrRowPtrC(0))` and allocates `csrValC, csrColIndC` of `nnzC` elements respectively, then finally calls function `cusparse\[S|D|C|Z\]csrgeam2()` to complete matrix `C`.
+    /// where `A`, `B`, and `C` are $m \times n$ sparse matrices (defined in CSR storage format by the three arrays `csrValA|csrValB|csrValC`, `csrRowPtrA|csrRowPtrB|csrRowPtrC`, and `csrColIndA|csrColIndB|csrcolIndC` respectively), and $\alpha\text{~and~}\beta$ are scalars. Since `A` and `B` have different sparsity patterns, cuSPARSE adopts a two-step approach to complete sparse matrix `C`. In the first step, the user allocates `csrRowPtrC` of `m+1 `elements and uses function [`cusparseXcsrgeam2Nnz`] to determine `csrRowPtrC` and the total number of nonzero elements. In the second step, the user gathers `nnzC` (number of nonzero elements of matrix `C`) from either `(nnzC=*nnzTotalDevHostPtr)` or `(nnzC=csrRowPtrC(m)-csrRowPtrC(0))` and allocates `csrValC, csrColIndC` of `nnzC` elements respectively, then finally calls function `cusparse[S|D|C|Z]csrgeam2()` to complete matrix `C`.
     ///
     /// The general procedure is as follows:
     ///
@@ -7067,7 +7083,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// * The other three combinations, NT, TN, and TT, are not supported by cuSPARSE. In order to do any one of the three, the user should use the routine `csr2csc()` to convert $A$ | $B$ to $A^{T}$ | $B^{T}$.
     /// * Only [`cusparseMatrixType_t::CUSPARSE_MATRIX_TYPE_GENERAL`] is supported. If either `A` or `B` is symmetric or Hermitian, then the user must extend the matrix to a full one and reconfigure the `MatrixType` field of the descriptor to [`cusparseMatrixType_t::CUSPARSE_MATRIX_TYPE_GENERAL`].
-    /// * If the sparsity pattern of matrix `C` is known, the user can skip the call to function [`cusparseXcsrgeam2Nnz`]. For example, suppose that the user has an iterative algorithm which would update `A` and `B` iteratively but keep the sparsity patterns. The user can call function [`cusparseXcsrgeam2Nnz`] once to set up the sparsity pattern of `C`, then call function `cusparse\[S|D|C|Z\]geam()` only for each iteration.
+    /// * If the sparsity pattern of matrix `C` is known, the user can skip the call to function [`cusparseXcsrgeam2Nnz`]. For example, suppose that the user has an iterative algorithm which would update `A` and `B` iteratively but keep the sparsity patterns. The user can call function [`cusparseXcsrgeam2Nnz`] once to set up the sparsity pattern of `C`, then call function `cusparse[S|D|C|Z]geam()` only for each iteration.
     /// * The pointers `alpha` and `beta` must be valid.
     /// * When `alpha` or `beta` is zero, it is not considered a special case by cuSPARSE. The sparsity pattern of `C` is independent of the value of `alpha` and `beta`. If the user wants $C = 0 \times A + 1 \times B^{T}$, then `csr2csc()` is better than `csrgeam2()`.
     /// * `csrgeam2()` is the same as `csrgeam()` except `csrgeam2()` needs explicit buffer where `csrgeam()` allocates the buffer internally.
@@ -7100,7 +7116,7 @@ singe_loader::functions! { crate::LIBRARY;
 singe_loader::functions! { crate::LIBRARY;
     /// This function performs following matrix-matrix operation
     ///
-    /// where `A`, `B`, and `C` are $m \times n$ sparse matrices (defined in CSR storage format by the three arrays `csrValA|csrValB|csrValC`, `csrRowPtrA|csrRowPtrB|csrRowPtrC`, and `csrColIndA|csrColIndB|csrcolIndC` respectively), and $\alpha\text{~and~}\beta$ are scalars. Since `A` and `B` have different sparsity patterns, cuSPARSE adopts a two-step approach to complete sparse matrix `C`. In the first step, the user allocates `csrRowPtrC` of `m+1 `elements and uses function [`cusparseXcsrgeam2Nnz`] to determine `csrRowPtrC` and the total number of nonzero elements. In the second step, the user gathers `nnzC` (number of nonzero elements of matrix `C`) from either `(nnzC=*nnzTotalDevHostPtr)` or `(nnzC=csrRowPtrC(m)-csrRowPtrC(0))` and allocates `csrValC, csrColIndC` of `nnzC` elements respectively, then finally calls function `cusparse\[S|D|C|Z\]csrgeam2()` to complete matrix `C`.
+    /// where `A`, `B`, and `C` are $m \times n$ sparse matrices (defined in CSR storage format by the three arrays `csrValA|csrValB|csrValC`, `csrRowPtrA|csrRowPtrB|csrRowPtrC`, and `csrColIndA|csrColIndB|csrcolIndC` respectively), and $\alpha\text{~and~}\beta$ are scalars. Since `A` and `B` have different sparsity patterns, cuSPARSE adopts a two-step approach to complete sparse matrix `C`. In the first step, the user allocates `csrRowPtrC` of `m+1 `elements and uses function [`cusparseXcsrgeam2Nnz`] to determine `csrRowPtrC` and the total number of nonzero elements. In the second step, the user gathers `nnzC` (number of nonzero elements of matrix `C`) from either `(nnzC=*nnzTotalDevHostPtr)` or `(nnzC=csrRowPtrC(m)-csrRowPtrC(0))` and allocates `csrValC, csrColIndC` of `nnzC` elements respectively, then finally calls function `cusparse[S|D|C|Z]csrgeam2()` to complete matrix `C`.
     ///
     /// The general procedure is as follows:
     ///
@@ -7108,7 +7124,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// * The other three combinations, NT, TN, and TT, are not supported by cuSPARSE. In order to do any one of the three, the user should use the routine `csr2csc()` to convert $A$ | $B$ to $A^{T}$ | $B^{T}$.
     /// * Only [`cusparseMatrixType_t::CUSPARSE_MATRIX_TYPE_GENERAL`] is supported. If either `A` or `B` is symmetric or Hermitian, then the user must extend the matrix to a full one and reconfigure the `MatrixType` field of the descriptor to [`cusparseMatrixType_t::CUSPARSE_MATRIX_TYPE_GENERAL`].
-    /// * If the sparsity pattern of matrix `C` is known, the user can skip the call to function [`cusparseXcsrgeam2Nnz`]. For example, suppose that the user has an iterative algorithm which would update `A` and `B` iteratively but keep the sparsity patterns. The user can call function [`cusparseXcsrgeam2Nnz`] once to set up the sparsity pattern of `C`, then call function `cusparse\[S|D|C|Z\]geam()` only for each iteration.
+    /// * If the sparsity pattern of matrix `C` is known, the user can skip the call to function [`cusparseXcsrgeam2Nnz`]. For example, suppose that the user has an iterative algorithm which would update `A` and `B` iteratively but keep the sparsity patterns. The user can call function [`cusparseXcsrgeam2Nnz`] once to set up the sparsity pattern of `C`, then call function `cusparse[S|D|C|Z]geam()` only for each iteration.
     /// * The pointers `alpha` and `beta` must be valid.
     /// * When `alpha` or `beta` is zero, it is not considered a special case by cuSPARSE. The sparsity pattern of `C` is independent of the value of `alpha` and `beta`. If the user wants $C = 0 \times A + 1 \times B^{T}$, then `csr2csc()` is better than `csrgeam2()`.
     /// * `csrgeam2()` is the same as `csrgeam()` except `csrgeam2()` needs explicit buffer where `csrgeam()` allocates the buffer internally.
@@ -7141,7 +7157,7 @@ singe_loader::functions! { crate::LIBRARY;
 singe_loader::functions! { crate::LIBRARY;
     /// This function performs following matrix-matrix operation
     ///
-    /// where `A`, `B`, and `C` are $m \times n$ sparse matrices (defined in CSR storage format by the three arrays `csrValA|csrValB|csrValC`, `csrRowPtrA|csrRowPtrB|csrRowPtrC`, and `csrColIndA|csrColIndB|csrcolIndC` respectively), and $\alpha\text{~and~}\beta$ are scalars. Since `A` and `B` have different sparsity patterns, cuSPARSE adopts a two-step approach to complete sparse matrix `C`. In the first step, the user allocates `csrRowPtrC` of `m+1 `elements and uses function [`cusparseXcsrgeam2Nnz`] to determine `csrRowPtrC` and the total number of nonzero elements. In the second step, the user gathers `nnzC` (number of nonzero elements of matrix `C`) from either `(nnzC=*nnzTotalDevHostPtr)` or `(nnzC=csrRowPtrC(m)-csrRowPtrC(0))` and allocates `csrValC, csrColIndC` of `nnzC` elements respectively, then finally calls function `cusparse\[S|D|C|Z\]csrgeam2()` to complete matrix `C`.
+    /// where `A`, `B`, and `C` are $m \times n$ sparse matrices (defined in CSR storage format by the three arrays `csrValA|csrValB|csrValC`, `csrRowPtrA|csrRowPtrB|csrRowPtrC`, and `csrColIndA|csrColIndB|csrcolIndC` respectively), and $\alpha\text{~and~}\beta$ are scalars. Since `A` and `B` have different sparsity patterns, cuSPARSE adopts a two-step approach to complete sparse matrix `C`. In the first step, the user allocates `csrRowPtrC` of `m+1 `elements and uses function [`cusparseXcsrgeam2Nnz`] to determine `csrRowPtrC` and the total number of nonzero elements. In the second step, the user gathers `nnzC` (number of nonzero elements of matrix `C`) from either `(nnzC=*nnzTotalDevHostPtr)` or `(nnzC=csrRowPtrC(m)-csrRowPtrC(0))` and allocates `csrValC, csrColIndC` of `nnzC` elements respectively, then finally calls function `cusparse[S|D|C|Z]csrgeam2()` to complete matrix `C`.
     ///
     /// The general procedure is as follows:
     ///
@@ -7149,7 +7165,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// * The other three combinations, NT, TN, and TT, are not supported by cuSPARSE. In order to do any one of the three, the user should use the routine `csr2csc()` to convert $A$ | $B$ to $A^{T}$ | $B^{T}$.
     /// * Only [`cusparseMatrixType_t::CUSPARSE_MATRIX_TYPE_GENERAL`] is supported. If either `A` or `B` is symmetric or Hermitian, then the user must extend the matrix to a full one and reconfigure the `MatrixType` field of the descriptor to [`cusparseMatrixType_t::CUSPARSE_MATRIX_TYPE_GENERAL`].
-    /// * If the sparsity pattern of matrix `C` is known, the user can skip the call to function [`cusparseXcsrgeam2Nnz`]. For example, suppose that the user has an iterative algorithm which would update `A` and `B` iteratively but keep the sparsity patterns. The user can call function [`cusparseXcsrgeam2Nnz`] once to set up the sparsity pattern of `C`, then call function `cusparse\[S|D|C|Z\]geam()` only for each iteration.
+    /// * If the sparsity pattern of matrix `C` is known, the user can skip the call to function [`cusparseXcsrgeam2Nnz`]. For example, suppose that the user has an iterative algorithm which would update `A` and `B` iteratively but keep the sparsity patterns. The user can call function [`cusparseXcsrgeam2Nnz`] once to set up the sparsity pattern of `C`, then call function `cusparse[S|D|C|Z]geam()` only for each iteration.
     /// * The pointers `alpha` and `beta` must be valid.
     /// * When `alpha` or `beta` is zero, it is not considered a special case by cuSPARSE. The sparsity pattern of `C` is independent of the value of `alpha` and `beta`. If the user wants $C = 0 \times A + 1 \times B^{T}$, then `csr2csc()` is better than `csrgeam2()`.
     /// * `csrgeam2()` is the same as `csrgeam()` except `csrgeam2()` needs explicit buffer where `csrgeam()` allocates the buffer internally.
@@ -7688,7 +7704,7 @@ singe_loader::functions! { crate::LIBRARY;
 singe_loader::functions! { crate::LIBRARY;
     /// This function converts a sparse matrix in BSR format that is defined by the three arrays `bsrValA`, `bsrRowPtrA`, and `bsrColIndA`) into a sparse matrix in CSR format that is defined by arrays `csrValC`, `csrRowPtrC`, and `csrColIndC`.
     ///
-    /// Let `m(=mb*blockDim)` be the number of rows of `A` and `n(=nb*blockDim)` be number of columns of `A`, then `A` and `C` are `m*n` sparse matrices. The BSR format of `A` contains `nnzb(=bsrRowPtrA\[mb\] - bsrRowPtrA\[0\])` nonzero blocks, whereas the sparse matrix `A` contains `nnz(=nnzb*blockDim*blockDim)` elements. The user must allocate enough space for arrays `csrRowPtrC`, `csrColIndC`, and `csrValC`. The requirements are as follows:
+    /// Let `m(=mb*blockDim)` be the number of rows of `A` and `n(=nb*blockDim)` be number of columns of `A`, then `A` and `C` are `m*n` sparse matrices. The BSR format of `A` contains `nnzb(=bsrRowPtrA[mb] - bsrRowPtrA[0])` nonzero blocks, whereas the sparse matrix `A` contains `nnz(=nnzb*blockDim*blockDim)` elements. The user must allocate enough space for arrays `csrRowPtrC`, `csrColIndC`, and `csrValC`. The requirements are as follows:
     ///
     /// `csrRowPtrC` of `m+1` elements
     ///
@@ -7720,7 +7736,7 @@ singe_loader::functions! { crate::LIBRARY;
 singe_loader::functions! { crate::LIBRARY;
     /// This function converts a sparse matrix in BSR format that is defined by the three arrays `bsrValA`, `bsrRowPtrA`, and `bsrColIndA`) into a sparse matrix in CSR format that is defined by arrays `csrValC`, `csrRowPtrC`, and `csrColIndC`.
     ///
-    /// Let `m(=mb*blockDim)` be the number of rows of `A` and `n(=nb*blockDim)` be number of columns of `A`, then `A` and `C` are `m*n` sparse matrices. The BSR format of `A` contains `nnzb(=bsrRowPtrA\[mb\] - bsrRowPtrA\[0\])` nonzero blocks, whereas the sparse matrix `A` contains `nnz(=nnzb*blockDim*blockDim)` elements. The user must allocate enough space for arrays `csrRowPtrC`, `csrColIndC`, and `csrValC`. The requirements are as follows:
+    /// Let `m(=mb*blockDim)` be the number of rows of `A` and `n(=nb*blockDim)` be number of columns of `A`, then `A` and `C` are `m*n` sparse matrices. The BSR format of `A` contains `nnzb(=bsrRowPtrA[mb] - bsrRowPtrA[0])` nonzero blocks, whereas the sparse matrix `A` contains `nnz(=nnzb*blockDim*blockDim)` elements. The user must allocate enough space for arrays `csrRowPtrC`, `csrColIndC`, and `csrValC`. The requirements are as follows:
     ///
     /// `csrRowPtrC` of `m+1` elements
     ///
@@ -7752,7 +7768,7 @@ singe_loader::functions! { crate::LIBRARY;
 singe_loader::functions! { crate::LIBRARY;
     /// This function converts a sparse matrix in BSR format that is defined by the three arrays `bsrValA`, `bsrRowPtrA`, and `bsrColIndA`) into a sparse matrix in CSR format that is defined by arrays `csrValC`, `csrRowPtrC`, and `csrColIndC`.
     ///
-    /// Let `m(=mb*blockDim)` be the number of rows of `A` and `n(=nb*blockDim)` be number of columns of `A`, then `A` and `C` are `m*n` sparse matrices. The BSR format of `A` contains `nnzb(=bsrRowPtrA\[mb\] - bsrRowPtrA\[0\])` nonzero blocks, whereas the sparse matrix `A` contains `nnz(=nnzb*blockDim*blockDim)` elements. The user must allocate enough space for arrays `csrRowPtrC`, `csrColIndC`, and `csrValC`. The requirements are as follows:
+    /// Let `m(=mb*blockDim)` be the number of rows of `A` and `n(=nb*blockDim)` be number of columns of `A`, then `A` and `C` are `m*n` sparse matrices. The BSR format of `A` contains `nnzb(=bsrRowPtrA[mb] - bsrRowPtrA[0])` nonzero blocks, whereas the sparse matrix `A` contains `nnz(=nnzb*blockDim*blockDim)` elements. The user must allocate enough space for arrays `csrRowPtrC`, `csrColIndC`, and `csrValC`. The requirements are as follows:
     ///
     /// `csrRowPtrC` of `m+1` elements
     ///
@@ -7784,7 +7800,7 @@ singe_loader::functions! { crate::LIBRARY;
 singe_loader::functions! { crate::LIBRARY;
     /// This function converts a sparse matrix in BSR format that is defined by the three arrays `bsrValA`, `bsrRowPtrA`, and `bsrColIndA`) into a sparse matrix in CSR format that is defined by arrays `csrValC`, `csrRowPtrC`, and `csrColIndC`.
     ///
-    /// Let `m(=mb*blockDim)` be the number of rows of `A` and `n(=nb*blockDim)` be number of columns of `A`, then `A` and `C` are `m*n` sparse matrices. The BSR format of `A` contains `nnzb(=bsrRowPtrA\[mb\] - bsrRowPtrA\[0\])` nonzero blocks, whereas the sparse matrix `A` contains `nnz(=nnzb*blockDim*blockDim)` elements. The user must allocate enough space for arrays `csrRowPtrC`, `csrColIndC`, and `csrValC`. The requirements are as follows:
+    /// Let `m(=mb*blockDim)` be the number of rows of `A` and `n(=nb*blockDim)` be number of columns of `A`, then `A` and `C` are `m*n` sparse matrices. The BSR format of `A` contains `nnzb(=bsrRowPtrA[mb] - bsrRowPtrA[0])` nonzero blocks, whereas the sparse matrix `A` contains `nnz(=nnzb*blockDim*blockDim)` elements. The user must allocate enough space for arrays `csrRowPtrC`, `csrColIndC`, and `csrValC`. The requirements are as follows:
     ///
     /// `csrRowPtrC` of `m+1` elements
     ///
@@ -8104,7 +8120,7 @@ singe_loader::functions! { crate::LIBRARY;
 singe_loader::functions! { crate::LIBRARY;
     /// This function converts a sparse matrix in BSR format that is defined by the three arrays `bsrValA`, `bsrRowPtrA`, and `bsrColIndA`) into a sparse matrix in CSR format that is defined by arrays `csrValC`, `csrRowPtrC`, and `csrColIndC`.
     ///
-    /// Let `m(=mb*blockDim)` be the number of rows of `A` and `n(=nb*blockDim)` be number of columns of `A`, then `A` and `C` are `m*n` sparse matrices. The BSR format of `A` contains `nnzb(=bsrRowPtrA\[mb\] - bsrRowPtrA\[0\])` nonzero blocks, whereas the sparse matrix `A` contains `nnz(=nnzb*blockDim*blockDim)` elements. The user must allocate enough space for arrays `csrRowPtrC`, `csrColIndC`, and `csrValC`. The requirements are as follows:
+    /// Let `m(=mb*blockDim)` be the number of rows of `A` and `n(=nb*blockDim)` be number of columns of `A`, then `A` and `C` are `m*n` sparse matrices. The BSR format of `A` contains `nnzb(=bsrRowPtrA[mb] - bsrRowPtrA[0])` nonzero blocks, whereas the sparse matrix `A` contains `nnz(=nnzb*blockDim*blockDim)` elements. The user must allocate enough space for arrays `csrRowPtrC`, `csrColIndC`, and `csrValC`. The requirements are as follows:
     ///
     /// `csrRowPtrC` of `m+1` elements
     ///
@@ -8135,7 +8151,7 @@ singe_loader::functions! { crate::LIBRARY;
 singe_loader::functions! { crate::LIBRARY;
     /// This function converts a sparse matrix in BSR format that is defined by the three arrays `bsrValA`, `bsrRowPtrA`, and `bsrColIndA`) into a sparse matrix in CSR format that is defined by arrays `csrValC`, `csrRowPtrC`, and `csrColIndC`.
     ///
-    /// Let `m(=mb*blockDim)` be the number of rows of `A` and `n(=nb*blockDim)` be number of columns of `A`, then `A` and `C` are `m*n` sparse matrices. The BSR format of `A` contains `nnzb(=bsrRowPtrA\[mb\] - bsrRowPtrA\[0\])` nonzero blocks, whereas the sparse matrix `A` contains `nnz(=nnzb*blockDim*blockDim)` elements. The user must allocate enough space for arrays `csrRowPtrC`, `csrColIndC`, and `csrValC`. The requirements are as follows:
+    /// Let `m(=mb*blockDim)` be the number of rows of `A` and `n(=nb*blockDim)` be number of columns of `A`, then `A` and `C` are `m*n` sparse matrices. The BSR format of `A` contains `nnzb(=bsrRowPtrA[mb] - bsrRowPtrA[0])` nonzero blocks, whereas the sparse matrix `A` contains `nnz(=nnzb*blockDim*blockDim)` elements. The user must allocate enough space for arrays `csrRowPtrC`, `csrColIndC`, and `csrValC`. The requirements are as follows:
     ///
     /// `csrRowPtrC` of `m+1` elements
     ///
@@ -8168,7 +8184,7 @@ singe_loader::functions! { crate::LIBRARY;
 singe_loader::functions! { crate::LIBRARY;
     /// This function converts a sparse matrix in BSR format that is defined by the three arrays `bsrValA`, `bsrRowPtrA`, and `bsrColIndA`) into a sparse matrix in CSR format that is defined by arrays `csrValC`, `csrRowPtrC`, and `csrColIndC`.
     ///
-    /// Let `m(=mb*blockDim)` be the number of rows of `A` and `n(=nb*blockDim)` be number of columns of `A`, then `A` and `C` are `m*n` sparse matrices. The BSR format of `A` contains `nnzb(=bsrRowPtrA\[mb\] - bsrRowPtrA\[0\])` nonzero blocks, whereas the sparse matrix `A` contains `nnz(=nnzb*blockDim*blockDim)` elements. The user must allocate enough space for arrays `csrRowPtrC`, `csrColIndC`, and `csrValC`. The requirements are as follows:
+    /// Let `m(=mb*blockDim)` be the number of rows of `A` and `n(=nb*blockDim)` be number of columns of `A`, then `A` and `C` are `m*n` sparse matrices. The BSR format of `A` contains `nnzb(=bsrRowPtrA[mb] - bsrRowPtrA[0])` nonzero blocks, whereas the sparse matrix `A` contains `nnz(=nnzb*blockDim*blockDim)` elements. The user must allocate enough space for arrays `csrRowPtrC`, `csrColIndC`, and `csrValC`. The requirements are as follows:
     ///
     /// `csrRowPtrC` of `m+1` elements
     ///
@@ -8201,7 +8217,7 @@ singe_loader::functions! { crate::LIBRARY;
 singe_loader::functions! { crate::LIBRARY;
     /// This function converts a sparse matrix in BSR format that is defined by the three arrays `bsrValA`, `bsrRowPtrA`, and `bsrColIndA`) into a sparse matrix in CSR format that is defined by arrays `csrValC`, `csrRowPtrC`, and `csrColIndC`.
     ///
-    /// Let `m(=mb*blockDim)` be the number of rows of `A` and `n(=nb*blockDim)` be number of columns of `A`, then `A` and `C` are `m*n` sparse matrices. The BSR format of `A` contains `nnzb(=bsrRowPtrA\[mb\] - bsrRowPtrA\[0\])` nonzero blocks, whereas the sparse matrix `A` contains `nnz(=nnzb*blockDim*blockDim)` elements. The user must allocate enough space for arrays `csrRowPtrC`, `csrColIndC`, and `csrValC`. The requirements are as follows:
+    /// Let `m(=mb*blockDim)` be the number of rows of `A` and `n(=nb*blockDim)` be number of columns of `A`, then `A` and `C` are `m*n` sparse matrices. The BSR format of `A` contains `nnzb(=bsrRowPtrA[mb] - bsrRowPtrA[0])` nonzero blocks, whereas the sparse matrix `A` contains `nnz(=nnzb*blockDim*blockDim)` elements. The user must allocate enough space for arrays `csrRowPtrC`, `csrColIndC`, and `csrValC`. The requirements are as follows:
     ///
     /// `csrRowPtrC` of `m+1` elements
     ///
@@ -8234,7 +8250,7 @@ singe_loader::functions! { crate::LIBRARY;
 singe_loader::functions! { crate::LIBRARY;
     /// This function converts a sparse matrix in BSR format that is defined by the three arrays `bsrValA`, `bsrRowPtrA`, and `bsrColIndA`) into a sparse matrix in CSR format that is defined by arrays `csrValC`, `csrRowPtrC`, and `csrColIndC`.
     ///
-    /// Let `m(=mb*blockDim)` be the number of rows of `A` and `n(=nb*blockDim)` be number of columns of `A`, then `A` and `C` are `m*n` sparse matrices. The BSR format of `A` contains `nnzb(=bsrRowPtrA\[mb\] - bsrRowPtrA\[0\])` nonzero blocks, whereas the sparse matrix `A` contains `nnz(=nnzb*blockDim*blockDim)` elements. The user must allocate enough space for arrays `csrRowPtrC`, `csrColIndC`, and `csrValC`. The requirements are as follows:
+    /// Let `m(=mb*blockDim)` be the number of rows of `A` and `n(=nb*blockDim)` be number of columns of `A`, then `A` and `C` are `m*n` sparse matrices. The BSR format of `A` contains `nnzb(=bsrRowPtrA[mb] - bsrRowPtrA[0])` nonzero blocks, whereas the sparse matrix `A` contains `nnz(=nnzb*blockDim*blockDim)` elements. The user must allocate enough space for arrays `csrRowPtrC`, `csrColIndC`, and `csrValC`. The requirements are as follows:
     ///
     /// `csrRowPtrC` of `m+1` elements
     ///
@@ -8449,7 +8465,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// The block of `C` is of size `rowBlockDim*colBlockDim`. If `m` is not multiple of `rowBlockDim` or `n` is not multiple of `colBlockDim`, zeros are filled in.
     ///
-    /// The implementation adopts a two-step approach to do the conversion. First, the user allocates `bsrRowPtrC` of `mb+1` elements and uses function [`cusparseXcsr2gebsrNnz`] to determine the number of nonzero block columns per block row. Second, the user gathers `nnzb` (number of nonzero block columns of matrix `C`) from either `(nnzb=*nnzTotalDevHostPtr)` or `(nnzb=bsrRowPtrC\[mb\]-bsrRowPtrC\[0\])` and allocates `bsrValC` of `nnzb*rowBlockDim*colBlockDim` elements and `bsrColIndC` of `nnzb` integers. Finally function `cusparse\[S|D|C|Z\]csr2gebsr()` is called to complete the conversion.
+    /// The implementation adopts a two-step approach to do the conversion. First, the user allocates `bsrRowPtrC` of `mb+1` elements and uses function [`cusparseXcsr2gebsrNnz`] to determine the number of nonzero block columns per block row. Second, the user gathers `nnzb` (number of nonzero block columns of matrix `C`) from either `(nnzb=*nnzTotalDevHostPtr)` or `(nnzb=bsrRowPtrC[mb]-bsrRowPtrC[0])` and allocates `bsrValC` of `nnzb*rowBlockDim*colBlockDim` elements and `bsrColIndC` of `nnzb` integers. Finally function `cusparse[S|D|C|Z]csr2gebsr()` is called to complete the conversion.
     ///
     /// The user must obtain the size of the buffer required by `csr2gebsr()` by calling `csr2gebsr_bufferSize()`, allocate the buffer, and pass the buffer pointer to `csr2gebsr()`.
     ///
@@ -8491,7 +8507,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// The block of `C` is of size `rowBlockDim*colBlockDim`. If `m` is not multiple of `rowBlockDim` or `n` is not multiple of `colBlockDim`, zeros are filled in.
     ///
-    /// The implementation adopts a two-step approach to do the conversion. First, the user allocates `bsrRowPtrC` of `mb+1` elements and uses function [`cusparseXcsr2gebsrNnz`] to determine the number of nonzero block columns per block row. Second, the user gathers `nnzb` (number of nonzero block columns of matrix `C`) from either `(nnzb=*nnzTotalDevHostPtr)` or `(nnzb=bsrRowPtrC\[mb\]-bsrRowPtrC\[0\])` and allocates `bsrValC` of `nnzb*rowBlockDim*colBlockDim` elements and `bsrColIndC` of `nnzb` integers. Finally function `cusparse\[S|D|C|Z\]csr2gebsr()` is called to complete the conversion.
+    /// The implementation adopts a two-step approach to do the conversion. First, the user allocates `bsrRowPtrC` of `mb+1` elements and uses function [`cusparseXcsr2gebsrNnz`] to determine the number of nonzero block columns per block row. Second, the user gathers `nnzb` (number of nonzero block columns of matrix `C`) from either `(nnzb=*nnzTotalDevHostPtr)` or `(nnzb=bsrRowPtrC[mb]-bsrRowPtrC[0])` and allocates `bsrValC` of `nnzb*rowBlockDim*colBlockDim` elements and `bsrColIndC` of `nnzb` integers. Finally function `cusparse[S|D|C|Z]csr2gebsr()` is called to complete the conversion.
     ///
     /// The user must obtain the size of the buffer required by `csr2gebsr()` by calling `csr2gebsr_bufferSize()`, allocate the buffer, and pass the buffer pointer to `csr2gebsr()`.
     ///
@@ -8533,7 +8549,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// The block of `C` is of size `rowBlockDim*colBlockDim`. If `m` is not multiple of `rowBlockDim` or `n` is not multiple of `colBlockDim`, zeros are filled in.
     ///
-    /// The implementation adopts a two-step approach to do the conversion. First, the user allocates `bsrRowPtrC` of `mb+1` elements and uses function [`cusparseXcsr2gebsrNnz`] to determine the number of nonzero block columns per block row. Second, the user gathers `nnzb` (number of nonzero block columns of matrix `C`) from either `(nnzb=*nnzTotalDevHostPtr)` or `(nnzb=bsrRowPtrC\[mb\]-bsrRowPtrC\[0\])` and allocates `bsrValC` of `nnzb*rowBlockDim*colBlockDim` elements and `bsrColIndC` of `nnzb` integers. Finally function `cusparse\[S|D|C|Z\]csr2gebsr()` is called to complete the conversion.
+    /// The implementation adopts a two-step approach to do the conversion. First, the user allocates `bsrRowPtrC` of `mb+1` elements and uses function [`cusparseXcsr2gebsrNnz`] to determine the number of nonzero block columns per block row. Second, the user gathers `nnzb` (number of nonzero block columns of matrix `C`) from either `(nnzb=*nnzTotalDevHostPtr)` or `(nnzb=bsrRowPtrC[mb]-bsrRowPtrC[0])` and allocates `bsrValC` of `nnzb*rowBlockDim*colBlockDim` elements and `bsrColIndC` of `nnzb` integers. Finally function `cusparse[S|D|C|Z]csr2gebsr()` is called to complete the conversion.
     ///
     /// The user must obtain the size of the buffer required by `csr2gebsr()` by calling `csr2gebsr_bufferSize()`, allocate the buffer, and pass the buffer pointer to `csr2gebsr()`.
     ///
@@ -8575,7 +8591,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// The block of `C` is of size `rowBlockDim*colBlockDim`. If `m` is not multiple of `rowBlockDim` or `n` is not multiple of `colBlockDim`, zeros are filled in.
     ///
-    /// The implementation adopts a two-step approach to do the conversion. First, the user allocates `bsrRowPtrC` of `mb+1` elements and uses function [`cusparseXcsr2gebsrNnz`] to determine the number of nonzero block columns per block row. Second, the user gathers `nnzb` (number of nonzero block columns of matrix `C`) from either `(nnzb=*nnzTotalDevHostPtr)` or `(nnzb=bsrRowPtrC\[mb\]-bsrRowPtrC\[0\])` and allocates `bsrValC` of `nnzb*rowBlockDim*colBlockDim` elements and `bsrColIndC` of `nnzb` integers. Finally function `cusparse\[S|D|C|Z\]csr2gebsr()` is called to complete the conversion.
+    /// The implementation adopts a two-step approach to do the conversion. First, the user allocates `bsrRowPtrC` of `mb+1` elements and uses function [`cusparseXcsr2gebsrNnz`] to determine the number of nonzero block columns per block row. Second, the user gathers `nnzb` (number of nonzero block columns of matrix `C`) from either `(nnzb=*nnzTotalDevHostPtr)` or `(nnzb=bsrRowPtrC[mb]-bsrRowPtrC[0])` and allocates `bsrValC` of `nnzb*rowBlockDim*colBlockDim` elements and `bsrColIndC` of `nnzb` integers. Finally function `cusparse[S|D|C|Z]csr2gebsr()` is called to complete the conversion.
     ///
     /// The user must obtain the size of the buffer required by `csr2gebsr()` by calling `csr2gebsr_bufferSize()`, allocate the buffer, and pass the buffer pointer to `csr2gebsr()`.
     ///
@@ -8818,13 +8834,13 @@ singe_loader::functions! { crate::LIBRARY;
 singe_loader::functions! { crate::LIBRARY;
     /// This function converts a sparse matrix in general BSR format that is defined by the three arrays `bsrValA`, `bsrRowPtrA`, and `bsrColIndA` into a sparse matrix in another general BSR format that is defined by arrays `bsrValC`, `bsrRowPtrC`, and `bsrColIndC`.
     ///
-    /// If `rowBlockDimA=1` and `colBlockDimA=1`, `cusparse\[S|D|C|Z\]gebsr2gebsr()` is the same as `cusparse\[S|D|C|Z\]csr2gebsr()`.
+    /// If `rowBlockDimA=1` and `colBlockDimA=1`, `cusparse[S|D|C|Z]gebsr2gebsr()` is the same as `cusparse[S|D|C|Z]csr2gebsr()`.
     ///
-    /// If `rowBlockDimC=1` and `colBlockDimC=1`, `cusparse\[S|D|C|Z\]gebsr2gebsr()` is the same as `cusparse\[S|D|C|Z\]gebsr2csr()`.
+    /// If `rowBlockDimC=1` and `colBlockDimC=1`, `cusparse[S|D|C|Z]gebsr2gebsr()` is the same as `cusparse[S|D|C|Z]gebsr2csr()`.
     ///
-    /// `A` is an `m*n` sparse matrix where `m(=mb*rowBlockDim)` is the number of rows of `A`, and `n(=nb*colBlockDim)` is the number of columns of `A`. The general BSR format of `A` contains `nnzb(=bsrRowPtrA\[mb\] - bsrRowPtrA\[0\])` nonzero blocks. The matrix `C` is also general BSR format with a different block size, `rowBlockDimC*colBlockDimC`. If `m` is not a multiple of `rowBlockDimC`, or `n` is not a multiple of `colBlockDimC`, zeros are filled in. The number of block rows of `C` is `mc(=(m+rowBlockDimC-1)/rowBlockDimC)`. The number of block rows of `C` is `nc(=(n+colBlockDimC-1)/colBlockDimC)`. The number of nonzero blocks of `C` is `nnzc`.
+    /// `A` is an `m*n` sparse matrix where `m(=mb*rowBlockDim)` is the number of rows of `A`, and `n(=nb*colBlockDim)` is the number of columns of `A`. The general BSR format of `A` contains `nnzb(=bsrRowPtrA[mb] - bsrRowPtrA[0])` nonzero blocks. The matrix `C` is also general BSR format with a different block size, `rowBlockDimC*colBlockDimC`. If `m` is not a multiple of `rowBlockDimC`, or `n` is not a multiple of `colBlockDimC`, zeros are filled in. The number of block rows of `C` is `mc(=(m+rowBlockDimC-1)/rowBlockDimC)`. The number of block rows of `C` is `nc(=(n+colBlockDimC-1)/colBlockDimC)`. The number of nonzero blocks of `C` is `nnzc`.
     ///
-    /// The implementation adopts a two-step approach to do the conversion. First, the user allocates `bsrRowPtrC` of `mc+1` elements and uses function [`cusparseXgebsr2gebsrNnz`] to determine the number of nonzero block columns per block row of matrix `C`. Second, the user gathers `nnzc` (number of non-zero block columns of matrix `C`) from either `(nnzc=*nnzTotalDevHostPtr)` or `(nnzc=bsrRowPtrC\[mc\]-bsrRowPtrC\[0\])` and allocates `bsrValC` of `nnzc*rowBlockDimC*colBlockDimC` elements and `bsrColIndC` of `nnzc` integers. Finally the function `cusparse\[S|D|C|Z\]gebsr2gebsr()` is called to complete the conversion.
+    /// The implementation adopts a two-step approach to do the conversion. First, the user allocates `bsrRowPtrC` of `mc+1` elements and uses function [`cusparseXgebsr2gebsrNnz`] to determine the number of nonzero block columns per block row of matrix `C`. Second, the user gathers `nnzc` (number of non-zero block columns of matrix `C`) from either `(nnzc=*nnzTotalDevHostPtr)` or `(nnzc=bsrRowPtrC[mc]-bsrRowPtrC[0])` and allocates `bsrValC` of `nnzc*rowBlockDimC*colBlockDimC` elements and `bsrColIndC` of `nnzc` integers. Finally the function `cusparse[S|D|C|Z]gebsr2gebsr()` is called to complete the conversion.
     ///
     /// The user must call `gebsr2gebsr_bufferSize()` to know the size of the buffer required by `gebsr2gebsr()`, allocate the buffer, and pass the buffer pointer to `gebsr2gebsr()`.
     ///
@@ -8857,13 +8873,13 @@ singe_loader::functions! { crate::LIBRARY;
 singe_loader::functions! { crate::LIBRARY;
     /// This function converts a sparse matrix in general BSR format that is defined by the three arrays `bsrValA`, `bsrRowPtrA`, and `bsrColIndA` into a sparse matrix in another general BSR format that is defined by arrays `bsrValC`, `bsrRowPtrC`, and `bsrColIndC`.
     ///
-    /// If `rowBlockDimA=1` and `colBlockDimA=1`, `cusparse\[S|D|C|Z\]gebsr2gebsr()` is the same as `cusparse\[S|D|C|Z\]csr2gebsr()`.
+    /// If `rowBlockDimA=1` and `colBlockDimA=1`, `cusparse[S|D|C|Z]gebsr2gebsr()` is the same as `cusparse[S|D|C|Z]csr2gebsr()`.
     ///
-    /// If `rowBlockDimC=1` and `colBlockDimC=1`, `cusparse\[S|D|C|Z\]gebsr2gebsr()` is the same as `cusparse\[S|D|C|Z\]gebsr2csr()`.
+    /// If `rowBlockDimC=1` and `colBlockDimC=1`, `cusparse[S|D|C|Z]gebsr2gebsr()` is the same as `cusparse[S|D|C|Z]gebsr2csr()`.
     ///
-    /// `A` is an `m*n` sparse matrix where `m(=mb*rowBlockDim)` is the number of rows of `A`, and `n(=nb*colBlockDim)` is the number of columns of `A`. The general BSR format of `A` contains `nnzb(=bsrRowPtrA\[mb\] - bsrRowPtrA\[0\])` nonzero blocks. The matrix `C` is also general BSR format with a different block size, `rowBlockDimC*colBlockDimC`. If `m` is not a multiple of `rowBlockDimC`, or `n` is not a multiple of `colBlockDimC`, zeros are filled in. The number of block rows of `C` is `mc(=(m+rowBlockDimC-1)/rowBlockDimC)`. The number of block rows of `C` is `nc(=(n+colBlockDimC-1)/colBlockDimC)`. The number of nonzero blocks of `C` is `nnzc`.
+    /// `A` is an `m*n` sparse matrix where `m(=mb*rowBlockDim)` is the number of rows of `A`, and `n(=nb*colBlockDim)` is the number of columns of `A`. The general BSR format of `A` contains `nnzb(=bsrRowPtrA[mb] - bsrRowPtrA[0])` nonzero blocks. The matrix `C` is also general BSR format with a different block size, `rowBlockDimC*colBlockDimC`. If `m` is not a multiple of `rowBlockDimC`, or `n` is not a multiple of `colBlockDimC`, zeros are filled in. The number of block rows of `C` is `mc(=(m+rowBlockDimC-1)/rowBlockDimC)`. The number of block rows of `C` is `nc(=(n+colBlockDimC-1)/colBlockDimC)`. The number of nonzero blocks of `C` is `nnzc`.
     ///
-    /// The implementation adopts a two-step approach to do the conversion. First, the user allocates `bsrRowPtrC` of `mc+1` elements and uses function [`cusparseXgebsr2gebsrNnz`] to determine the number of nonzero block columns per block row of matrix `C`. Second, the user gathers `nnzc` (number of non-zero block columns of matrix `C`) from either `(nnzc=*nnzTotalDevHostPtr)` or `(nnzc=bsrRowPtrC\[mc\]-bsrRowPtrC\[0\])` and allocates `bsrValC` of `nnzc*rowBlockDimC*colBlockDimC` elements and `bsrColIndC` of `nnzc` integers. Finally the function `cusparse\[S|D|C|Z\]gebsr2gebsr()` is called to complete the conversion.
+    /// The implementation adopts a two-step approach to do the conversion. First, the user allocates `bsrRowPtrC` of `mc+1` elements and uses function [`cusparseXgebsr2gebsrNnz`] to determine the number of nonzero block columns per block row of matrix `C`. Second, the user gathers `nnzc` (number of non-zero block columns of matrix `C`) from either `(nnzc=*nnzTotalDevHostPtr)` or `(nnzc=bsrRowPtrC[mc]-bsrRowPtrC[0])` and allocates `bsrValC` of `nnzc*rowBlockDimC*colBlockDimC` elements and `bsrColIndC` of `nnzc` integers. Finally the function `cusparse[S|D|C|Z]gebsr2gebsr()` is called to complete the conversion.
     ///
     /// The user must call `gebsr2gebsr_bufferSize()` to know the size of the buffer required by `gebsr2gebsr()`, allocate the buffer, and pass the buffer pointer to `gebsr2gebsr()`.
     ///
@@ -8896,13 +8912,13 @@ singe_loader::functions! { crate::LIBRARY;
 singe_loader::functions! { crate::LIBRARY;
     /// This function converts a sparse matrix in general BSR format that is defined by the three arrays `bsrValA`, `bsrRowPtrA`, and `bsrColIndA` into a sparse matrix in another general BSR format that is defined by arrays `bsrValC`, `bsrRowPtrC`, and `bsrColIndC`.
     ///
-    /// If `rowBlockDimA=1` and `colBlockDimA=1`, `cusparse\[S|D|C|Z\]gebsr2gebsr()` is the same as `cusparse\[S|D|C|Z\]csr2gebsr()`.
+    /// If `rowBlockDimA=1` and `colBlockDimA=1`, `cusparse[S|D|C|Z]gebsr2gebsr()` is the same as `cusparse[S|D|C|Z]csr2gebsr()`.
     ///
-    /// If `rowBlockDimC=1` and `colBlockDimC=1`, `cusparse\[S|D|C|Z\]gebsr2gebsr()` is the same as `cusparse\[S|D|C|Z\]gebsr2csr()`.
+    /// If `rowBlockDimC=1` and `colBlockDimC=1`, `cusparse[S|D|C|Z]gebsr2gebsr()` is the same as `cusparse[S|D|C|Z]gebsr2csr()`.
     ///
-    /// `A` is an `m*n` sparse matrix where `m(=mb*rowBlockDim)` is the number of rows of `A`, and `n(=nb*colBlockDim)` is the number of columns of `A`. The general BSR format of `A` contains `nnzb(=bsrRowPtrA\[mb\] - bsrRowPtrA\[0\])` nonzero blocks. The matrix `C` is also general BSR format with a different block size, `rowBlockDimC*colBlockDimC`. If `m` is not a multiple of `rowBlockDimC`, or `n` is not a multiple of `colBlockDimC`, zeros are filled in. The number of block rows of `C` is `mc(=(m+rowBlockDimC-1)/rowBlockDimC)`. The number of block rows of `C` is `nc(=(n+colBlockDimC-1)/colBlockDimC)`. The number of nonzero blocks of `C` is `nnzc`.
+    /// `A` is an `m*n` sparse matrix where `m(=mb*rowBlockDim)` is the number of rows of `A`, and `n(=nb*colBlockDim)` is the number of columns of `A`. The general BSR format of `A` contains `nnzb(=bsrRowPtrA[mb] - bsrRowPtrA[0])` nonzero blocks. The matrix `C` is also general BSR format with a different block size, `rowBlockDimC*colBlockDimC`. If `m` is not a multiple of `rowBlockDimC`, or `n` is not a multiple of `colBlockDimC`, zeros are filled in. The number of block rows of `C` is `mc(=(m+rowBlockDimC-1)/rowBlockDimC)`. The number of block rows of `C` is `nc(=(n+colBlockDimC-1)/colBlockDimC)`. The number of nonzero blocks of `C` is `nnzc`.
     ///
-    /// The implementation adopts a two-step approach to do the conversion. First, the user allocates `bsrRowPtrC` of `mc+1` elements and uses function [`cusparseXgebsr2gebsrNnz`] to determine the number of nonzero block columns per block row of matrix `C`. Second, the user gathers `nnzc` (number of non-zero block columns of matrix `C`) from either `(nnzc=*nnzTotalDevHostPtr)` or `(nnzc=bsrRowPtrC\[mc\]-bsrRowPtrC\[0\])` and allocates `bsrValC` of `nnzc*rowBlockDimC*colBlockDimC` elements and `bsrColIndC` of `nnzc` integers. Finally the function `cusparse\[S|D|C|Z\]gebsr2gebsr()` is called to complete the conversion.
+    /// The implementation adopts a two-step approach to do the conversion. First, the user allocates `bsrRowPtrC` of `mc+1` elements and uses function [`cusparseXgebsr2gebsrNnz`] to determine the number of nonzero block columns per block row of matrix `C`. Second, the user gathers `nnzc` (number of non-zero block columns of matrix `C`) from either `(nnzc=*nnzTotalDevHostPtr)` or `(nnzc=bsrRowPtrC[mc]-bsrRowPtrC[0])` and allocates `bsrValC` of `nnzc*rowBlockDimC*colBlockDimC` elements and `bsrColIndC` of `nnzc` integers. Finally the function `cusparse[S|D|C|Z]gebsr2gebsr()` is called to complete the conversion.
     ///
     /// The user must call `gebsr2gebsr_bufferSize()` to know the size of the buffer required by `gebsr2gebsr()`, allocate the buffer, and pass the buffer pointer to `gebsr2gebsr()`.
     ///
@@ -8935,13 +8951,13 @@ singe_loader::functions! { crate::LIBRARY;
 singe_loader::functions! { crate::LIBRARY;
     /// This function converts a sparse matrix in general BSR format that is defined by the three arrays `bsrValA`, `bsrRowPtrA`, and `bsrColIndA` into a sparse matrix in another general BSR format that is defined by arrays `bsrValC`, `bsrRowPtrC`, and `bsrColIndC`.
     ///
-    /// If `rowBlockDimA=1` and `colBlockDimA=1`, `cusparse\[S|D|C|Z\]gebsr2gebsr()` is the same as `cusparse\[S|D|C|Z\]csr2gebsr()`.
+    /// If `rowBlockDimA=1` and `colBlockDimA=1`, `cusparse[S|D|C|Z]gebsr2gebsr()` is the same as `cusparse[S|D|C|Z]csr2gebsr()`.
     ///
-    /// If `rowBlockDimC=1` and `colBlockDimC=1`, `cusparse\[S|D|C|Z\]gebsr2gebsr()` is the same as `cusparse\[S|D|C|Z\]gebsr2csr()`.
+    /// If `rowBlockDimC=1` and `colBlockDimC=1`, `cusparse[S|D|C|Z]gebsr2gebsr()` is the same as `cusparse[S|D|C|Z]gebsr2csr()`.
     ///
-    /// `A` is an `m*n` sparse matrix where `m(=mb*rowBlockDim)` is the number of rows of `A`, and `n(=nb*colBlockDim)` is the number of columns of `A`. The general BSR format of `A` contains `nnzb(=bsrRowPtrA\[mb\] - bsrRowPtrA\[0\])` nonzero blocks. The matrix `C` is also general BSR format with a different block size, `rowBlockDimC*colBlockDimC`. If `m` is not a multiple of `rowBlockDimC`, or `n` is not a multiple of `colBlockDimC`, zeros are filled in. The number of block rows of `C` is `mc(=(m+rowBlockDimC-1)/rowBlockDimC)`. The number of block rows of `C` is `nc(=(n+colBlockDimC-1)/colBlockDimC)`. The number of nonzero blocks of `C` is `nnzc`.
+    /// `A` is an `m*n` sparse matrix where `m(=mb*rowBlockDim)` is the number of rows of `A`, and `n(=nb*colBlockDim)` is the number of columns of `A`. The general BSR format of `A` contains `nnzb(=bsrRowPtrA[mb] - bsrRowPtrA[0])` nonzero blocks. The matrix `C` is also general BSR format with a different block size, `rowBlockDimC*colBlockDimC`. If `m` is not a multiple of `rowBlockDimC`, or `n` is not a multiple of `colBlockDimC`, zeros are filled in. The number of block rows of `C` is `mc(=(m+rowBlockDimC-1)/rowBlockDimC)`. The number of block rows of `C` is `nc(=(n+colBlockDimC-1)/colBlockDimC)`. The number of nonzero blocks of `C` is `nnzc`.
     ///
-    /// The implementation adopts a two-step approach to do the conversion. First, the user allocates `bsrRowPtrC` of `mc+1` elements and uses function [`cusparseXgebsr2gebsrNnz`] to determine the number of nonzero block columns per block row of matrix `C`. Second, the user gathers `nnzc` (number of non-zero block columns of matrix `C`) from either `(nnzc=*nnzTotalDevHostPtr)` or `(nnzc=bsrRowPtrC\[mc\]-bsrRowPtrC\[0\])` and allocates `bsrValC` of `nnzc*rowBlockDimC*colBlockDimC` elements and `bsrColIndC` of `nnzc` integers. Finally the function `cusparse\[S|D|C|Z\]gebsr2gebsr()` is called to complete the conversion.
+    /// The implementation adopts a two-step approach to do the conversion. First, the user allocates `bsrRowPtrC` of `mc+1` elements and uses function [`cusparseXgebsr2gebsrNnz`] to determine the number of nonzero block columns per block row of matrix `C`. Second, the user gathers `nnzc` (number of non-zero block columns of matrix `C`) from either `(nnzc=*nnzTotalDevHostPtr)` or `(nnzc=bsrRowPtrC[mc]-bsrRowPtrC[0])` and allocates `bsrValC` of `nnzc*rowBlockDimC*colBlockDimC` elements and `bsrColIndC` of `nnzc` integers. Finally the function `cusparse[S|D|C|Z]gebsr2gebsr()` is called to complete the conversion.
     ///
     /// The user must call `gebsr2gebsr_bufferSize()` to know the size of the buffer required by `gebsr2gebsr()`, allocate the buffer, and pass the buffer pointer to `gebsr2gebsr()`.
     ///
@@ -10796,7 +10812,7 @@ singe_loader::functions! { crate::LIBRARY;
 singe_loader::functions! { crate::LIBRARY;
     /// This function initializes the sparse matrix descriptor `spMatDescr` for the Blocked-Ellpack (ELL) format.
     ///
-    /// Blocked-ELL Column indices (`ellColInd`) are in the range `\[0, cols / ellBlockSize -1\]`. The array can contain `-1` values for indicating empty blocks.
+    /// Blocked-ELL Column indices (`ellColInd`) are in the range `[0, cols / ellBlockSize -1]`. The array can contain `-1` values for indicating empty blocks.
     ///
     /// # Parameters
     ///
@@ -10805,7 +10821,7 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `cols`: Number of columns of the sparse matrix.
     /// - `ellBlockSize`: Size of the ELL-Block.
     /// - `ellCols`: Actual number of columns of the Blocked-Ellpack format (`ellValue` columns).
-    /// - `ellColInd`: Blocked-ELL Column indices. Array with `\[ellCols / ellBlockSize\]\[rows / ellBlockSize\]` elements.
+    /// - `ellColInd`: Blocked-ELL Column indices. Array with `[ellCols / ellBlockSize][rows / ellBlockSize]` elements.
     /// - `ellValue`: Values of the sparse matrix. Array with `rows * ellCols` elements.
     /// - `ellIdxType`: Data type of `ellColInd`.
     /// - `idxBase`: Index base of `ellColInd`.
@@ -10848,7 +10864,7 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `cols`: Number of columns of the sparse matrix.
     /// - `ellBlockSize`: Size of the ELL-Block.
     /// - `ellCols`: Actual number of columns of the Blocked-Ellpack format.
-    /// - `ellColInd`: Column indices for the ELL-Block. Array with `\[cols / ellBlockSize\]\[rows / ellBlockSize\]` elements.
+    /// - `ellColInd`: Column indices for the ELL-Block. Array with `[cols / ellBlockSize][rows / ellBlockSize]` elements.
     /// - `ellValue`: Values of the sparse matrix. Array with `rows * ellCols` elements.
     /// - `ellIdxType`: Data type of `ellColInd`.
     /// - `idxBase`: Index base of `ellColInd`.
@@ -11361,8 +11377,8 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{op}(X) =
     /// \begin{cases}
-    /// X & \text{if } op(X) = \text{CUSPARSE_OPERATION_NON_TRANSPOSE} \\
-    /// X & \text{if } op(X) = \text{CUSPARSE_OPERATION_CONJUGATE_TRANSPOSE}
+    /// X & \text{if } op(X) = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE} \\\\
+    /// X & \text{if } op(X) = \text{CUSPARSE\\\_OPERATION\\\_CONJUGATE\\\_TRANSPOSE}
     /// \end{cases}
     /// $$
     ///
@@ -11593,9 +11609,9 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{op}(A) =
     /// \begin{cases}
-    /// A & \text{if } op(A) = \text{CUSPARSE_OPERATION_NON_TRANSPOSE} \\
-    /// A^T & \text{if } op(A) = \text{CUSPARSE_OPERATION_TRANSPOSE} \\
-    /// A^H & \text{if } op(A) = \text{CUSPARSE_OPERATION_CONJUGATE_TRANSPOSE}
+    /// A & \text{if } op(A) = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE} \\\\
+    /// A^T & \text{if } op(A) = \text{CUSPARSE\\\_OPERATION\\\_TRANSPOSE} \\\\
+    /// A^H & \text{if } op(A) = \text{CUSPARSE\\\_OPERATION\\\_CONJUGATE\\\_TRANSPOSE}
     /// \end{cases}
     /// $$
     ///
@@ -12035,58 +12051,57 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// The routine can be also used to perform the multiplication of a dense matrix and a sparse matrix by switching the dense matrices layout:
     ///
-    /// where $\mathbf{B}_{C}$, $\mathbf{C}_{C}$ indicate column-major layout, while $\mathbf{B}_{R}$, $\mathbf{C}_{R}$ refer to row-major layout
+    /// where $\mathbf{B}\_{C}$, $\mathbf{C}\_{C}$ indicate column-major layout, while $\mathbf{B}\_{R}$, $\mathbf{C}\_{R}$ refer to row-major layout
     ///
     /// Also, for matrix `A` and `B`:
     /// $$
     /// \operatorname{op}(A) =
     /// \begin{cases}
-    /// A & \text{if } op(A) = \text{CUSPARSE_OPERATION_NON_TRANSPOSE} \\
-    /// A^T & \text{if } op(A) = \text{CUSPARSE_OPERATION_TRANSPOSE} \\
-    /// A^H & \text{if } op(A) = \text{CUSPARSE_OPERATION_CONJUGATE_TRANSPOSE}
+    /// A & \text{if } op(A) = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE} \\\\
+    /// A^T & \text{if } op(A) = \text{CUSPARSE\\\_OPERATION\\\_TRANSPOSE} \\\\
+    /// A^H & \text{if } op(A) = \text{CUSPARSE\\\_OPERATION\\\_CONJUGATE\\\_TRANSPOSE}
     /// \end{cases}
     /// $$:
-    ///
     /// $$
     /// \operatorname{op}(B) =
     /// \begin{cases}
-    /// B & \text{if } op(B) = \text{CUSPARSE_OPERATION_NON_TRANSPOSE} \\
-    /// B^T & \text{if } op(B) = \text{CUSPARSE_OPERATION_TRANSPOSE} \\
-    /// B^H & \text{if } op(B) = \text{CUSPARSE_OPERATION_CONJUGATE_TRANSPOSE}
+    /// B & \text{if } op(B) = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE} \\\\
+    /// B^T & \text{if } op(B) = \text{CUSPARSE\\\_OPERATION\\\_TRANSPOSE} \\\\
+    /// B^H & \text{if } op(B) = \text{CUSPARSE\\\_OPERATION\\\_CONJUGATE\\\_TRANSPOSE}
     /// \end{cases}
     /// $$
     ///
     /// When using the (conjugate) transpose of the sparse matrix `A`, this routine may produce slightly different results during different runs with the same input parameters.
     ///
-    /// The function `cusparseSpMM_bufferSize()` returns the size of the workspace needed by `cusparseSpMM()`
+    /// The function [`cusparseSpMM_bufferSize`] returns the size of the workspace needed by [`cusparseSpMM`]
     ///
-    /// Calling `cusparseSpMM_preprocess()` is optional.
-    /// It may accelerate subsequent calls to `cusparseSpMM()`.
-    /// It is useful when `cusparseSpMM()` is called multiple times with the same sparsity pattern (`matA`).
-    /// It provides performance advantages with `CUSPARSE_SPMM_CSR_ALG1` or `CUSPARSE_SPMM_CSR_ALG3`.
+    /// Calling [`cusparseSpMM_preprocess`] is optional.
+    /// It may accelerate subsequent calls to [`cusparseSpMM`].
+    /// It is useful when [`cusparseSpMM`] is called multiple times with the same sparsity pattern (`matA`).
+    /// It provides performance advantages with [`cusparseSpMMAlg_t::CUSPARSE_SPMM_CSR_ALG1`] or [`cusparseSpMMAlg_t::CUSPARSE_SPMM_CSR_ALG3`].
     /// For all other formats and algorithms have no effect.
     ///
-    /// Calling `cusparseSpMM_preprocess()` with `buffer` makes that buffer “active” for `matA` SpMM calls.
-    /// Subsequent calls to `cusparseSpMM()` with `matA` and the active buffer
-    /// must use the same values for all parameters as the call to `cusparseSpMM_preprocess()`.
+    /// Calling [`cusparseSpMM_preprocess`] with `buffer` makes that buffer “active” for `matA` SpMM calls.
+    /// Subsequent calls to [`cusparseSpMM`] with `matA` and the active buffer
+    /// must use the same values for all parameters as the call to [`cusparseSpMM_preprocess`].
     /// The exceptions are: `alpha`, `beta`, `matX`, `matY`, and the values (but not indices) of `matA` may be different.
-    /// Importantly, the buffer contents must be unmodified since the call to `cusparseSpMM_preprocess()`.
-    /// When `cusparseSpMM()` is called with `matA` and its active buffer, it may read acceleration data from the buffer.
+    /// Importantly, the buffer contents must be unmodified since the call to [`cusparseSpMM_preprocess`].
+    /// When [`cusparseSpMM`] is called with `matA` and its active buffer, it may read acceleration data from the buffer.
     ///
-    /// Calling `cusparseSpMM_preprocess()` again with `matA` and a new buffer will make the new buffer active,
+    /// Calling [`cusparseSpMM_preprocess`] again with `matA` and a new buffer will make the new buffer active,
     /// forgetting about the previously-active buffer and making it inactive.
-    /// For `cusparseSpMM()`, there can only be one active buffer per sparse matrix at a time.
+    /// For [`cusparseSpMM`], there can only be one active buffer per sparse matrix at a time.
     /// To get the effect of multiple active buffers for a single sparse matrix,
     /// create multiple matrix handles that all point to the same index and value buffers,
-    /// and call `cusparseSpMM_preprocess()` once per handle with different workspace buffers.
+    /// and call [`cusparseSpMM_preprocess`] once per handle with different workspace buffers.
     ///
-    /// Calling `cusparseSpMM()` with an inactive buffer is always permitted.
+    /// Calling [`cusparseSpMM`] with an inactive buffer is always permitted.
     /// However, there may be no acceleration from the preprocessing in that case.
     ///
     /// For the purposes of [thread safety](https://docs.nvidia.com/cuda/archive/13.4.2/cusparse/index.html#thread-safety),
-    /// `cusparseSpMM_preprocess()` is writing to `matA` internal state.
+    /// [`cusparseSpMM_preprocess`] is writing to `matA` internal state.
     ///
-    /// `cusparseSpMM` supports the following sparse matrix formats:
+    /// [`cusparseSpMM`] supports the following sparse matrix formats:
     ///
     /// * [`cusparseFormat_t::CUSPARSE_FORMAT_COO`]
     /// * [`cusparseFormat_t::CUSPARSE_FORMAT_CSR`]
@@ -12098,110 +12113,110 @@ singe_loader::functions! { crate::LIBRARY;
     /// | --- | --- |
     /// | **(1)** | **COO/CSR/CSC/BSR FORMATS** |
     ///
-    /// `cusparseSpMM` supports the following index type for representing the sparse matrix `matA`:
+    /// [`cusparseSpMM`] supports the following index type for representing the sparse matrix `matA`:
     ///
     /// * 32-bit indices ([`cusparseIndexType_t::CUSPARSE_INDEX_32I`])
     /// * 64-bit indices ([`cusparseIndexType_t::CUSPARSE_INDEX_64I`])
     ///
-    /// `cusparseSpMM` supports the following data types:
+    /// [`cusparseSpMM`] supports the following data types:
     ///
     /// Uniform-precision computation:
     ///
     /// | `A`/`B`/ `C`/`computeType` |
     /// | --- |
-    /// | [`cudaDataType_t::CUDA_R_32F`] |
-    /// | [`cudaDataType_t::CUDA_R_64F`] |
-    /// | [`cudaDataType_t::CUDA_C_32F`] |
-    /// | [`cudaDataType_t::CUDA_C_64F`] |
+    /// | `cudaDataType_t::CUDA_R_32F` |
+    /// | `cudaDataType_t::CUDA_R_64F` |
+    /// | `cudaDataType_t::CUDA_C_32F` |
+    /// | `cudaDataType_t::CUDA_C_64F` |
     ///
     /// Mixed-precision computation:
     ///
     /// | `A`/`B` | `C` | `computeType` |  |
     /// | --- | --- | --- | --- |
-    /// | [`cudaDataType_t::CUDA_R_8I`] | [`cudaDataType_t::CUDA_R_32I`] | [`cudaDataType_t::CUDA_R_32I`] |  |
-    /// | [`cudaDataType_t::CUDA_R_8I`] | [`cudaDataType_t::CUDA_R_32F`] | [`cudaDataType_t::CUDA_R_32F`] |  |
-    /// | [`cudaDataType_t::CUDA_R_16F`] |  |  |  |
-    /// | [`cudaDataType_t::CUDA_R_16BF`] |  |  |  |
-    /// | [`cudaDataType_t::CUDA_R_16F`] | [`cudaDataType_t::CUDA_R_16F`] |  |  |
-    /// | [`cudaDataType_t::CUDA_R_16BF`] | [`cudaDataType_t::CUDA_R_16BF`] |  |  |
-    /// | [`cudaDataType_t::CUDA_C_16F`] | [`cudaDataType_t::CUDA_C_16F`] | [`cudaDataType_t::CUDA_C_32F`] | \[DEPRECATED\] |
-    /// | [`cudaDataType_t::CUDA_C_16BF`] | [`cudaDataType_t::CUDA_C_16BF`] | \[DEPRECATED\] |  |
+    /// | `cudaDataType_t::CUDA_R_8I` | `cudaDataType_t::CUDA_R_32I` | `cudaDataType_t::CUDA_R_32I` |  |
+    /// | `cudaDataType_t::CUDA_R_8I` | `cudaDataType_t::CUDA_R_32F` | `cudaDataType_t::CUDA_R_32F` |  |
+    /// | `cudaDataType_t::CUDA_R_16F` |  |  |  |
+    /// | `cudaDataType_t::CUDA_R_16BF` |  |  |  |
+    /// | `cudaDataType_t::CUDA_R_16F` | `cudaDataType_t::CUDA_R_16F` |  |  |
+    /// | `cudaDataType_t::CUDA_R_16BF` | `cudaDataType_t::CUDA_R_16BF` |  |  |
+    /// | `cudaDataType_t::CUDA_C_16F` | `cudaDataType_t::CUDA_C_16F` | `cudaDataType_t::CUDA_C_32F` | \[DEPRECATED\] |
+    /// | `cudaDataType_t::CUDA_C_16BF` | `cudaDataType_t::CUDA_C_16BF` | \[DEPRECATED\] |  |
     ///
-    /// NOTE: [`cudaDataType_t::CUDA_R_16F`], [`cudaDataType_t::CUDA_R_16BF`], [`cudaDataType_t::CUDA_C_16F`], and [`cudaDataType_t::CUDA_C_16BF`] data types always imply mixed-precision computation.
+    /// NOTE: `cudaDataType_t::CUDA_R_16F`, `cudaDataType_t::CUDA_R_16BF`, `cudaDataType_t::CUDA_C_16F`, and `cudaDataType_t::CUDA_C_16BF` data types always imply mixed-precision computation.
     ///
-    /// `cusparseSpMM` supports the following algorithms:
+    /// [`cusparseSpMM`] supports the following algorithms:
     ///
     /// | Algorithm | Notes |
     /// | --- | --- |
-    /// | `CUSPARSE_SPMM_ALG_DEFAULT` | Default algorithm for any sparse matrix format |
-    /// | `CUSPARSE_SPMM_COO_ALG1` | Algorithm 1 for COO sparse matrix format
+    /// | [`cusparseSpMMAlg_t::CUSPARSE_SPMM_ALG_DEFAULT`] | Default algorithm for any sparse matrix format |
+    /// | [`cusparseSpMMAlg_t::CUSPARSE_SPMM_COO_ALG1`] | Algorithm 1 for COO sparse matrix format
     ///   - May provide better performance for small number of nnz
     ///   - Provides the best performance with column-major layout
     ///   - It supports batched computation
     ///   - May produce slightly different results during different runs with the same input parameters |
-    /// | `CUSPARSE_SPMM_COO_ALG2` | Algorithm 2 for COO sparse matrix format
+    /// | [`cusparseSpMMAlg_t::CUSPARSE_SPMM_COO_ALG2`] | Algorithm 2 for COO sparse matrix format
     ///   - It provides deterministic result
     ///   - Provides the best performance with column-major layout
     ///   - In general, slower than Algorithm 1
     ///   - It supports batched computation
     ///   - It requires additional memory
-    ///   - If `opA != CUSPARSE_OPERATION_NON_TRANSPOSE`, it is identical to `CUSPARSE_SPMM_COO_ALG1` |
-    /// | `CUSPARSE_SPMM_COO_ALG3` | Algorithm 3 for COO sparse matrix format
+    ///   - If `opA != CUSPARSE_OPERATION_NON_TRANSPOSE`, it is identical to [`cusparseSpMMAlg_t::CUSPARSE_SPMM_COO_ALG1`] |
+    /// | [`cusparseSpMMAlg_t::CUSPARSE_SPMM_COO_ALG3`] | Algorithm 3 for COO sparse matrix format
     ///   - May provide better performance for large number of nnz
     ///   - May produce slightly different results during different runs with the same input parameters |
-    /// | `CUSPARSE_SPMM_COO_ALG4` | Algorithm 4 for COO sparse matrix format
+    /// | [`cusparseSpMMAlg_t::CUSPARSE_SPMM_COO_ALG4`] | Algorithm 4 for COO sparse matrix format
     ///   - Provides better performance with row-major layout
     ///   - It supports batched computation
     ///   - May produce slightly different results during different runs with the same input parameters |
-    /// | `CUSPARSE_SPMM_CSR_ALG1` | Algorithm 1 for CSR/CSC sparse matrix format
+    /// | [`cusparseSpMMAlg_t::CUSPARSE_SPMM_CSR_ALG1`] | Algorithm 1 for CSR/CSC sparse matrix format
     ///   - Provides the best performance with column-major layout
     ///   - It supports batched computation
     ///   - It requires additional memory
     ///   - May produce slightly different results during different runs with the same input parameters |
-    /// | `CUSPARSE_SPMM_CSR_ALG2` | Algorithm 2 for CSR/CSC sparse matrix format
+    /// | [`cusparseSpMMAlg_t::CUSPARSE_SPMM_CSR_ALG2`] | Algorithm 2 for CSR/CSC sparse matrix format
     ///   - Provides the best performance with row-major layout
     ///   - It supports batched computation
     ///   - It requires additional memory
     ///   - May produce slightly different results during different runs with the same input parameters |
-    /// | `CUSPARSE_SPMM_CSR_ALG3` | Algorithm 3 for CSR sparse matrix format
+    /// | [`cusparseSpMMAlg_t::CUSPARSE_SPMM_CSR_ALG3`] | Algorithm 3 for CSR sparse matrix format
     ///   - It provides deterministic result
     ///   - It requires additional memory
     ///   - It supports only CSR matrix and `opA == CUSPARSE_OPERATION_NON_TRANSPOSE`
     ///   - It does not support `opB == CUSPARSE_OPERATION_CONJUGATE_TRANSPOSE`
     ///   - It does not support `CUDA_C_16F and CUDA_C_16BF` data types |
-    /// | `CUSPARSE_SPMM_BSR_ALG1` | Algorithm 1 for BSR sparse matrix format
+    /// | [`cusparseSpMMAlg_t::CUSPARSE_SPMM_BSR_ALG1`] | Algorithm 1 for BSR sparse matrix format
     ///   - It provides deterministic result
     ///   - It requires no additional memory
     ///   - It supports only `opA == CUSPARSE_OPERATION_NON_TRANSPOSE`
-    ///   - It does not support [`cudaDataType_t::CUDA_C_16F`] and [`cudaDataType_t::CUDA_C_16BF`] data types
+    ///   - It does not support `cudaDataType_t::CUDA_C_16F` and `cudaDataType_t::CUDA_C_16BF` data types
     ///   - It does not support column-major blocks in `A` |
     ///
-    /// NOTE: When using `cusparseSpMM` for mixed-precision computation on COO or CSR matrices, it defaults to algorithms `CUSPARSE_SPMM_COO_ALG2` and `CUSPARSE_SPMM_CSR_ALG3`, respectively. If the required computation isn’t supported by those algorithms, the mixed-precision operation will fail.
+    /// NOTE: When using [`cusparseSpMM`] for mixed-precision computation on COO or CSR matrices, it defaults to algorithms [`cusparseSpMMAlg_t::CUSPARSE_SPMM_COO_ALG2`] and [`cusparseSpMMAlg_t::CUSPARSE_SPMM_CSR_ALG3`], respectively. If the required computation isn’t supported by those algorithms, the mixed-precision operation will fail.
     ///
     /// **Performance notes:**
     ///
     /// * Row-major layout provides higher performance than column-major
-    /// * `CUSPARSE_SPMM_COO_ALG4` and `CUSPARSE_SPMM_CSR_ALG2` should be used with row-major layout, while `CUSPARSE_SPMM_COO_ALG1`, `CUSPARSE_SPMM_COO_ALG2`, `CUSPARSE_SPMM_COO_ALG3`, and `CUSPARSE_SPMM_CSR_ALG1` with column-major layout
+    /// * [`cusparseSpMMAlg_t::CUSPARSE_SPMM_COO_ALG4`] and [`cusparseSpMMAlg_t::CUSPARSE_SPMM_CSR_ALG2`] should be used with row-major layout, while [`cusparseSpMMAlg_t::CUSPARSE_SPMM_COO_ALG1`], [`cusparseSpMMAlg_t::CUSPARSE_SPMM_COO_ALG2`], [`cusparseSpMMAlg_t::CUSPARSE_SPMM_COO_ALG3`], and [`cusparseSpMMAlg_t::CUSPARSE_SPMM_CSR_ALG1`] with column-major layout
     /// * For `beta != 1`, most algorithms scale the output matrix before the main computation
-    /// * For `n == 1`, the routine may use `cusparseSpMV()`
+    /// * For `n == 1`, the routine may use [`cusparseSpMV`]
     ///
-    /// `cusparseSpMM()` with all algorithms support the following batch modes except for `CUSPARSE_SPMM_CSR_ALG3`:
+    /// [`cusparseSpMM`] with all algorithms support the following batch modes except for [`cusparseSpMMAlg_t::CUSPARSE_SPMM_CSR_ALG3`]:
     ///
-    /// * $C_{i} = A \cdot B_{i}$
-    /// * $C_{i} = A_{i} \cdot B$
-    /// * $C_{i} = A_{i} \cdot B_{i}$
+    /// * $C\_{i} = A \cdot B\_{i}$
+    /// * $C\_{i} = A\_{i} \cdot B$
+    /// * $C\_{i} = A\_{i} \cdot B\_{i}$
     ///
-    /// The number of batches and their strides can be set by using `cusparseCooSetStridedBatch`, `cusparseCsrSetStridedBatch`, and `cusparseDnMatSetStridedBatch`. The maximum number of batches for `cusparseSpMM()` is 65,535.
+    /// The number of batches and their strides can be set by using [`cusparseCooSetStridedBatch`], [`cusparseCsrSetStridedBatch`], and [`cusparseDnMatSetStridedBatch`]. The maximum number of batches for [`cusparseSpMM`] is 65,535.
     ///
-    /// `cusparseSpMM()` has the following properties:
+    /// [`cusparseSpMM`] has the following properties:
     ///
-    /// * The routine requires no extra storage for `CUSPARSE_SPMM_COO_ALG1`, `CUSPARSE_SPMM_COO_ALG3`, `CUSPARSE_SPMM_COO_ALG4`, `CUSPARSE_SPMM_BSR_ALG1`
+    /// * The routine requires no extra storage for [`cusparseSpMMAlg_t::CUSPARSE_SPMM_COO_ALG1`], [`cusparseSpMMAlg_t::CUSPARSE_SPMM_COO_ALG3`], [`cusparseSpMMAlg_t::CUSPARSE_SPMM_COO_ALG4`], [`cusparseSpMMAlg_t::CUSPARSE_SPMM_BSR_ALG1`]
     /// * The routine supports asynchronous execution
-    /// * Provides deterministic (bit-wise) results for each run only for `CUSPARSE_SPMM_COO_ALG2`, `CUSPARSE_SPMM_CSR_ALG3`, and `CUSPARSE_SPMM_BSR_ALG1` algorithms
+    /// * Provides deterministic (bit-wise) results for each run only for [`cusparseSpMMAlg_t::CUSPARSE_SPMM_COO_ALG2`], [`cusparseSpMMAlg_t::CUSPARSE_SPMM_CSR_ALG3`], and [`cusparseSpMMAlg_t::CUSPARSE_SPMM_BSR_ALG1`] algorithms
     /// * `compute-sanitizer` could report false race conditions for this routine. This is for optimization purposes and does not affect the correctness of the computation
     /// * The routine allows the indices of `matA` to be unsorted
     ///
-    /// `cusparseSpMM()` supports the following [optimizations](https://docs.nvidia.com/cuda/archive/13.4.2/cusparse/index.html#optimization-notes):
+    /// [`cusparseSpMM`] supports the following [optimizations](https://docs.nvidia.com/cuda/archive/13.4.2/cusparse/index.html#optimization-notes):
     ///
     /// * CUDA graph capture
     ///
@@ -12213,26 +12228,26 @@ singe_loader::functions! { crate::LIBRARY;
     /// | --- | --- |
     /// | **(2)** | **BLOCKED-ELLPACK FORMAT** |
     ///
-    /// `cusparseSpMM` supports the following data types for [`cusparseFormat_t::CUSPARSE_FORMAT_BLOCKED_ELL`] format and the following GPU architectures for exploiting NVIDIA Tensor Cores:
+    /// [`cusparseSpMM`] supports the following data types for [`cusparseFormat_t::CUSPARSE_FORMAT_BLOCKED_ELL`] format and the following GPU architectures for exploiting NVIDIA Tensor Cores:
     ///
     /// | `A`/`B` | `C` | `computeType` | `opB` | `Compute Capability` |
     /// | --- | --- | --- | --- | --- |
-    /// | [`cudaDataType_t::CUDA_R_16F`] | [`cudaDataType_t::CUDA_R_16F`] | [`cudaDataType_t::CUDA_R_16F`] | `N`, `T` | `≥ 70` |
-    /// | [`cudaDataType_t::CUDA_R_16F`] | [`cudaDataType_t::CUDA_R_16F`] | [`cudaDataType_t::CUDA_R_32F`] | `N`, `T` | `≥ 70` |
-    /// | [`cudaDataType_t::CUDA_R_16F`] | [`cudaDataType_t::CUDA_R_32F`] | [`cudaDataType_t::CUDA_R_32F`] | `N`, `T` | `≥ 70` |
-    /// | [`cudaDataType_t::CUDA_R_8I`] | [`cudaDataType_t::CUDA_R_32I`] | [`cudaDataType_t::CUDA_R_32I`] | `N` column-major | `≥ 75` |
+    /// | `cudaDataType_t::CUDA_R_16F` | `cudaDataType_t::CUDA_R_16F` | `cudaDataType_t::CUDA_R_16F` | `N`, `T` | `≥ 70` |
+    /// | `cudaDataType_t::CUDA_R_16F` | `cudaDataType_t::CUDA_R_16F` | `cudaDataType_t::CUDA_R_32F` | `N`, `T` | `≥ 70` |
+    /// | `cudaDataType_t::CUDA_R_16F` | `cudaDataType_t::CUDA_R_32F` | `cudaDataType_t::CUDA_R_32F` | `N`, `T` | `≥ 70` |
+    /// | `cudaDataType_t::CUDA_R_8I` | `cudaDataType_t::CUDA_R_32I` | `cudaDataType_t::CUDA_R_32I` | `N` column-major | `≥ 75` |
     /// | `T` row-major |  |  |  |  |
-    /// | [`cudaDataType_t::CUDA_R_16BF`] | [`cudaDataType_t::CUDA_R_16BF`] | [`cudaDataType_t::CUDA_R_32F`] | `N`, `T` | `≥ 80` |
-    /// | [`cudaDataType_t::CUDA_R_16BF`] | [`cudaDataType_t::CUDA_R_32F`] | [`cudaDataType_t::CUDA_R_32F`] | `N`, `T` | `≥ 80` |
-    /// | [`cudaDataType_t::CUDA_R_32F`] | [`cudaDataType_t::CUDA_R_32F`] | [`cudaDataType_t::CUDA_R_32F`] | `N`, `T` | `≥ 80` |
-    /// | [`cudaDataType_t::CUDA_R_64F`] | [`cudaDataType_t::CUDA_R_64F`] | [`cudaDataType_t::CUDA_R_64F`] | `N`, `T` | `≥ 80` |
+    /// | `cudaDataType_t::CUDA_R_16BF` | `cudaDataType_t::CUDA_R_16BF` | `cudaDataType_t::CUDA_R_32F` | `N`, `T` | `≥ 80` |
+    /// | `cudaDataType_t::CUDA_R_16BF` | `cudaDataType_t::CUDA_R_32F` | `cudaDataType_t::CUDA_R_32F` | `N`, `T` | `≥ 80` |
+    /// | `cudaDataType_t::CUDA_R_32F` | `cudaDataType_t::CUDA_R_32F` | `cudaDataType_t::CUDA_R_32F` | `N`, `T` | `≥ 80` |
+    /// | `cudaDataType_t::CUDA_R_64F` | `cudaDataType_t::CUDA_R_64F` | `cudaDataType_t::CUDA_R_64F` | `N`, `T` | `≥ 80` |
     ///
-    /// `cusparseSpMM` supports the following algorithms with [`cusparseFormat_t::CUSPARSE_FORMAT_BLOCKED_ELL`] format:
+    /// [`cusparseSpMM`] supports the following algorithms with [`cusparseFormat_t::CUSPARSE_FORMAT_BLOCKED_ELL`] format:
     ///
     /// | Algorithm | Notes |
     /// | --- | --- |
-    /// | `CUSPARSE_SPMM_ALG_DEFAULT` | Default algorithm for any sparse matrix format |
-    /// | `CUSPARSE_SPMM_BLOCKED_ELL_ALG1` | Default algorithm for Blocked-ELL format |
+    /// | [`cusparseSpMMAlg_t::CUSPARSE_SPMM_ALG_DEFAULT`] | Default algorithm for any sparse matrix format |
+    /// | [`cusparseSpMMAlg_t::CUSPARSE_SPMM_BLOCKED_ELL_ALG1`] | Default algorithm for Blocked-ELL format |
     ///
     /// **Performance notes:**
     ///
@@ -12669,9 +12684,9 @@ singe_loader::functions! { crate::LIBRARY;
     /// * $\alpha$ and $\beta$ are scalars
     /// * $\circ$ denotes the Hadamard (entry-wise) matrix product, and ${spy}\left( \mathbf{C} \right)$ is the structural sparsity pattern matrix of `C` defined as:
     /// $$
-    /// \operatorname{spy}(C)_{ij} =
+    /// \operatorname{spy}(C)\_{ij} =
     /// \begin{cases}
-    /// 1 & \text{if } C_{ij} \text{ is an entry stored in matC} \\
+    /// 1 & \text{if } C\_{ij} \text{ is an entry stored in matC} \\\\
     /// 0 & \text{otherwise}
     /// \end{cases}
     /// $$
@@ -12680,91 +12695,90 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{op}(A) =
     /// \begin{cases}
-    /// A & \text{if } op(A) = \text{CUSPARSE_OPERATION_NON_TRANSPOSE} \\
-    /// A^T & \text{if } op(A) = \text{CUSPARSE_OPERATION_TRANSPOSE}
+    /// A & \text{if } op(A) = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE} \\\\
+    /// A^T & \text{if } op(A) = \text{CUSPARSE\\\_OPERATION\\\_TRANSPOSE}
     /// \end{cases}
     /// $$:
-    ///
     /// $$
     /// \operatorname{op}(B) =
     /// \begin{cases}
-    /// B & \text{if } op(B) = \text{CUSPARSE_OPERATION_NON_TRANSPOSE} \\
-    /// B^T & \text{if } op(B) = \text{CUSPARSE_OPERATION_TRANSPOSE}
+    /// B & \text{if } op(B) = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE} \\\\
+    /// B^T & \text{if } op(B) = \text{CUSPARSE\\\_OPERATION\\\_TRANSPOSE}
     /// \end{cases}
     /// $$
     ///
-    /// The function `cusparseSDDMM_bufferSize()` returns the size of the workspace needed by `cusparseSDDMM` or `cusparseSDDMM_preprocess`.
+    /// The function [`cusparseSDDMM_bufferSize`] returns the size of the workspace needed by [`cusparseSDDMM`] or [`cusparseSDDMM_preprocess`].
     ///
-    /// Calling `cusparseSDDMM_preprocess()` is optional.
-    /// It may accelerate subsequent calls to `cusparseSDDMM()`.
-    /// It is useful when `cusparseSDDMM()` is called multiple times with the same sparsity pattern (`matC`).
+    /// Calling [`cusparseSDDMM_preprocess`] is optional.
+    /// It may accelerate subsequent calls to [`cusparseSDDMM`].
+    /// It is useful when [`cusparseSDDMM`] is called multiple times with the same sparsity pattern (`matC`).
     ///
-    /// Calling `cusparseSDDMM_preprocess()` with `buffer` makes that buffer “active” for `matC` SDDMM calls.
-    /// Subsequent calls to `cusparseSDDMM()` with `matC` and the active buffer
-    /// must use the same values for all parameters as the call to `cusparseSDDMM_preprocess()`.
+    /// Calling [`cusparseSDDMM_preprocess`] with `buffer` makes that buffer “active” for `matC` SDDMM calls.
+    /// Subsequent calls to [`cusparseSDDMM`] with `matC` and the active buffer
+    /// must use the same values for all parameters as the call to [`cusparseSDDMM_preprocess`].
     /// The exceptions are: `alpha`, `beta`, `matA`, `matB`, and the values (but not indices) of `matC` may be different.
-    /// Importantly, the buffer contents must be unmodified since the call to `cusparseSDDMM_preprocess()`.
-    /// When `cusparseSDDMM()` is called with `matC` and its active buffer, it may read acceleration data from the buffer.
+    /// Importantly, the buffer contents must be unmodified since the call to [`cusparseSDDMM_preprocess`].
+    /// When [`cusparseSDDMM`] is called with `matC` and its active buffer, it may read acceleration data from the buffer.
     ///
-    /// Calling `cusparseSDDMM_preprocess()` again with `matC` and a new buffer will make the new buffer active,
+    /// Calling [`cusparseSDDMM_preprocess`] again with `matC` and a new buffer will make the new buffer active,
     /// forgetting about the previously-active buffer and making it inactive.
-    /// For `cusparseSDDMM()`, there can only be one active buffer per sparse matrix at a time.
+    /// For [`cusparseSDDMM`], there can only be one active buffer per sparse matrix at a time.
     /// To get the effect of multiple active buffers for a single sparse matrix,
     /// create multiple matrix handles that all point to the same index and value buffers,
-    /// and call `cusparseSDDMM_preprocess()` once per handle with different workspace buffers.
+    /// and call [`cusparseSDDMM_preprocess`] once per handle with different workspace buffers.
     ///
-    /// Calling `cusparseSDDMM()` with an inactive buffer is always permitted.
+    /// Calling [`cusparseSDDMM`] with an inactive buffer is always permitted.
     /// However, there may be no acceleration from the preprocessing in that case.
     ///
     /// For the purposes of [thread safety](https://docs.nvidia.com/cuda/archive/13.4.2/cusparse/index.html#thread-safety),
-    /// `cusparseSDDMM_preprocess()` is writing to `matC` internal state.
+    /// [`cusparseSDDMM_preprocess`] is writing to `matC` internal state.
     ///
     /// Currently supported sparse matrix formats:
     ///
     /// * [`cusparseFormat_t::CUSPARSE_FORMAT_CSR`]
     /// * [`cusparseFormat_t::CUSPARSE_FORMAT_BSR`]
     ///
-    /// `cusparseSDDMM()` supports the following index type for representing the sparse matrix `matA`:
+    /// [`cusparseSDDMM`] supports the following index type for representing the sparse matrix `matA`:
     ///
     /// * 32-bit indices ([`cusparseIndexType_t::CUSPARSE_INDEX_32I`])
     /// * 64-bit indices ([`cusparseIndexType_t::CUSPARSE_INDEX_64I`])
     ///
-    /// The data types combinations currently supported for `cusparseSDDMM` are listed below:
+    /// The data types combinations currently supported for [`cusparseSDDMM`] are listed below:
     ///
     /// Uniform-precision computation:
     ///
     /// | `A`/`X`/ `Y`/`computeType` |
     /// | --- |
-    /// | [`cudaDataType_t::CUDA_R_32F`] |
-    /// | [`cudaDataType_t::CUDA_R_64F`] |
-    /// | [`cudaDataType_t::CUDA_C_32F`] |
-    /// | [`cudaDataType_t::CUDA_C_64F`] |
+    /// | `cudaDataType_t::CUDA_R_32F` |
+    /// | `cudaDataType_t::CUDA_R_64F` |
+    /// | `cudaDataType_t::CUDA_C_32F` |
+    /// | `cudaDataType_t::CUDA_C_64F` |
     ///
     /// Mixed-precision computation:
     ///
     /// | `A`/`B` | `C` | `computeType` |
     /// | --- | --- | --- |
-    /// | [`cudaDataType_t::CUDA_R_16F`] | [`cudaDataType_t::CUDA_R_32F`] | [`cudaDataType_t::CUDA_R_32F`] |
-    /// | [`cudaDataType_t::CUDA_R_16F`] | [`cudaDataType_t::CUDA_R_16F`] |  |
+    /// | `cudaDataType_t::CUDA_R_16F` | `cudaDataType_t::CUDA_R_32F` | `cudaDataType_t::CUDA_R_32F` |
+    /// | `cudaDataType_t::CUDA_R_16F` | `cudaDataType_t::CUDA_R_16F` |  |
     ///
-    /// `cusparseSDDMM` for [`cusparseFormat_t::CUSPARSE_FORMAT_BSR`] also supports the following mixed-precision computation:
+    /// [`cusparseSDDMM`] for [`cusparseFormat_t::CUSPARSE_FORMAT_BSR`] also supports the following mixed-precision computation:
     ///
     /// | `A`/`B` | `C` | `computeType` |
     /// | --- | --- | --- |
-    /// | [`cudaDataType_t::CUDA_R_16BF`] | [`cudaDataType_t::CUDA_R_32F`] | [`cudaDataType_t::CUDA_R_32F`] |
-    /// | [`cudaDataType_t::CUDA_R_16BF`] | [`cudaDataType_t::CUDA_R_16BF`] |  |
+    /// | `cudaDataType_t::CUDA_R_16BF` | `cudaDataType_t::CUDA_R_32F` | `cudaDataType_t::CUDA_R_32F` |
+    /// | `cudaDataType_t::CUDA_R_16BF` | `cudaDataType_t::CUDA_R_16BF` |  |
     ///
-    /// NOTE: [`cudaDataType_t::CUDA_R_16F`], [`cudaDataType_t::CUDA_R_16BF`] data types always imply mixed-precision computation.
+    /// NOTE: `cudaDataType_t::CUDA_R_16F`, `cudaDataType_t::CUDA_R_16BF` data types always imply mixed-precision computation.
     ///
-    /// `cusparseSDDMM()` for `CUSPARSE_FORMAT_BSR` supports block sizes of 2, 4, 8, 16, 32, 64 and 128.
+    /// [`cusparseSDDMM`] for [`cusparseFormat_t::CUSPARSE_FORMAT_BSR`] supports block sizes of 2, 4, 8, 16, 32, 64 and 128.
     ///
-    /// `cusparseSDDMM()` supports the following algorithms:
+    /// [`cusparseSDDMM`] supports the following algorithms:
     ///
     /// | Algorithm | Notes |
     /// | --- | --- |
-    /// | `CUSPARSE_SDDMM_ALG_DEFAULT` | Default algorithm. It supports batched computation. |
+    /// | [`cusparseSDDMMAlg_t::CUSPARSE_SDDMM_ALG_DEFAULT`] | Default algorithm. It supports batched computation. |
     ///
-    /// Performance notes: `cusparseSDDMM()` for [`cusparseFormat_t::CUSPARSE_FORMAT_CSR`] provides the best performance when `matA` and `matB` satisfy:
+    /// Performance notes: [`cusparseSDDMM`] for [`cusparseFormat_t::CUSPARSE_FORMAT_CSR`] provides the best performance when `matA` and `matB` satisfy:
     ///
     /// * `matA`:
     ///
@@ -12775,7 +12789,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///   + `matB` is in col-major order and `opB` is [`cusparseOperation_t::CUSPARSE_OPERATION_NON_TRANSPOSE`], or
     ///   + `matB` is in row-major order and `opB` is not [`cusparseOperation_t::CUSPARSE_OPERATION_NON_TRANSPOSE`]
     ///
-    /// `cusparseSDDMM()` for [`cusparseFormat_t::CUSPARSE_FORMAT_BSR`] provides the best performance when `matA` and `matB` satisfy:
+    /// [`cusparseSDDMM`] for [`cusparseFormat_t::CUSPARSE_FORMAT_BSR`] provides the best performance when `matA` and `matB` satisfy:
     ///
     /// * `matA`:
     ///
@@ -12786,23 +12800,23 @@ singe_loader::functions! { crate::LIBRARY;
     ///   + `matB` is in row-major order and `opB` is [`cusparseOperation_t::CUSPARSE_OPERATION_NON_TRANSPOSE`], or
     ///   + `matB` is in col-major order and `opB` is not [`cusparseOperation_t::CUSPARSE_OPERATION_NON_TRANSPOSE`]
     ///
-    /// `cusparseSDDMM()` supports the following batch modes:
+    /// [`cusparseSDDMM`] supports the following batch modes:
     ///
-    /// * $C_{i} = (A \cdot B) \circ C_{i}$
-    /// * $C_{i} = \left( A_{i} \cdot B \right) \circ C_{i}$
-    /// * $C_{i} = \left( A \cdot B_{i} \right) \circ C_{i}$
-    /// * $C_{i} = \left( A_{i} \cdot B_{i} \right) \circ C_{i}$
+    /// * $C\_{i} = (A \cdot B) \circ C\_{i}$
+    /// * $C\_{i} = \left( A\_{i} \cdot B \right) \circ C\_{i}$
+    /// * $C\_{i} = \left( A \cdot B\_{i} \right) \circ C\_{i}$
+    /// * $C\_{i} = \left( A\_{i} \cdot B\_{i} \right) \circ C\_{i}$
     ///
-    /// The number of batches and their strides can be set by using `cusparseCsrSetStridedBatch` and `cusparseDnMatSetStridedBatch`. The maximum number of batches for `cusparseSDDMM()` is 65,535.
+    /// The number of batches and their strides can be set by using [`cusparseCsrSetStridedBatch`] and [`cusparseDnMatSetStridedBatch`]. The maximum number of batches for [`cusparseSDDMM`] is 65,535.
     ///
-    /// `cusparseSDDMM()` has the following properties:
+    /// [`cusparseSDDMM`] has the following properties:
     ///
     /// * The routine requires no extra storage
     /// * Provides deterministic (bit-wise) results for each run
     /// * The routine supports asynchronous execution
     /// * The routine allows the indices of `matC` to be unsorted
     ///
-    /// `cusparseSDDMM()` supports the following [optimizations](https://docs.nvidia.com/cuda/archive/13.4.2/cusparse/index.html#optimization-notes):
+    /// [`cusparseSDDMM`] supports the following [optimizations](https://docs.nvidia.com/cuda/archive/13.4.2/cusparse/index.html#optimization-notes):
     ///
     /// * CUDA graph capture
     /// * Hardware Memory Compression
@@ -12891,76 +12905,75 @@ singe_loader::functions! { crate::LIBRARY;
     /// $$
     /// \operatorname{op}(A) =
     /// \begin{cases}
-    /// A & \text{if } op(A) = \text{CUSPARSE_OPERATION_NON_TRANSPOSE} \\
-    /// A^T & \text{if } op(A) = \text{CUSPARSE_OPERATION_TRANSPOSE}
+    /// A & \text{if } op(A) = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE} \\\\
+    /// A^T & \text{if } op(A) = \text{CUSPARSE\\\_OPERATION\\\_TRANSPOSE}
     /// \end{cases}
     /// $$:
-    ///
     /// $$
     /// \operatorname{op}(B) =
     /// \begin{cases}
-    /// B & \text{if } op(B) = \text{CUSPARSE_OPERATION_NON_TRANSPOSE} \\
-    /// B^T & \text{if } op(B) = \text{CUSPARSE_OPERATION_TRANSPOSE}
+    /// B & \text{if } op(B) = \text{CUSPARSE\\\_OPERATION\\\_NON\\\_TRANSPOSE} \\\\
+    /// B^T & \text{if } op(B) = \text{CUSPARSE\\\_OPERATION\\\_TRANSPOSE}
     /// \end{cases}
     /// $$
     ///
     /// Only `opA == CUSPARSE_OPERATION_NON_TRANSPOSE` is currently supported
     ///
-    /// The function `cusparseSpMMOp_createPlan()` returns the size of the workspace and the compiled kernel needed by `cusparseSpMMOp()`
+    /// The function [`cusparseSpMMOp_createPlan`] returns the size of the workspace and the compiled kernel needed by [`cusparseSpMMOp`]
     ///
     /// The operators must have the following signature and return type
     ///
-    /// `&lt;computetype>` is one of `float`, `double`, `cuComplex`, `cuDoubleComplex`, or `int`,
+    /// `<computetype>` is one of `float`, `double`, [`cuComplex`], [`cuDoubleComplex`], or `int`,
     ///
-    /// `cusparseSpMMOp` supports the following sparse matrix formats:
+    /// [`cusparseSpMMOp`] supports the following sparse matrix formats:
     ///
     /// * [`cusparseFormat_t::CUSPARSE_FORMAT_CSR`]
     ///
-    /// `cusparseSpMMOp` supports the following index type for representing the sparse matrix `matA`:
+    /// [`cusparseSpMMOp`] supports the following index type for representing the sparse matrix `matA`:
     ///
     /// * 32-bit indices ([`cusparseIndexType_t::CUSPARSE_INDEX_32I`])
     /// * 64-bit indices ([`cusparseIndexType_t::CUSPARSE_INDEX_64I`])
     ///
-    /// `cusparseSpMMOp` supports the following data types:
+    /// [`cusparseSpMMOp`] supports the following data types:
     ///
     /// Uniform-precision computation:
     ///
     /// | `A`/`B`/ `C`/`computeType` |
     /// | --- |
-    /// | [`cudaDataType_t::CUDA_R_32F`] |
-    /// | [`cudaDataType_t::CUDA_R_64F`] |
-    /// | [`cudaDataType_t::CUDA_C_32F`] |
-    /// | [`cudaDataType_t::CUDA_C_64F`] |
+    /// | `cudaDataType_t::CUDA_R_32F` |
+    /// | `cudaDataType_t::CUDA_R_64F` |
+    /// | `cudaDataType_t::CUDA_C_32F` |
+    /// | `cudaDataType_t::CUDA_C_64F` |
     ///
     /// Mixed-precision computation:
     ///
     /// | `A`/`B` | `C` | `computeType` |
     /// | --- | --- | --- |
-    /// | [`cudaDataType_t::CUDA_R_8I`] | [`cudaDataType_t::CUDA_R_32I`] | [`cudaDataType_t::CUDA_R_32I`] |
-    /// | [`cudaDataType_t::CUDA_R_8I`] | [`cudaDataType_t::CUDA_R_32F`] | [`cudaDataType_t::CUDA_R_32F`] |
-    /// | [`cudaDataType_t::CUDA_R_16F`] |  |  |
-    /// | [`cudaDataType_t::CUDA_R_16BF`] |  |  |
-    /// | [`cudaDataType_t::CUDA_R_16F`] | [`cudaDataType_t::CUDA_R_16F`] |  |
-    /// | [`cudaDataType_t::CUDA_R_16BF`] | [`cudaDataType_t::CUDA_R_16BF`] |  |
+    /// | `cudaDataType_t::CUDA_R_8I` | `cudaDataType_t::CUDA_R_32I` | `cudaDataType_t::CUDA_R_32I` |
+    /// | `cudaDataType_t::CUDA_R_8I` | `cudaDataType_t::CUDA_R_32F` | `cudaDataType_t::CUDA_R_32F` |
+    /// | `cudaDataType_t::CUDA_R_16F` |  |  |
+    /// | `cudaDataType_t::CUDA_R_16BF` |  |  |
+    /// | `cudaDataType_t::CUDA_R_16F` | `cudaDataType_t::CUDA_R_16F` |  |
+    /// | `cudaDataType_t::CUDA_R_16BF` | `cudaDataType_t::CUDA_R_16BF` |  |
     ///
-    /// `cusparseSpMMOp` supports the following algorithms:
+    /// [`cusparseSpMMOp`] supports the following algorithms:
     ///
     /// | Algorithm | Notes |
     /// | --- | --- |
-    /// | `CUSPARSE_SPMM_OP_ALG_DEFAULT` | Default algorithm for any sparse matrix format |
+    /// | [`cusparseSpMMOpAlg_t::CUSPARSE_SPMM_OP_ALG_DEFAULT`] | Default algorithm for any sparse matrix format |
     ///
     /// **Performance notes:**
     ///
     /// * Row-major layout provides higher performance than column-major.
     ///
-    /// `cusparseSpMMOp()` has the following properties:
+    /// [`cusparseSpMMOp`] has the following properties:
     ///
     /// * The routine requires extra storage
     /// * The routine supports asynchronous execution
     /// * Provides deterministic (bit-wise) results for each run
     /// * The routine allows the indices of `matA` to be unsorted
     ///
-    /// `cusparseSpMMOp()` supports the following [optimizations](https://docs.nvidia.com/cuda/archive/13.4.2/cusparse/index.html#optimization-notes):
+    /// [`cusparseSpMMOp`] supports the following [optimizations](https://docs.nvidia.com/cuda/archive/13.4.2/cusparse/index.html#optimization-notes):
     ///
     /// * CUDA graph capture
     /// * Hardware Memory Compression

@@ -127,6 +127,10 @@ singe_loader::functions! { crate::MP;
     /// - `comm`: NCCL communicator that defines the group of processes for distributed operations.
     /// - `local_device_id`: CUDA device ID to use on the current process (must be valid and accessible).
     /// - `stream`: CUDA stream for asynchronous operations; the default stream (0) is accepted.
+    ///
+    /// # Return value
+    ///
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: on success and an error code otherwise
     pub fn cutensorMpCreate(
         handle: *mut cutensorMpHandle_t,
         comm: ncclComm_t,
@@ -146,26 +150,25 @@ singe_loader::functions! { crate::MP;
     /// # Parameters
     ///
     /// - `handle`: The cutensorMpHandle_t object that will be deallocated
+    ///
+    /// # Return value
+    ///
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: on success and an error code otherwise
     pub fn cutensorMpDestroy(handle: cutensorMpHandle_t) -> cutensorStatus_t;
 }
 singe_loader::functions! { crate::MP;
     /// Clears communication operation resources cached by the handle.
     ///
-    ///
-    ///
     /// This is intended for applications that manage and resize device workspace memory outside cuTENSORMp. Call this after synchronizing all streams that may use the handle and before freeing or reallocating a workspace region that cuTENSORMp communication operations may have registered with the backend.
-    ///
-    ///
-    ///
-    ///
-    ///
-    /// retval: on success
-    ///
-    /// retval: if the handle is invalid
     ///
     /// # Parameters
     ///
     /// - `handle`: Opaque handle holding cuTENSORMp's library context
+    ///
+    /// # Return value
+    ///
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: on success
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if the handle is invalid
     pub fn cutensorMpClearOperationCache(handle: cutensorMpHandle_t) -> cutensorStatus_t;
 }
 singe_loader::functions! { crate::MP;
@@ -175,11 +178,11 @@ singe_loader::functions! { crate::MP;
     ///
     /// The tensor is described by its modes (dimensions), extents (sizes along each mode), and strides for elements and blocks. Rank ownership is specified through block sizes, nranks-per-mode, and the rank mapping. Element and block strides describe the local physical layout and do not change which rank owns an element.
     ///
-    /// Let `P = product(nranksPerMode\[0:numModes\])`. With this API’s default logical-rank strides, when `nranks` is an integer multiple of `P`, the descriptor has a uniform replication factor of `nranks / P`. A factor of 1 means every participating rank has a distinct ownership coordinate; a factor greater than 1 means each coordinate is stored by that many ranks. Otherwise replica multiplicity may be non-uniform and no single integer replication factor describes the descriptor.
+    /// Let `P = product(nranksPerMode[0:numModes])`. With this API’s default logical-rank strides, when `nranks` is an integer multiple of `P`, the descriptor has a uniform replication factor of `nranks / P`. A factor of 1 means every participating rank has a distinct ownership coordinate; a factor greater than 1 means each coordinate is stored by that many ranks. Otherwise replica multiplicity may be non-uniform and no single integer replication factor describes the descriptor.
     ///
-    /// Rank ownership follows the order of `ranks`: `ranks\[l\]` has logical rank `l`. If `ranks` is null, communicator ranks in `[0, nranks)` are used. Logical rank coordinates use mode 0 as the fastest-varying dimension. A communicator rank not listed in `ranks` owns no local elements.
+    /// Rank ownership follows the order of `ranks`: `ranks[l]` has logical rank `l`. If `ranks` is null, communicator ranks in `[0, nranks)` are used. Logical rank coordinates use mode 0 as the fastest-varying dimension. A communicator rank not listed in `ranks` owns no local elements.
     ///
-    /// Each mode is mapped independently. `nranksPerMode[i] == 1` replicates the mode. A null `blockSize` array or `blockSize\[i\] == 0` creates near-even contiguous slices; lower rank coordinates receive any remainder. A positive `blockSize\[i\]` assigns fixed-size global blocks round-robin, and the final global block may be shorter.
+    /// Each mode is mapped independently. `nranksPerMode[i] == 1` replicates the mode. A null `blockSize` array or `blockSize[i] == 0` creates near-even contiguous slices; lower rank coordinates receive any remainder. A positive `blockSize[i]` assigns fixed-size global blocks round-robin, and the final global block may be shorter.
     ///
     /// For example, extent 10 with block size 4 on two rank coordinates assigns global elements `[0, 4)` and `[8, 10)` to coordinate 0, and `[4, 8)` to coordinate 1.
     ///
@@ -207,10 +210,10 @@ singe_loader::functions! { crate::MP;
     ///
     /// # Return value
     ///
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if some input data is invalid (this typically indicates a user error).
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized.
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_SUPPORTED`]: if the requested descriptor configuration is not supported.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if some input data is invalid (this typically indicates a user error).
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_SUPPORTED`]: if the requested descriptor configuration is not supported.
     pub fn cutensorMpCreateTensorDescriptor(
         handle: cutensorMpHandle_t,
         desc: *mut cutensorMpTensorDescriptor_t,
@@ -228,15 +231,11 @@ singe_loader::functions! { crate::MP;
 singe_loader::functions! { crate::MP;
     /// Queries the calling rank's realized local tensor layout.
     ///
-    ///
-    ///
-    /// Array attributes are returned in descriptor mode order. Element and block strides are expressed in elements, not bytes. A default block stride is returned numerically as `localBlockSize\[i\] * localElementStride\[i\]`.
+    /// Array attributes are returned in descriptor mode order. Element and block strides are expressed in elements, not bytes. A default block stride is returned numerically as `localBlockSize[i] * localElementStride[i]`.
     ///
     /// [`cutensorMpTensorDescriptorAttribute_t::CUTENSORMP_TENSOR_DESCRIPTOR_LOCAL_EXTENT`] reports the number of valid logical elements owned by the calling rank in each mode. A global ragged tail produces a shorter final local block; it is not rounded up to the full block size. The corresponding storage size is the minimum byte span that covers every reachable local offset, including holes introduced by explicit strides.
     ///
     /// For local indices in the returned extent, the element offset is:
-    ///
-    ///
     ///
     /// ```text
     ///  offset = sum_i(
@@ -245,14 +244,6 @@ singe_loader::functions! { crate::MP;
     /// ```
     ///
     /// Ranks that do not participate in the descriptor return zero local extents and zero local storage size. This query is non-collective: each rank obtains its own values, and an application must gather them explicitly if one rank needs every rank's layout.
-    ///
-    ///
-    ///
-    ///
-    ///
-    /// retval: The operation completed successfully
-    ///
-    /// retval: if an object, attribute, buffer, or buffer size is invalid, or if `desc` was created from a different handle
     ///
     /// remarks: host-only, blocking, non-collective, no reentrant, and thread-safe
     ///
@@ -263,6 +254,11 @@ singe_loader::functions! { crate::MP;
     /// - `attribute`: Attribute to query
     /// - `buf`: Host output buffer
     /// - `sizeInBytes`: Exact size of `buf`. Scalar attributes require the size of their documented type; array attributes require `numModes * sizeof(int64_t)`
+    ///
+    /// # Return value
+    ///
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if an object, attribute, buffer, or buffer size is invalid, or if `desc` was created from a different handle
     pub fn cutensorMpTensorDescriptorGetAttribute(
         handle: cutensorMpHandle_t,
         desc: cutensorMpTensorDescriptor_t,
@@ -283,6 +279,10 @@ singe_loader::functions! { crate::MP;
     /// # Parameters
     ///
     /// - `desc`: The cutensorMpTensorDescriptor_t object that will be deallocated
+    ///
+    /// # Return value
+    ///
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: on success and an error code otherwise
     pub fn cutensorMpDestroyTensorDescriptor(
         desc: cutensorMpTensorDescriptor_t,
     ) -> cutensorStatus_t;
@@ -321,10 +321,10 @@ singe_loader::functions! { crate::MP;
     ///
     /// # Return value
     ///
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if some input data is invalid.
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized.
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_SUPPORTED`]: if the combination of tensor configurations is not supported.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if some input data is invalid.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_SUPPORTED`]: if the combination of tensor configurations is not supported.
     pub fn cutensorMpCreateContraction(
         handle: cutensorMpHandle_t,
         desc: *mut cutensorMpOperationDescriptor_t,
@@ -345,19 +345,7 @@ singe_loader::functions! { crate::MP;
 singe_loader::functions! { crate::MP;
     /// Creates an operation descriptor that encodes a distributed tensor redistribution.
     ///
-    ///
-    ///
     /// This operation preserves logical tensor values while moving elements from the source descriptor's distributed layout to the destination descriptor's distributed layout. Source and destination descriptors must describe the same logical tensor by mode labels.
-    ///
-    ///
-    ///
-    ///
-    ///
-    /// retval: The operation completed successfully
-    ///
-    /// retval: if some input data is invalid
-    ///
-    /// retval: if the requested redistribution is not supported
     ///
     /// remarks: non-blocking, no reentrant, and thread-safe
     ///
@@ -369,6 +357,12 @@ singe_loader::functions! { crate::MP;
     /// - `modesDst`: Modes of the destination tensor
     /// - `descSrc`: Distributed tensor descriptor for the source tensor
     /// - `modesSrc`: Modes of the source tensor
+    ///
+    /// # Return value
+    ///
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if some input data is invalid
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_SUPPORTED`]: if the requested redistribution is not supported
     pub fn cutensorMpCreateRedistribution(
         handle: cutensorMpHandle_t,
         desc: *mut cutensorMpOperationDescriptor_t,
@@ -390,6 +384,10 @@ singe_loader::functions! { crate::MP;
     /// # Parameters
     ///
     /// - `desc`: The cutensorMpOperationDescriptor_t object that will be deallocated
+    ///
+    /// # Return value
+    ///
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: on success and an error code otherwise
     pub fn cutensorMpDestroyOperationDescriptor(
         desc: cutensorMpOperationDescriptor_t,
     ) -> cutensorStatus_t;
@@ -397,31 +395,17 @@ singe_loader::functions! { crate::MP;
 singe_loader::functions! { crate::MP;
     /// Creates an operation descriptor for a distributed tensor unfolding (tensor -> matrix).
     ///
-    ///
-    ///
     /// The unfolding operation reshapes an entire distributed N-dimensional tensor (described by `descSrc`) into a distributed matrix (described by `descDst`). The modes of the source tensor are partitioned into `numGroups` ordered groups; each group forms one matricized axis whose extent is the product of the extents of the modes it contains.
     ///
     /// The grouping (`numGroups`, `groupModeIndices`, `groupSize`) always describes the source tensor side. Neither scaling nor a unary operator are applied.
     ///
-    /// The replication factors of `descSrc` and `descDst` may differ; the planner performs any necessary broadcast(s) or drops redundant replicas (see the replication section of `cutensorMpCreateTensorDescriptor)`.
+    /// The replication factors of `descSrc` and `descDst` may differ; the planner performs any necessary broadcast(s) or drops redundant replicas (see the replication section of [`cutensorMpCreateTensorDescriptor`]).
     ///
     /// The destination matrix block sizes in `descDst` must satisfy the unfold/fold matrix tile granularity requirement: each matrix-axis block size must be a multiple of 32 for FP32 (`CUDA_R_32F`) and a multiple of 16 for all other currently supported datatypes. FP16 and BF16 unfolding are currently not supported.
     ///
     /// If an unfolded matrix extent is not an exact multiple of the corresponding matrix block size, the final row and/or column tile is a partial tile containing only the remaining valid matrix rows and/or columns. This follows the usual ScaLAPACK/cuSOLVERMp-style block-cyclic convention: edge tiles are not logical full-size padded tiles; owned elements are stored in the destination descriptor's local matrix layout using its element strides (with any ordinary leading-dimension padding represented only by those strides).
     ///
     /// The user is responsible for calling [`cutensorMpDestroyOperationDescriptor`] to free the resources associated with the descriptor once it is no longer needed.
-    ///
-    ///
-    ///
-    ///
-    ///
-    /// retval: The operation completed successfully
-    ///
-    /// retval: if the handle is not initialized
-    ///
-    /// retval: if some input data is invalid (e.g. `groupSize` does not sum to the number of modes of `descSrc`, the unfolded extents do not match `descDst`, the destination matrix block sizes do not satisfy the required tile granularity)
-    ///
-    /// retval: if the combination of source and destination layouts is not supported
     ///
     /// remarks: non-blocking, no reentrant, and thread-safe
     ///
@@ -434,6 +418,13 @@ singe_loader::functions! { crate::MP;
     /// - `groupModeIndices`: Array of length `sum(groupSize)` listing, group by group, the positional mode indices (in `descSrc` order) that form each group. May be null, in which case the modes are taken in the order they are listed in `descSrc`.
     /// - `groupSize`: Array of size `numGroups`; entries must sum to the number of modes of `descSrc`.
     /// - `descDst`: Distributed tensor descriptor for the destination matrix
+    ///
+    /// # Return value
+    ///
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if some input data is invalid (e.g. `groupSize` does not sum to the number of modes of `descSrc`, the unfolded extents do not match `descDst`, the destination matrix block sizes do not satisfy the required tile granularity)
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_SUPPORTED`]: if the combination of source and destination layouts is not supported
     pub fn cutensorMpCreateUnfolding(
         handle: cutensorMpHandle_t,
         desc: *mut cutensorMpOperationDescriptor_t,
@@ -447,31 +438,17 @@ singe_loader::functions! { crate::MP;
 singe_loader::functions! { crate::MP;
     /// Creates an operation descriptor for a distributed tensor folding (matrix -> tensor).
     ///
-    ///
-    ///
     /// The folding operation reshapes an entire distributed matrix (described by `descSrc`) into a distributed N-dimensional tensor (described by `descDst`). The modes of the destination tensor are partitioned into `numGroups` ordered groups; each group corresponds to one axis of the source matrix and its extent is the product of the extents of the modes it contains.
     ///
     /// The grouping (`numGroups`, `groupModeIndices`, `groupSize`) always describes the destination tensor side. Neither scaling nor a unary operator are applied.
     ///
-    /// The replication factors of `descSrc` and `descDst` may differ; the planner performs any necessary broadcast(s) or drops redundant replicas (see the replication section of `cutensorMpCreateTensorDescriptor)`.
+    /// The replication factors of `descSrc` and `descDst` may differ; the planner performs any necessary broadcast(s) or drops redundant replicas (see the replication section of [`cutensorMpCreateTensorDescriptor`]).
     ///
     /// The source matrix block sizes in `descSrc` must satisfy the unfold/fold matrix tile granularity requirement: each matrix-axis block size must be a multiple of 32 for FP32 (`CUDA_R_32F`) and a multiple of 16 for all other currently supported datatypes. FP16 and BF16 folding are currently not supported.
     ///
     /// If a source matrix extent is not an exact multiple of the corresponding matrix block size, the final row and/or column tile is a partial tile containing only the remaining valid matrix rows and/or columns. This follows the usual ScaLAPACK/cuSOLVERMp-style block-cyclic convention: edge tiles are not logical full-size padded tiles; owned elements are read from the source descriptor's local matrix layout using its element strides (with any ordinary leading-dimension padding represented only by those strides).
     ///
     /// The user is responsible for calling [`cutensorMpDestroyOperationDescriptor`] to free the resources associated with the descriptor once it is no longer needed.
-    ///
-    ///
-    ///
-    ///
-    ///
-    /// retval: The operation completed successfully
-    ///
-    /// retval: if the handle is not initialized
-    ///
-    /// retval: if some input data is invalid (e.g. `groupSize` does not sum to the number of modes of `descDst`, the folded extents do not match `descSrc`, the source matrix block sizes do not satisfy the required tile granularity)
-    ///
-    /// retval: if the combination of source and destination layouts is not supported
     ///
     /// remarks: non-blocking, no reentrant, and thread-safe
     ///
@@ -484,6 +461,13 @@ singe_loader::functions! { crate::MP;
     /// - `numGroups`: Number of mode groups formed on the destination tensor side (currently only the value 2 is supported, corresponding to the two axes of the source matrix)
     /// - `groupModeIndices`: Array of length `sum(groupSize)` listing, group by group, the positional mode indices (in `descDst` order) that form each group. May be null, in which case the modes are taken in the order they are listed in `descDst`.
     /// - `groupSize`: Array of size `numGroups`; entries must sum to the number of modes of `descDst`.
+    ///
+    /// # Return value
+    ///
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if some input data is invalid (e.g. `groupSize` does not sum to the number of modes of `descDst`, the folded extents do not match `descSrc`, the source matrix block sizes do not satisfy the required tile granularity)
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_SUPPORTED`]: if the combination of source and destination layouts is not supported
     pub fn cutensorMpCreateFolding(
         handle: cutensorMpHandle_t,
         desc: *mut cutensorMpOperationDescriptor_t,
@@ -522,9 +506,9 @@ singe_loader::functions! { crate::MP;
     ///
     /// # Return value
     ///
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if some input data is invalid (this typically indicates a user error).
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if some input data is invalid (this typically indicates a user error).
     pub fn cutensorMpCreatePlanPreference(
         handle: cutensorMpHandle_t,
         pref: *mut cutensorMpPlanPreference_t,
@@ -545,6 +529,10 @@ singe_loader::functions! { crate::MP;
     /// # Parameters
     ///
     /// - `pref`: The cutensorMpPlanPreference_t object that will be deallocated
+    ///
+    /// # Return value
+    ///
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: on success and an error code otherwise
     pub fn cutensorMpDestroyPlanPreference(
         pref: cutensorMpPlanPreference_t,
     ) -> cutensorStatus_t;
@@ -573,10 +561,10 @@ singe_loader::functions! { crate::MP;
     ///
     /// # Return value
     ///
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if some input data is invalid (this typically indicates a user error).
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized.
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_SUPPORTED`]: if no viable execution plan could be found.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if some input data is invalid (this typically indicates a user error).
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_SUPPORTED`]: if no viable execution plan could be found.
     pub fn cutensorMpCreatePlan(
         handle: cutensorMpHandle_t,
         plan: *mut cutensorMpPlan_t,
@@ -596,6 +584,10 @@ singe_loader::functions! { crate::MP;
     /// # Parameters
     ///
     /// - `plan`: The cutensorMpPlan_t object that will be deallocated
+    ///
+    /// # Return value
+    ///
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: on success and an error code otherwise
     pub fn cutensorMpDestroyPlan(plan: cutensorMpPlan_t) -> cutensorStatus_t;
 }
 singe_loader::functions! { crate::MP;
@@ -619,9 +611,9 @@ singe_loader::functions! { crate::MP;
     ///
     /// # Return value
     ///
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if `handle` or `plan` is NULL, or if the plan was not created with the provided handle.
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if `handle` or `plan` is NULL, or if the plan was not created with the provided handle.
     pub fn cutensorMpSetStream(
         handle: cutensorMpHandle_t,
         plan: cutensorMpPlan_t,
@@ -639,8 +631,8 @@ singe_loader::functions! { crate::MP;
     ///
     /// # Return value
     ///
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if some input data is invalid (this typically indicates an user error).
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if some input data is invalid (this typically indicates an user error).
     pub fn cutensorMpPlanGetAttribute(
         handle: cutensorMpHandle_t,
         plan: cutensorMpPlan_t,
@@ -682,13 +674,13 @@ singe_loader::functions! { crate::MP;
     ///
     /// # Return value
     ///
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if some input data is invalid (this typically indicates a user error).
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_SUPPORTED`]: if the operation is not supported with the given configuration.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INSUFFICIENT_WORKSPACE`]: if the provided workspace is insufficient.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_ARCH_MISMATCH`]: if the plan was created for a different device architecture.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_CUDA_ERROR`]: if a CUDA error occurred during execution.
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INSUFFICIENT_WORKSPACE`]: if the provided workspace is insufficient.
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if some input data is invalid (this typically indicates a user error).
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized.
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_SUPPORTED`]: if the operation is not supported with the given configuration.
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cutensorMpContract(
         handle: cutensorMpHandle_t,
         plan: cutensorMpPlan_t,
@@ -705,19 +697,7 @@ singe_loader::functions! { crate::MP;
 singe_loader::functions! { crate::MP;
     /// Performs a distributed tensor redistribution across multiple processes.
     ///
-    ///
-    ///
     /// This function executes a plan created from [`cutensorMpCreateRedistribution`]. The operation preserves logical tensor values and moves elements from the source descriptor's ownership/layout to the destination descriptor's ownership/layout.
-    ///
-    ///
-    ///
-    ///
-    ///
-    /// retval: The operation completed successfully
-    ///
-    /// retval: if some input data is invalid
-    ///
-    /// retval: if a CUDA error occurred during execution
     ///
     /// remarks: calls asynchronous functions, no reentrant, and thread-safe
     ///
@@ -729,6 +709,12 @@ singe_loader::functions! { crate::MP;
     /// - `src`: Pointer to this rank's local source tensor shard in GPU memory; may be NULL when the local source extent has zero volume
     /// - `device_workspace`: Pointer to device workspace memory
     /// - `host_workspace`: Pointer to host workspace memory, currently unused and may be NULL
+    ///
+    /// # Return value
+    ///
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if some input data is invalid
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_CUDA_ERROR`]: if a CUDA error occurred during execution
     pub fn cutensorMpRedistribute(
         handle: cutensorMpHandle_t,
         plan: cutensorMpPlan_t,
@@ -741,9 +727,7 @@ singe_loader::functions! { crate::MP;
 singe_loader::functions! { crate::MP;
     /// Performs a distributed tensor unfolding (tensor -> matrix) across multiple processes.
     ///
-    ///
-    ///
-    /// This function executes the distributed unfolding operation encoded in the plan, reshaping the local portion of the source tensor at `src` (laid out according to `descSrc` of `cutensorMpCreateUnfolding)` into the local portion of the destination matrix at `dst` (laid out according to `descDst`). No scaling and no unary operator are applied.
+    /// This function executes the distributed unfolding operation encoded in the plan, reshaping the local portion of the source tensor at `src` (laid out according to `descSrc` of [`cutensorMpCreateUnfolding`]) into the local portion of the destination matrix at `dst` (laid out according to `descDst`). No scaling and no unary operator are applied.
     ///
     /// The execution typically involves several phases: 1. Local repacking of the source data according to the source layout 2. Communication of data to the ranks that own the corresponding destination region 3. Local placement of received data into the destination layout (with mode grouping applied)
     ///
@@ -751,34 +735,26 @@ singe_loader::functions! { crate::MP;
     ///
     /// In-place execution (`src == dst`) is only valid when source and destination descriptors are identical (in which case the call is a no-op or local memcpy); otherwise it is rejected.
     ///
-    ///
-    ///
-    ///
-    ///
-    /// retval: The operation completed successfully
-    ///
-    /// retval: if the handle is not initialized
-    ///
-    /// retval: if some input data is invalid (this typically indicates a user error, e.g., in-place execution with non-identical descriptors)
-    ///
-    /// retval: if the operation is not supported with the given configuration
-    ///
-    /// retval: if the provided workspace is insufficient
-    ///
-    /// retval: if the plan was created for a different device architecture
-    ///
-    /// retval: if a CUDA error occurred during execution
-    ///
     /// remarks: calls asynchronous functions, no reentrant, and thread-safe
     ///
     /// # Parameters
     ///
     /// - `handle`: Opaque handle holding cutensorMp's library context
-    /// - `plan`: Execution plan for the distributed unfolding (created by [`cutensorMpCreatePlan`] from a descriptor returned by `cutensorMpCreateUnfolding)`
+    /// - `plan`: Execution plan for the distributed unfolding (created by [`cutensorMpCreatePlan`] from a descriptor returned by [`cutensorMpCreateUnfolding`])
     /// - `src`: Pointer to the local portion of the source tensor in GPU memory; may be NULL when the local source extent has zero volume
     /// - `dst`: Pointer to the local portion of the destination matrix in GPU memory; may be NULL when the local destination extent has zero volume
     /// - `device_workspace`: Pointer to device workspace memory (size determined by [`cutensorMpPlanGetAttribute`] with CUTENSORMP_PLAN_REQUIRED_WORKSPACE_DEVICE)
     /// - `host_workspace`: Pointer to host workspace memory (size determined by [`cutensorMpPlanGetAttribute`] with CUTENSORMP_PLAN_REQUIRED_WORKSPACE_HOST)
+    ///
+    /// # Return value
+    ///
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if some input data is invalid (this typically indicates a user error, e.g., in-place execution with non-identical descriptors)
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_SUPPORTED`]: if the operation is not supported with the given configuration
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INSUFFICIENT_WORKSPACE`]: if the provided workspace is insufficient
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_ARCH_MISMATCH`]: if the plan was created for a different device architecture
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_CUDA_ERROR`]: if a CUDA error occurred during execution
     pub fn cutensorMpUnfold(
         handle: cutensorMpHandle_t,
         plan: cutensorMpPlan_t,
@@ -791,9 +767,7 @@ singe_loader::functions! { crate::MP;
 singe_loader::functions! { crate::MP;
     /// Performs a distributed tensor folding (matrix -> tensor) across multiple processes.
     ///
-    ///
-    ///
-    /// This function executes the distributed folding operation encoded in the plan, reshaping the local portion of the source matrix at `src` (laid out according to `descSrc` of `cutensorMpCreateFolding)` into the local portion of the destination tensor at `dst` (laid out according to `descDst`). No scaling and no unary operator are applied.
+    /// This function executes the distributed folding operation encoded in the plan, reshaping the local portion of the source matrix at `src` (laid out according to `descSrc` of [`cutensorMpCreateFolding`]) into the local portion of the destination tensor at `dst` (laid out according to `descDst`). No scaling and no unary operator are applied.
     ///
     /// The execution typically involves several phases: 1. Local repacking of the source data according to the source layout 2. Communication of data to the ranks that own the corresponding destination region 3. Local placement of received data into the destination layout (with mode grouping applied)
     ///
@@ -801,34 +775,26 @@ singe_loader::functions! { crate::MP;
     ///
     /// In-place execution (`src == dst`) is only valid when source and destination descriptors are identical (in which case the call is a no-op or local memcpy); otherwise it is rejected.
     ///
-    ///
-    ///
-    ///
-    ///
-    /// retval: The operation completed successfully
-    ///
-    /// retval: if the handle is not initialized
-    ///
-    /// retval: if some input data is invalid (this typically indicates a user error, e.g., in-place execution with non-identical descriptors)
-    ///
-    /// retval: if the operation is not supported with the given configuration
-    ///
-    /// retval: if the provided workspace is insufficient
-    ///
-    /// retval: if the plan was created for a different device architecture
-    ///
-    /// retval: if a CUDA error occurred during execution
-    ///
     /// remarks: calls asynchronous functions, no reentrant, and thread-safe
     ///
     /// # Parameters
     ///
     /// - `handle`: Opaque handle holding cutensorMp's library context
-    /// - `plan`: Execution plan for the distributed folding (created by [`cutensorMpCreatePlan`] from a descriptor returned by `cutensorMpCreateFolding)`
+    /// - `plan`: Execution plan for the distributed folding (created by [`cutensorMpCreatePlan`] from a descriptor returned by [`cutensorMpCreateFolding`])
     /// - `src`: Pointer to the local portion of the source matrix in GPU memory; may be NULL when the local source extent has zero volume
     /// - `dst`: Pointer to the local portion of the destination tensor in GPU memory; may be NULL when the local destination extent has zero volume
     /// - `device_workspace`: Pointer to device workspace memory (size determined by [`cutensorMpPlanGetAttribute`] with CUTENSORMP_PLAN_REQUIRED_WORKSPACE_DEVICE)
     /// - `host_workspace`: Pointer to host workspace memory (size determined by [`cutensorMpPlanGetAttribute`] with CUTENSORMP_PLAN_REQUIRED_WORKSPACE_HOST)
+    ///
+    /// # Return value
+    ///
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if some input data is invalid (this typically indicates a user error, e.g., in-place execution with non-identical descriptors)
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_SUPPORTED`]: if the operation is not supported with the given configuration
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INSUFFICIENT_WORKSPACE`]: if the provided workspace is insufficient
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_ARCH_MISMATCH`]: if the plan was created for a different device architecture
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_CUDA_ERROR`]: if a CUDA error occurred during execution
     pub fn cutensorMpFold(
         handle: cutensorMpHandle_t,
         plan: cutensorMpPlan_t,

@@ -92,8 +92,6 @@ pub const NVML_POWER_MIZER_MODE_PREFER_MAXIMUM_PERFORMANCE: u32 = 1;
 pub const NVML_POWER_MIZER_MODE_AUTO: u32 = 2;
 /// lock to GPU base clocks.
 pub const NVML_POWER_MIZER_MODE_PREFER_CONSISTENT_PERFORMANCE: u32 = 3;
-/// Structure to store hostname information.
-///
 /// Buffer size for hostname string.
 pub const NVML_DEVICE_HOSTNAME_BUFFER_SIZE: u32 = 64;
 /// Disable RUSD polling on all metric groups.
@@ -370,7 +368,7 @@ pub const NVML_FI_DEV_RETIRED_DBE: u32 = 30;
 pub const NVML_FI_DEV_RETIRED_PENDING: u32 = 31;
 /// NVLink Flit Error Counters.
 ///
-/// Link ID needs to be specified in the scopeId field in [nvmlFieldValue_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlFieldValue__t.html#structnvmlfieldvalue__t). NVLink flow control CRC Error Counter for Lane 0.
+/// Link ID needs to be specified in the scopeId field in [`nvmlFieldValue_t`]. NVLink flow control CRC Error Counter for Lane 0.
 pub const NVML_FI_DEV_NVLINK_CRC_FLIT_ERROR_COUNT_L0: u32 = 32;
 /// NVLink flow control CRC Error Counter for Lane 1.
 pub const NVML_FI_DEV_NVLINK_CRC_FLIT_ERROR_COUNT_L1: u32 = 33;
@@ -386,7 +384,7 @@ pub const NVML_FI_DEV_NVLINK_CRC_FLIT_ERROR_COUNT_L5: u32 = 37;
 pub const NVML_FI_DEV_NVLINK_CRC_FLIT_ERROR_COUNT_TOTAL: u32 = 38;
 /// NVLink CRC Data Error Counters.
 ///
-/// Link ID needs to be specified in the scopeId field in [nvmlFieldValue_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlFieldValue__t.html#structnvmlfieldvalue__t). NVLink data CRC Error Counter for Lane 0.
+/// Link ID needs to be specified in the scopeId field in [`nvmlFieldValue_t`]. NVLink data CRC Error Counter for Lane 0.
 pub const NVML_FI_DEV_NVLINK_CRC_DATA_ERROR_COUNT_L0: u32 = 39;
 /// NVLink data CRC Error Counter for Lane 1.
 pub const NVML_FI_DEV_NVLINK_CRC_DATA_ERROR_COUNT_L1: u32 = 40;
@@ -402,7 +400,7 @@ pub const NVML_FI_DEV_NVLINK_CRC_DATA_ERROR_COUNT_L5: u32 = 44;
 pub const NVML_FI_DEV_NVLINK_CRC_DATA_ERROR_COUNT_TOTAL: u32 = 45;
 /// NVLink Replay Error Counters.
 ///
-/// Link ID needs to be specified in the scopeId field in [nvmlFieldValue_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlFieldValue__t.html#structnvmlfieldvalue__t). NVLink Replay Error Counter for Lane 0.
+/// Link ID needs to be specified in the scopeId field in [`nvmlFieldValue_t`]. NVLink Replay Error Counter for Lane 0.
 pub const NVML_FI_DEV_NVLINK_REPLAY_ERROR_COUNT_L0: u32 = 46;
 /// NVLink Replay Error Counter for Lane 1.
 pub const NVML_FI_DEV_NVLINK_REPLAY_ERROR_COUNT_L1: u32 = 47;
@@ -418,7 +416,7 @@ pub const NVML_FI_DEV_NVLINK_REPLAY_ERROR_COUNT_L5: u32 = 51;
 pub const NVML_FI_DEV_NVLINK_REPLAY_ERROR_COUNT_TOTAL: u32 = 52;
 /// NVLink Recovery Error Counters.
 ///
-/// Link ID needs to be specified in the scopeId field in [nvmlFieldValue_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlFieldValue__t.html#structnvmlfieldvalue__t). NVLink Recovery Error Counter for Lane 0.
+/// Link ID needs to be specified in the scopeId field in [`nvmlFieldValue_t`]. NVLink Recovery Error Counter for Lane 0.
 pub const NVML_FI_DEV_NVLINK_RECOVERY_ERROR_COUNT_L0: u32 = 53;
 /// NVLink Recovery Error Counter for Lane 1.
 pub const NVML_FI_DEV_NVLINK_RECOVERY_ERROR_COUNT_L1: u32 = 54;
@@ -482,7 +480,7 @@ pub const NVML_FI_DEV_MEMORY_TEMP: u32 = 82;
 pub const NVML_FI_DEV_TOTAL_ENERGY_CONSUMPTION: u32 = 83;
 /// NVLink Speed.
 ///
-/// Link ID needs to be specified in the scopeId field in [nvmlFieldValue_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlFieldValue__t.html#structnvmlfieldvalue__t). NVLink Speed in MBps for Link 0.
+/// Link ID needs to be specified in the scopeId field in [`nvmlFieldValue_t`]. NVLink Speed in MBps for Link 0.
 pub const NVML_FI_DEV_NVLINK_SPEED_MBPS_L0: u32 = 84;
 /// NVLink Speed in MBps for Link 1.
 pub const NVML_FI_DEV_NVLINK_SPEED_MBPS_L1: u32 = 85;
@@ -508,7 +506,7 @@ pub const NVML_FI_DEV_PCIE_REPLAY_COUNTER: u32 = 94;
 pub const NVML_FI_DEV_PCIE_REPLAY_ROLLOVER_COUNTER: u32 = 95;
 /// NVLink Flit Error Counters.
 ///
-/// Link ID needs to be specified in the scopeId field in [nvmlFieldValue_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlFieldValue__t.html#structnvmlfieldvalue__t). NVLink flow control CRC Error Counter for Lane 6.
+/// Link ID needs to be specified in the scopeId field in [`nvmlFieldValue_t`]. NVLink flow control CRC Error Counter for Lane 6.
 pub const NVML_FI_DEV_NVLINK_CRC_FLIT_ERROR_COUNT_L6: u32 = 96;
 /// NVLink flow control CRC Error Counter for Lane 7.
 pub const NVML_FI_DEV_NVLINK_CRC_FLIT_ERROR_COUNT_L7: u32 = 97;
@@ -522,7 +520,7 @@ pub const NVML_FI_DEV_NVLINK_CRC_FLIT_ERROR_COUNT_L10: u32 = 100;
 pub const NVML_FI_DEV_NVLINK_CRC_FLIT_ERROR_COUNT_L11: u32 = 101;
 /// NVLink CRC Data Error Counters.
 ///
-/// Link ID needs to be specified in the scopeId field in [nvmlFieldValue_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlFieldValue__t.html#structnvmlfieldvalue__t). NVLink data CRC Error Counter for Lane 6.
+/// Link ID needs to be specified in the scopeId field in [`nvmlFieldValue_t`]. NVLink data CRC Error Counter for Lane 6.
 pub const NVML_FI_DEV_NVLINK_CRC_DATA_ERROR_COUNT_L6: u32 = 102;
 /// NVLink data CRC Error Counter for Lane 7.
 pub const NVML_FI_DEV_NVLINK_CRC_DATA_ERROR_COUNT_L7: u32 = 103;
@@ -536,7 +534,7 @@ pub const NVML_FI_DEV_NVLINK_CRC_DATA_ERROR_COUNT_L10: u32 = 106;
 pub const NVML_FI_DEV_NVLINK_CRC_DATA_ERROR_COUNT_L11: u32 = 107;
 /// NVLink Replay Error Counters.
 ///
-/// Link ID needs to be specified in the scopeId field in [nvmlFieldValue_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlFieldValue__t.html#structnvmlfieldvalue__t). NVLink Replay Error Counter for Lane 6.
+/// Link ID needs to be specified in the scopeId field in [`nvmlFieldValue_t`]. NVLink Replay Error Counter for Lane 6.
 pub const NVML_FI_DEV_NVLINK_REPLAY_ERROR_COUNT_L6: u32 = 108;
 /// NVLink Replay Error Counter for Lane 7.
 pub const NVML_FI_DEV_NVLINK_REPLAY_ERROR_COUNT_L7: u32 = 109;
@@ -550,7 +548,7 @@ pub const NVML_FI_DEV_NVLINK_REPLAY_ERROR_COUNT_L10: u32 = 112;
 pub const NVML_FI_DEV_NVLINK_REPLAY_ERROR_COUNT_L11: u32 = 113;
 /// NVLink Recovery Error Counters.
 ///
-/// Link ID needs to be specified in the scopeId field in [nvmlFieldValue_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlFieldValue__t.html#structnvmlfieldvalue__t). NVLink Recovery Error Counter for Lane 6.
+/// Link ID needs to be specified in the scopeId field in [`nvmlFieldValue_t`]. NVLink Recovery Error Counter for Lane 6.
 pub const NVML_FI_DEV_NVLINK_RECOVERY_ERROR_COUNT_L6: u32 = 114;
 /// NVLink Recovery Error Counter for Lane 7.
 pub const NVML_FI_DEV_NVLINK_RECOVERY_ERROR_COUNT_L7: u32 = 115;
@@ -588,7 +586,7 @@ pub const NVML_FI_DEV_NVLINK_BANDWIDTH_C1_L10: u32 = 130;
 pub const NVML_FI_DEV_NVLINK_BANDWIDTH_C1_L11: u32 = 131;
 /// NVLink Speed.
 ///
-/// Link ID needs to be specified in the scopeId field in [nvmlFieldValue_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlFieldValue__t.html#structnvmlfieldvalue__t). NVLink Speed in MBps for Link 6.
+/// Link ID needs to be specified in the scopeId field in [`nvmlFieldValue_t`]. NVLink Speed in MBps for Link 6.
 pub const NVML_FI_DEV_NVLINK_SPEED_MBPS_L6: u32 = 132;
 /// NVLink Speed in MBps for Link 7.
 pub const NVML_FI_DEV_NVLINK_SPEED_MBPS_L7: u32 = 133;
@@ -602,7 +600,7 @@ pub const NVML_FI_DEV_NVLINK_SPEED_MBPS_L10: u32 = 136;
 pub const NVML_FI_DEV_NVLINK_SPEED_MBPS_L11: u32 = 137;
 /// NVLink throughput counters field values.
 ///
-/// Link ID needs to be specified in the scopeId field in [nvmlFieldValue_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlFieldValue__t.html#structnvmlfieldvalue__t). A scopeId of UINT_MAX returns aggregate value summed up across all links for the specified counter type in fieldId. NVLink TX Data throughput in KiB.
+/// Link ID needs to be specified in the scopeId field in [`nvmlFieldValue_t`]. A scopeId of UINT_MAX returns aggregate value summed up across all links for the specified counter type in fieldId. NVLink TX Data throughput in KiB.
 pub const NVML_FI_DEV_NVLINK_THROUGHPUT_DATA_TX: u32 = 138;
 /// NVLink RX Data throughput in KiB.
 pub const NVML_FI_DEV_NVLINK_THROUGHPUT_DATA_RX: u32 = 139;
@@ -620,7 +618,7 @@ pub const NVML_FI_DEV_REMAPPED_PENDING: u32 = 144;
 pub const NVML_FI_DEV_REMAPPED_FAILURE: u32 = 145;
 /// Remote device NVLink ID.
 ///
-/// Link ID needs to be specified in the scopeId field in [nvmlFieldValue_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlFieldValue__t.html#structnvmlfieldvalue__t). Remote device NVLink ID.
+/// Link ID needs to be specified in the scopeId field in [`nvmlFieldValue_t`]. Remote device NVLink ID.
 pub const NVML_FI_DEV_NVLINK_REMOTE_NVLINK_ID: u32 = 146;
 /// NVSwitch: connected NVLink count.
 ///
@@ -654,19 +652,19 @@ pub const NVML_FI_DEV_NVLINK_ECC_DATA_ERROR_COUNT_L11: u32 = 159;
 pub const NVML_FI_DEV_NVLINK_ECC_DATA_ERROR_COUNT_TOTAL: u32 = 160;
 /// NVLink Error Replay.
 ///
-/// Link ID needs to be specified in the scopeId field in [nvmlFieldValue_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlFieldValue__t.html#structnvmlfieldvalue__t). NVLink Replay Error Counter This is unsupported for Blackwell+. Please use NVML_FI_DEV_NVLINK_COUNT_LINK_RECOVERY_\*.
+/// Link ID needs to be specified in the scopeId field in [`nvmlFieldValue_t`]. NVLink Replay Error Counter This is unsupported for Blackwell+. Please use NVML_FI_DEV_NVLINK_COUNT_LINK_RECOVERY_\*.
 pub const NVML_FI_DEV_NVLINK_ERROR_DL_REPLAY: u32 = 161;
 /// NVLink Recovery Error Counter.
 ///
-/// Link ID needs to be specified in the scopeId field in [nvmlFieldValue_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlFieldValue__t.html#structnvmlfieldvalue__t). NVLink Recovery Error Counter This is unsupported for Blackwell+ Please use NVML_FI_DEV_NVLINK_COUNT_LINK_RECOVERY_\*.
+/// Link ID needs to be specified in the scopeId field in [`nvmlFieldValue_t`]. NVLink Recovery Error Counter This is unsupported for Blackwell+ Please use NVML_FI_DEV_NVLINK_COUNT_LINK_RECOVERY_\*.
 pub const NVML_FI_DEV_NVLINK_ERROR_DL_RECOVERY: u32 = 162;
 /// NVLink Recovery Error CRC Counter.
 ///
-/// Link ID needs to be specified in the scopeId field in [nvmlFieldValue_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlFieldValue__t.html#structnvmlfieldvalue__t). NVLink CRC Error Counter This is unsupported for Blackwell+ Please use NVML_FI_DEV_NVLINK_COUNT_LINK_RECOVERY_\*.
+/// Link ID needs to be specified in the scopeId field in [`nvmlFieldValue_t`]. NVLink CRC Error Counter This is unsupported for Blackwell+ Please use NVML_FI_DEV_NVLINK_COUNT_LINK_RECOVERY_\*.
 pub const NVML_FI_DEV_NVLINK_ERROR_DL_CRC: u32 = 163;
 /// NVLink Speed, State and Version field id 164, 165, and 166.
 ///
-/// Link ID needs to be specified in the scopeId field in [nvmlFieldValue_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlFieldValue__t.html#structnvmlfieldvalue__t). NVLink Speed in MBps.
+/// Link ID needs to be specified in the scopeId field in [`nvmlFieldValue_t`]. NVLink Speed in MBps.
 pub const NVML_FI_DEV_NVLINK_GET_SPEED: u32 = 164;
 /// NVLink State - one of NVML_NVLINK_STATE_\* values.
 pub const NVML_FI_DEV_NVLINK_GET_STATE: u32 = 165;
@@ -748,7 +746,7 @@ pub const NVML_FI_DEV_IS_MIG_MODE_INDEPENDENT_MIG_QUERY_CAPABLE: u32 = 199;
 pub const NVML_FI_DEV_NVLINK_GET_POWER_THRESHOLD_MAX: u32 = 200;
 /// NVLink counter field id 201-225.
 ///
-/// Link ID needs to be specified in the scopeId field in [nvmlFieldValue_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlFieldValue__t.html#structnvmlfieldvalue__t). Total Tx packets on the link in NVLink5.
+/// Link ID needs to be specified in the scopeId field in [`nvmlFieldValue_t`]. Total Tx packets on the link in NVLink5.
 pub const NVML_FI_DEV_NVLINK_COUNT_XMIT_PACKETS: u32 = 201;
 /// Total Tx bytes on the link in NVLink5.
 pub const NVML_FI_DEV_NVLINK_COUNT_XMIT_BYTES: u32 = 202;
@@ -815,7 +813,7 @@ pub const NVML_FI_DEV_DRAIN_AND_RESET_STATUS: u32 = 227;
 pub const NVML_FI_DEV_PCIE_OUTBOUND_ATOMICS_MASK: u32 = 228;
 /// Field ID for supported inbound PCIe atomic operations. The returned mask uses `NVML_PCIE_ATOMICS_CAP_*` bits.
 pub const NVML_FI_DEV_PCIE_INBOUND_ATOMICS_MASK: u32 = 229;
-/// GPU Recovery action. See [nvmlDeviceGpuRecoveryAction_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlVgpuStructs.html#group__nvmlvgpustructs_1ga9951f808183aa36957a968358dd791fb).
+/// GPU Recovery action. See [`nvmlDeviceGpuRecoveryAction_t`].
 pub const NVML_FI_DEV_GET_GPU_RECOVERY_ACTION: u32 = 230;
 /// C2C Link CRC Error Counter.
 pub const NVML_FI_DEV_C2C_LINK_ERROR_INTR: u32 = 231;
@@ -827,7 +825,7 @@ pub const NVML_FI_DEV_C2C_LINK_ERROR_REPLAY_B2B: u32 = 233;
 pub const NVML_FI_DEV_C2C_LINK_POWER_STATE: u32 = 234;
 /// NVLink counter field id 235-250.
 ///
-/// Link ID needs to be specified in the scopeId field in [nvmlFieldValue_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlFieldValue__t.html#structnvmlfieldvalue__t). Count of symbol errors that are corrected - bin 0.
+/// Link ID needs to be specified in the scopeId field in [`nvmlFieldValue_t`]. Count of symbol errors that are corrected - bin 0.
 pub const NVML_FI_DEV_NVLINK_COUNT_FEC_HISTORY_0: u32 = 235;
 /// Count of symbol errors that are corrected - bin 1.
 pub const NVML_FI_DEV_NVLINK_COUNT_FEC_HISTORY_1: u32 = 236;
@@ -1044,10 +1042,16 @@ pub const NVML_C2C_POWER_STATE_LOW_POWER: u32 = 1;
 /// No event.
 pub const nvmlEventTypeNone: u32 = 0;
 /// Event about single bit ECC errors.
+///
+/// Note: A corrected texture memory error is not an ECC error, so it does not generate a single bit event Single bit ECC error event.
 pub const nvmlEventTypeSingleBitEccError: u32 = 1;
 /// Event about double bit ECC errors.
+///
+/// Note: An uncorrected texture memory error is not an ECC error, so it does not generate a double bit event Double bit ECC error event.
 pub const nvmlEventTypeDoubleBitEccError: u32 = 2;
 /// Event about PState changes.
+///
+/// Note: On Fermi architecture PState changes are also an indicator that GPU is throttling down due to no work being executed on the GPU, power capping or thermal capping. In a typical situation, Fermi-based GPU should stay in P0 for the duration of the execution of the compute process. PState change event.
 pub const nvmlEventTypePState: u32 = 4;
 /// Event that Xid critical error occurred.
 ///
@@ -1113,7 +1117,7 @@ pub const NVML_OPERATIONAL_EVENT_ATTR_COMPONENT_RESET: u32 = 8;
 pub const NVML_OPERATIONAL_EVENT_ATTR_THRESHOLD_EXCEEDED: u32 = 16;
 /// Event is the primary event in its group.
 pub const NVML_OPERATIONAL_EVENT_ATTR_PRIMARY: u32 = 32;
-/// One or more events or associated payloads were dropped before this event was returned.
+/// Source reported that event records were dropped at the source.
 pub const NVML_OPERATIONAL_EVENT_ATTR_OVERFLOW: u32 = 64;
 /// Event group reports a recovered condition.
 pub const NVML_OPERATIONAL_EVENT_GROUP_ATTR_RECOVERED: u32 = 1;
@@ -1130,12 +1134,14 @@ pub const nvmlSystemEventTypeGpuDriverBind: u32 = 2;
 /// Number of system event types.
 pub const nvmlSystemEventTypeCount: u32 = 2;
 /// Nothing is running on the GPU and the clocks are dropping to Idle state.
+///
+/// Note: This limiter may be removed in a later release GPU is idle.
 pub const nvmlClocksEventReasonGpuIdle: u32 = 1;
 /// Clocks are set to application-specific values.
 pub const nvmlClocksEventReasonApplicationsClocksSetting: u32 = 2;
 /// User-defined clocks.
 ///
-/// [Deprecated:](https://docs.nvidia.com/deploy/nvml-api/latest/api/deprecated.html#deprecated_1_deprecated000006):   Renamed to [`nvmlClocksThrottleReasonApplicationsClocksSetting`] as the name describes the situation more accurately.
+/// Deprecated: Renamed to [`nvmlClocksThrottleReasonApplicationsClocksSetting`] as the name describes the situation more accurately.
 #[deprecated]
 pub const nvmlClocksThrottleReasonUserDefinedClocks: u32 = 2;
 /// The clocks have been optimized to ensure not to exceed currently set power limits.
@@ -1241,37 +1247,35 @@ pub const nvmlClocksEventReasonReliability: u32 = 1024;
 pub const nvmlClocksEventReasonNone: u32 = 0;
 /// GPU idle.
 ///
-/// [Deprecated:](https://docs.nvidia.com/deploy/nvml-api/latest/api/deprecated.html#deprecated_1_deprecated000007):   Use [`nvmlClocksEventReasonGpuIdle`] instead.
+/// Deprecated: Use [`nvmlClocksEventReasonGpuIdle`] instead.
 #[deprecated]
 pub const nvmlClocksThrottleReasonGpuIdle: u32 = 1;
 /// Application clocks setting.
-///
-/// [Deprecated:](https://docs.nvidia.com/deploy/nvml-api/latest/api/deprecated.html#deprecated_1_deprecated000008).
 #[deprecated]
 pub const nvmlClocksThrottleReasonApplicationsClocksSetting: u32 = 2;
 /// Sync boost.
 ///
-/// [Deprecated:](https://docs.nvidia.com/deploy/nvml-api/latest/api/deprecated.html#deprecated_1_deprecated000009):   Use [`nvmlClocksEventReasonSyncBoost`] instead.
+/// Deprecated: Use [`nvmlClocksEventReasonSyncBoost`] instead.
 #[deprecated]
 pub const nvmlClocksThrottleReasonSyncBoost: u32 = 16;
 /// Software power cap.
 ///
-/// [Deprecated:](https://docs.nvidia.com/deploy/nvml-api/latest/api/deprecated.html#deprecated_1_deprecated000010):   Use [`nvmlClocksEventReasonSwPowerCap`] instead.
+/// Deprecated: Use [`nvmlClocksEventReasonSwPowerCap`] instead.
 #[deprecated]
 pub const nvmlClocksThrottleReasonSwPowerCap: u32 = 4;
 /// Software thermal slowdown.
 ///
-/// [Deprecated:](https://docs.nvidia.com/deploy/nvml-api/latest/api/deprecated.html#deprecated_1_deprecated000011):   Use [`nvmlClocksEventReasonSwThermalSlowdown`] instead.
+/// Deprecated: Use [`nvmlClocksEventReasonSwThermalSlowdown`] instead.
 #[deprecated]
 pub const nvmlClocksThrottleReasonSwThermalSlowdown: u32 = 32;
 /// Display clock setting.
 ///
-/// [Deprecated:](https://docs.nvidia.com/deploy/nvml-api/latest/api/deprecated.html#deprecated_1_deprecated000012):   Use [`nvmlClocksEventReasonDisplayClockSetting`] instead.
+/// Deprecated: Use [`nvmlClocksEventReasonDisplayClockSetting`] instead.
 #[deprecated]
 pub const nvmlClocksThrottleReasonDisplayClockSetting: u32 = 256;
 /// No clock throttling.
 ///
-/// [Deprecated:](https://docs.nvidia.com/deploy/nvml-api/latest/api/deprecated.html#deprecated_1_deprecated000013):   Use [`nvmlClocksEventReasonNone`] instead.
+/// Deprecated: Use [`nvmlClocksEventReasonNone`] instead.
 #[deprecated]
 pub const nvmlClocksThrottleReasonNone: u32 = 0;
 /// Bit specifying differential map state.
@@ -1598,7 +1602,7 @@ pub const NVML_GPU_INSTANCE_PROFILE_3_SLICE_GFX: u32 = 17;
 pub const NVML_GPU_INSTANCE_PROFILE_COUNT: u32 = 18;
 /// MIG GPU instance profile capability.
 ///
-/// Bit field values representing MIG profile capabilities [nvmlGpuInstanceProfileInfo_v3_t::capabilities](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlGpuInstanceProfileInfo__v3__t.html#structnvmlgpuinstanceprofileinfo__v3__t_1ad9e76b079f0e392344ed74621f6083f0) Peer-to-Peer support.
+/// Bit field values representing MIG profile capabilities [`nvmlGpuInstanceProfileInfo_v3_t::capabilities`](nvmlGpuInstanceProfileInfo_v3_st::capabilities) Peer-to-Peer support.
 pub const NVML_GPU_INSTANCE_PROFILE_CAPS_P2P: u32 = 1;
 /// do not use.
 #[deprecated]
@@ -1607,7 +1611,7 @@ pub const NVML_GPU_INTSTANCE_PROFILE_CAPS_P2P: u32 = 1;
 pub const NVML_GPU_INSTANCE_PROFILE_CAPS_GFX: u32 = 2;
 /// MIG compute instance profile capability.
 ///
-/// Bit field values representing MIG profile capabilities [nvmlComputeInstanceProfileInfo_v3_t::capabilities](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlComputeInstanceProfileInfo__v3__t.html#structnvmlcomputeinstanceprofileinfo__v3__t_1a9cfd266f4c46066bde91f575655ca162).
+/// Bit field values representing MIG profile capabilities [`nvmlComputeInstanceProfileInfo_v3_t::capabilities`](nvmlComputeInstanceProfileInfo_v3_st::capabilities).
 pub const NVML_COMPUTE_INSTANCE_PROFILE_CAPS_GFX: u32 = 1;
 /// Compute instance profiles.
 ///
@@ -1661,13 +1665,13 @@ pub const NVML_POWER_SMOOTHING_PROFILE_PARAM_RAMP_UP_RATE: u32 = 1;
 pub const NVML_POWER_SMOOTHING_PROFILE_PARAM_RAMP_DOWN_RATE: u32 = 2;
 /// Ramp down hysteresis.
 pub const NVML_POWER_SMOOTHING_PROFILE_PARAM_RAMP_DOWN_HYSTERESIS: u32 = 3;
-/// Secondary power floor value in Watts for a given profile.
+/// Secondary power floor value for a given profile.
 pub const NVML_POWER_SMOOTHING_PROFILE_PARAM_SECONDARY_POWER_FLOOR: u32 = 4;
 /// Primary floor activation window multiplier value for a given profile.
 pub const NVML_POWER_SMOOTHING_PROFILE_PARAM_PRIMARY_FLOOR_ACT_WIN_MULT: u32 = 5;
 /// Primary floor target window multiplier value for a given profile.
 pub const NVML_POWER_SMOOTHING_PROFILE_PARAM_PRIMARY_FLOOR_TAR_WIN_MULT: u32 = 6;
-/// Primary floor activation offset value in Watts for a given profile.
+/// Primary floor activation offset value for a given profile.
 pub const NVML_POWER_SMOOTHING_PROFILE_PARAM_PRIMARY_FLOOR_ACT_OFFSET: u32 = 7;
 /// Opaque NVML device handle returned by a device lookup API. Used to query and configure the selected GPU.
 #[repr(C)]
@@ -1714,66 +1718,74 @@ pub type nvmlPciInfoExt_t = nvmlPciInfoExt_v1_t;
 #[repr(C)]
 #[derive(Debug, Default, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlPciInfo_st {
-    /// The legacy tuple domain:bus:device.function PCI identifier (& NULL terminator)
+    /// The legacy tuple domain:bus:device.function PCI identifier (& NULL terminator).
     pub busIdLegacy: [::core::ffi::c_char; 16usize],
-    /// The PCI domain on which the device's bus resides, 0 to 0xffffffff
+    /// The PCI domain on which the device’s bus resides, 0 to 0xffffffff.
     pub domain: ::core::ffi::c_uint,
-    /// The bus on which the device resides, 0 to 0xff
+    /// The bus on which the device resides, 0 to 0xff.
     pub bus: ::core::ffi::c_uint,
-    /// The device's id on the bus, 0 to 31
+    /// The device’s id on the bus, 0 to 31.
     pub device: ::core::ffi::c_uint,
-    /// The combined 16-bit device id and 16-bit vendor id
+    /// The combined 16-bit device id and 16-bit vendor id.
     pub pciDeviceId: ::core::ffi::c_uint,
-    /// The 32-bit Sub System Device ID
+    /// The 32-bit Sub System Device ID.
     pub pciSubSystemId: ::core::ffi::c_uint,
-    /// The tuple domain:bus:device.function PCI identifier (& NULL terminator)
+    /// The tuple domain:bus:device.function PCI identifier (& NULL terminator).
     pub busId: [::core::ffi::c_char; 32usize],
 }
 /// PCI information about a GPU device.
 pub type nvmlPciInfo_t = nvmlPciInfo_st;
 /// Detailed ECC error counts for a device.
 ///
-///
-///
-/// Deprecated: Different GPU families can have different memory error counters See [`nvmlDeviceGetMemoryErrorCounter`]
+/// Deprecated: Different GPU families can have different memory error counters See [`nvmlDeviceGetMemoryErrorCounter`].
+#[deprecated]
 #[repr(C)]
 #[derive(Debug, Default, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlEccErrorCounts_st {
-    /// L1 cache errors
+    /// L1 cache errors.
+    #[deprecated]
     pub l1Cache: ::core::ffi::c_ulonglong,
-    /// L2 cache errors
+    /// L2 cache errors.
+    #[deprecated]
     pub l2Cache: ::core::ffi::c_ulonglong,
-    /// Device memory errors
+    /// Device memory errors.
+    #[deprecated]
     pub deviceMemory: ::core::ffi::c_ulonglong,
-    /// Register file errors
+    /// Register file errors.
+    #[deprecated]
     pub registerFile: ::core::ffi::c_ulonglong,
 }
 /// Detailed ECC error counts for a device.
 ///
-/// [Deprecated:](https://docs.nvidia.com/deploy/nvml-api/latest/api/deprecated.html#deprecated_1_deprecated000001):   Different GPU families can have different memory error counters See [`nvmlDeviceGetMemoryErrorCounter`].
+/// Deprecated: Different GPU families can have different memory error counters See [`nvmlDeviceGetMemoryErrorCounter`].
+#[deprecated]
 pub type nvmlEccErrorCounts_t = nvmlEccErrorCounts_st;
-/// Utilization information for a device. Each sample period may be between 1 second and 1/6 second, depending on the product being queried.
+/// Utilization information for a device.
+///
+/// Each sample period may be between 1 second and 1/6 second, depending on the product being queried.
 #[repr(C)]
 #[derive(Debug, Default, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlUtilization_st {
-    /// Percent of time over the past sample period during which one or more kernels was executing on the GPU
+    /// Percent of time over the past sample period during which one or more kernels was executing on the GPU.
     pub gpu: ::core::ffi::c_uint,
-    /// Percent of time over the past sample period during which global (device) memory was being read or written
+    /// Percent of time over the past sample period during which global (device) memory was being read or written.
     pub memory: ::core::ffi::c_uint,
 }
 /// Utilization information for a device.
 ///
 /// Each sample period may be between 1 second and 1/6 second, depending on the product being queried.
 pub type nvmlUtilization_t = nvmlUtilization_st;
-/// Memory allocation information for a device (v1). The total amount is equal to the sum of the amounts of free and used memory.
+/// Memory allocation information for a device (v1).
+///
+/// The total amount is equal to the sum of the amounts of free and used memory.
 #[repr(C)]
 #[derive(Debug, Default, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlMemory_st {
-    /// Total physical device memory (in bytes)
+    /// Total physical device memory (in bytes).
     pub total: ::core::ffi::c_ulonglong,
-    /// Unallocated device memory (in bytes)
+    /// Unallocated device memory (in bytes).
     pub free: ::core::ffi::c_ulonglong,
-    /// Sum of Reserved and Allocated device memory (in bytes). Note that the driver/GPU always sets aside a small amount of memory for bookkeeping
+    /// Sum of Reserved and Allocated device memory (in bytes). Note that the driver/GPU always sets aside a small amount of memory for bookkeeping.
     pub used: ::core::ffi::c_ulonglong,
 }
 /// Memory allocation information for a device (v1).
@@ -1786,13 +1798,13 @@ pub type nvmlMemory_t = nvmlMemory_st;
 #[repr(C)]
 #[derive(Debug, Default, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlMemory_v2_st {
-    /// Structure format version (must be 2)
+    /// Structure format version (must be 2).
     pub version: ::core::ffi::c_uint,
-    /// Total physical device memory (in bytes)
+    /// Total physical device memory (in bytes).
     pub total: ::core::ffi::c_ulonglong,
-    /// Device memory (in bytes) reserved for system use (driver or firmware)
+    /// Device memory (in bytes) reserved for system use (driver or firmware).
     pub reserved: ::core::ffi::c_ulonglong,
-    /// Unallocated device memory (in bytes)
+    /// Unallocated device memory (in bytes).
     pub free: ::core::ffi::c_ulonglong,
     /// Allocated device memory (in bytes).
     pub used: ::core::ffi::c_ulonglong,
@@ -1863,15 +1875,15 @@ impl Default for nvmlGetMemoryLimits_v1_t {
         }
     }
 }
-/// BAR1 Memory allocation Information for a device
+/// BAR1 Memory allocation Information for a device.
 #[repr(C)]
 #[derive(Debug, Default, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlBAR1Memory_st {
-    /// Total BAR1 Memory (in bytes)
+    /// Total BAR1 Memory (in bytes).
     pub bar1Total: ::core::ffi::c_ulonglong,
-    /// Unallocated BAR1 Memory (in bytes)
+    /// Unallocated BAR1 Memory (in bytes).
     pub bar1Free: ::core::ffi::c_ulonglong,
-    /// Allocated Used Memory (in bytes)
+    /// Allocated Used Memory (in bytes).
     pub bar1Used: ::core::ffi::c_ulonglong,
 }
 /// BAR1 Memory allocation Information for a device.
@@ -1880,24 +1892,24 @@ pub type nvmlBAR1Memory_t = nvmlBAR1Memory_st;
 #[repr(C)]
 #[derive(Debug, Default, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlProcessInfo_v1_st {
-    /// Process ID
+    /// Process ID.
     pub pid: ::core::ffi::c_uint,
-    /// Amount of used GPU memory in bytes.
+    /// Amount of used GPU memory in bytes. Under WDDM, [`NVML_VALUE_NOT_AVAILABLE`] is always reported because Windows KMD manages all the memory and not the NVIDIA driver.
     pub usedGpuMemory: ::core::ffi::c_ulonglong,
 }
 /// Information about running compute processes on the GPU, legacy version for older versions of the API.
 pub type nvmlProcessInfo_v1_t = nvmlProcessInfo_v1_st;
-/// Information about running compute processes on the GPU
+/// Information about running compute processes on the GPU.
 #[repr(C)]
 #[derive(Debug, Default, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlProcessInfo_v2_st {
-    /// Process ID
+    /// Process ID.
     pub pid: ::core::ffi::c_uint,
-    /// Amount of used GPU memory in bytes.
+    /// Amount of used GPU memory in bytes. Under WDDM, [`NVML_VALUE_NOT_AVAILABLE`] is always reported because Windows KMD manages all the memory and not the NVIDIA driver.
     pub usedGpuMemory: ::core::ffi::c_ulonglong,
-    /// If MIG is enabled, stores a valid GPU instance ID. gpuInstanceId is set to 0xFFFFFFFF otherwise.
+    /// If MIG is enabled, stores a valid GPU instance ID. gpuInstanceId is set to.
     pub gpuInstanceId: ::core::ffi::c_uint,
-    /// If MIG is enabled, stores a valid compute instance ID. computeInstanceId is set to 0xFFFFFFFF otherwise.
+    /// If MIG is enabled, stores a valid compute instance ID. computeInstanceId is set to.
     pub computeInstanceId: ::core::ffi::c_uint,
 }
 /// Information about running compute processes on the GPU
@@ -1943,7 +1955,7 @@ pub use self::nvmlProcessMode_enum as nvmlProcessMode_t;
 pub struct nvmlProcessDetailList_v1_t {
     /// Struct version, MUST be nvmlProcessDetailList_v1.
     pub version: ::core::ffi::c_uint,
-    /// Process mode, One of [nvmlProcessMode_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceStructs.html#group__nvmldevicestructs_1ga4ef3ac7e16afba2acad7ce7ab817fa80).
+    /// Process mode, One of [`nvmlProcessMode_t`].
     pub mode: ::core::ffi::c_uint,
     /// Number of process entries in procArray.
     pub numProcArrayEntries: ::core::ffi::c_uint,
@@ -1965,23 +1977,23 @@ pub type nvmlProcessDetailList_t = nvmlProcessDetailList_v1_t;
 #[repr(C)]
 #[derive(Debug, Default, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlDeviceAttributes_st {
-    /// Streaming Multiprocessor count
+    /// Streaming Multiprocessor count.
     pub multiprocessorCount: ::core::ffi::c_uint,
-    /// Shared Copy Engine count
+    /// Shared Copy Engine count.
     pub sharedCopyEngineCount: ::core::ffi::c_uint,
-    /// Shared Decoder Engine count
+    /// Shared Decoder Engine count.
     pub sharedDecoderCount: ::core::ffi::c_uint,
-    /// Shared Encoder Engine count
+    /// Shared Encoder Engine count.
     pub sharedEncoderCount: ::core::ffi::c_uint,
-    /// Shared JPEG Engine count
+    /// Shared JPEG Engine count.
     pub sharedJpegCount: ::core::ffi::c_uint,
-    /// Shared OFA Engine count
+    /// Shared OFA Engine count.
     pub sharedOfaCount: ::core::ffi::c_uint,
-    /// GPU instance slice count
+    /// GPU instance slice count.
     pub gpuInstanceSliceCount: ::core::ffi::c_uint,
-    /// Compute instance slice count
+    /// Compute instance slice count.
     pub computeInstanceSliceCount: ::core::ffi::c_uint,
-    /// Device memory size (in MiB)
+    /// Device memory size (in MiB).
     pub memorySizeMB: ::core::ffi::c_ulonglong,
 }
 /// Engine counts, MIG slice counts, and memory capacity of a device or MIG device.
@@ -2042,7 +2054,9 @@ pub struct nvmlUnrepairableMemoryStatus_v1_t {
     /// Reference to `unsigned` int.
     pub bUnrepairableMemory: ::core::ffi::c_uint,
 }
-/// Possible values that classify the remap availability for each bank. The max field will contain the number of banks that have maximum remap availability (all reserved rows are available). None means that there are no reserved rows available.
+/// Possible values that classify the remap availability for each bank.
+///
+/// The max field will contain the number of banks that have maximum remap availability (all reserved rows are available). None means that there are no reserved rows available.
 #[repr(C)]
 #[derive(Debug, Default, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlRowRemapperHistogramValues_st {
@@ -2069,11 +2083,11 @@ impl nvmlBridgeChipType_enum {
         1,
     );
 }
-/// Enum to represent type of bridge chip
+/// Enum to represent type of bridge chip.
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlBridgeChipType_enum(pub ::core::ffi::c_uint);
-/// Enum to represent type of bridge chip
+/// Enum to represent type of bridge chip.
 pub use self::nvmlBridgeChipType_enum as nvmlBridgeChipType_t;
 impl nvmlNvLinkUtilizationCountUnits_enum {
     /// count by cycles
@@ -2097,11 +2111,11 @@ impl nvmlNvLinkUtilizationCountUnits_enum {
         4,
     );
 }
-/// Enum to represent the NvLink utilization counter packet units
+/// Enum to represent the NvLink utilization counter packet units.
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlNvLinkUtilizationCountUnits_enum(pub ::core::ffi::c_uint);
-/// Enum to represent the NvLink utilization counter packet units
+/// Enum to represent the NvLink utilization counter packet units.
 pub use self::nvmlNvLinkUtilizationCountUnits_enum as nvmlNvLinkUtilizationCountUnits_t;
 impl nvmlNvLinkUtilizationCountPktTypes_enum {
     /// no operation packets
@@ -2141,17 +2155,13 @@ impl nvmlNvLinkUtilizationCountPktTypes_enum {
         255,
     );
 }
-/// Enum to represent the NvLink utilization counter packet types to count ** this is ONLY applicable with the units as packets or bytes ** as specified in `nvmlNvLinkUtilizationCountUnits_t` ** all packet filter descriptions are target GPU centric ** these can be "OR'd" together
+/// Enum to represent the NvLink utilization counter packet types to count \*\* this is ONLY applicable with the units as packets or bytes \*\* as specified in [`nvmlNvLinkUtilizationCountUnits_t`] \*\* all packet filter descriptions are target GPU centric \*\* these can be “OR’d” together.
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlNvLinkUtilizationCountPktTypes_enum(pub ::core::ffi::c_uint);
-/** Enum to represent the NvLink utilization counter packet types to count
-  ** this is ONLY applicable with the units as packets or bytes
-  ** as specified in \a nvmlNvLinkUtilizationCountUnits_t
-  ** all packet filter descriptions are target GPU centric
-  ** these can be "OR'd" together*/
+/// Enum to represent the NvLink utilization counter packet types to count \*\* this is ONLY applicable with the units as packets or bytes \*\* as specified in [`nvmlNvLinkUtilizationCountUnits_t`] \*\* all packet filter descriptions are target GPU centric \*\* these can be “OR’d” together.
 pub use self::nvmlNvLinkUtilizationCountPktTypes_enum as nvmlNvLinkUtilizationCountPktTypes_t;
-/// Struct to define the NVLINK counter controls
+/// Struct to define the NVLINK counter controls.
 #[repr(C)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlNvLinkUtilizationControl_st {
@@ -2201,11 +2211,11 @@ impl nvmlNvLinkCapability_enum {
         6,
     );
 }
-/// Enum to represent NvLink queryable capabilities
+/// Enum to represent NvLink queryable capabilities.
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlNvLinkCapability_enum(pub ::core::ffi::c_uint);
-/// Enum to represent NvLink queryable capabilities
+/// Enum to represent NvLink queryable capabilities.
 pub use self::nvmlNvLinkCapability_enum as nvmlNvLinkCapability_t;
 impl nvmlNvLinkErrorCounter_enum {
     /// Data link transmit replay error counter
@@ -2233,11 +2243,11 @@ impl nvmlNvLinkErrorCounter_enum {
         5,
     );
 }
-/// Enum to represent NvLink queryable error counters
+/// Enum to represent NvLink queryable error counters.
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlNvLinkErrorCounter_enum(pub ::core::ffi::c_uint);
-/// Enum to represent NvLink queryable error counters
+/// Enum to represent NvLink queryable error counters.
 pub use self::nvmlNvLinkErrorCounter_enum as nvmlNvLinkErrorCounter_t;
 impl nvmlIntNvLinkDeviceType_enum {
     /// The remote NVLink endpoint is a GPU.
@@ -2257,11 +2267,11 @@ impl nvmlIntNvLinkDeviceType_enum {
         255,
     );
 }
-/// Enum to represent NvLink's remote device type
+/// Enum to represent NvLink’s remote device type.
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlIntNvLinkDeviceType_enum(pub ::core::ffi::c_uint);
-/// Enum to represent NvLink's remote device type
+/// Enum to represent NvLink’s remote device type.
 pub use self::nvmlIntNvLinkDeviceType_enum as nvmlIntNvLinkDeviceType_t;
 impl nvmlGpuLevel_enum {
     /// e.g. Tesla K80
@@ -2277,12 +2287,11 @@ impl nvmlGpuLevel_enum {
     /// all devices in the system
     pub const NVML_TOPOLOGY_SYSTEM: nvmlGpuLevel_enum = nvmlGpuLevel_enum(50);
 }
-/// Represents level relationships within a system between two GPUs The enums are spaced to allow for future relationships
+/// Represents level relationships within a system between two GPUs The enums are spaced to allow for future relationships.
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlGpuLevel_enum(pub ::core::ffi::c_uint);
-/** Represents level relationships within a system between two GPUs
- The enums are spaced to allow for future relationships*/
+/// Represents level relationships within a system between two GPUs The enums are spaced to allow for future relationships.
 pub use self::nvmlGpuLevel_enum as nvmlGpuTopologyLevel_t;
 impl nvmlGpuP2PStatus_enum {
     /// The requested peer-to-peer capability is available.
@@ -2355,13 +2364,13 @@ impl nvmlGpuP2PCapsIndex_enum {
 pub struct nvmlGpuP2PCapsIndex_enum(pub ::core::ffi::c_uint);
 /// P2P Capability Index
 pub use self::nvmlGpuP2PCapsIndex_enum as nvmlGpuP2PCapsIndex_t;
-/// Information about the Bridge Chip Firmware
+/// Information about the Bridge Chip Firmware.
 #[repr(C)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlBridgeChipInfo_st {
-    /// Type of Bridge Chip
+    /// Type of Bridge Chip.
     pub type_: nvmlBridgeChipType_t,
-    /// Firmware Version. 0=Version is unavailable
+    /// Firmware Version. 0=Version is unavailable.
     pub fwVersion: ::core::ffi::c_uint,
 }
 impl Default for nvmlBridgeChipInfo_st {
@@ -2375,13 +2384,15 @@ impl Default for nvmlBridgeChipInfo_st {
 }
 /// Information about the Bridge Chip Firmware.
 pub type nvmlBridgeChipInfo_t = nvmlBridgeChipInfo_st;
-/// This structure stores the complete Hierarchy of the Bridge Chip within the board. The immediate bridge is stored at index 0 of bridgeInfoList, parent to immediate bridge is at index 1 and so forth.
+/// This structure stores the complete Hierarchy of the Bridge Chip within the board.
+///
+/// The immediate bridge is stored at index 0 of bridgeInfoList, parent to immediate bridge is at index 1 and so forth.
 #[repr(C)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlBridgeChipHierarchy_st {
-    /// Number of Bridge Chips on the Board
+    /// Number of Bridge Chips on the Board.
     pub bridgeCount: ::core::ffi::c_uchar,
-    /// Hierarchy of Bridge Chips on the board
+    /// Hierarchy of Bridge Chips on the board.
     pub bridgeChipInfo: [nvmlBridgeChipInfo_t; 128usize],
 }
 impl Default for nvmlBridgeChipHierarchy_st {
@@ -2437,11 +2448,11 @@ impl nvmlSamplingType_enum {
     /// Keep this last
     pub const NVML_SAMPLINGTYPE_COUNT: nvmlSamplingType_enum = nvmlSamplingType_enum(10);
 }
-/// Represents Type of Sampling Event
+/// Represents Type of Sampling Event.
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlSamplingType_enum(pub ::core::ffi::c_uint);
-///  Represents Type of Sampling Event
+/// Represents Type of Sampling Event.
 pub use self::nvmlSamplingType_enum as nvmlSamplingType_t;
 impl nvmlPcieUtilCounter_enum {
     /// 1KB granularity
@@ -2457,57 +2468,57 @@ impl nvmlPcieUtilCounter_enum {
         2,
     );
 }
-/// Represents the queryable PCIe utilization counters
+/// Represents the queryable PCIe utilization counters.
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlPcieUtilCounter_enum(pub ::core::ffi::c_uint);
-/// Represents the queryable PCIe utilization counters
+/// Represents the queryable PCIe utilization counters.
 pub use self::nvmlPcieUtilCounter_enum as nvmlPcieUtilCounter_t;
 impl nvmlValueType_enum {
-    /// Double-precision floating-point value
+    /// Double-precision floating-point value.
     pub const NVML_VALUE_TYPE_DOUBLE: nvmlValueType_enum = nvmlValueType_enum(0);
-    /// Unsigned 32-bit integer value
+    /// Unsigned 32-bit integer value.
     pub const NVML_VALUE_TYPE_UNSIGNED_INT: nvmlValueType_enum = nvmlValueType_enum(1);
-    /// Unsigned long integer value
+    /// Unsigned long integer value.
     pub const NVML_VALUE_TYPE_UNSIGNED_LONG: nvmlValueType_enum = nvmlValueType_enum(2);
-    /// Unsigned 64-bit integer value
+    /// Unsigned 64-bit integer value.
     pub const NVML_VALUE_TYPE_UNSIGNED_LONG_LONG: nvmlValueType_enum = nvmlValueType_enum(
         3,
     );
-    /// Signed 64-bit integer value
+    /// Signed 64-bit integer value.
     pub const NVML_VALUE_TYPE_SIGNED_LONG_LONG: nvmlValueType_enum = nvmlValueType_enum(
         4,
     );
-    /// Signed 32-bit integer value
+    /// Signed 32-bit integer value.
     pub const NVML_VALUE_TYPE_SIGNED_INT: nvmlValueType_enum = nvmlValueType_enum(5);
-    /// Unsigned 16-bit integer value
+    /// Unsigned 16-bit integer value.
     pub const NVML_VALUE_TYPE_UNSIGNED_SHORT: nvmlValueType_enum = nvmlValueType_enum(6);
-    /// Maximum value above +1
+    /// Maximum value above +1.
     pub const NVML_VALUE_TYPE_COUNT: nvmlValueType_enum = nvmlValueType_enum(7);
 }
-/// Represents the type for sample value returned
+/// Represents the type for sample value returned.
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlValueType_enum(pub ::core::ffi::c_uint);
-/// Represents the type for sample value returned
+/// Represents the type for sample value returned.
 pub use self::nvmlValueType_enum as nvmlValueType_t;
-/// Union to represent different types of Value
+/// Union to represent different types of Value.
 #[repr(C)]
 #[derive(Copy, Clone)]
 pub union nvmlValue_st {
-    /// If the value is double
+    /// If the value is double.
     pub dVal: f64,
-    /// If the value is signed int
+    /// If the value is signed int.
     pub siVal: ::core::ffi::c_int,
-    /// If the value is unsigned int
+    /// If the value is unsigned int.
     pub uiVal: ::core::ffi::c_uint,
-    /// If the value is unsigned long
+    /// If the value is unsigned long.
     pub ulVal: ::core::ffi::c_ulong,
-    /// If the value is unsigned long long
+    /// If the value is unsigned long long.
     pub ullVal: ::core::ffi::c_ulonglong,
-    /// If the value is signed long long
+    /// If the value is signed long long.
     pub sllVal: ::core::ffi::c_longlong,
-    /// If the value is unsigned short
+    /// If the value is unsigned short.
     pub usVal: ::core::ffi::c_ushort,
 }
 impl Default for nvmlValue_st {
@@ -2521,13 +2532,13 @@ impl Default for nvmlValue_st {
 }
 /// Union to represent different types of Value.
 pub type nvmlValue_t = nvmlValue_st;
-/// Information for Sample
+/// Information for Sample.
 #[repr(C)]
 #[derive(Copy, Clone)]
 pub struct nvmlSample_st {
-    /// CPU Timestamp in microseconds
+    /// CPU Timestamp in microseconds.
     pub timeStamp: ::core::ffi::c_ulonglong,
-    /// Sample Value
+    /// Sample Value.
     pub sampleValue: nvmlValue_t,
 }
 impl Default for nvmlSample_st {
@@ -2579,19 +2590,19 @@ impl nvmlPerfPolicyType_enum {
         12,
     );
 }
-/// Represents type of perf policy for which violation times can be queried
+/// Represents type of perf policy for which violation times can be queried.
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlPerfPolicyType_enum(pub ::core::ffi::c_uint);
-/// Represents type of perf policy for which violation times can be queried
+/// Represents type of perf policy for which violation times can be queried.
 pub use self::nvmlPerfPolicyType_enum as nvmlPerfPolicyType_t;
-/// Struct to hold perf policy violation status data
+/// Struct to hold perf policy violation status data.
 #[repr(C)]
 #[derive(Debug, Default, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlViolationTime_st {
-    /// referenceTime represents CPU timestamp in microseconds
+    /// referenceTime represents CPU timestamp in microseconds.
     pub referenceTime: ::core::ffi::c_ulonglong,
-    /// violationTime in Nanoseconds
+    /// violationTime in Nanoseconds.
     pub violationTime: ::core::ffi::c_ulonglong,
 }
 /// Struct to hold perf policy violation status data.
@@ -2772,11 +2783,11 @@ impl nvmlCoolerControl_enum {
         3,
     );
 }
-/// Cooler control type
+/// Cooler control type.
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlCoolerControl_enum(pub ::core::ffi::c_uint);
-/// Cooler control type
+/// Cooler control type.
 pub use self::nvmlCoolerControl_enum as nvmlCoolerControl_t;
 impl nvmlCoolerTarget_enum {
     /// This cooler cools nothing.
@@ -2800,11 +2811,11 @@ impl nvmlCoolerTarget_enum {
         14,
     );
 }
-/// Cooler's target
+/// Cooler’s target.
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlCoolerTarget_enum(pub ::core::ffi::c_uint);
-/// Cooler's target
+/// Cooler’s target.
 pub use self::nvmlCoolerTarget_enum as nvmlCoolerTarget_t;
 /// Versioned cooler index, control type, and target information returned by [`nvmlDeviceGetCoolerInfo`].
 #[repr(C)]
@@ -3176,11 +3187,11 @@ impl nvmlBrandType_enum {
     /// Keep this last
     pub const NVML_BRAND_COUNT: nvmlBrandType_enum = nvmlBrandType_enum(20);
 }
-/// * The Brand of the GPU
+/// The Brand of the GPU.
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlBrandType_enum(pub ::core::ffi::c_uint);
-///  * The Brand of the GPU
+/// The Brand of the GPU.
 pub use self::nvmlBrandType_enum as nvmlBrandType_t;
 impl nvmlTemperatureThresholds_enum {
     /// Temperature at which the GPU will shut down for HW protection.
@@ -3277,36 +3288,36 @@ impl nvmlComputeMode_enum {
 }
 /// Compute mode.
 ///
-/// NVML_COMPUTEMODE_EXCLUSIVE_PROCESS was added in CUDA 4.0. Earlier CUDA versions supported a single exclusive mode, which is equivalent to NVML_COMPUTEMODE_EXCLUSIVE_THREAD in CUDA 4.0 and beyond.
+/// [`nvmlComputeMode_t::NVML_COMPUTEMODE_EXCLUSIVE_PROCESS`] was added in CUDA 4.0. Earlier CUDA versions supported a single exclusive mode, which is equivalent to [`nvmlComputeMode_t::NVML_COMPUTEMODE_EXCLUSIVE_THREAD`] in CUDA 4.0 and beyond.
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlComputeMode_enum(pub ::core::ffi::c_uint);
-/** Compute mode.
-
- NVML_COMPUTEMODE_EXCLUSIVE_PROCESS was added in CUDA 4.0.
- Earlier CUDA versions supported a single exclusive mode,
- which is equivalent to NVML_COMPUTEMODE_EXCLUSIVE_THREAD in CUDA 4.0 and beyond.*/
+/// Compute mode.
+///
+/// [`nvmlComputeMode_t::NVML_COMPUTEMODE_EXCLUSIVE_PROCESS`] was added in CUDA 4.0. Earlier CUDA versions supported a single exclusive mode, which is equivalent to [`nvmlComputeMode_t::NVML_COMPUTEMODE_EXCLUSIVE_THREAD`] in CUDA 4.0 and beyond.
 pub use self::nvmlComputeMode_enum as nvmlComputeMode_t;
-/// Clock Monitor error types
+/// Clock Monitor error types.
 #[repr(C)]
 #[derive(Debug, Default, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlClkMonFaultInfo_struct {
-    /// The Domain which faulted
+    /// The clock domain that faulted, encoded as a legacy 1-hot bitmask with one bit set.
+    ///
+    /// The bit is set as per the clock domain identifier. For example, a value of 0x4 (bit index 2) corresponds to clock domain identifier 2.
     pub clkApiDomain: ::core::ffi::c_uint,
-    /// Faults Information
+    /// Faults Information.
     pub clkDomainFaultMask: ::core::ffi::c_uint,
 }
 /// Clock Monitor error types.
 pub type nvmlClkMonFaultInfo_t = nvmlClkMonFaultInfo_struct;
-/// Clock Monitor Status
+/// Clock Monitor Status.
 #[repr(C)]
 #[derive(Debug, Default, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlClkMonStatus_status {
-    /// Fault status Indicator
+    /// Fault status Indicator.
     pub bGlobalStatus: ::core::ffi::c_uint,
-    /// Total faulted domain numbers
+    /// Total faulted domain numbers.
     pub clkMonListSize: ::core::ffi::c_uint,
-    /// The fault Information structure
+    /// The fault Information structure.
     pub clkMonList: [nvmlClkMonFaultInfo_t; 32usize],
 }
 /// Clock Monitor Status.
@@ -3329,11 +3340,11 @@ impl nvmlMemoryErrorType_enum {
         2,
     );
 }
-/// Memory error types
+/// Memory error types.
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlMemoryErrorType_enum(pub ::core::ffi::c_uint);
-/// Memory error types
+/// Memory error types.
 pub use self::nvmlMemoryErrorType_enum as nvmlMemoryErrorType_t;
 impl nvmlEccCounterType_enum {
     /// Volatile counts are reset each time the driver loads.
@@ -3351,12 +3362,9 @@ impl nvmlEccCounterType_enum {
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlEccCounterType_enum(pub ::core::ffi::c_uint);
-/** ECC counter types.
-
- Note: Volatile counts are reset each time the driver loads. On Windows this is once per boot. On Linux this can be more frequent.
-       On Linux the driver unloads when no active clients exist. If persistence mode is enabled or there is always a driver
-       client active (e.g. X11), then Linux also sees per-boot behavior. If not, volatile counts are reset each time a compute app
-       is run.*/
+/// ECC counter types.
+///
+/// Note: Volatile counts are reset each time the driver loads. On Windows this is once per boot. On Linux this can be more frequent. On Linux the driver unloads when no active clients exist. If persistence mode is enabled or there is always a driver client active (e.g. X11), then Linux also sees per-boot behavior. If not, volatile counts are reset each time a compute app is run.
 pub use self::nvmlEccCounterType_enum as nvmlEccCounterType_t;
 impl nvmlClockType_enum {
     /// Graphics clock domain.
@@ -3376,9 +3384,9 @@ impl nvmlClockType_enum {
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlClockType_enum(pub ::core::ffi::c_uint);
-/** Clock types.
-
- All speeds are in Mhz.*/
+/// Clock types.
+///
+/// All speeds are in Mhz.
 pub use self::nvmlClockType_enum as nvmlClockType_t;
 impl nvmlClockId_enum {
     /// Current actual clock value.
@@ -3394,12 +3402,15 @@ impl nvmlClockId_enum {
     /// Count of Clock Ids.
     pub const NVML_CLOCK_ID_COUNT: nvmlClockId_enum = nvmlClockId_enum(4);
 }
-/// Clock Ids.  These are used in combination with nvmlClockType_t to specify a single clock value.
+/// Clock Ids.
+///
+/// These are used in combination with nvmlClockType_t to specify a single clock value.
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlClockId_enum(pub ::core::ffi::c_uint);
-/** Clock Ids.  These are used in combination with nvmlClockType_t
- to specify a single clock value.*/
+/// Clock Ids.
+///
+/// These are used in combination with nvmlClockType_t to specify a single clock value.
 pub use self::nvmlClockId_enum as nvmlClockId_t;
 impl nvmlDriverModel_enum {
     /// WDDM driver model — GPU treated as a display device.
@@ -3416,9 +3427,9 @@ impl nvmlDriverModel_enum {
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlDriverModel_enum(pub ::core::ffi::c_uint);
-/** Driver models.
-
- Windows only.*/
+/// Driver models.
+///
+/// Windows only.
 pub use self::nvmlDriverModel_enum as nvmlDriverModel_t;
 impl nvmlPStates_enum {
     /// Performance state 0 — Maximum Performance.
@@ -3566,7 +3577,7 @@ impl nvmlGom_enum {
     /// Designed for running graphics applications that don’t require high bandwidth double precision.
     pub const NVML_GOM_LOW_DP: nvmlGom_enum = nvmlGom_enum(2);
 }
-/// GPU Operation Mode
+/// GPU Operation Mode.
 ///
 /// GOM allows to reduce power usage and optimize GPU throughput by disabling GPU features.
 ///
@@ -3574,11 +3585,11 @@ impl nvmlGom_enum {
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlGom_enum(pub ::core::ffi::c_uint);
-/** GPU Operation Mode
-
- GOM allows to reduce power usage and optimize GPU throughput by disabling GPU features.
-
- Each GOM is designed to meet specific user needs.*/
+/// GPU Operation Mode.
+///
+/// GOM allows to reduce power usage and optimize GPU throughput by disabling GPU features.
+///
+/// Each GOM is designed to meet specific user needs.
 pub use self::nvmlGom_enum as nvmlGpuOperationMode_t;
 impl nvmlInforomObject_enum {
     /// An object defined by OEM.
@@ -3634,7 +3645,7 @@ impl nvmlReturn_enum {
     pub const NVML_ERROR_GPU_IS_LOST: nvmlReturn_enum = nvmlReturn_enum(15);
     /// The GPU requires a reset before it can be used again.
     pub const NVML_ERROR_RESET_REQUIRED: nvmlReturn_enum = nvmlReturn_enum(16);
-    /// The GPU control device has been blocked by the operating system/cgroups.
+    /// A generic operating system error occurred.
     pub const NVML_ERROR_OPERATING_SYSTEM: nvmlReturn_enum = nvmlReturn_enum(17);
     /// RM detects a driver/library version mismatch.
     pub const NVML_ERROR_LIB_RM_VERSION_MISMATCH: nvmlReturn_enum = nvmlReturn_enum(18);
@@ -3716,11 +3727,11 @@ impl nvmlMemoryLocation_enum {
         8,
     );
 }
-/// See [`nvmlDeviceGetMemoryErrorCounter`]
+/// See [`nvmlDeviceGetMemoryErrorCounter`].
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlMemoryLocation_enum(pub ::core::ffi::c_uint);
-/// See \ref nvmlDeviceGetMemoryErrorCounter
+/// See [`nvmlDeviceGetMemoryErrorCounter`].
 pub use self::nvmlMemoryLocation_enum as nvmlMemoryLocation_t;
 impl nvmlPageRetirementCause_enum {
     /// Page was retired due to multiple single bit ECC error.
@@ -3736,11 +3747,11 @@ impl nvmlPageRetirementCause_enum {
         2,
     );
 }
-/// Causes for page retirement
+/// Causes for page retirement.
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlPageRetirementCause_enum(pub ::core::ffi::c_uint);
-/// Causes for page retirement
+/// Causes for page retirement.
 pub use self::nvmlPageRetirementCause_enum as nvmlPageRetirementCause_t;
 impl nvmlRestrictedAPI_enum {
     /// APIs that change application clocks, see nvmlDeviceSetApplicationsClocks and see nvmlDeviceResetApplicationsClocks. Deprecated, keeping definition for backward compatibility.
@@ -3757,27 +3768,27 @@ impl nvmlRestrictedAPI_enum {
         2,
     );
 }
-/// API types that allow changes to default permission restrictions
+/// API types that allow changes to default permission restrictions.
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlRestrictedAPI_enum(pub ::core::ffi::c_uint);
-/// API types that allow changes to default permission restrictions
+/// API types that allow changes to default permission restrictions.
 pub use self::nvmlRestrictedAPI_enum as nvmlRestrictedAPI_t;
-/// Structure to store utilization value and process Id
+/// Structure to store utilization value and process Id.
 #[repr(C)]
 #[derive(Debug, Default, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlProcessUtilizationSample_st {
-    /// PID of process
+    /// PID of process.
     pub pid: ::core::ffi::c_uint,
-    /// CPU Timestamp in microseconds
+    /// CPU Timestamp in microseconds.
     pub timeStamp: ::core::ffi::c_ulonglong,
-    /// SM (3D/Compute) Util Value
+    /// SM (3D/Compute) Util Value.
     pub smUtil: ::core::ffi::c_uint,
-    /// Frame Buffer Memory Util Value
+    /// Frame Buffer Memory Util Value.
     pub memUtil: ::core::ffi::c_uint,
-    /// Encoder Util Value
+    /// Encoder Util Value.
     pub encUtil: ::core::ffi::c_uint,
-    /// Decoder Util Value
+    /// Decoder Util Value.
     pub decUtil: ::core::ffi::c_uint,
 }
 /// Structure to store utilization value and process Id.
@@ -3862,25 +3873,34 @@ pub struct nvmlEccSramErrorStatus_v1_t {
 pub type nvmlEccSramErrorStatus_t = nvmlEccSramErrorStatus_v1_t;
 /// Structure to store platform information.
 ///
-/// [Deprecated:](https://docs.nvidia.com/deploy/nvml-api/latest/api/deprecated.html#deprecated_1_deprecated000005):   The [`nvmlPlatformInfo_v1_t`] will be deprecated in the subsequent releases. Use [`nvmlPlatformInfo_v2_t`].
+/// Deprecated: The [`nvmlPlatformInfo_v1_t`] will be deprecated in the subsequent releases. Use [`nvmlPlatformInfo_v2_t`].
+#[deprecated]
 #[repr(C)]
 #[derive(Debug, Default, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlPlatformInfo_v1_t {
     /// the API version number.
+    #[deprecated]
     pub version: ::core::ffi::c_uint,
     /// Infiniband GUID reported by platform (for Blackwell, ibGuid is 8 bytes so indices 8-15 are zero).
+    #[deprecated]
     pub ibGuid: [::core::ffi::c_uchar; 16usize],
     /// GUID of the rack containing this GPU (for Blackwell rackGuid is 13 bytes so indices 13-15 are zero).
+    #[deprecated]
     pub rackGuid: [::core::ffi::c_uchar; 16usize],
     /// The slot number in the rack containing this GPU (includes switches).
+    #[deprecated]
     pub chassisPhysicalSlotNumber: ::core::ffi::c_uchar,
     /// The index within the compute slots in the rack containing this GPU (does not include switches).
+    #[deprecated]
     pub computeSlotIndex: ::core::ffi::c_uchar,
     /// Index of the node within the slot containing this GPU.
+    #[deprecated]
     pub nodeIndex: ::core::ffi::c_uchar,
     /// Platform indicated NVLink-peer type (e.g. switch present or not).
+    #[deprecated]
     pub peerType: ::core::ffi::c_uchar,
     /// ID of this GPU within the node.
+    #[deprecated]
     pub moduleId: ::core::ffi::c_uchar,
 }
 /// Structure to store platform information (v2).
@@ -4023,7 +4043,7 @@ pub struct nvmlGpuUtilizationDomainId_t(pub ::core::ffi::c_uint);
 #[repr(C)]
 #[derive(Debug, Default, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlGpuDynamicPstatesInfo_st {
-    /// Reserved for future use
+    /// Reserved for future use.
     pub flags: ::core::ffi::c_uint,
     /// Per-domain availability, utilization percentage, and thresholds for increasing or decreasing performance.
     pub utilization: [nvmlGpuDynamicPstatesInfo_st__bindgen_ty_1; 8usize],
@@ -4056,7 +4076,7 @@ pub struct nvmlPowerValue_v2_t {
     /// \[out\] Power value to retrieve or set in milliwatts.
     pub powerValueMw: ::core::ffi::c_uint,
 }
-/// Contains Adaptive TGP Mode state and telemetry information.
+/// Stores Adaptive TGP Mode state and telemetry for a GPU.
 #[repr(C)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlAdaptiveTgpModeInfo_v1_t {
@@ -4118,11 +4138,11 @@ impl nvmlHostVgpuMode_enum {
         1,
     );
 }
-/// Host vGPU modes
+/// Host vGPU modes.
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlHostVgpuMode_enum(pub ::core::ffi::c_uint);
-/// Host vGPU modes
+/// Host vGPU modes.
 pub use self::nvmlHostVgpuMode_enum as nvmlHostVgpuMode_t;
 impl nvmlVgpuVmIdType {
     /// VM ID represents DOMAIN ID.
@@ -4130,11 +4150,11 @@ impl nvmlVgpuVmIdType {
     /// VM ID represents UUID.
     pub const NVML_VGPU_VM_ID_UUID: nvmlVgpuVmIdType = nvmlVgpuVmIdType(1);
 }
-/// Types of VM identifiers
+/// Types of VM identifiers.
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlVgpuVmIdType(pub ::core::ffi::c_uint);
-/// Types of VM identifiers
+/// Types of VM identifiers.
 pub use self::nvmlVgpuVmIdType as nvmlVgpuVmIdType_t;
 impl nvmlVgpuGuestInfoState_enum {
     /// Guest-dependent fields uninitialized.
@@ -4146,11 +4166,11 @@ impl nvmlVgpuGuestInfoState_enum {
         1,
     );
 }
-/// vGPU GUEST info state
+/// vGPU GUEST info state.
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlVgpuGuestInfoState_enum(pub ::core::ffi::c_uint);
-/// vGPU GUEST info state
+/// vGPU GUEST info state.
 pub use self::nvmlVgpuGuestInfoState_enum as nvmlVgpuGuestInfoState_t;
 impl nvmlGridLicenseFeatureCode_t {
     /// Unknown.
@@ -4211,11 +4231,11 @@ impl nvmlVgpuCapability_enum {
     /// Keep this last
     pub const NVML_VGPU_CAP_COUNT: nvmlVgpuCapability_enum = nvmlVgpuCapability_enum(5);
 }
-/// vGPU queryable capabilities
+/// vGPU queryable capabilities.
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlVgpuCapability_enum(pub ::core::ffi::c_uint);
-/// vGPU queryable capabilities
+/// vGPU queryable capabilities.
 pub use self::nvmlVgpuCapability_enum as nvmlVgpuCapability_t;
 impl nvmlVgpuDriverCapability_enum {
     /// Supports mixing of different vGPU profiles within one guest VM.
@@ -4231,11 +4251,11 @@ impl nvmlVgpuDriverCapability_enum {
         2,
     );
 }
-/// vGPU driver queryable capabilities
+/// vGPU driver queryable capabilities.
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlVgpuDriverCapability_enum(pub ::core::ffi::c_uint);
-/// vGPU driver queryable capabilities
+/// vGPU driver queryable capabilities.
 pub use self::nvmlVgpuDriverCapability_enum as nvmlVgpuDriverCapability_t;
 impl nvmlDeviceVgpuCapability_enum {
     /// Query whether the fractional vGPU profiles on this GPU can be used in multi-vGPU configurations.
@@ -4291,11 +4311,11 @@ impl nvmlDeviceVgpuCapability_enum {
         12,
     );
 }
-/// Device vGPU queryable capabilities
+/// Device vGPU queryable capabilities.
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlDeviceVgpuCapability_enum(pub ::core::ffi::c_uint);
-/// Device vGPU queryable capabilities
+/// Device vGPU queryable capabilities.
 pub use self::nvmlDeviceVgpuCapability_enum as nvmlDeviceVgpuCapability_t;
 /// ************************************************************************************************
 ///
@@ -4386,21 +4406,21 @@ pub struct nvmlVgpuTypeBar1Info_v1_t {
 }
 /// Structure to store BAR1 size information of vGPU type -- Version 1
 pub type nvmlVgpuTypeBar1Info_t = nvmlVgpuTypeBar1Info_v1_t;
-/// Structure to store Utilization Value and vgpuInstance
+/// Structure to store Utilization Value and vgpuInstance.
 #[repr(C)]
 #[derive(Copy, Clone)]
 pub struct nvmlVgpuInstanceUtilizationSample_st {
-    /// vGPU Instance
+    /// vGPU Instance.
     pub vgpuInstance: nvmlVgpuInstance_t,
-    /// CPU Timestamp in microseconds
+    /// CPU Timestamp in microseconds.
     pub timeStamp: ::core::ffi::c_ulonglong,
-    /// SM (3D/Compute) Util Value
+    /// SM (3D/Compute) Util Value.
     pub smUtil: nvmlValue_t,
-    /// Frame Buffer Memory Util Value
+    /// Frame Buffer Memory Util Value.
     pub memUtil: nvmlValue_t,
-    /// Encoder Util Value
+    /// Encoder Util Value.
     pub encUtil: nvmlValue_t,
-    /// Decoder Util Value
+    /// Decoder Util Value.
     pub decUtil: nvmlValue_t,
 }
 impl Default for nvmlVgpuInstanceUtilizationSample_st {
@@ -4470,25 +4490,25 @@ impl Default for nvmlVgpuInstancesUtilizationInfo_v1_t {
 }
 /// Structure to store recent utilization for vGPU instances running on a device -- version 1
 pub type nvmlVgpuInstancesUtilizationInfo_t = nvmlVgpuInstancesUtilizationInfo_v1_t;
-/// Structure to store Utilization Value, vgpuInstance and subprocess information
+/// Structure to store Utilization Value, vgpuInstance and subprocess information.
 #[repr(C)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlVgpuProcessUtilizationSample_st {
-    /// vGPU Instance
+    /// vGPU Instance.
     pub vgpuInstance: nvmlVgpuInstance_t,
-    /// PID of process running within the vGPU VM
+    /// PID of process running within the vGPU VM.
     pub pid: ::core::ffi::c_uint,
-    /// Name of process running within the vGPU VM
+    /// Name of process running within the vGPU VM.
     pub processName: [::core::ffi::c_char; 64usize],
-    /// CPU Timestamp in microseconds
+    /// CPU Timestamp in microseconds.
     pub timeStamp: ::core::ffi::c_ulonglong,
-    /// SM (3D/Compute) Util Value
+    /// SM (3D/Compute) Util Value.
     pub smUtil: ::core::ffi::c_uint,
-    /// Frame Buffer Memory Util Value
+    /// Frame Buffer Memory Util Value.
     pub memUtil: ::core::ffi::c_uint,
-    /// Encoder Util Value
+    /// Encoder Util Value.
     pub encUtil: ::core::ffi::c_uint,
-    /// Decoder Util Value
+    /// Decoder Util Value.
     pub decUtil: ::core::ffi::c_uint,
 }
 impl Default for nvmlVgpuProcessUtilizationSample_st {
@@ -4605,38 +4625,38 @@ impl Default for nvmlVgpuSchedulerParams_t {
         }
     }
 }
-/// Structure to store the state and logs of a software runlist
+/// Structure to store the state and logs of a software runlist.
 #[repr(C)]
 #[derive(Debug, Default, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlVgpuSchedulerLogEntries_st {
-    /// Timestamp in ns when this software runlist was preeempted
+    /// Timestamp in ns when this software runlist was preeempted.
     pub timestamp: ::core::ffi::c_ulonglong,
-    /// Total time in ns this software runlist has run
+    /// Total time in ns this software runlist has run.
     pub timeRunTotal: ::core::ffi::c_ulonglong,
-    /// Time in ns this software runlist ran before preemption
+    /// Time in ns this software runlist ran before preemption.
     pub timeRun: ::core::ffi::c_ulonglong,
-    /// Software runlist Id
+    /// Software runlist Id.
     pub swRunlistId: ::core::ffi::c_uint,
-    /// The actual timeslice after deduction
+    /// The actual timeslice after deduction.
     pub targetTimeSlice: ::core::ffi::c_ulonglong,
-    /// Preemption time in ns for this SW runlist
+    /// Preemption time in ns for this SW runlist.
     pub cumulativePreemptionTime: ::core::ffi::c_ulonglong,
 }
 /// Structure to store the state and logs of a software runlist.
 pub type nvmlVgpuSchedulerLogEntry_t = nvmlVgpuSchedulerLogEntries_st;
-/// Structure to store a vGPU software scheduler log
+/// Structure to store a vGPU software scheduler log.
 #[repr(C)]
 #[derive(Copy, Clone)]
 pub struct nvmlVgpuSchedulerLog_st {
-    /// Engine whose software runlist log entries are fetched
+    /// Engine whose software runlist log entries are fetched.
     pub engineId: ::core::ffi::c_uint,
-    /// Scheduler policy
+    /// Scheduler policy.
     pub schedulerPolicy: ::core::ffi::c_uint,
-    /// Adaptive Round Robin scheduler mode. One of the NVML_VGPU_SCHEDULER_ARR_*.
+    /// Adaptive Round Robin scheduler mode. One of the NVML_VGPU_SCHEDULER_ARR_\*.
     pub arrMode: ::core::ffi::c_uint,
     /// Scheduling parameters interpreted according to the selected Adaptive Round Robin mode.
     pub schedulerParams: nvmlVgpuSchedulerParams_t,
-    /// Count of log entries fetched
+    /// Count of log entries fetched.
     pub entriesCount: ::core::ffi::c_uint,
     /// Software-runlist log entries; only the first `entriesCount` entries are returned.
     pub logEntries: [nvmlVgpuSchedulerLogEntry_t; 200usize],
@@ -4652,13 +4672,13 @@ impl Default for nvmlVgpuSchedulerLog_st {
 }
 /// Structure to store a vGPU software scheduler log.
 pub type nvmlVgpuSchedulerLog_t = nvmlVgpuSchedulerLog_st;
-/// Structure to store the vGPU scheduler state
+/// Structure to store the vGPU scheduler state.
 #[repr(C)]
 #[derive(Copy, Clone)]
 pub struct nvmlVgpuSchedulerGetState_st {
-    /// Scheduler policy
+    /// Scheduler policy.
     pub schedulerPolicy: ::core::ffi::c_uint,
-    /// Adaptive Round Robin scheduler mode. One of the NVML_VGPU_SCHEDULER_ARR_*.
+    /// Adaptive Round Robin scheduler mode. One of the NVML_VGPU_SCHEDULER_ARR_\*.
     pub arrMode: ::core::ffi::c_uint,
     /// Scheduling parameters interpreted according to the selected Adaptive Round Robin mode.
     pub schedulerParams: nvmlVgpuSchedulerParams_t,
@@ -4708,13 +4728,13 @@ impl Default for nvmlVgpuSchedulerSetParams_t {
         }
     }
 }
-/// Structure to set the vGPU scheduler state
+/// Structure to set the vGPU scheduler state.
 #[repr(C)]
 #[derive(Copy, Clone)]
 pub struct nvmlVgpuSchedulerSetState_st {
-    /// Scheduler policy
+    /// Scheduler policy.
     pub schedulerPolicy: ::core::ffi::c_uint,
-    /// Adaptive Round Robin scheduler
+    /// Adaptive Round Robin scheduler.
     pub enableARRMode: ::core::ffi::c_uint,
     /// Scheduling parameters interpreted according to the selected Adaptive Round Robin mode.
     pub schedulerParams: nvmlVgpuSchedulerSetParams_t,
@@ -4730,46 +4750,46 @@ impl Default for nvmlVgpuSchedulerSetState_st {
 }
 /// Structure to set the vGPU scheduler state.
 pub type nvmlVgpuSchedulerSetState_t = nvmlVgpuSchedulerSetState_st;
-/// Structure to store the vGPU scheduler capabilities
+/// Structure to store the vGPU scheduler capabilities.
 #[repr(C)]
 #[derive(Debug, Default, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlVgpuSchedulerCapabilities_st {
-    /// List the supported vGPU schedulers on the device
+    /// List the supported vGPU schedulers on the device.
     pub supportedSchedulers: [::core::ffi::c_uint; 3usize],
-    /// Maximum timeslice value in ns
+    /// Maximum timeslice value in ns.
     pub maxTimeslice: ::core::ffi::c_uint,
-    /// Minimum timeslice value in ns
+    /// Minimum timeslice value in ns.
     pub minTimeslice: ::core::ffi::c_uint,
     /// Flag to check Adaptive Round Robin mode enabled/disabled.
     pub isArrModeSupported: ::core::ffi::c_uint,
-    /// Maximum frequency for Adaptive Round Robin mode
+    /// Maximum frequency for Adaptive Round Robin mode.
     pub maxFrequencyForARR: ::core::ffi::c_uint,
-    /// Minimum frequency for Adaptive Round Robin mode
+    /// Minimum frequency for Adaptive Round Robin mode.
     pub minFrequencyForARR: ::core::ffi::c_uint,
-    /// Maximum averaging factor for Adaptive Round Robin mode
+    /// Maximum averaging factor for Adaptive Round Robin mode.
     pub maxAvgFactorForARR: ::core::ffi::c_uint,
-    /// Minimum averaging factor for Adaptive Round Robin mode
+    /// Minimum averaging factor for Adaptive Round Robin mode.
     pub minAvgFactorForARR: ::core::ffi::c_uint,
 }
 /// Structure to store the vGPU scheduler capabilities.
 pub type nvmlVgpuSchedulerCapabilities_t = nvmlVgpuSchedulerCapabilities_st;
-/// Structure to store the vGPU license expiry details
+/// Structure to store the vGPU license expiry details.
 #[repr(C)]
 #[derive(Debug, Default, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlVgpuLicenseExpiry_st {
-    /// Year of license expiry
+    /// Year of license expiry.
     pub year: ::core::ffi::c_uint,
-    /// Month of license expiry
+    /// Month of license expiry.
     pub month: ::core::ffi::c_ushort,
-    /// Day of license expiry
+    /// Day of license expiry.
     pub day: ::core::ffi::c_ushort,
-    /// Hour of license expiry
+    /// Hour of license expiry.
     pub hour: ::core::ffi::c_ushort,
-    /// Minutes of license expiry
+    /// Minutes of license expiry.
     pub min: ::core::ffi::c_ushort,
-    /// Seconds of license expiry
+    /// Seconds of license expiry.
     pub sec: ::core::ffi::c_ushort,
-    /// License expiry status
+    /// License expiry status.
     pub status: ::core::ffi::c_uchar,
 }
 /// Structure to store the vGPU license expiry details.
@@ -4778,52 +4798,52 @@ pub type nvmlVgpuLicenseExpiry_t = nvmlVgpuLicenseExpiry_st;
 #[repr(C)]
 #[derive(Debug, Default, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlVgpuLicenseInfo_st {
-    /// License status
+    /// License status.
     pub isLicensed: ::core::ffi::c_uchar,
-    /// License expiry information
+    /// License expiry information.
     pub licenseExpiry: nvmlVgpuLicenseExpiry_t,
-    /// Current license state
+    /// Current license state.
     pub currentState: ::core::ffi::c_uint,
 }
 /// Current vGPU license state and license expiry information.
 pub type nvmlVgpuLicenseInfo_t = nvmlVgpuLicenseInfo_st;
-/// Structure to store license expiry date and time values
+/// Structure to store license expiry date and time values.
 #[repr(C)]
 #[derive(Debug, Default, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlGridLicenseExpiry_st {
-    /// Year value of license expiry
+    /// Year value of license expiry.
     pub year: ::core::ffi::c_uint,
-    /// Month value of license expiry
+    /// Month value of license expiry.
     pub month: ::core::ffi::c_ushort,
-    /// Day value of license expiry
+    /// Day value of license expiry.
     pub day: ::core::ffi::c_ushort,
-    /// Hour value of license expiry
+    /// Hour value of license expiry.
     pub hour: ::core::ffi::c_ushort,
-    /// Minutes value of license expiry
+    /// Minutes value of license expiry.
     pub min: ::core::ffi::c_ushort,
-    /// Seconds value of license expiry
+    /// Seconds value of license expiry.
     pub sec: ::core::ffi::c_ushort,
-    /// License expiry status
+    /// License expiry status.
     pub status: ::core::ffi::c_uchar,
 }
 /// Structure to store license expiry date and time values.
 pub type nvmlGridLicenseExpiry_t = nvmlGridLicenseExpiry_st;
-/// Structure containing vGPU software licensable feature information
+/// Structure containing vGPU software licensable feature information.
 #[repr(C)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlGridLicensableFeature_st {
-    /// Licensed feature code
+    /// Licensed feature code.
     pub featureCode: nvmlGridLicenseFeatureCode_t,
-    /// Non-zero if feature is currently licensed, otherwise zero
+    /// Non-zero if feature is currently licensed, otherwise zero.
     pub featureState: ::core::ffi::c_uint,
     /// Deprecated.
     #[deprecated]
     pub licenseInfo: [::core::ffi::c_char; 128usize],
-    /// Product name of feature
+    /// Product name of feature.
     pub productName: [::core::ffi::c_char; 128usize],
-    /// Non-zero if feature is enabled, otherwise zero
+    /// Non-zero if feature is enabled, otherwise zero.
     pub featureEnabled: ::core::ffi::c_uint,
-    /// License expiry structure containing date and time
+    /// License expiry structure containing date and time.
     pub licenseExpiry: nvmlGridLicenseExpiry_t,
 }
 impl Default for nvmlGridLicensableFeature_st {
@@ -4837,13 +4857,13 @@ impl Default for nvmlGridLicensableFeature_st {
 }
 /// Structure containing vGPU software licensable feature information.
 pub type nvmlGridLicensableFeature_t = nvmlGridLicensableFeature_st;
-/// Structure to store vGPU software licensable features
+/// Structure to store vGPU software licensable features.
 #[repr(C)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlGridLicensableFeatures_st {
-    /// Non-zero if vGPU Software Licensing is supported on the system, otherwise zero
+    /// Non-zero if vGPU Software Licensing is supported on the system, otherwise zero.
     pub isGridLicenseSupported: ::core::ffi::c_int,
-    /// Entries returned in `gridLicensableFeatures` array
+    /// Entries returned in `gridLicensableFeatures` array.
     pub licensableFeaturesCount: ::core::ffi::c_uint,
     /// Array of vGPU software licensable features.
     pub gridLicensableFeatures: [nvmlGridLicensableFeature_t; 3usize],
@@ -4893,11 +4913,11 @@ impl nvmlDeviceGpuRecoveryAction_s {
         7,
     );
 }
-/// Enum describing the GPU Recovery Action
+/// Enum describing the GPU Recovery Action.
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlDeviceGpuRecoveryAction_s(pub ::core::ffi::c_uint);
-/// Enum describing the GPU Recovery Action
+/// Enum describing the GPU Recovery Action.
 pub use self::nvmlDeviceGpuRecoveryAction_s as nvmlDeviceGpuRecoveryAction_t;
 /// Structure to store the vGPU type IDs — version 1.
 #[repr(C)]
@@ -5139,28 +5159,28 @@ pub struct nvmlVgpuSchedulerState_v2_t {
 #[repr(C)]
 #[derive(Debug, Default, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlNvLinkPowerThres_st {
-    /// Low power threshold Units can be obtained from NVML_FI_DEV_NVLINK_GET_POWER_THRESHOLD_UNITS
+    /// Low power threshold.
     pub lowPwrThreshold: ::core::ffi::c_uint,
 }
 /// Structure containing Low Power parameters
 pub type nvmlNvLinkPowerThres_t = nvmlNvLinkPowerThres_st;
-/// Information for a Field Value Sample
+/// Information for a Field Value Sample.
 #[repr(C)]
 #[derive(Copy, Clone)]
 pub struct nvmlFieldValue_st {
     /// ID of the NVML field to retrieve. This must be set before any call that uses this struct. See the constants starting with NVML_FI_ above.
     pub fieldId: ::core::ffi::c_uint,
-    /// Scope ID can represent data used by NVML depending on fieldId's context. For example, for NVLink throughput counter data, scopeId can represent linkId.
+    /// Scope ID can represent data used by NVML depending on fieldId’s context. For example, for NVLink throughput counter data, scopeId can represent linkId.
     pub scopeId: ::core::ffi::c_uint,
-    /// CPU Timestamp of this value in microseconds since 1970
+    /// CPU Timestamp of this value in microseconds since 1970.
     pub timestamp: ::core::ffi::c_longlong,
     /// How long this field value took to update (in usec) within NVML. This may be averaged across several fields that are serviced by the same driver call.
     pub latencyUsec: ::core::ffi::c_longlong,
-    /// Type of the value stored in value
+    /// Type of the value stored in value.
     pub valueType: nvmlValueType_t,
-    /// Return code for retrieving this value. This must be checked before looking at value, as value is undefined if nvmlReturn != NVML_SUCCESS
+    /// Return code for retrieving this value. This must be checked before looking at value, as value is undefined if nvmlReturn != [`nvmlReturn_t::NVML_SUCCESS`].
     pub nvmlReturn: nvmlReturn_t,
-    /// Value for this field. This is only valid if nvmlReturn == NVML_SUCCESS
+    /// Value for this field. This is only valid if nvmlReturn == [`nvmlReturn_t::NVML_SUCCESS`].
     pub value: nvmlValue_t,
 }
 impl Default for nvmlFieldValue_st {
@@ -5176,8 +5196,6 @@ impl Default for nvmlFieldValue_st {
 pub type nvmlFieldValue_t = nvmlFieldValue_st;
 /// ************************************************************************************************
 ///
-///
-///
 /// nvmlUnitStructs Unit Structs
 ///
 /// @{
@@ -5190,15 +5208,13 @@ pub struct nvmlUnit_st {
 }
 /// ************************************************************************************************
 ///
-///
-///
 /// nvmlUnitStructs Unit Structs
 ///
 /// @{
 ///
 /// ************************************************************************************************
 pub type nvmlUnit_t = *mut nvmlUnit_st;
-/// Description of HWBC entry
+/// Description of HWBC entry.
 #[repr(C)]
 #[derive(Debug, Default, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlHwbcEntry_st {
@@ -5237,9 +5253,9 @@ pub use self::nvmlLedColor_enum as nvmlLedColor_t;
 #[repr(C)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlLedState_st {
-    /// If amber, a text description of the cause
+    /// If amber, a text description of the cause.
     pub cause: [::core::ffi::c_char; 256usize],
-    /// GREEN or AMBER
+    /// GREEN or AMBER.
     pub color: nvmlLedColor_t,
 }
 impl Default for nvmlLedState_st {
@@ -5257,13 +5273,13 @@ pub type nvmlLedState_t = nvmlLedState_st;
 #[repr(C)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlUnitInfo_st {
-    /// Product name
+    /// Product name.
     pub name: [::core::ffi::c_char; 96usize],
-    /// Product identifier
+    /// Product identifier.
     pub id: [::core::ffi::c_char; 96usize],
-    /// Product serial number
+    /// Product serial number.
     pub serial: [::core::ffi::c_char; 96usize],
-    /// Firmware version
+    /// Firmware version.
     pub firmwareVersion: [::core::ffi::c_char; 96usize],
 }
 impl Default for nvmlUnitInfo_st {
@@ -5277,27 +5293,29 @@ impl Default for nvmlUnitInfo_st {
 }
 /// Static S-class unit info.
 pub type nvmlUnitInfo_t = nvmlUnitInfo_st;
-/// Power usage information for an S-class unit. The power supply state is a human readable string that equals "Normal" or contains a combination of "Abnormal" plus one or more of the following:
+/// Power usage information for an S-class unit.
 ///
-/// - High voltage
-/// - Fan failure
-/// - Heatsink temperature
-/// - Current limit
-/// - Voltage below UV alarm threshold
-/// - Low-voltage
-/// - SI2C remote off command
-/// - MOD_DISABLE input
-/// - Short pin transition
+/// The power supply state is a human readable string that equals “Normal” or contains a combination of “Abnormal” plus one or more of the following:
+///
+/// * High voltage
+/// * Fan failure
+/// * Heatsink temperature
+/// * Current limit
+/// * Voltage below UV alarm threshold
+/// * Low-voltage
+/// * SI2C remote off command
+/// * MOD_DISABLE input
+/// * Short pin transition.
 #[repr(C)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlPSUInfo_st {
-    /// The power supply state
+    /// The power supply state.
     pub state: [::core::ffi::c_char; 256usize],
-    /// PSU current (A)
+    /// PSU current (A).
     pub current: ::core::ffi::c_uint,
-    /// PSU voltage (V)
+    /// PSU voltage (V).
     pub voltage: ::core::ffi::c_uint,
-    /// PSU power draw (W)
+    /// PSU power draw (W).
     pub power: ::core::ffi::c_uint,
 }
 impl Default for nvmlPSUInfo_st {
@@ -5327,9 +5345,9 @@ pub type nvmlPSUInfo_t = nvmlPSUInfo_st;
 #[repr(C)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlUnitFanInfo_st {
-    /// Fan speed (RPM)
+    /// Fan speed (RPM).
     pub speed: ::core::ffi::c_uint,
-    /// Flag that indicates whether fan is working properly
+    /// Flag that indicates whether fan is working properly.
     pub state: nvmlFanState_t,
 }
 impl Default for nvmlUnitFanInfo_st {
@@ -5347,9 +5365,9 @@ pub type nvmlUnitFanInfo_t = nvmlUnitFanInfo_st;
 #[repr(C)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlUnitFanSpeeds_st {
-    /// Fan speed data for each fan
+    /// Fan speed data for each fan.
     pub fans: [nvmlUnitFanInfo_t; 24usize],
-    /// Number of fans in unit
+    /// Number of fans in unit.
     pub count: ::core::ffi::c_uint,
 }
 impl Default for nvmlUnitFanSpeeds_st {
@@ -5371,19 +5389,19 @@ pub struct nvmlEventSet_st {
 }
 /// Handle to an event set.
 pub type nvmlEventSet_t = *mut nvmlEventSet_st;
-/// Information about occurred event
+/// Information about occurred event.
 #[repr(C)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlEventData_st {
-    /// Specific device where the event occurred
+    /// Specific device where the event occurred.
     pub device: nvmlDevice_t,
-    /// Information about what specific event occurred
+    /// Information about what specific event occurred.
     pub eventType: ::core::ffi::c_ulonglong,
-    /// Stores Xid error for the device in the event of nvmlEventTypeXidCriticalError, eventData is 0 for any other event. eventData is set as 999 for unknown Xid error.
+    /// Stores Xid error for the device in the event of nvmlEventTypeXidCriticalError,.
     pub eventData: ::core::ffi::c_ulonglong,
-    /// If MIG is enabled and nvmlEventTypeXidCriticalError event is attributable to a GPU instance, stores a valid GPU instance ID. gpuInstanceId is set to 0xFFFFFFFF otherwise.
+    /// If MIG is enabled and nvmlEventTypeXidCriticalError event is attributable to a GPU.
     pub gpuInstanceId: ::core::ffi::c_uint,
-    /// If MIG is enabled and nvmlEventTypeXidCriticalError event is attributable to a compute instance, stores a valid compute instance ID. computeInstanceId is set to 0xFFFFFFFF otherwise.
+    /// If MIG is enabled and nvmlEventTypeXidCriticalError event is attributable to a.
     pub computeInstanceId: ::core::ffi::c_uint,
 }
 impl Default for nvmlEventData_st {
@@ -5425,7 +5443,7 @@ impl nvmlGpuOperationalEventLogLevel_t {
 }
 /// Log-level values used by GPU Operational Events.
 ///
-/// These values are used both for event reporting in [`nvmlEventSetWait_v3_t`] and for subscription filtering in [nvmlGpuOperationalEventConfig_v1_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlGpuOperationalEventConfig__v1__t.html#structnvmlgpuoperationaleventconfig__v1__t). Higher numeric values represent more selective log levels. [`nvmlGpuOperationalEventLogLevel_t::NVML_GPU_OPERATIONAL_EVENT_LOG_LEVEL_ALL`] disables log-level filtering when used as a subscription threshold. Event data may contain newer log-level values that are not named in this header; clients should handle unrecognized numeric values.
+/// These values are used both for event reporting in [`nvmlEventSetWait_v3_t`] and for subscription filtering in [`nvmlGpuOperationalEventConfig_v1_t`]. Higher numeric values represent more selective log levels. [`nvmlGpuOperationalEventLogLevel_t::NVML_GPU_OPERATIONAL_EVENT_LOG_LEVEL_ALL`] disables log-level filtering when used as a subscription threshold. Event data may contain newer log-level values that are not named in this header; clients should handle unrecognized numeric values.
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlGpuOperationalEventLogLevel_t(pub ::core::ffi::c_uint);
@@ -5453,7 +5471,7 @@ impl nvmlOperationalEventSeverity_t {
 }
 /// Severity values used by Operational Events.
 ///
-/// These values are used both for event reporting in [`nvmlEventSetWait_v3_t`] and for subscription filtering in [nvmlGpuOperationalEventConfig_v1_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlGpuOperationalEventConfig__v1__t.html#structnvmlgpuoperationaleventconfig__v1__t). Higher numeric values represent more selective severities. [`nvmlOperationalEventSeverity_t::NVML_OPERATIONAL_EVENT_SEVERITY_ALL`] disables severity filtering when used as a subscription threshold. Event data may contain newer severity values that are not named in this header; clients should handle unrecognized numeric values.
+/// These values are used both for event reporting in [`nvmlEventSetWait_v3_t`] and for subscription filtering in [`nvmlGpuOperationalEventConfig_v1_t`]. Higher numeric values represent more selective severities. [`nvmlOperationalEventSeverity_t::NVML_OPERATIONAL_EVENT_SEVERITY_ALL`] disables severity filtering when used as a subscription threshold. Event data may contain newer severity values that are not named in this header; clients should handle unrecognized numeric values.
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlOperationalEventSeverity_t(pub ::core::ffi::c_uint);
@@ -5483,7 +5501,7 @@ impl nvmlGpuOperationalEventContextType_t {
 }
 /// NVML-defined GPU Operational Event context classifications.
 ///
-/// These values describe the NVML public interpretation of a context payload. The original source-defined context type is returned separately in [nvmlEventSetGetContextInfo_v1_t::sourceEventContextType](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlEventSetGetContextInfo__v1__t.html#structnvmleventsetgetcontextinfo__v1__t_1a87fffe89012bec2523986a2c482164b6).
+/// These values describe the NVML public interpretation of a context payload. The original source-defined context type is returned separately in [`nvmlEventSetGetContextInfo_v1_t::sourceEventContextType`](nvmlEventSetGetContextInfo_v1_t::sourceEventContextType).
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlGpuOperationalEventContextType_t(pub ::core::ffi::c_uint);
@@ -5649,19 +5667,19 @@ pub type nvmlSystemEventSetWaitRequest_t = nvmlSystemEventSetWaitRequest_v1_t;
 #[repr(C)]
 #[derive(Debug, Default, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlAccountingStats_st {
-    /// Percent of time over the process's lifetime during which one or more kernels was executing on the GPU.
+    /// Percent of time over the process’s lifetime during which one or more kernels was executing on the GPU. Utilization stats just like returned by [`nvmlDeviceGetUtilizationRates`] but for the life time of a process (not just the last sample period). Set to NVML_VALUE_NOT_AVAILABLE if nvmlDeviceGetUtilizationRates is not supported.
     pub gpuUtilization: ::core::ffi::c_uint,
-    /// Percent of time over the process's lifetime during which global (device) memory was being read or written.
+    /// Percent of time over the process’s lifetime during which global (device) memory was being read or written. Set to NVML_VALUE_NOT_AVAILABLE if nvmlDeviceGetUtilizationRates is not supported.
     pub memoryUtilization: ::core::ffi::c_uint,
-    /// Maximum total memory in bytes that was ever allocated by the process.
+    /// Maximum total memory in bytes that was ever allocated by the process. Set to NVML_VALUE_NOT_AVAILABLE if nvmlProcessInfo_t->usedGpuMemory is not supported.
     pub maxMemoryUsage: ::core::ffi::c_ulonglong,
-    /// Amount of time in ms during which the compute context was active. The time is reported as 0 if the process is not terminated
+    /// Amount of time in ms during which the compute context was active. The time is reported as 0 if the process is not terminated.
     pub time: ::core::ffi::c_ulonglong,
-    /// CPU Timestamp in usec representing start time for the process
+    /// CPU Timestamp in usec representing start time for the process.
     pub startTime: ::core::ffi::c_ulonglong,
-    /// Flag to represent if the process is running (1 for running, 0 for terminated)
+    /// Flag to represent if the process is running (1 for running, 0 for terminated).
     pub isRunning: ::core::ffi::c_uint,
-    /// Reserved for future use
+    /// Reserved for future use.
     pub reserved: [::core::ffi::c_uint; 5usize],
 }
 /// Describes accounting statistics of a process.
@@ -5709,31 +5727,31 @@ impl nvmlEncoderQueryType_enum {
         255,
     );
 }
-/// Represents type of encoder for capacity can be queried
+/// Represents type of encoder for capacity can be queried.
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlEncoderQueryType_enum(pub ::core::ffi::c_uint);
-/// Represents type of encoder for capacity can be queried
+/// Represents type of encoder for capacity can be queried.
 pub use self::nvmlEncoderQueryType_enum as nvmlEncoderType_t;
-/// Structure to hold encoder session data
+/// Structure to hold encoder session data.
 #[repr(C)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlEncoderSessionInfo_st {
-    /// Unique session ID
+    /// Unique session ID.
     pub sessionId: ::core::ffi::c_uint,
-    /// Owning process ID
+    /// Owning process ID.
     pub pid: ::core::ffi::c_uint,
-    /// Owning vGPU instance ID (only valid on vGPU hosts, otherwise zero)
+    /// Owning vGPU instance ID (only valid on vGPU hosts, otherwise zero).
     pub vgpuInstance: nvmlVgpuInstance_t,
-    /// Video encoder type
+    /// Video encoder type.
     pub codecType: nvmlEncoderType_t,
-    /// Current encode horizontal resolution
+    /// Current encode horizontal resolution.
     pub hResolution: ::core::ffi::c_uint,
-    /// Current encode vertical resolution
+    /// Current encode vertical resolution.
     pub vResolution: ::core::ffi::c_uint,
-    /// Moving average encode frames per second
+    /// Moving average encode frames per second.
     pub averageFps: ::core::ffi::c_uint,
-    /// Moving average encode latency in microseconds
+    /// Moving average encode latency in microseconds.
     pub averageLatency: ::core::ffi::c_uint,
 }
 impl Default for nvmlEncoderSessionInfo_st {
@@ -5769,52 +5787,52 @@ impl nvmlFBCSessionType_enum {
         4,
     );
 }
-/// Represents frame buffer capture session type
+/// Represents frame buffer capture session type.
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlFBCSessionType_enum(pub ::core::ffi::c_uint);
-/// Represents frame buffer capture session type
+/// Represents frame buffer capture session type.
 pub use self::nvmlFBCSessionType_enum as nvmlFBCSessionType_t;
-/// Structure to hold frame buffer capture sessions stats
+/// Structure to hold frame buffer capture sessions stats.
 #[repr(C)]
 #[derive(Debug, Default, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlFBCStats_st {
-    /// Total no of sessions
+    /// Total no of sessions.
     pub sessionsCount: ::core::ffi::c_uint,
-    /// Moving average new frames captured per second
+    /// Moving average new frames captured per second.
     pub averageFPS: ::core::ffi::c_uint,
-    /// Moving average new frame capture latency in microseconds
+    /// Moving average new frame capture latency in microseconds.
     pub averageLatency: ::core::ffi::c_uint,
 }
 /// Structure to hold frame buffer capture sessions stats.
 pub type nvmlFBCStats_t = nvmlFBCStats_st;
-/// Structure to hold FBC session data
+/// Structure to hold FBC session data.
 #[repr(C)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlFBCSessionInfo_st {
-    /// Unique session ID
+    /// Unique session ID.
     pub sessionId: ::core::ffi::c_uint,
-    /// Owning process ID
+    /// Owning process ID.
     pub pid: ::core::ffi::c_uint,
-    /// Owning vGPU instance ID (only valid on vGPU hosts, otherwise zero)
+    /// Owning vGPU instance ID (only valid on vGPU hosts, otherwise zero).
     pub vgpuInstance: nvmlVgpuInstance_t,
-    /// Display identifier
+    /// Display identifier.
     pub displayOrdinal: ::core::ffi::c_uint,
-    /// Type of frame buffer capture session
+    /// Type of frame buffer capture session.
     pub sessionType: nvmlFBCSessionType_t,
     /// Session flags (one or more of NVML_NVFBC_SESSION_FLAG_XXX).
     pub sessionFlags: ::core::ffi::c_uint,
-    /// Max horizontal resolution supported by the capture session
+    /// Max horizontal resolution supported by the capture session.
     pub hMaxResolution: ::core::ffi::c_uint,
-    /// Max vertical resolution supported by the capture session
+    /// Max vertical resolution supported by the capture session.
     pub vMaxResolution: ::core::ffi::c_uint,
-    /// Horizontal resolution requested by caller in capture call
+    /// Horizontal resolution requested by caller in capture call.
     pub hResolution: ::core::ffi::c_uint,
-    /// Vertical resolution requested by caller in capture call
+    /// Vertical resolution requested by caller in capture call.
     pub vResolution: ::core::ffi::c_uint,
-    /// Moving average new frames captured per second
+    /// Moving average new frames captured per second.
     pub averageFPS: ::core::ffi::c_uint,
-    /// Moving average new frame capture latency in microseconds
+    /// Moving average new frame capture latency in microseconds.
     pub averageLatency: ::core::ffi::c_uint,
 }
 impl Default for nvmlFBCSessionInfo_st {
@@ -5836,11 +5854,11 @@ impl nvmlDetachGpuState_enum {
         1,
     );
 }
-/// Is the GPU device to be removed from the kernel by nvmlDeviceRemoveGpu()
+/// Is the GPU device to be removed from the kernel by nvmlDeviceRemoveGpu().
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlDetachGpuState_enum(pub ::core::ffi::c_uint);
-///  Is the GPU device to be removed from the kernel by nvmlDeviceRemoveGpu()
+/// Is the GPU device to be removed from the kernel by nvmlDeviceRemoveGpu().
 pub use self::nvmlDetachGpuState_enum as nvmlDetachGpuState_t;
 impl nvmlPcieLinkState_enum {
     /// Keeps the PCIe link active when configuring GPU removal behavior.
@@ -5850,11 +5868,11 @@ impl nvmlPcieLinkState_enum {
         1,
     );
 }
-/// Parent bridge PCIe link state requested by nvmlDeviceRemoveGpu()
+/// Parent bridge PCIe link state requested by nvmlDeviceRemoveGpu().
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlPcieLinkState_enum(pub ::core::ffi::c_uint);
-///  Parent bridge PCIe link state requested by nvmlDeviceRemoveGpu()
+/// Parent bridge PCIe link state requested by nvmlDeviceRemoveGpu().
 pub use self::nvmlPcieLinkState_enum as nvmlPcieLinkState_t;
 /// Confidential-computing capabilities of the system CPU and GPUs.
 #[repr(C)]
@@ -5897,7 +5915,7 @@ pub struct nvmlSystemConfComputeSettings_v1_t {
 }
 /// Confidential Compute System settings
 pub type nvmlSystemConfComputeSettings_t = nvmlSystemConfComputeSettings_v1_t;
-/// Protected memory size
+/// Protected memory size.
 #[repr(C)]
 #[derive(Debug, Default, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlConfComputeMemSizeInfo_st {
@@ -5936,17 +5954,17 @@ pub type nvmlConfComputeGpuCertificate_t = nvmlConfComputeGpuCertificate_st;
 #[repr(C)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlConfComputeGpuAttestationReport_st {
-    /// output
+    /// output.
     pub isCecAttestationReportPresent: ::core::ffi::c_uint,
-    /// output
+    /// output.
     pub attestationReportSize: ::core::ffi::c_uint,
-    /// output
+    /// output.
     pub cecAttestationReportSize: ::core::ffi::c_uint,
-    /// input: spdm supports 32 bytes on nonce
+    /// input: spdm supports 32 bytes on nonce.
     pub nonce: [::core::ffi::c_uchar; 32usize],
-    /// output
+    /// output.
     pub attestationReport: [::core::ffi::c_uchar; 8192usize],
-    /// output
+    /// output.
     pub cecAttestationReport: [::core::ffi::c_uchar; 4096usize],
 }
 impl Default for nvmlConfComputeGpuAttestationReport_st {
@@ -6012,23 +6030,30 @@ impl Default for nvmlGpuFabricInfo_t {
 }
 /// GPU Fabric information (v2).
 ///
-/// [Deprecated:](https://docs.nvidia.com/deploy/nvml-api/latest/api/deprecated.html#deprecated_1_deprecated000015):   [`nvmlGpuFabricInfo_v2_t`] is deprecated and will be removed in a future release. Use [`nvmlGpuFabricInfo_v3_t`] instead
+/// Version 2 adds the [`nvmlGpuFabricInfo_v2_t::version`](nvmlGpuFabricInfo_v2_t::version) field to the start of the structure, and the [`nvmlGpuFabricInfo_v2_t::healthMask`](nvmlGpuFabricInfo_v2_t::healthMask) field to the end. This structure is not backwards-compatible with [`nvmlGpuFabricInfo_t`].
 ///
-/// Version 2 adds the [nvmlGpuFabricInfo_v2_t::version](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlGpuFabricInfo__v2__t.html#structnvmlgpufabricinfo__v2__t_1a98d73bab890884ca088868f69d5a9aa8) field to the start of the structure, and the [nvmlGpuFabricInfo_v2_t::healthMask](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlGpuFabricInfo__v2__t.html#structnvmlgpufabricinfo__v2__t_1a0b21b4e218a1fda2e3533682037445d4) field to the end. This structure is not backwards-compatible with [`nvmlGpuFabricInfo_t`].
+/// Deprecated: [`nvmlGpuFabricInfo_v2_t`] is deprecated and will be removed in a future release. Use [`nvmlGpuFabricInfo_v3_t`] instead.
+#[deprecated]
 #[repr(C)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlGpuFabricInfo_v2_t {
     /// Structure version identifier (set to nvmlGpuFabricInfo_v2).
+    #[deprecated]
     pub version: ::core::ffi::c_uint,
     /// Uuid of the cluster to which this GPU belongs.
+    #[deprecated]
     pub clusterUuid: [::core::ffi::c_uchar; 16usize],
     /// Probe Error status, if any. Must be checked only if Probe state returns “complete”.
+    #[deprecated]
     pub status: nvmlReturn_t,
     /// ID of the fabric clique to which this GPU belongs.
+    #[deprecated]
     pub cliqueId: ::core::ffi::c_uint,
     /// Current Probe State of GPU registration process. See NVML_GPU_FABRIC_STATE_\*.
+    #[deprecated]
     pub state: nvmlGpuFabricState_t,
     /// GPU Fabric health Status Mask. See NVML_GPU_FABRIC_HEALTH_MASK_\*.
+    #[deprecated]
     pub healthMask: ::core::ffi::c_uint,
 }
 impl Default for nvmlGpuFabricInfo_v2_t {
@@ -6042,23 +6067,31 @@ impl Default for nvmlGpuFabricInfo_v2_t {
 }
 /// GPU Fabric information (v3).
 ///
-/// [Deprecated:](https://docs.nvidia.com/deploy/nvml-api/latest/api/deprecated.html#deprecated_1_deprecated000016):   [`nvmlGpuFabricInfo_v3_t`] is deprecated and will be removed in a future release. Use [`nvmlGpuFabricInfo_v4_t`] instead.
+/// Deprecated: [`nvmlGpuFabricInfo_v3_t`] is deprecated and will be removed in a future release. Use [`nvmlGpuFabricInfo_v4_t`] instead.
+#[deprecated]
 #[repr(C)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlGpuFabricInfo_v3_t {
     /// Structure version identifier (set to nvmlGpuFabricInfo_v3).
+    #[deprecated]
     pub version: ::core::ffi::c_uint,
     /// Uuid of the cluster to which this GPU belongs.
+    #[deprecated]
     pub clusterUuid: [::core::ffi::c_uchar; 16usize],
     /// Probe Error status, if any. Must be checked only if Probe state returns “complete”.
+    #[deprecated]
     pub status: nvmlReturn_t,
     /// ID of the fabric clique to which this GPU belongs.
+    #[deprecated]
     pub cliqueId: ::core::ffi::c_uint,
     /// Current Probe State of GPU registration process. See NVML_GPU_FABRIC_STATE_\*.
+    #[deprecated]
     pub state: nvmlGpuFabricState_t,
     /// GPU Fabric health Status Mask. See NVML_GPU_FABRIC_HEALTH_MASK_\*.
+    #[deprecated]
     pub healthMask: ::core::ffi::c_uint,
     /// GPU Fabric health summary. See NVML_GPU_FABRIC_HEALTH_SUMMARY_\*.
+    #[deprecated]
     pub healthSummary: ::core::ffi::c_uchar,
 }
 impl Default for nvmlGpuFabricInfo_v3_t {
@@ -6071,8 +6104,6 @@ impl Default for nvmlGpuFabricInfo_v3_t {
     }
 }
 /// GPU Fabric information (v3).
-///
-///
 ///
 /// Deprecated: nvmlGpuFabricInfo_v3_t is deprecated and will be removed in a future release. Use nvmlGpuFabricInfo_v4_t instead.
 pub type nvmlGpuFabricInfoV_t = nvmlGpuFabricInfo_v3_t;
@@ -6129,6 +6160,17 @@ singe_loader::functions! { LIBRARY;
     /// See also
     ///
     /// [`nvmlShutdown`].
+    ///
+    /// Note: With the environment variable `NVML_MPS_DEVICE_ENUMERATION` set to 1, this API selects the MPS locality-domain view described in [MPS Locality Domain Device Enumeration](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlMpsDeviceEnumeration.html#group__nvmlmpsdeviceenumeration).
+    ///
+    /// Note: A reference count of the number of initializations is maintained, and a corresponding call to [`nvmlShutdown`] needs to be issued once usage of the NVML Library is complete. Shutdown will only occur after the reference count reaches zero.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if the NVML Library was properly initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_DRIVER_NOT_LOADED`]: if the NVIDIA driver is not running.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: if the NVML Library does not have permission to talk to the driver.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: if there is an unexpected error.
     pub fn nvmlInit_v2() -> nvmlReturn_t;
 }
 singe_loader::functions! { LIBRARY;
@@ -6144,9 +6186,20 @@ singe_loader::functions! { LIBRARY;
     ///
     /// [`nvmlShutdown`].
     ///
+    /// Note: With the environment variable `NVML_MPS_DEVICE_ENUMERATION` set to 1, this API selects the MPS locality-domain view. [`NVML_INIT_FLAG_NO_ATTACH`] is not supported in that view. See [MPS Locality Domain Device Enumeration](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlMpsDeviceEnumeration.html#group__nvmlmpsdeviceenumeration).
+    ///
+    /// Note: A reference count of the number of initializations is maintained, and a corresponding call to [`nvmlShutdown`] needs to be issued once usage of the NVML Library is complete. Shutdown will only occur after the reference count reaches zero.
+    ///
     /// # Parameters
     ///
     /// - `flags`: NVML_INIT_FLAG_* flags that can modify NVML Init behavior.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if the NVML Library was properly initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_DRIVER_NOT_LOADED`]: if the NVIDIA driver is not running.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: if the NVML Library does not have permission to talk to the driver.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: if there is an unexpected error.
     pub fn nvmlInitWithFlags(flags: ::core::ffi::c_uint) -> nvmlReturn_t;
 }
 singe_loader::functions! { LIBRARY;
@@ -6157,6 +6210,14 @@ singe_loader::functions! { LIBRARY;
     /// Complete shutdown will only occur when the reference count of all prior NVML initializations reaches zero. No error will be reported if this is called more times than [`nvmlInit_v2`] or [`nvmlInitWithFlags`].
     ///
     /// For all products.
+    ///
+    /// Note: The final matching shutdown releases the process-local MPS locality-domain view described in [MPS Locality Domain Device Enumeration](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlMpsDeviceEnumeration.html#group__nvmlmpsdeviceenumeration).
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if the NVML Library was properly shut down.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the NVML Library was not previously initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: if there is an unexpected error.
     pub fn nvmlShutdown() -> nvmlReturn_t;
 }
 singe_loader::functions! { LIBRARY;
@@ -6164,9 +6225,15 @@ singe_loader::functions! { LIBRARY;
     ///
     /// For all products.
     ///
+    /// Note: This helper is available in the MPS locality-domain view described in [MPS Locality Domain Device Enumeration](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlMpsDeviceEnumeration.html#group__nvmlmpsdeviceenumeration).
+    ///
     /// # Parameters
     ///
     /// - `result`: NVML error code to convert
+    ///
+    /// # Return value
+    ///
+    /// String representation of the error.
     pub fn nvmlErrorString(result: nvmlReturn_t) -> *const ::core::ffi::c_char;
 }
 /// Configuration for registering structured GPU Operational Events with [`nvmlEventSetRegisterGpuOperationalEvents_v1`].
@@ -6175,7 +6242,7 @@ singe_loader::functions! { LIBRARY;
 #[repr(C)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlGpuOperationalEventConfig_v1_st {
-    /// \[in\] Target GPU UUID string. Must be a NULL-terminated "GPU-..." UUID.
+    /// \[in\] Target GPU UUID string. Must be a NULL-terminated “GPU-…” UUID.
     pub uuid: [::core::ffi::c_char; 96usize],
     /// \[in\] [`nvmlGpuOperationalEventLogLevel_t`] value for the minimum GPU Operational Event log level. [`nvmlGpuOperationalEventLogLevel_t::NVML_GPU_OPERATIONAL_EVENT_LOG_LEVEL_ALL`] means no filter.
     pub minLogLevel: ::core::ffi::c_uint,
@@ -6243,7 +6310,7 @@ pub struct nvmlEventSetWait_v3_t {
     pub chipletId: ::core::ffi::c_uint,
     /// \[out\] [`nvmlGpuOperationalEventLogLevel_t`] value for structured GPU Operational Events. May contain newer log-level values not named in this header. [`nvmlGpuOperationalEventLogLevel_t::NVML_GPU_OPERATIONAL_EVENT_LOG_LEVEL_ALL`] for NVML event-bit events.
     pub logLevel: ::core::ffi::c_uint,
-    /// \[out\] Bitmask of `NVML_OPERATIONAL_EVENT_ATTR_*` values for structured events. May contain newer bits not named in this header. 0 for NVML event-bit events. May include [`NVML_OPERATIONAL_EVENT_ATTR_OVERFLOW`] if events or associated payloads were dropped.
+    /// \[out\] Bitmask of `NVML_OPERATIONAL_EVENT_ATTR_*` values for structured events. May contain newer bits not named in this header. 0 for NVML event-bit events.
     pub attributes: ::core::ffi::c_uint,
     /// \[out\] Associated CPER record size in bytes. 0 when unavailable.
     pub groupCperSize: ::core::ffi::c_uint,
@@ -6334,6 +6401,13 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `version`: Reference in which to return the version identifier.
     /// - `length`: The maximum allowed length of the string returned in `version`.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `version` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `version` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`]: if `length` is too small.
     pub fn nvmlSystemGetDriverVersion(
         version: *mut ::core::ffi::c_char,
         length: ::core::ffi::c_uint,
@@ -6344,12 +6418,18 @@ singe_loader::functions! { LIBRARY;
     ///
     /// For all products.
     ///
-    /// The version identifier is an alphanumeric string. It will not exceed 80 characters in length (including the NULL terminator). See nvmlConstants::NVML_SYSTEM_NVML_VERSION_BUFFER_SIZE.
+    /// Note: This query is available in the MPS locality-domain view described in [MPS Locality Domain Device Enumeration](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlMpsDeviceEnumeration.html#group__nvmlmpsdeviceenumeration). The version identifier is an alphanumeric string. It will not exceed 80 characters in length (including the NULL terminator). See nvmlConstants::NVML_SYSTEM_NVML_VERSION_BUFFER_SIZE.
     ///
     /// # Parameters
     ///
     /// - `version`: Reference in which to return the version identifier.
     /// - `length`: The maximum allowed length of the string returned in `version`.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `version` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `version` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`]: if `length` is too small.
     pub fn nvmlSystemGetNVMLVersion(
         version: *mut ::core::ffi::c_char,
         length: ::core::ffi::c_uint,
@@ -6360,11 +6440,16 @@ singe_loader::functions! { LIBRARY;
     ///
     /// For all products.
     ///
-    /// The CUDA driver version returned will be retreived from the currently installed version of CUDA. If the cuda library is not found, this function will return a known supported version number.
+    /// The CUDA driver version returned will be retrieved from the currently installed version of CUDA. If the cuda library is not found, this function will return a known supported version number.
     ///
     /// # Parameters
     ///
     /// - `cudaDriverVersion`: Reference in which to return the version identifier
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `cudaDriverVersion` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `cudaDriverVersion` is NULL.
     pub fn nvmlSystemGetCudaDriverVersion(
         cudaDriverVersion: *mut ::core::ffi::c_int,
     ) -> nvmlReturn_t;
@@ -6379,6 +6464,13 @@ singe_loader::functions! { LIBRARY;
     /// # Parameters
     ///
     /// - `cudaDriverVersion`: Reference in which to return the version identifier
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `cudaDriverVersion` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `cudaDriverVersion` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_LIBRARY_NOT_FOUND`]: if *libcuda.so.1* or libcuda.dll is not found.
+    /// - [`nvmlReturn_t::NVML_ERROR_FUNCTION_NOT_FOUND`]: if `cuDriverGetVersion()` is not found in the shared library.
     pub fn nvmlSystemGetCudaDriverVersion_v2(
         cudaDriverVersion: *mut ::core::ffi::c_int,
     ) -> nvmlReturn_t;
@@ -6395,6 +6487,15 @@ singe_loader::functions! { LIBRARY;
     /// - `pid`: The identifier of the process.
     /// - `name`: Reference in which to return the process name.
     /// - `length`: The maximum allowed length of the string returned in `name`.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `name` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `name` is NULL or `length` is 0.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_FOUND`]: if process doesn’t exists.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: if the user doesn’t have permission to perform this operation.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlSystemGetProcessName(
         pid: ::core::ffi::c_uint,
         name: *mut ::core::ffi::c_char,
@@ -6412,6 +6513,13 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `hwbcCount`: Size of hwbcEntries array.
     /// - `hwbcEntries`: Array holding information about hwbc.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `hwbcCount` and `hwbcEntries` have been populated.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if either `hwbcCount` or `hwbcEntries` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`]: if `hwbcCount` indicates that the `hwbcEntries` array is too small.
     pub fn nvmlSystemGetHicVersion(
         hwbcCount: *mut ::core::ffi::c_uint,
         hwbcEntries: *mut nvmlHwbcEntry_t,
@@ -6427,6 +6535,13 @@ singe_loader::functions! { LIBRARY;
     /// - `cpuNumber`: The CPU number.
     /// - `count`: When zero, is set to the number of matching GPUs such that `deviceArray` can be malloc’d. When non-zero, `deviceArray` will be filled with `count` number of device handles.
     /// - `deviceArray`: An array of device handles for GPUs found with affinity to `cpuNumber`.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `deviceArray` or `count` (if initially zero) has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `cpuNumber`, or `count` is invalid, or `deviceArray` is NULL with a non-zero `count`.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device or OS does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: an error has occurred in underlying topology discovery.
     pub fn nvmlSystemGetTopologyGpuSet(
         cpuNumber: ::core::ffi::c_uint,
         count: *mut ::core::ffi::c_uint,
@@ -6462,8 +6577,16 @@ singe_loader::functions! { LIBRARY;
     ///
     /// # Parameters
     ///
-    /// - `branchInfo`: Pointer to the driver branch information structure `nvmlSystemDriverBranchInfo_t`.
+    /// - `branchInfo`: Pointer to the driver branch information structure [`nvmlSystemDriverBranchInfo_t`].
     /// - `length`: The maximum allowed length of the driver branch string.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: successful completion.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `branchInfo` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`]: if `length` is too small.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlSystemGetDriverBranch(
         branchInfo: *mut nvmlSystemDriverBranchInfo_t,
         length: ::core::ffi::c_uint,
@@ -6481,6 +6604,16 @@ singe_loader::functions! { LIBRARY;
     /// # Parameters
     ///
     /// - `cper`: Pointer to an [`nvmlGetCPER_v1_t`]. On entry set *cursor.cperTypeMask,* *cursor.uuid* (empty string for all), *cursor.handle* (to `NVML_CPER_CURSOR_HANDLE_INIT` for first call), `buffer` (or NULL), *bufferSize.* On return *cursor.handle* and `bufferSize` are updated.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: Buffer has been populated with CPER data, or `bufferSize` is 0 (no/more records).
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: The library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: `cper` is NULL, or `buffer` is NULL while `bufferSize` is non-zero.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: The feature is not supported on this system.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`]: Buffer too small; `bufferSize` set to required size.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: Insufficient privileges.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: An unexpected error occurred.
     pub fn nvmlSystemGetCPER_v1(cper: *mut nvmlGetCPER_v1_t) -> nvmlReturn_t;
 }
 singe_loader::functions! { LIBRARY;
@@ -6491,6 +6624,13 @@ singe_loader::functions! { LIBRARY;
     /// # Parameters
     ///
     /// - `unitCount`: Reference in which to return the number of units
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `unitCount` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `unitCount` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlUnitGetCount(unitCount: *mut ::core::ffi::c_uint) -> nvmlReturn_t;
 }
 singe_loader::functions! { LIBRARY;
@@ -6506,6 +6646,13 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `index`: The index of the target unit, >= 0 and &lt; `unitCount`.
     /// - `unit`: Reference in which to return the unit handle.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `unit` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `index` is invalid or `unit` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlUnitGetHandleByIndex(
         index: ::core::ffi::c_uint,
         unit: *mut nvmlUnit_t,
@@ -6516,12 +6663,18 @@ singe_loader::functions! { LIBRARY;
     ///
     /// For S-class products.
     ///
-    /// See [nvmlUnitInfo_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlUnitInfo__t.html#structnvmlunitinfo__t) for details on available unit info.
+    /// See [`nvmlUnitInfo_t`] for details on available unit info.
     ///
     /// # Parameters
     ///
     /// - `unit`: The identifier of the target unit.
     /// - `info`: Reference in which to return the unit information.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `info` has been populated.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `unit` is invalid or `info` is NULL.
     pub fn nvmlUnitGetUnitInfo(
         unit: nvmlUnit_t,
         info: *mut nvmlUnitInfo_t,
@@ -6532,7 +6685,7 @@ singe_loader::functions! { LIBRARY;
     ///
     /// For S-class products.
     ///
-    /// See [nvmlLedState_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlLedState__t.html#structnvmlledstate__t) for details on allowed states.
+    /// See [`nvmlLedState_t`] for details on allowed states.
     ///
     /// See also
     ///
@@ -6542,6 +6695,14 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `unit`: The identifier of the target unit.
     /// - `state`: Reference in which to return the current LED state.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `state` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `unit` is invalid or `state` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if this is not an S-class product.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlUnitGetLedState(
         unit: nvmlUnit_t,
         state: *mut nvmlLedState_t,
@@ -6552,12 +6713,20 @@ singe_loader::functions! { LIBRARY;
     ///
     /// For S-class products.
     ///
-    /// See [nvmlPSUInfo_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlPSUInfo__t.html#structnvmlpsuinfo__t) for details on available PSU info.
+    /// See [`nvmlPSUInfo_t`] for details on available PSU info.
     ///
     /// # Parameters
     ///
     /// - `unit`: The identifier of the target unit.
     /// - `psu`: Reference in which to return the PSU information.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `psu` has been populated.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `unit` is invalid or `psu` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if this is not an S-class product.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlUnitGetPsuInfo(unit: nvmlUnit_t, psu: *mut nvmlPSUInfo_t) -> nvmlReturn_t;
 }
 singe_loader::functions! { LIBRARY;
@@ -6572,6 +6741,14 @@ singe_loader::functions! { LIBRARY;
     /// - `unit`: The identifier of the target unit.
     /// - `type_`: The type of reading to take.
     /// - `temp`: Reference in which to return the intake temperature.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `temp` has been populated.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `unit` or `type` is invalid or `temp` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if this is not an S-class product.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlUnitGetTemperature(
         unit: nvmlUnit_t,
         type_: ::core::ffi::c_uint,
@@ -6583,12 +6760,20 @@ singe_loader::functions! { LIBRARY;
     ///
     /// For S-class products.
     ///
-    /// See [nvmlUnitFanSpeeds_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlUnitFanSpeeds__t.html#structnvmlunitfanspeeds__t) for details on available fan speed info.
+    /// See [`nvmlUnitFanSpeeds_t`] for details on available fan speed info.
     ///
     /// # Parameters
     ///
     /// - `unit`: The identifier of the target unit.
     /// - `fanSpeeds`: Reference in which to return the fan speed information.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `fanSpeeds` has been populated.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `unit` is invalid or `fanSpeeds` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if this is not an S-class product.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlUnitGetFanSpeedInfo(
         unit: nvmlUnit_t,
         fanSpeeds: *mut nvmlUnitFanSpeeds_t,
@@ -6606,6 +6791,14 @@ singe_loader::functions! { LIBRARY;
     /// - `unit`: The identifier of the target unit.
     /// - `deviceCount`: Reference in which to provide the `devices` array size, and to return the number of attached GPU devices.
     /// - `devices`: Reference in which to return the references to the attached GPU devices.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `deviceCount` and `devices` have been populated.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`]: if `deviceCount` indicates that the `devices` array is too small.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `unit` is invalid, either of `deviceCount` or `devices` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlUnitGetDevices(
         unit: nvmlUnit_t,
         deviceCount: *mut ::core::ffi::c_uint,
@@ -6621,9 +6814,18 @@ singe_loader::functions! { LIBRARY;
     ///
     /// Note: New nvmlDeviceGetCount_v2 (default in NVML 5.319) returns count of all devices in the system even if nvmlDeviceGetHandleByIndex_v2 returns [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`] for such device. Update your code to handle this error, or use NVML 4.304 or older nvml header file. For backward binary compatibility reasons _v1 version of the API is still present in the shared library. Old _v1 version of nvmlDeviceGetCount doesn’t count devices that NVML has no permission to talk to.
     ///
+    /// Note: In the MPS locality-domain view, this API returns the number of MPS-reported device entries. Each locality domain has its own NVML index and [`nvmlDevice_t`] handle. See [MPS Locality Domain Device Enumeration](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlMpsDeviceEnumeration.html#group__nvmlmpsdeviceenumeration).
+    ///
     /// # Parameters
     ///
     /// - `deviceCount`: Reference in which to return the number of accessible devices
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `deviceCount` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `deviceCount` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetCount_v2(deviceCount: *mut ::core::ffi::c_uint) -> nvmlReturn_t;
 }
 singe_loader::functions! { LIBRARY;
@@ -6631,10 +6833,20 @@ singe_loader::functions! { LIBRARY;
     ///
     /// For Ampere or newer fully supported devices. Supported on Linux only.
     ///
+    /// Note: This API currently only supports MIG device handles.
+    ///
     /// # Parameters
     ///
     /// - `device`: NVML device handle.
     /// - `attributes`: Device attributes.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `device` attributes were successfully retrieved.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` handle is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if this query is not supported by the device.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetAttributes_v2(
         device: nvmlDevice_t,
         attributes: *mut nvmlDeviceAttributes_t,
@@ -6667,10 +6879,23 @@ singe_loader::functions! { LIBRARY;
     ///
     /// nvmlDeviceGetCount.
     ///
+    /// Note: In the MPS locality-domain view, this API returns the locality-domain handle associated with `index`. See [MPS Locality Domain Device Enumeration](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlMpsDeviceEnumeration.html#group__nvmlmpsdeviceenumeration).
+    ///
     /// # Parameters
     ///
     /// - `index`: The index of the target GPU, >= 0 and &lt; `accessibleDevices`.
     /// - `device`: Reference in which to return the device handle.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `device` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `index` is invalid or `device` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_POWER`]: if any attached devices have improperly attached external power cables.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: if the user doesn’t have permission to talk to this device.
+    /// - [`nvmlReturn_t::NVML_ERROR_IRQ_ISSUE`]: if NVIDIA kernel detected an interrupt issue with the attached GPUs.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetHandleByIndex_v2(
         index: ::core::ffi::c_uint,
         device: *mut nvmlDevice_t,
@@ -6683,8 +6908,6 @@ singe_loader::functions! { LIBRARY;
     ///
     /// This number corresponds to the value printed directly on the board, and to the value returned by [`nvmlDeviceGetSerial`].
     ///
-    /// [Deprecated:](https://docs.nvidia.com/deploy/nvml-api/latest/api/deprecated.html#deprecated_1_deprecated000017):   Since more than one GPU can exist on a single board
-    ///
     /// Starting from NVML 5, this API causes NVML to initialize the target GPU NVML may initialize additional GPUs as it searches for the target GPU
     ///
     /// See also
@@ -6695,10 +6918,23 @@ singe_loader::functions! { LIBRARY;
     ///
     /// [`nvmlDeviceGetHandleByUUID`].
     ///
+    /// Deprecated: Since more than one GPU can exist on a single board this function is deprecated in favor of [`nvmlDeviceGetHandleByUUID`]. For dual GPU boards this function will return [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`].
+    ///
     /// # Parameters
     ///
     /// - `serial`: The board serial number of the target GPU.
     /// - `device`: Reference in which to return the device handle.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `device` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `serial` is invalid, `device` is NULL or more than one device has the same serial (dual GPU boards).
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_FOUND`]: if `serial` does not match a valid device on the system.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_POWER`]: if any attached devices have improperly attached external power cables.
+    /// - [`nvmlReturn_t::NVML_ERROR_IRQ_ISSUE`]: if NVIDIA kernel detected an interrupt issue with the attached GPUs.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if any GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     #[deprecated]
     pub fn nvmlDeviceGetHandleBySerial(
         serial: *const ::core::ffi::c_char,
@@ -6716,10 +6952,23 @@ singe_loader::functions! { LIBRARY;
     ///
     /// [`nvmlDeviceGetUUID`].
     ///
+    /// Note: In the MPS locality-domain view, this API returns the locality-domain handle whose MPS-provided UUID matches `uuid`. See [MPS Locality Domain Device Enumeration](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlMpsDeviceEnumeration.html#group__nvmlmpsdeviceenumeration).
+    ///
     /// # Parameters
     ///
     /// - `uuid`: The UUID of the target GPU or MIG instance.
     /// - `device`: Reference in which to return the device handle or MIG device handle.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `device` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `uuid` is invalid or `device` is null.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_FOUND`]: if `uuid` does not match a valid device on the system.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_POWER`]: if any attached devices have improperly attached external power cables.
+    /// - [`nvmlReturn_t::NVML_ERROR_IRQ_ISSUE`]: if NVIDIA kernel detected an interrupt issue with the attached GPUs.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if any GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetHandleByUUID(
         uuid: *const ::core::ffi::c_char,
         device: *mut nvmlDevice_t,
@@ -6734,10 +6983,22 @@ singe_loader::functions! { LIBRARY;
     ///
     /// This API causes NVML to initialize the target GPU NVML may initialize additional GPUs as it searches for the target GPU.
     ///
+    /// Note: This API returns [`nvmlReturn_enum::NVML_ERROR_NOT_SUPPORTED`] in the MPS locality-domain view. Use [`nvmlDeviceGetHandleByUUID`] with the ASCII UUID instead. See [MPS Locality Domain Device Enumeration](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlMpsDeviceEnumeration.html#group__nvmlmpsdeviceenumeration).
+    ///
     /// # Parameters
     ///
     /// - `uuid`: The UUID of the target GPU or MIG instance.
     /// - `device`: Reference in which to return the device handle or MIG device handle.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `device` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `uuid` is invalid, `device` is null or *uuid->type* is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_ARGUMENT_VERSION_MISMATCH`]: if the provided version is invalid/unsupported.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_FOUND`]: if `uuid` does not match a valid device on the system.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if any GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetHandleByUUIDV(
         uuid: *const nvmlUUID_t,
         device: *mut nvmlDevice_t,
@@ -6748,16 +7009,32 @@ singe_loader::functions! { LIBRARY;
     ///
     /// For all products.
     ///
-    /// This value corresponds to the [nvmlPciInfo_t::busId](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlPciInfo__t.html#structnvmlpciinfo__t_1a223b95953fea33e634970beee251cb93) returned by [`nvmlDeviceGetPciInfo_v3`].
+    /// This value corresponds to the [`nvmlPciInfo_t::busId`](nvmlPciInfo_st::busId) returned by [`nvmlDeviceGetPciInfo_v3`].
     ///
     /// Starting from NVML 5, this API causes NVML to initialize the target GPU NVML may initialize additional GPUs if:
     ///
     /// * The target GPU is an SLI slave.
     ///
+    /// Note: NVML 4.304 and older version of nvmlDeviceGetHandleByPciBusId”_v1” returns [`nvmlReturn_t::NVML_ERROR_NOT_FOUND`] instead of [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`].
+    ///
+    /// Note: In the MPS locality-domain view, multiple locality domains can share a PCI bus ID. This API returns the first matching handle in NVML enumeration order. Use UUID or index to select a specific locality domain. See [MPS Locality Domain Device Enumeration](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlMpsDeviceEnumeration.html#group__nvmlmpsdeviceenumeration).
+    ///
     /// # Parameters
     ///
     /// - `pciBusId`: The PCI bus id of the target GPU Accept the following formats (all numbers in hexadecimal): domain:bus:device.function in format x:x:x.x domain:bus:device in format x:x:x bus:device.function in format x:x.x.
     /// - `device`: Reference in which to return the device handle.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `device` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `pciBusId` is invalid or `device` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_FOUND`]: if `pciBusId` does not match a valid device on the system.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_POWER`]: if the attached device has improperly attached external power cables.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: if the user doesn’t have permission to talk to this device.
+    /// - [`nvmlReturn_t::NVML_ERROR_IRQ_ISSUE`]: if NVIDIA kernel detected an interrupt issue with the attached GPUs.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetHandleByPciBusId_v2(
         pciBusId: *const ::core::ffi::c_char,
         device: *mut nvmlDevice_t,
@@ -6772,11 +7049,22 @@ singe_loader::functions! { LIBRARY;
     ///
     /// When used with MIG device handles the API returns MIG device names which can be used to identify devices based on their attributes.
     ///
+    /// Note: In the MPS locality-domain view, this API returns the name supplied by MPS for the locality domain. See [MPS Locality Domain Device Enumeration](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlMpsDeviceEnumeration.html#group__nvmlmpsdeviceenumeration).
+    ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `name`: Reference in which to return the product name.
     /// - `length`: The maximum allowed length of the string returned in `name`.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `name` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid, or `name` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`]: if `length` is too small.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetName(
         device: nvmlDevice_t,
         name: *mut ::core::ffi::c_char,
@@ -6788,12 +7076,20 @@ singe_loader::functions! { LIBRARY;
     ///
     /// For all products.
     ///
-    /// The type is a member of [nvmlBrandType_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceEnums.html#group__nvmldeviceenums_1gafa6b01990b212f7b49089b7158eafd2b) defined above.
+    /// The type is a member of [`nvmlBrandType_t`] defined above.
     ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `type_`: Reference in which to return the product brand type.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `name` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid, or `type` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetBrand(
         device: nvmlDevice_t,
         type_: *mut nvmlBrandType_t,
@@ -6820,10 +7116,20 @@ singe_loader::functions! { LIBRARY;
     ///
     /// nvmlDeviceGetCount().
     ///
+    /// Note: In the MPS locality-domain view, this API returns the NVML index of the locality-domain handle. See [MPS Locality Domain Device Enumeration](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlMpsDeviceEnumeration.html#group__nvmlmpsdeviceenumeration).
+    ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `index`: Reference in which to return the NVML index of the device.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `index` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid, or `index` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetIndex(
         device: nvmlDevice_t,
         index: *mut ::core::ffi::c_uint,
@@ -6841,6 +7147,16 @@ singe_loader::functions! { LIBRARY;
     /// - `device`: The identifier of the target device.
     /// - `serial`: Reference in which to return the board/module serial number.
     /// - `length`: The maximum allowed length of the string returned in `serial`.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `serial` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid, or `serial` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`]: if `length` is too small.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetSerial(
         device: nvmlDevice_t,
         serial: *mut ::core::ffi::c_char,
@@ -6856,6 +7172,13 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `moduleId`: Unique identifier for the GPU module.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `moduleId` has been successfully retrieved.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` or `moduleId` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetModuleId(
         device: nvmlDevice_t,
         moduleId: *mut ::core::ffi::c_uint,
@@ -6868,6 +7191,14 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `c2cModeInfo`: Output struct containing the device’s C2C Mode info.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `C2C` Mode Infor query is successful.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid, or `serial` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetC2cModeInfoV(
         device: nvmlDevice_t,
         c2cModeInfo: *mut nvmlC2cModeInfo_v1_t,
@@ -6882,12 +7213,23 @@ singe_loader::functions! { LIBRARY;
     ///
     /// For Kepler or newer fully supported devices. Supported on Linux only.
     ///
+    /// Note: If requested scope is not applicable to the target topology, the API will fall back to reporting the memory affinity for the immediate non-I/O ancestor of the device.
+    ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `nodeSetSize`: The size of the nodeSet array that is safe to access.
     /// - `nodeSet`: Array reference in which to return a bitmask of NODEs, 64 NODEs per unsigned long on 64-bit machines, 32 on 32-bit machines.
     /// - `scope`: Scope that change the default behavior.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `NUMA` node Affinity has been filled.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid, nodeSetSize == 0, nodeSet is NULL or scope is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetMemoryAffinity(
         device: nvmlDevice_t,
         nodeSetSize: ::core::ffi::c_uint,
@@ -6902,12 +7244,23 @@ singe_loader::functions! { LIBRARY;
     ///
     /// For Kepler or newer fully supported devices. Supported on Linux only.
     ///
+    /// Note: If requested scope is not applicable to the target topology, the API will fall back to reporting the CPU affinity for the immediate non-I/O ancestor of the device.
+    ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `cpuSetSize`: The size of the cpuSet array that is safe to access.
     /// - `cpuSet`: Array reference in which to return a bitmask of CPUs, 64 CPUs per unsigned long on 64-bit machines, 32 on 32-bit machines.
     /// - `scope`: Scope that change the default behavior.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `cpuAffinity` has been filled.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid, cpuSetSize == 0, cpuSet is NULL or sope is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetCpuAffinityWithinScope(
         device: nvmlDevice_t,
         cpuSetSize: ::core::ffi::c_uint,
@@ -6920,11 +7273,22 @@ singe_loader::functions! { LIBRARY;
     ///
     /// For Kepler or newer fully supported devices. Supported on Linux only.
     ///
+    /// Note: In the MPS locality-domain view, this API returns the CPU affinity of the physical parent associated with the locality-domain handle. See [MPS Locality Domain Device Enumeration](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlMpsDeviceEnumeration.html#group__nvmlmpsdeviceenumeration).
+    ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `cpuSetSize`: The size of the cpuSet array that is safe to access.
     /// - `cpuSet`: Array reference in which to return a bitmask of CPUs, 64 CPUs per unsigned long on 64-bit machines, 32 on 32-bit machines.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `cpuAffinity` has been filled.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid, cpuSetSize == 0, or cpuSet is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetCpuAffinity(
         device: nvmlDevice_t,
         cpuSetSize: ::core::ffi::c_uint,
@@ -6941,6 +7305,15 @@ singe_loader::functions! { LIBRARY;
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if the calling process has been successfully bound.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceSetCpuAffinity(device: nvmlDevice_t) -> nvmlReturn_t;
 }
 singe_loader::functions! { LIBRARY;
@@ -6953,6 +7326,13 @@ singe_loader::functions! { LIBRARY;
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if the calling process has been successfully unbound.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceClearCpuAffinity(device: nvmlDevice_t) -> nvmlReturn_t;
 }
 singe_loader::functions! { LIBRARY;
@@ -6960,10 +7340,18 @@ singe_loader::functions! { LIBRARY;
     ///
     /// This only applies to platforms where the GPUs are NUMA nodes.
     ///
+    /// Note: In the MPS locality-domain view, this API returns the NUMA node supplied by MPS for the locality domain. See [MPS Locality Domain Device Enumeration](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlMpsDeviceEnumeration.html#group__nvmlmpsdeviceenumeration).
+    ///
     /// # Parameters
     ///
     /// - `device`: The device handle.
     /// - `node`: NUMA node ID of the device.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if the NUMA node is retrieved successfully.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if request is not supported on the current platform.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` `node` is invalid.
     pub fn nvmlDeviceGetNumaNodeId(
         device: nvmlDevice_t,
         node: *mut ::core::ffi::c_uint,
@@ -6984,6 +7372,13 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The device handle.
     /// - `mode`: Pointer to addressing mode of the device.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `mode` is retrieved successfully.
+    /// - [`nvmlReturn_t::NVML_ERROR_ARGUMENT_VERSION_MISMATCH`]: if the provided version is invalid/unsupported.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if request is not supported on the current platform.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` `node` is invalid.
     pub fn nvmlDeviceGetAddressingMode(
         device: nvmlDevice_t,
         mode: *mut nvmlDeviceAddressingMode_t,
@@ -6997,7 +7392,16 @@ singe_loader::functions! { LIBRARY;
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
-    /// - `repairStatus`: Reference to `nvmlRepairStatus_t`.
+    /// - `repairStatus`: Reference to [`nvmlRepairStatus_t`].
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if the query was successful.
+    /// - [`nvmlReturn_t::NVML_ERROR_ARGUMENT_VERSION_MISMATCH`]: if the provided version is invalid/unsupported.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetRepairStatus(
         device: nvmlDevice_t,
         repairStatus: *mut nvmlRepairStatus_t,
@@ -7012,6 +7416,15 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `unrepairableMemoryStatus`: Reference to *[`nvmlUnrepairableMemoryStatus_v1_t`]*.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if the query was successful.
+    /// - [`nvmlReturn_t::NVML_ERROR_ARGUMENT_VERSION_MISMATCH`]: if the provided version is invalid/unsupported.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetUnrepairableMemoryFlag_v1(
         device: nvmlDevice_t,
         unrepairableMemoryStatus: *mut nvmlUnrepairableMemoryStatus_v1_t,
@@ -7026,7 +7439,14 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device1`: The identifier of the first device.
     /// - `device2`: The identifier of the second device.
-    /// - `pathInfo`: A [nvmlGpuTopologyLevel_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceStructs.html#group__nvmldevicestructs_1ga5fd9890987e4b5768817dd64438e24f4) that gives the path type.
+    /// - `pathInfo`: A [`nvmlGpuTopologyLevel_t`] that gives the path type.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `pathInfo` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device1`, or `device2` is invalid, or `pathInfo` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device or OS does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: an error has occurred in underlying topology discovery.
     pub fn nvmlDeviceGetTopologyCommonAncestor(
         device1: nvmlDevice_t,
         device2: nvmlDevice_t,
@@ -7041,9 +7461,16 @@ singe_loader::functions! { LIBRARY;
     /// # Parameters
     ///
     /// - `device`: The identifier of the first device.
-    /// - `level`: The [nvmlGpuTopologyLevel_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceStructs.html#group__nvmldevicestructs_1ga5fd9890987e4b5768817dd64438e24f4) level to search for other GPUs.
+    /// - `level`: The [`nvmlGpuTopologyLevel_t`] level to search for other GPUs.
     /// - `count`: When zero, is set to the number of matching GPUs such that `deviceArray` can be malloc’d. When non-zero, `deviceArray` will be filled with `count` number of device handles.
     /// - `deviceArray`: An array of device handles for GPUs found at `level`.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `deviceArray` or `count` (if initially zero) has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device`, `level`, or `count` is invalid, or `deviceArray` is NULL with a non-zero `count`.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device or OS does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: an error has occurred in underlying topology discovery.
     pub fn nvmlDeviceGetTopologyNearestGpus(
         device: nvmlDevice_t,
         level: nvmlGpuTopologyLevel_t,
@@ -7054,12 +7481,20 @@ singe_loader::functions! { LIBRARY;
 singe_loader::functions! { LIBRARY;
     /// Retrieve the status for a given p2p capability index between a given pair of GPU.
     ///
+    /// Note: In the MPS locality-domain view, this API returns the directed P2P status supplied by MPS for the two locality-domain handles. See [MPS Locality Domain Device Enumeration](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlMpsDeviceEnumeration.html#group__nvmlmpsdeviceenumeration).
+    ///
     /// # Parameters
     ///
     /// - `device1`: The first device.
     /// - `device2`: The second device.
     /// - `p2pIndex`: p2p Capability Index being looked for between `device1` and `device2`.
     /// - `p2pStatus`: Reference in which to return the status of the `p2pIndex` between `device1` and `device2`.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `p2pStatus` has been populated.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device1` or `device2` or `p2pIndex` is invalid or `p2pStatus` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetP2PStatus(
         device1: nvmlDevice_t,
         device2: nvmlDevice_t,
@@ -7076,11 +7511,23 @@ singe_loader::functions! { LIBRARY;
     ///
     /// When used with MIG device handles the API returns globally unique UUIDs which can be used to identify MIG devices across both GPU and MIG devices. UUIDs are immutable for the lifetime of a MIG device.
     ///
+    /// Note: In the MPS locality-domain view, this API returns the UUID supplied by MPS for the locality domain. See [MPS Locality Domain Device Enumeration](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlMpsDeviceEnumeration.html#group__nvmlmpsdeviceenumeration).
+    ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `uuid`: Reference in which to return the GPU UUID.
     /// - `length`: The maximum allowed length of the string returned in `uuid`.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `uuid` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid, or `uuid` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`]: if `length` is too small.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetUUID(
         device: nvmlDevice_t,
         uuid: *mut ::core::ffi::c_char,
@@ -7098,6 +7545,15 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `minorNumber`: Reference in which to return the minor number for the device.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if the minor number is successfully retrieved.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `minorNumber` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if this query is not supported by the device.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetMinorNumber(
         device: nvmlDevice_t,
         minorNumber: *mut ::core::ffi::c_uint,
@@ -7113,6 +7569,15 @@ singe_loader::functions! { LIBRARY;
     /// - `device`: Identifier of the target device.
     /// - `partNumber`: Reference to the buffer to return.
     /// - `length`: Length of the buffer reference.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `partNumber` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the needed VBIOS fields have not been filled.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `serial` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetBoardPartNumber(
         device: nvmlDevice_t,
         partNumber: *mut ::core::ffi::c_char,
@@ -7126,7 +7591,7 @@ singe_loader::functions! { LIBRARY;
     ///
     /// Fermi and higher parts have non-volatile on-board memory for persisting device info, such as aggregate ECC counts. The version of the data structures in this memory may change from time to time. It will not exceed 16 characters in length (including the NULL terminator). See nvmlConstants::NVML_DEVICE_INFOROM_VERSION_BUFFER_SIZE.
     ///
-    /// See [nvmlInforomObject_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceEnums.html#group__nvmldeviceenums_1ga10116b75eb019498c27c0b070461723c) for details on the available infoROM objects.
+    /// See [`nvmlInforomObject_t`] for details on the available infoROM objects.
     ///
     /// See also
     ///
@@ -7138,6 +7603,16 @@ singe_loader::functions! { LIBRARY;
     /// - `object`: The target infoROM object.
     /// - `version`: Reference in which to return the infoROM version.
     /// - `length`: The maximum allowed length of the string returned in `version`.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `version` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `version` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`]: if `length` is too small.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not have an infoROM.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetInforomVersion(
         device: nvmlDevice_t,
         object: nvmlInforomObject_t,
@@ -7161,6 +7636,16 @@ singe_loader::functions! { LIBRARY;
     /// - `device`: The identifier of the target device.
     /// - `version`: Reference in which to return the infoROM image version.
     /// - `length`: The maximum allowed length of the string returned in `version`.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `version` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `version` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`]: if `length` is too small.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not have an infoROM.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetInforomImageVersion(
         device: nvmlDevice_t,
         version: *mut ::core::ffi::c_char,
@@ -7178,6 +7663,16 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `checksum`: Reference in which to return the infoROM configuration checksum.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `checksum` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_CORRUPTED_INFOROM`]: if the device’s checksum couldn’t be retrieved due to infoROM corruption.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `checksum` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetInforomConfigurationChecksum(
         device: nvmlDevice_t,
         checksum: *mut ::core::ffi::c_uint,
@@ -7191,6 +7686,15 @@ singe_loader::functions! { LIBRARY;
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if infoROM is not corrupted.
+    /// - [`nvmlReturn_t::NVML_ERROR_CORRUPTED_INFOROM`]: if the device’s infoROM is corrupted.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceValidateInforom(device: nvmlDevice_t) -> nvmlReturn_t;
 }
 singe_loader::functions! { LIBRARY;
@@ -7207,6 +7711,14 @@ singe_loader::functions! { LIBRARY;
     /// - `device`: The identifier of the target device.
     /// - `timestamp`: The start timestamp of the last BBX Flush.
     /// - `durationUs`: The duration (us) of the last BBX Flush.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `timestamp` and `durationUs` are successfully retrieved.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_READY`]: if the BBX object has not been flushed yet.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not have an infoROM.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetLastBBXFlushTime(
         device: nvmlDevice_t,
         timestamp: *mut ::core::ffi::c_ulonglong,
@@ -7222,6 +7734,14 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `timeData`: Reference in which to return the cumulative number of seconds the GPU has had the driver loaded.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `timeData` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `timeData` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetBBXTimeData_v1(
         device: nvmlDevice_t,
         timeData: *mut nvmlBBXTimeData_v1_t,
@@ -7234,12 +7754,21 @@ singe_loader::functions! { LIBRARY;
     ///
     /// This method indicates whether a physical display (e.g. monitor) is currently connected to any of the device’s connectors.
     ///
-    /// See [nvmlEnableState_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceEnums.html#group__nvmldeviceenums_1ga11160f9605a87d03a59f987cccbd7b86) for details on allowed modes.
+    /// See [`nvmlEnableState_t`] for details on allowed modes.
     ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `display`: Reference in which to return the display mode.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `display` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `display` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetDisplayMode(
         device: nvmlDevice_t,
         display: *mut nvmlEnableState_t,
@@ -7254,12 +7783,21 @@ singe_loader::functions! { LIBRARY;
     ///
     /// Display can be active even when no monitor is physically attached.
     ///
-    /// See [nvmlEnableState_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceEnums.html#group__nvmldeviceenums_1ga11160f9605a87d03a59f987cccbd7b86) for details on allowed modes.
+    /// See [`nvmlEnableState_t`] for details on allowed modes.
     ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `isActive`: Reference in which to return the display active state.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `isActive` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `isActive` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetDisplayActive(
         device: nvmlDevice_t,
         isActive: *mut nvmlEnableState_t,
@@ -7272,7 +7810,7 @@ singe_loader::functions! { LIBRARY;
     ///
     /// When driver persistence mode is enabled the driver software state is not torn down when the last client disconnects. By default this feature is disabled.
     ///
-    /// See [nvmlEnableState_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceEnums.html#group__nvmldeviceenums_1ga11160f9605a87d03a59f987cccbd7b86) for details on allowed modes.
+    /// See [`nvmlEnableState_t`] for details on allowed modes.
     ///
     /// See also
     ///
@@ -7282,6 +7820,15 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `mode`: Reference in which to return the current driver persistence mode.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `mode` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `mode` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetPersistenceMode(
         device: nvmlDevice_t,
         mode: *mut nvmlEnableState_t,
@@ -7298,6 +7845,14 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `pci`: Reference in which to return the PCI info.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `pci` has been populated.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `pci` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetPciInfoExt(
         device: nvmlDevice_t,
         pci: *mut nvmlPciInfoExt_t,
@@ -7308,12 +7863,22 @@ singe_loader::functions! { LIBRARY;
     ///
     /// For all products.
     ///
-    /// See [nvmlPciInfo_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlPciInfo__t.html#structnvmlpciinfo__t) for details on the available PCI info.
+    /// See [`nvmlPciInfo_t`] for details on the available PCI info.
+    ///
+    /// Note: In the MPS locality-domain view, this API and its v1 and v2 variants return the PCI attributes supplied by MPS. Multiple locality domains can report the same physical parent’s PCI attributes. See [MPS Locality Domain Device Enumeration](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlMpsDeviceEnumeration.html#group__nvmlmpsdeviceenumeration).
     ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `pci`: Reference in which to return the PCI info.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `pci` has been populated.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `pci` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetPciInfo_v3(
         device: nvmlDevice_t,
         pci: *mut nvmlPciInfo_t,
@@ -7330,6 +7895,15 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `maxLinkGen`: Reference in which to return the max PCIe link generation.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `maxLinkGen` has been populated.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `maxLinkGen` is null.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if PCIe link information is not available.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetMaxPcieLinkGeneration(
         device: nvmlDevice_t,
         maxLinkGen: *mut ::core::ffi::c_uint,
@@ -7344,6 +7918,15 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `maxLinkGenDevice`: Reference in which to return the max PCIe link generation.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `maxLinkGenDevice` has been populated.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `maxLinkGenDevice` is null.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if PCIe link information is not available.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetGpuMaxPcieLinkGeneration(
         device: nvmlDevice_t,
         maxLinkGenDevice: *mut ::core::ffi::c_uint,
@@ -7360,6 +7943,15 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `maxLinkWidth`: Reference in which to return the max PCIe link generation.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `maxLinkWidth` has been populated.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `maxLinkWidth` is null.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if PCIe link information is not available.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetMaxPcieLinkWidth(
         device: nvmlDevice_t,
         maxLinkWidth: *mut ::core::ffi::c_uint,
@@ -7374,6 +7966,15 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `currLinkGen`: Reference in which to return the current PCIe link generation.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `currLinkGen` has been populated.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `currLinkGen` is null.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if PCIe link information is not available.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetCurrPcieLinkGeneration(
         device: nvmlDevice_t,
         currLinkGen: *mut ::core::ffi::c_uint,
@@ -7388,6 +7989,15 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `currLinkWidth`: Reference in which to return the current PCIe link generation.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `currLinkWidth` has been populated.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `currLinkWidth` is null.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if PCIe link information is not available.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetCurrPcieLinkWidth(
         device: nvmlDevice_t,
         currLinkWidth: *mut ::core::ffi::c_uint,
@@ -7405,8 +8015,17 @@ singe_loader::functions! { LIBRARY;
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
-    /// - `counter`: The specific counter that should be queried [nvmlPcieUtilCounter_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceStructs.html#group__nvmldevicestructs_1ga0840d5d019555b267b45609c5568ced5).
+    /// - `counter`: The specific counter that should be queried [`nvmlPcieUtilCounter_t`].
     /// - `value`: Reference in which to return throughput in KB/s.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `value` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` or `counter` is invalid, or `value` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetPcieThroughput(
         device: nvmlDevice_t,
         counter: nvmlPcieUtilCounter_t,
@@ -7422,6 +8041,15 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `value`: Reference in which to return the counter’s value.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `value` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid, or `value` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetPcieReplayCounter(
         device: nvmlDevice_t,
         value: *mut ::core::ffi::c_uint,
@@ -7432,13 +8060,22 @@ singe_loader::functions! { LIBRARY;
     ///
     /// For Fermi or newer fully supported devices.
     ///
-    /// See [nvmlClockType_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceEnums.html#group__nvmldeviceenums_1ga805c0647be9996589fc5e3f6ff680c64) for details on available clock information.
+    /// See [`nvmlClockType_t`] for details on available clock information.
     ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `type_`: Identify which clock domain to query.
     /// - `clock`: Reference in which to return the clock speed in MHz.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `clock` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `clock` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device cannot report the specified clock.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetClockInfo(
         device: nvmlDevice_t,
         type_: nvmlClockType_t,
@@ -7450,13 +8087,24 @@ singe_loader::functions! { LIBRARY;
     ///
     /// For Fermi or newer fully supported devices.
     ///
-    /// See [nvmlClockType_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceEnums.html#group__nvmldeviceenums_1ga805c0647be9996589fc5e3f6ff680c64) for details on available clock information.
+    /// See [`nvmlClockType_t`] for details on available clock information.
+    ///
+    /// Note: Current P0 clocks (reported by [`nvmlDeviceGetClockInfo`]) can differ from max clocks by a few MHz.
     ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `type_`: Identify which clock domain to query.
     /// - `clock`: Reference in which to return the clock speed in MHz.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `clock` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `clock` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device cannot report the specified clock.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetMaxClockInfo(
         device: nvmlDevice_t,
         type_: nvmlClockType_t,
@@ -7470,13 +8118,22 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `offset`: The retrieved GPCCLK VF offset value.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `offset` has been successfully queried.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `offset` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetGpcClkVfOffset(
         device: nvmlDevice_t,
         offset: *mut ::core::ffi::c_int,
     ) -> nvmlReturn_t;
 }
 singe_loader::functions! { LIBRARY;
-    /// [Deprecated:](https://docs.nvidia.com/deploy/nvml-api/latest/api/deprecated.html#deprecated_1_deprecated000018):   Applications clocks are deprecated and will be removed in CUDA 14.0.
+    /// Deprecated: Applications clocks are deprecated and will be removed in CUDA 14.0.
+    #[deprecated]
     pub fn nvmlDeviceGetApplicationsClock(
         device: nvmlDevice_t,
         clockType: nvmlClockType_t,
@@ -7484,7 +8141,8 @@ singe_loader::functions! { LIBRARY;
     ) -> nvmlReturn_t;
 }
 singe_loader::functions! { LIBRARY;
-    /// [Deprecated:](https://docs.nvidia.com/deploy/nvml-api/latest/api/deprecated.html#deprecated_1_deprecated000019):   Applications clocks are deprecated and will be removed in CUDA 14.0.
+    /// Deprecated: Applications clocks are deprecated and will be removed in CUDA 14.0.
+    #[deprecated]
     pub fn nvmlDeviceGetDefaultApplicationsClock(
         device: nvmlDevice_t,
         clockType: nvmlClockType_t,
@@ -7502,6 +8160,15 @@ singe_loader::functions! { LIBRARY;
     /// - `clockType`: Identify which clock domain to query.
     /// - `clockId`: Identify which clock in the domain to query.
     /// - `clockMHz`: Reference in which to return the clock in MHz.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `clockMHz` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `clockMHz` is NULL or `clockType` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetClock(
         device: nvmlDevice_t,
         clockType: nvmlClockType_t,
@@ -7519,6 +8186,15 @@ singe_loader::functions! { LIBRARY;
     /// - `device`: The identifier of the target device.
     /// - `clockType`: Identify which clock domain to query.
     /// - `clockMHz`: Reference in which to return the clock in MHz.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `clockMHz` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `clockMHz` is NULL or `clockType` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device or the `clockType` on this device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetMaxCustomerBoostClock(
         device: nvmlDevice_t,
         clockType: nvmlClockType_t,
@@ -7539,6 +8215,16 @@ singe_loader::functions! { LIBRARY;
     /// - `device`: The identifier of the target device.
     /// - `count`: Reference in which to provide the `clocksMHz` array size, and to return the number of elements.
     /// - `clocksMHz`: Reference in which to return the clock in MHz.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `count` and `clocksMHz` have been populated.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `count` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`]: if `count` is too small (`count` is set to the number of required elements).
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetSupportedMemoryClocks(
         device: nvmlDevice_t,
         count: *mut ::core::ffi::c_uint,
@@ -7560,6 +8246,17 @@ singe_loader::functions! { LIBRARY;
     /// - `memoryClockMHz`: Memory clock for which to return possible graphics clocks.
     /// - `count`: Reference in which to provide the `clocksMHz` array size, and to return the number of elements.
     /// - `clocksMHz`: Reference in which to return the clocks in MHz.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `count` and `clocksMHz` have been populated.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_FOUND`]: if the specified `memoryClockMHz` is not a supported frequency.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `clock` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`]: if `count` is too small.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetSupportedGraphicsClocks(
         device: nvmlDevice_t,
         memoryClockMHz: ::core::ffi::c_uint,
@@ -7581,6 +8278,15 @@ singe_loader::functions! { LIBRARY;
     /// - `device`: The identifier of the target device.
     /// - `isEnabled`: Where to store the current state of Auto Boosted clocks of the target device.
     /// - `defaultIsEnabled`: Where to store the default Auto Boosted clocks behavior of the target device that the device will revert to when no applications are using the GPU.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: If `isEnabled` has been been set with the Auto Boosted clocks state of `device`.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `isEnabled` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support Auto Boosted clocks.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetAutoBoostedClocksEnabled(
         device: nvmlDevice_t,
         isEnabled: *mut nvmlEnableState_t,
@@ -7600,6 +8306,15 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `speed`: Reference in which to return the fan speed percentage.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `speed` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `speed` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not have a fan.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetFanSpeed(
         device: nvmlDevice_t,
         speed: *mut ::core::ffi::c_uint,
@@ -7619,6 +8334,15 @@ singe_loader::functions! { LIBRARY;
     /// - `device`: The identifier of the target device.
     /// - `fan`: The index of the target fan, zero indexed.
     /// - `speed`: Reference in which to return the fan speed percentage.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `speed` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid, `fan` is not an acceptable index, or `speed` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not have a fan or is newer than Maxwell.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetFanSpeed_v2(
         device: nvmlDevice_t,
         fan: ::core::ffi::c_uint,
@@ -7638,6 +8362,14 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `fanSpeed`: Structure specifying the index of the target fan (input) and retrieved fan speed value (output).
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: If everything worked.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: If the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `device` is invalid, `fan` is not an acceptable index, or `speed` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_ARGUMENT_VERSION_MISMATCH`]: If the provided version is invalid/unsupported.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If the `device` does not support this feature.
     pub fn nvmlDeviceGetFanSpeedRPM(
         device: nvmlDevice_t,
         fanSpeed: *mut nvmlFanSpeedInfo_t,
@@ -7657,6 +8389,15 @@ singe_loader::functions! { LIBRARY;
     /// - `device`: The identifier of the target device.
     /// - `fan`: The index of the target fan, zero indexed.
     /// - `targetSpeed`: Reference in which to return the fan speed percentage.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `speed` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid, `fan` is not an acceptable index, or `speed` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not have a fan or is newer than Maxwell.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetTargetFanSpeed(
         device: nvmlDevice_t,
         fan: ::core::ffi::c_uint,
@@ -7673,6 +8414,14 @@ singe_loader::functions! { LIBRARY;
     /// - `device`: The identifier of the target device.
     /// - `minSpeed`: The minimum speed allowed to set.
     /// - `maxSpeed`: The maximum speed allowed to set.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if speed has been adjusted.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if device is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this (doesn’t have fans).
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetMinMaxFanSpeed(
         device: nvmlDevice_t,
         minSpeed: *mut ::core::ffi::c_uint,
@@ -7691,6 +8440,14 @@ singe_loader::functions! { LIBRARY;
     /// - `device`: The identifier of the target `device`.
     /// - `fan`: The index of the target fan, zero indexed.
     /// - `policy`: Reference in which to return the fan control `policy`.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `policy` has been populated.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `policy` is null or the `fan` given doesn’t reference a fan that exists.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the `device` is older than Maxwell.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetFanControlPolicy_v2(
         device: nvmlDevice_t,
         fan: ::core::ffi::c_uint,
@@ -7706,13 +8463,23 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `numFans`: The number of fans.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `fan` number query was successful.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `numFans` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not have a fan.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetNumFans(
         device: nvmlDevice_t,
         numFans: *mut ::core::ffi::c_uint,
     ) -> nvmlReturn_t;
 }
 singe_loader::functions! { LIBRARY;
-    /// [Deprecated:](https://docs.nvidia.com/deploy/nvml-api/latest/api/deprecated.html#deprecated_1_deprecated000020):   Use [`nvmlDeviceGetTemperatureV`] instead.
+    /// Deprecated: Use [`nvmlDeviceGetTemperatureV`] instead
+    #[deprecated]
     pub fn nvmlDeviceGetTemperature(
         device: nvmlDevice_t,
         sensorType: nvmlTemperatureSensors_t,
@@ -7722,7 +8489,7 @@ singe_loader::functions! { LIBRARY;
 singe_loader::functions! { LIBRARY;
     /// Retrieves the cooler’s information.
     ///
-    /// Returns a cooler’s control signal characteristics. The possible types are restricted, Variable and Toggle. See [nvmlCoolerControl_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceStructs.html#group__nvmldevicestructs_1ga7db03bebc76ca23c07b2c55c89fdcbac) for details on available signal types. Returns objects that cooler cools. Targets may be GPU, Memory, Power Supply or All of these. See [nvmlCoolerTarget_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceStructs.html#group__nvmldevicestructs_1gafd756adefc82b630b3b79bfd60eb6a1a) for details on available targets.
+    /// Returns a cooler’s control signal characteristics. The possible types are restricted, Variable and Toggle. See [`nvmlCoolerControl_t`] for details on available signal types. Returns objects that cooler cools. Targets may be GPU, Memory, Power Supply or All of these. See [`nvmlCoolerTarget_t`] for details on available targets.
     ///
     /// For Maxwell or newer fully supported devices.
     ///
@@ -7732,6 +8499,14 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `coolerInfo`: Structure specifying the cooler’s control signal characteristics (out) and the target that cooler cools (out).
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: If everything worked.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: If the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `device` is invalid, `signalType` or `target` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_ARGUMENT_VERSION_MISMATCH`]: If the provided version is invalid/unsupported.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If the `device` does not support this feature.
     pub fn nvmlDeviceGetCoolerInfo(
         device: nvmlDevice_t,
         coolerInfo: *mut nvmlCoolerInfo_t,
@@ -7764,10 +8539,21 @@ singe_loader::functions! { LIBRARY;
     ///
     /// For all products.
     ///
+    /// Note: This API reports the current GPU temperature rounded to a whole degree Celsius. For the current GPU temperature at higher precision, use [`nvmlDeviceGetFieldValues`] with the [NVML_FI_DEV_GPU_TEMP](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlFieldValueEnums.html#group__nvmlfieldvalueenums_1ga63e55eafa128092e974dfd7197114064) field, which returns the temperature in degrees C as a double value.
+    ///
     /// # Parameters
     ///
     /// - `device`: Target device identifier.
     /// - `temperature`: Structure specifying the sensor type (input) and retrieved temperature value (output).
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `temp` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid, `sensorType` is invalid or `temp` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not have the specified sensor.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetTemperatureV(
         device: nvmlDevice_t,
         temperature: *mut nvmlTemperature_t,
@@ -7778,7 +8564,7 @@ singe_loader::functions! { LIBRARY;
     ///
     /// For Kepler or newer fully supported devices.
     ///
-    /// See [nvmlTemperatureThresholds_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceEnums.html#group__nvmldeviceenums_1ga78b44c4aca06cb6cd28f0444b91d3027) for details on available temperature thresholds.
+    /// See [`nvmlTemperatureThresholds_t`] for details on available temperature thresholds.
     ///
     /// Note: This API is no longer the preferred interface for retrieving the following temperature thresholds on Ada and later architectures: [`nvmlTemperatureThresholds_t::NVML_TEMPERATURE_THRESHOLD_SHUTDOWN`], [`nvmlTemperatureThresholds_t::NVML_TEMPERATURE_THRESHOLD_SLOWDOWN`], [`nvmlTemperatureThresholds_t::NVML_TEMPERATURE_THRESHOLD_MEM_MAX`] and [`nvmlTemperatureThresholds_t::NVML_TEMPERATURE_THRESHOLD_GPU_MAX`].
     ///
@@ -7789,6 +8575,15 @@ singe_loader::functions! { LIBRARY;
     /// - `device`: The identifier of the target device.
     /// - `thresholdType`: The type of threshold value queried.
     /// - `temp`: Reference in which to return the temperature reading.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `temp` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid, `thresholdType` is invalid or `temp` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not have a temperature sensor or is unsupported.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetTemperatureThreshold(
         device: nvmlDevice_t,
         thresholdType: nvmlTemperatureThresholds_t,
@@ -7802,6 +8597,15 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `marginTempInfo`: Versioned structure in which to return the temperature reading.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if the margin temperature was retrieved successfully.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if request is not supported on the current platform.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `temperature` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_ARGUMENT_VERSION_MISMATCH`]: if the right versioned structure is not used.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetMarginTemperature(
         device: nvmlDevice_t,
         marginTempInfo: *mut nvmlMarginTemperature_t,
@@ -7815,6 +8619,15 @@ singe_loader::functions! { LIBRARY;
     /// - `device`: The identifier of the target device.
     /// - `sensorIndex`: The index of the thermal sensor.
     /// - `pThermalSettings`: Reference in which to return the thermal sensor information.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `pThermalSettings` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `pThermalSettings` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetThermalSettings(
         device: nvmlDevice_t,
         sensorIndex: ::core::ffi::c_uint,
@@ -7826,12 +8639,21 @@ singe_loader::functions! { LIBRARY;
     ///
     /// For Fermi or newer fully supported devices.
     ///
-    /// See [nvmlPstates_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceEnums.html#group__nvmldeviceenums_1ga9de0cdfc67dfc2704b86344a7d5dc4fb) for details on allowed performance states.
+    /// See [`nvmlPstates_t`] for details on allowed performance states.
     ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `pState`: Reference in which to return the performance state reading.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `pState` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `pState` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetPerformanceState(
         device: nvmlDevice_t,
         pState: *mut nvmlPstates_t,
@@ -7850,17 +8672,29 @@ singe_loader::functions! { LIBRARY;
     ///
     /// [`nvmlDeviceGetSupportedClocksEventReasons`].
     ///
+    /// Note: More than one bit can be enabled at the same time. Multiple reasons can be affecting clocks at once.
+    ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `clocksEventReasons`: Reference in which to return bitmask of active clocks event reasons.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `clocksEventReasons` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `clocksEventReasons` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetCurrentClocksEventReasons(
         device: nvmlDevice_t,
         clocksEventReasons: *mut ::core::ffi::c_ulonglong,
     ) -> nvmlReturn_t;
 }
 singe_loader::functions! { LIBRARY;
-    /// [Deprecated:](https://docs.nvidia.com/deploy/nvml-api/latest/api/deprecated.html#deprecated_1_deprecated000021):   Use [`nvmlDeviceGetCurrentClocksEventReasons`] instead.
+    /// Deprecated: Use [`nvmlDeviceGetCurrentClocksEventReasons`] instead
+    #[deprecated]
     pub fn nvmlDeviceGetCurrentClocksThrottleReasons(
         device: nvmlDevice_t,
         clocksThrottleReasons: *mut ::core::ffi::c_ulonglong,
@@ -7885,31 +8719,50 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `supportedClocksEventReasons`: Reference in which to return bitmask of supported clocks event reasons.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `supportedClocksEventReasons` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `supportedClocksEventReasons` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetSupportedClocksEventReasons(
         device: nvmlDevice_t,
         supportedClocksEventReasons: *mut ::core::ffi::c_ulonglong,
     ) -> nvmlReturn_t;
 }
 singe_loader::functions! { LIBRARY;
-    /// [Deprecated:](https://docs.nvidia.com/deploy/nvml-api/latest/api/deprecated.html#deprecated_1_deprecated000022):   Use [`nvmlDeviceGetSupportedClocksEventReasons`] instead.
+    /// Deprecated: Use [`nvmlDeviceGetSupportedClocksEventReasons`] instead
+    #[deprecated]
     pub fn nvmlDeviceGetSupportedClocksThrottleReasons(
         device: nvmlDevice_t,
         supportedClocksThrottleReasons: *mut ::core::ffi::c_ulonglong,
     ) -> nvmlReturn_t;
 }
 singe_loader::functions! { LIBRARY;
-    /// [Deprecated:](https://docs.nvidia.com/deploy/nvml-api/latest/api/deprecated.html#deprecated_1_deprecated000023):   Use [`nvmlDeviceGetPerformanceState`]. This function exposes an incorrect generalization.
-    ///
     /// Retrieve the current performance state for the device.
     ///
     /// For Fermi or newer fully supported devices.
     ///
-    /// See [nvmlPstates_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceEnums.html#group__nvmldeviceenums_1ga9de0cdfc67dfc2704b86344a7d5dc4fb) for details on allowed performance states.
+    /// See [`nvmlPstates_t`] for details on allowed performance states.
+    ///
+    /// Deprecated: Use [`nvmlDeviceGetPerformanceState`]. This function exposes an incorrect generalization.
     ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `pState`: Reference in which to return the performance state reading.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `pState` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `pState` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
+    #[deprecated]
     pub fn nvmlDeviceGetPowerState(
         device: nvmlDevice_t,
         pState: *mut nvmlPstates_t,
@@ -7917,6 +8770,15 @@ singe_loader::functions! { LIBRARY;
 }
 singe_loader::functions! { LIBRARY;
     /// Retrieve performance monitor samples from the associated subdevice.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `pDynamicPstatesInfo` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `pDynamicPstatesInfo` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetDynamicPstatesInfo(
         device: nvmlDevice_t,
         pDynamicPstatesInfo: *mut nvmlGpuDynamicPstatesInfo_t,
@@ -7929,6 +8791,14 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `offset`: The retrieved MemClk VF offset value.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `offset` has been successfully queried.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `offset` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetMemClkVfOffset(
         device: nvmlDevice_t,
         offset: *mut ::core::ffi::c_int,
@@ -7944,6 +8814,14 @@ singe_loader::functions! { LIBRARY;
     /// - `pstate`: PState to query.
     /// - `minClockMHz`: Reference in which to return min clock frequency.
     /// - `maxClockMHz`: Reference in which to return max clock frequency.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if everything worked.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device`, `type` or `minClockMHz` and `maxClockMHz` are NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: if `type` or `pstate` are invalid or any unexpected error.
     pub fn nvmlDeviceGetMinMaxClockOfPState(
         device: nvmlDevice_t,
         type_: nvmlClockType_t,
@@ -7964,6 +8842,15 @@ singe_loader::functions! { LIBRARY;
     /// - `device`: The identifier of the target device.
     /// - `pstates`: Container to return the list of performance states supported by device.
     /// - `size`: Size of the supplied `pstates` array in bytes.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `pstates` array has been retrieved.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`]: if the container supplied was not large enough to hold the resulting list.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` or `pstates` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support performance state readings.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetSupportedPerformanceStates(
         device: nvmlDevice_t,
         pstates: *mut nvmlPstates_t,
@@ -7978,6 +8865,14 @@ singe_loader::functions! { LIBRARY;
     /// - `device`: The identifier of the target device.
     /// - `minOffset`: The retrieved GPCCLK VF min offset value.
     /// - `maxOffset`: The retrieved GPCCLK VF max offset value.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `offset` has been successfully queried.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `offset` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetGpcClkMinMaxVfOffset(
         device: nvmlDevice_t,
         minOffset: *mut ::core::ffi::c_int,
@@ -7992,6 +8887,14 @@ singe_loader::functions! { LIBRARY;
     /// - `device`: The identifier of the target device.
     /// - `minOffset`: The retrieved MemClk VF min offset value.
     /// - `maxOffset`: The retrieved MemClk VF max offset value.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `offset` has been successfully queried.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `offset` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetMemClkMinMaxVfOffset(
         device: nvmlDevice_t,
         minOffset: *mut ::core::ffi::c_int,
@@ -8009,6 +8912,14 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `info`: Structure specifying the clock type (input) and the pstate (input) retrieved clock offset value (output), min clock offset (output) and max clock offset (output).
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: If everything worked.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: If the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `device`, `type` or `pstate` are invalid or both `minClockOffsetMHz` and `maxClockOffsetMHz` are NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_ARGUMENT_VERSION_MISMATCH`]: If the provided version is invalid/unsupported.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If the device does not support this feature.
     pub fn nvmlDeviceGetClockOffsets(
         device: nvmlDevice_t,
         info: *mut nvmlClockOffset_t,
@@ -8025,6 +8936,15 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `info`: Structure specifying the clock type (input), the pstate (input) and clock offset value (input).
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: If everything worked.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: If the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: If the user doesn’t have permission to perform this operation.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `device`, `type` or `pstate` are invalid or both `clockOffsetMHz` is out of allowed range.
+    /// - [`nvmlReturn_t::NVML_ERROR_ARGUMENT_VERSION_MISMATCH`]: If the provided version is invalid/unsupported.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If the device does not support this feature.
     pub fn nvmlDeviceSetClockOffsets(
         device: nvmlDevice_t,
         info: *mut nvmlClockOffset_t,
@@ -8051,6 +8971,15 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `perfModes`: Reference in which to return the performance level string.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `perfModes` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid, or `name` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`]: if `length` is too small.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetPerformanceModes(
         device: nvmlDevice_t,
         perfModes: *mut nvmlDevicePerfModes_t,
@@ -8075,14 +9004,21 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `currentClockFreqs`: Reference in which to return the performance level string.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `currentClockFreqs` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid, or `name` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`]: if `length` is too small.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetCurrentClockFreqs(
         device: nvmlDevice_t,
         currentClockFreqs: *mut nvmlDeviceCurrentClockFreqs_t,
     ) -> nvmlReturn_t;
 }
 singe_loader::functions! { LIBRARY;
-    /// [Deprecated:](https://docs.nvidia.com/deploy/nvml-api/latest/api/deprecated.html#deprecated_1_deprecated000024):
-    ///
     /// Retrieves the power management mode associated with this device.
     ///
     /// For products from the Fermi family.
@@ -8095,12 +9031,23 @@ singe_loader::functions! { LIBRARY;
     ///
     /// This flag indicates whether any power management algorithm is currently active on the device. An enabled state does not necessarily mean the device is being actively throttled — only that that the driver will do so if the appropriate conditions are met.
     ///
-    /// See [nvmlEnableState_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceEnums.html#group__nvmldeviceenums_1ga11160f9605a87d03a59f987cccbd7b86) for details on allowed modes.
+    /// See [`nvmlEnableState_t`] for details on allowed modes.
+    ///
+    /// Deprecated: This API has been deprecated.
     ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `mode`: Reference in which to return the current power management mode.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `mode` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `mode` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     #[deprecated]
     pub fn nvmlDeviceGetPowerManagementMode(
         device: nvmlDevice_t,
@@ -8120,6 +9067,15 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `limit`: Reference in which to return the power management limit in milliwatts.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `limit` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `limit` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetPowerManagementLimit(
         device: nvmlDevice_t,
         limit: *mut ::core::ffi::c_uint,
@@ -8139,6 +9095,15 @@ singe_loader::functions! { LIBRARY;
     /// - `device`: The identifier of the target device.
     /// - `minLimit`: Reference in which to return the minimum power management limit in milliwatts.
     /// - `maxLimit`: Reference in which to return the maximum power management limit in milliwatts.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `minLimit` and `maxLimit` have been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `minLimit` or `maxLimit` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetPowerManagementLimitConstraints(
         device: nvmlDevice_t,
         minLimit: *mut ::core::ffi::c_uint,
@@ -8156,6 +9121,15 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `defaultLimit`: Reference in which to return the default power management limit in milliwatts.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `defaultLimit` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `defaultLimit` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetPowerManagementDefaultLimit(
         device: nvmlDevice_t,
         defaultLimit: *mut ::core::ffi::c_uint,
@@ -8178,6 +9152,15 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `power`: Reference in which to return the power usage information.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `power` has been populated.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `power` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support power readings.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetPowerUsage(
         device: nvmlDevice_t,
         power: *mut ::core::ffi::c_uint,
@@ -8194,6 +9177,15 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `powerMizerMode`: Reference in which to return the power mizer mode.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `powerMizerMode` has been populated.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `powerMizerMode` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support powerMizerMode readings.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetPowerMizerMode_v1(
         device: nvmlDevice_t,
         powerMizerMode: *mut nvmlDevicePowerMizerModes_v1_t,
@@ -8208,6 +9200,15 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `powerMizerMode`: Reference in which to set the power mizer mode.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `powerMizerMode` has been populated.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `powerMizerMode` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support powerMizerMode readings.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceSetPowerMizerMode_v1(
         device: nvmlDevice_t,
         powerMizerMode: *mut nvmlDevicePowerMizerModes_v1_t,
@@ -8222,6 +9223,15 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `energy`: Reference in which to return the energy consumption information.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `energy` has been populated.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `energy` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support energy readings.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetTotalEnergyConsumption(
         device: nvmlDevice_t,
         energy: *mut ::core::ffi::c_ulonglong,
@@ -8238,6 +9248,15 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The device to communicate with.
     /// - `limit`: Reference in which to return the power management limit in milliwatts.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `limit` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `limit` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetEnforcedPowerLimit(
         device: nvmlDevice_t,
         limit: *mut ::core::ffi::c_uint,
@@ -8258,6 +9277,16 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `mode`: [`nvmlEnableState_t::NVML_FEATURE_ENABLED`] or [`nvmlEnableState_t::NVML_FEATURE_DISABLED`].
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if the request was accepted.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `mode` is not a valid [`nvmlEnableState_t`].
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support Adaptive TGP Mode.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: if the caller lacks root/admin privileges.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceSetAdaptiveTgpMode_v1(
         device: nvmlDevice_t,
         mode: nvmlEnableState_t,
@@ -8268,7 +9297,7 @@ singe_loader::functions! { LIBRARY;
     ///
     /// RUBIN_OR_NEWER%
     ///
-    /// Populates `info` with the in-band request, out-of-band enablement status, out-of-band override status, arbitrated enablement state, and adjusted base power limit. The adjusted base power is valid only when feature is enabled. See [`nvmlAdaptiveTgpModeInfo_v1_t`] for field details.
+    /// Populates `info` with the in-band request, out-of-band enablement status, out-of-band override status, arbitrated enablement state, and adjusted TGP power limit. The adjusted TGP power is valid only when feature is enabled. See [`nvmlAdaptiveTgpModeInfo_v1_t`] for field details.
     ///
     /// See also
     ///
@@ -8278,6 +9307,15 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `info`: Reference in which to return the Adaptive TGP Mode information.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `info` has been populated.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `info` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support Adaptive TGP Mode.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetAdaptiveTgpModeInfo_v1(
         device: nvmlDevice_t,
         info: *mut nvmlAdaptiveTgpModeInfo_v1_t,
@@ -8290,7 +9328,7 @@ singe_loader::functions! { LIBRARY;
     ///
     /// See also
     ///
-    /// [nvmlGpuOperationMode_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceEnums.html#group__nvmldeviceenums_1ga2b4120e21686a4892ab27fed68026571)
+    /// [`nvmlGpuOperationMode_t`]
     ///
     /// See also
     ///
@@ -8301,6 +9339,15 @@ singe_loader::functions! { LIBRARY;
     /// - `device`: The identifier of the target device.
     /// - `current`: Reference in which to return the current GOM.
     /// - `pending`: Reference in which to return the pending GOM.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `mode` has been populated.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `current` or `pending` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetGpuOperationMode(
         device: nvmlDevice_t,
         current: *mut nvmlGpuOperationMode_t,
@@ -8318,12 +9365,32 @@ singe_loader::functions! { LIBRARY;
     ///
     /// Under Linux and Windows TCC, the reported amount of used memory is equal to the sum of memory allocated by all active channels on the device.
     ///
-    /// See [nvmlMemory_v2_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlMemory__v2__t.html#structnvmlmemory__v2__t) for details on available memory info.
+    /// See [`nvmlMemory_v2_t`] for details on available memory info.
+    ///
+    /// Note: In MIG mode, if device handle is provided, the API returns aggregate information, only if the caller has appropriate privileges. Per-instance information can be queried by using specific MIG device handles.
+    ///
+    /// Note: nvmlDeviceGetMemoryInfo_v2 adds additional memory information.
+    ///
+    /// Note: On systems where GPUs are NUMA nodes, the accuracy of FB memory utilization provided by this API depends on the memory accounting of the operating system. This is because FB memory is managed by the operating system instead of the NVIDIA GPU driver. Typically, pages allocated from FB memory are not released even after the process terminates to enhance performance. In scenarios where the operating system is under memory pressure, it may resort to utilizing FB memory. Such actions can result in discrepancies in the accuracy of memory reporting.
+    ///
+    /// Note: On certain SOC platforms, the integrated GPU (iGPU) does not use a dedicated framebuffer but instead shares memory with the system. As a result, [`nvmlReturn_enum::NVML_ERROR_NOT_SUPPORTED`] will be returned in this case.
+    ///
+    /// Note: In the MPS locality-domain view, this API returns MPS-provided total, used, and free memory for the locality domain. Reserved memory is included in used memory. See [MPS Locality Domain Device Enumeration](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlMpsDeviceEnumeration.html#group__nvmlmpsdeviceenumeration).
     ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `memory`: Reference in which to return the memory information.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `memory` has been populated.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: if the user doesn’t have permission to perform this operation.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `memory` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if video memory is unsupported on the device.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetMemoryInfo(
         device: nvmlDevice_t,
         memory: *mut nvmlMemory_t,
@@ -8340,10 +9407,28 @@ singe_loader::functions! { LIBRARY;
     ///
     /// Under Linux and Windows TCC, the reported amount of used memory is equal to the sum of memory allocated by all active channels on the device.
     ///
+    /// Note: In MIG mode, if device handle is provided, the API returns aggregate information, only if the caller has appropriate privileges. Per-instance information can be queried by using specific MIG device handles.
+    ///
+    /// Note: On systems where GPUs are NUMA nodes, the accuracy of FB memory utilization provided by this API depends on the memory accounting of the operating system. This is because FB memory is managed by the operating system instead of the NVIDIA GPU driver. Typically, pages allocated from FB memory are not released even after the process terminates to enhance performance. In scenarios where the operating system is under memory pressure, it may resort to utilizing FB memory. Such actions can result in discrepancies in the accuracy of memory reporting.
+    ///
+    /// Note: On certain SOC platforms, the integrated GPU (iGPU) does not use a dedicated framebuffer but instead shares memory with the system. As a result, [`nvmlReturn_enum::NVML_ERROR_NOT_SUPPORTED`] will be returned in this case.
+    ///
+    /// Note: In the MPS locality-domain view, this API returns MPS-provided total, used, free, and reserved memory for the locality domain. See [MPS Locality Domain Device Enumeration](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlMpsDeviceEnumeration.html#group__nvmlmpsdeviceenumeration).
+    ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `memory`: Reference in which to return the memory information.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `memory` has been populated.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: if the user doesn’t have permission to perform this operation.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `memory` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if video memory is unsupported on the device.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetMemoryInfo_v2(
         device: nvmlDevice_t,
         memory: *mut nvmlMemory_v2_t,
@@ -8356,10 +9441,22 @@ singe_loader::functions! { LIBRARY;
     ///
     /// For all products. For Linux only. Requires root/admin permissions.
     ///
+    /// Note: MIG handles are not supported.
+    ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `limits`: A pointer to [`nvmlSetMemoryLimits_v1_t`] where the limits can be set.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if the operation was successful.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: if the user doesn’t have permission to perform this operation.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid, `limits` is NULL, the softLimit exceeds the hardLimit, or a limit exceeds total device memory.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_OPERATING_SYSTEM`]: if the cgroup path cannot be opened.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceSetMemoryLimits_v1(
         device: nvmlDevice_t,
         limits: *mut nvmlSetMemoryLimits_v1_t,
@@ -8372,10 +9469,22 @@ singe_loader::functions! { LIBRARY;
     ///
     /// For all products. For Linux only.
     ///
+    /// Note: MIG handles are not supported.
+    ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `limits`: A pointer to [`nvmlGetMemoryLimits_v1_t`].
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if the operation was successful.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `limits` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_FOUND`]: if the limits were not found for this device and cgroup.
+    /// - [`nvmlReturn_t::NVML_ERROR_OPERATING_SYSTEM`]: if the cgroup path cannot be opened.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetMemoryLimits_v1(
         device: nvmlDevice_t,
         limits: *mut nvmlGetMemoryLimits_v1_t,
@@ -8386,16 +9495,27 @@ singe_loader::functions! { LIBRARY;
     ///
     /// For all products.
     ///
-    /// See [nvmlComputeMode_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceEnums.html#group__nvmldeviceenums_1gabed1b88f2e3ba39070d31d1db4340233) for details on allowed compute modes.
+    /// See [`nvmlComputeMode_t`] for details on allowed compute modes.
     ///
     /// See also
     ///
     /// [`nvmlDeviceSetComputeMode`].
     ///
+    /// Note: If MIG is enabled on a GPU, device must be MIG device handle.
+    ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device handle or MIG device handle.
     /// - `mode`: Reference in which to return the current compute mode.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `mode` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `mode` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetComputeMode(
         device: nvmlDevice_t,
         mode: *mut nvmlComputeMode_t,
@@ -8408,11 +9528,21 @@ singe_loader::functions! { LIBRARY;
     ///
     /// Returns the major and minor compute capability version numbers of the device. The major and minor versions are equivalent to the CU_DEVICE_ATTRIBUTE_COMPUTE_CAPABILITY_MINOR and CU_DEVICE_ATTRIBUTE_COMPUTE_CAPABILITY_MAJOR attributes that would be returned by CUDA’s cuDeviceGetAttribute().
     ///
+    /// Note: In the MPS locality-domain view, this API returns the compute capability supplied by MPS for the locality domain. See [MPS Locality Domain Device Enumeration](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlMpsDeviceEnumeration.html#group__nvmlmpsdeviceenumeration).
+    ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `major`: Reference in which to return the major CUDA compute capability.
     /// - `minor`: Reference in which to return the minor CUDA compute capability.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `major` and `minor` have been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `major` or `minor` are NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetCudaComputeCapability(
         device: nvmlDevice_t,
         major: *mut ::core::ffi::c_int,
@@ -8426,7 +9556,7 @@ singe_loader::functions! { LIBRARY;
     ///
     /// Changing DRAM Encryption modes requires a reboot. The “pending” DRAM Encryption mode refers to the target mode following the next reboot.
     ///
-    /// See [nvmlEnableState_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceEnums.html#group__nvmldeviceenums_1ga11160f9605a87d03a59f987cccbd7b86) for details on allowed modes.
+    /// See [`nvmlEnableState_t`] for details on allowed modes.
     ///
     /// See also
     ///
@@ -8437,6 +9567,16 @@ singe_loader::functions! { LIBRARY;
     /// - `device`: The identifier of the target device.
     /// - `current`: Reference in which to return the current DRAM Encryption mode.
     /// - `pending`: Reference in which to return the pending DRAM Encryption mode.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `current` and `pending` have been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or either `current` or `pending` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_ARGUMENT_VERSION_MISMATCH`]: if the argument version is not supported.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetDramEncryptionMode(
         device: nvmlDevice_t,
         current: *mut nvmlDramEncryptionInfo_t,
@@ -8452,7 +9592,7 @@ singe_loader::functions! { LIBRARY;
     ///
     /// This operation takes effect after the next reboot.
     ///
-    /// See [nvmlEnableState_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceEnums.html#group__nvmldeviceenums_1ga11160f9605a87d03a59f987cccbd7b86) for details on available modes.
+    /// See [`nvmlEnableState_t`] for details on available modes.
     ///
     /// See also
     ///
@@ -8462,6 +9602,17 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `dramEncryption`: The target DRAM Encryption mode.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if the DRAM Encryption mode was set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `DRAM` Encryption is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: if the user doesn’t have permission to perform this operation.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_ARGUMENT_VERSION_MISMATCH`]: if the argument version is not supported.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceSetDramEncryptionMode(
         device: nvmlDevice_t,
         dramEncryption: *const nvmlDramEncryptionInfo_t,
@@ -8474,7 +9625,7 @@ singe_loader::functions! { LIBRARY;
     ///
     /// Changing ECC modes requires a reboot. The “pending” ECC mode refers to the target mode following the next reboot.
     ///
-    /// See [nvmlEnableState_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceEnums.html#group__nvmldeviceenums_1ga11160f9605a87d03a59f987cccbd7b86) for details on allowed modes.
+    /// See [`nvmlEnableState_t`] for details on allowed modes.
     ///
     /// See also
     ///
@@ -8485,6 +9636,15 @@ singe_loader::functions! { LIBRARY;
     /// - `device`: The identifier of the target device.
     /// - `current`: Reference in which to return the current ECC mode.
     /// - `pending`: Reference in which to return the pending ECC mode.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `current` and `pending` have been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or either `current` or `pending` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetEccMode(
         device: nvmlDevice_t,
         current: *mut nvmlEnableState_t,
@@ -8496,7 +9656,7 @@ singe_loader::functions! { LIBRARY;
     ///
     /// For Fermi or newer fully supported devices. Only applicable to devices with ECC. Requires *[`nvmlInforomObject_t::NVML_INFOROM_ECC`]* version 1.0 or higher.
     ///
-    /// See [nvmlEnableState_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceEnums.html#group__nvmldeviceenums_1ga11160f9605a87d03a59f987cccbd7b86) for details on allowed modes.
+    /// See [`nvmlEnableState_t`] for details on allowed modes.
     ///
     /// See also
     ///
@@ -8506,6 +9666,15 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `defaultMode`: Reference in which to return the default ECC mode.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `current` and `pending` have been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `default` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetDefaultEccMode(
         device: nvmlDevice_t,
         defaultMode: *mut nvmlEnableState_t,
@@ -8522,6 +9691,15 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `boardId`: Reference in which to return the device’s board ID.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `boardId` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `boardId` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetBoardId(
         device: nvmlDevice_t,
         boardId: *mut ::core::ffi::c_uint,
@@ -8536,6 +9714,15 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `multiGpuBool`: Reference in which to return a zero or non-zero value to indicate whether the device is on a multi GPU board.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `multiGpuBool` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `multiGpuBool` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetMultiGpuBoard(
         device: nvmlDevice_t,
         multiGpuBool: *mut ::core::ffi::c_uint,
@@ -8548,13 +9735,13 @@ singe_loader::functions! { LIBRARY;
     ///
     /// The total error count is the sum of errors across each of the separate memory systems, i.e. the total set of errors across the entire device.
     ///
-    /// See [nvmlMemoryErrorType_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceEnums.html#group__nvmldeviceenums_1gac5469bd68b9fdcf78734471d86becb24)
+    /// See [`nvmlMemoryErrorType_t`]
     ///
     /// for a description of available error types.
     ///
     /// See
     ///
-    /// [nvmlEccCounterType_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceEnums.html#group__nvmldeviceenums_1ga08978d1c4fb52b6a4c72b39de144f1d9) for a description of available counter types.
+    /// [`nvmlEccCounterType_t`] for a description of available counter types.
     ///
     /// See also
     ///
@@ -8566,6 +9753,15 @@ singe_loader::functions! { LIBRARY;
     /// - `errorType`: Flag that specifies the type of the errors.
     /// - `counterType`: Flag that specifies the counter-type of the errors.
     /// - `eccCounts`: Reference in which to return the specified ECC errors.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `eccCounts` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device`, `errorType` or `counterType` is invalid, or `eccCounts` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetTotalEccErrors(
         device: nvmlDevice_t,
         errorType: nvmlMemoryErrorType_t,
@@ -8576,31 +9772,31 @@ singe_loader::functions! { LIBRARY;
 singe_loader::functions! { LIBRARY;
     /// Retrieves the detailed ECC error counts for the device.
     ///
-    /// [Deprecated:](https://docs.nvidia.com/deploy/nvml-api/latest/api/deprecated.html#deprecated_1_deprecated000025):   This API supports only a fixed set of ECC error locations On different GPU architectures different locations are supported See [`nvmlDeviceGetMemoryErrorCounter`]
-    ///
     /// For Fermi or newer fully supported devices. Only applicable to devices with ECC. Requires *[`nvmlInforomObject_t::NVML_INFOROM_ECC`]* version 2.0 or higher to report aggregate location-based ECC counts. Requires *[`nvmlInforomObject_t::NVML_INFOROM_ECC`]* version 1.0 or higher to report all other ECC counts. Requires ECC Mode to be enabled.
     ///
     /// Detailed errors provide separate ECC counts for specific parts of the memory system.
     ///
     /// Reports zero for unsupported ECC error counters when a subset of ECC error counters are supported.
     ///
-    /// See [nvmlMemoryErrorType_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceEnums.html#group__nvmldeviceenums_1gac5469bd68b9fdcf78734471d86becb24)
+    /// See [`nvmlMemoryErrorType_t`]
     ///
     /// for a description of available bit types.
     ///
     /// See
     ///
-    /// [nvmlEccCounterType_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceEnums.html#group__nvmldeviceenums_1ga08978d1c4fb52b6a4c72b39de144f1d9)
+    /// [`nvmlEccCounterType_t`]
     ///
     /// for a description of available counter types.
     ///
     /// See
     ///
-    /// [nvmlEccErrorCounts_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlEccErrorCounts__t.html#structnvmleccerrorcounts__t) for a description of provided detailed ECC counts.
+    /// [`nvmlEccErrorCounts_t`] for a description of provided detailed ECC counts.
     ///
     /// See also
     ///
     /// [`nvmlDeviceClearEccErrorCounts`].
+    ///
+    /// Deprecated: This API supports only a fixed set of ECC error locations On different GPU architectures different locations are supported See [`nvmlDeviceGetMemoryErrorCounter`].
     ///
     /// # Parameters
     ///
@@ -8608,6 +9804,16 @@ singe_loader::functions! { LIBRARY;
     /// - `errorType`: Flag that specifies the type of the errors.
     /// - `counterType`: Flag that specifies the counter-type of the errors.
     /// - `eccCounts`: Reference in which to return the specified ECC errors.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `eccCounts` has been populated.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device`, `errorType` or `counterType` is invalid, or `eccCounts` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
+    #[deprecated]
     pub fn nvmlDeviceGetDetailedEccErrors(
         device: nvmlDevice_t,
         errorType: nvmlMemoryErrorType_t,
@@ -8624,19 +9830,21 @@ singe_loader::functions! { LIBRARY;
     ///
     /// Requires ECC Mode to be enabled.
     ///
-    /// See [nvmlMemoryErrorType_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceEnums.html#group__nvmldeviceenums_1gac5469bd68b9fdcf78734471d86becb24)
+    /// See [`nvmlMemoryErrorType_t`]
     ///
     /// for a description of available memory error types.
     ///
     /// See
     ///
-    /// [nvmlEccCounterType_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceEnums.html#group__nvmldeviceenums_1ga08978d1c4fb52b6a4c72b39de144f1d9)
+    /// [`nvmlEccCounterType_t`]
     ///
     /// for a description of available counter types.
     ///
     /// See
     ///
-    /// [nvmlMemoryLocation_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceEnums.html#group__nvmldeviceenums_1ga9bcbee49054a953d333d4aa11e8b9c25) for a description of available counter locations.
+    /// [`nvmlMemoryLocation_t`] for a description of available counter locations.
+    ///
+    /// Note: On MIG-enabled GPUs, per instance information can be queried using specific MIG device handles. Per instance information is currently only supported for non-DRAM uncorrectable volatile errors. Querying volatile errors using device handles is currently not supported.
     ///
     /// # Parameters
     ///
@@ -8645,6 +9853,15 @@ singe_loader::functions! { LIBRARY;
     /// - `counterType`: Flag that specifies the counter-type of the errors.
     /// - `locationType`: Specifies the location of the counter.
     /// - `count`: Reference in which to return the ECC counter.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `count` has been populated.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device`, `bitTyp`,e `counterType` or `locationType` is invalid, or `count` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support ECC error reporting in the specified memory.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetMemoryErrorCounter(
         device: nvmlDevice_t,
         errorType: nvmlMemoryErrorType_t,
@@ -8658,12 +9875,25 @@ singe_loader::functions! { LIBRARY;
     ///
     /// For Fermi or newer fully supported devices.
     ///
-    /// See [nvmlUtilization_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlUtilization__t.html#structnvmlutilization__t) for details on available utilization rates.
+    /// See [`nvmlUtilization_t`] for details on available utilization rates.
+    ///
+    /// Note: During driver initialization when ECC is enabled one can see high GPU and Memory Utilization readings. This is caused by ECC Memory Scrubbing mechanism that is performed during driver initialization.
+    ///
+    /// Note: On MIG-enabled GPUs, querying device utilization rates is not currently supported.
     ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `utilization`: Reference in which to return the utilization information.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `utilization` has been populated.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `utilization` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetUtilizationRates(
         device: nvmlDevice_t,
         utilization: *mut nvmlUtilization_t,
@@ -8674,11 +9904,22 @@ singe_loader::functions! { LIBRARY;
     ///
     /// For Kepler or newer fully supported devices.
     ///
+    /// Note: On MIG-enabled GPUs, querying encoder utilization is not currently supported.
+    ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `utilization`: Reference to an unsigned int for encoder utilization info.
     /// - `samplingPeriodUs`: Reference to an unsigned int for the sampling period in US.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `utilization` has been populated.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid, `utilization` is NULL, or `samplingPeriodUs` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetEncoderUtilization(
         device: nvmlDevice_t,
         utilization: *mut ::core::ffi::c_uint,
@@ -8695,6 +9936,15 @@ singe_loader::functions! { LIBRARY;
     /// - `device`: The identifier of the target device.
     /// - `encoderQueryType`: Type of encoder to query.
     /// - `encoderCapacity`: Reference to an unsigned int for the encoder capacity.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `encoderCapacity` is fetched.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `encoderCapacity` is NULL, or `device` or `encoderQueryType` are invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if device does not support the encoder specified in `encodeQueryType`.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetEncoderCapacity(
         device: nvmlDevice_t,
         encoderQueryType: nvmlEncoderType_t,
@@ -8712,6 +9962,14 @@ singe_loader::functions! { LIBRARY;
     /// - `sessionCount`: Reference to an unsigned int for count of active encoder sessions.
     /// - `averageFps`: Reference to an unsigned int for trailing average FPS of all active sessions.
     /// - `averageLatency`: Reference to an unsigned int for encode latency in microseconds.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `sessionCount`, `averageFps` and `averageLatency` is fetched.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `sessionCount`, or `device` or `averageFps`, or `averageLatency` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetEncoderStats(
         device: nvmlDevice_t,
         sessionCount: *mut ::core::ffi::c_uint,
@@ -8724,7 +9982,7 @@ singe_loader::functions! { LIBRARY;
     ///
     /// An array of active encoder sessions is returned in the caller-supplied buffer pointed at by `sessionInfos`. The array element count is passed in `sessionCount`, and `sessionCount` is used to return the number of sessions written to the buffer.
     ///
-    /// If the supplied buffer is not large enough to accommodate the active session array, the function returns [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`], with the element count of [nvmlEncoderSessionInfo_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlEncoderSessionInfo__t.html#structnvmlencodersessioninfo__t) array required in `sessionCount`. To query the number of active encoder sessions, call this function with \*sessionCount = 0. The code will return [`nvmlReturn_t::NVML_SUCCESS`] with number of active encoder sessions updated in \*sessionCount.
+    /// If the supplied buffer is not large enough to accommodate the active session array, the function returns [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`], with the element count of [`nvmlEncoderSessionInfo_t`] array required in `sessionCount`. To query the number of active encoder sessions, call this function with \*sessionCount = 0. The code will return [`nvmlReturn_t::NVML_SUCCESS`] with number of active encoder sessions updated in \*sessionCount.
     ///
     /// For Maxwell or newer fully supported devices.
     ///
@@ -8733,6 +9991,16 @@ singe_loader::functions! { LIBRARY;
     /// - `device`: The identifier of the target device.
     /// - `sessionCount`: Reference to caller supplied array size, and returns the number of sessions.
     /// - `sessionInfos`: Reference in which to return the session information.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `sessionInfos` is fetched.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`]: if `sessionCount` is too small, array element count is returned in `sessionCount`.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `sessionCount` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if this query is not supported by `device`.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetEncoderSessions(
         device: nvmlDevice_t,
         sessionCount: *mut ::core::ffi::c_uint,
@@ -8744,11 +10012,22 @@ singe_loader::functions! { LIBRARY;
     ///
     /// For Kepler or newer fully supported devices.
     ///
+    /// Note: On MIG-enabled GPUs, querying decoder utilization is not currently supported.
+    ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `utilization`: Reference to an unsigned int for decoder utilization info.
     /// - `samplingPeriodUs`: Reference to an unsigned int for the sampling period in US.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `utilization` has been populated.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid, `utilization` is NULL, or `samplingPeriodUs` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetDecoderUtilization(
         device: nvmlDevice_t,
         utilization: *mut ::core::ffi::c_uint,
@@ -8760,11 +10039,22 @@ singe_loader::functions! { LIBRARY;
     ///
     /// For Turing or newer fully supported devices.
     ///
+    /// Note: On MIG-enabled GPUs, querying decoder utilization is not currently supported.
+    ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `utilization`: Reference to an unsigned int for jpg utilization info.
     /// - `samplingPeriodUs`: Reference to an unsigned int for the sampling period in US.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `utilization` has been populated.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid, `utilization` is NULL, or `samplingPeriodUs` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetJpgUtilization(
         device: nvmlDevice_t,
         utilization: *mut ::core::ffi::c_uint,
@@ -8776,11 +10066,22 @@ singe_loader::functions! { LIBRARY;
     ///
     /// For Turing or newer fully supported devices.
     ///
+    /// Note: On MIG-enabled GPUs, querying decoder utilization is not currently supported.
+    ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `utilization`: Reference to an unsigned int for ofa utilization info.
     /// - `samplingPeriodUs`: Reference to an unsigned int for the sampling period in US.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `utilization` has been populated.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid, `utilization` is NULL, or `samplingPeriodUs` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetOfaUtilization(
         device: nvmlDevice_t,
         utilization: *mut ::core::ffi::c_uint,
@@ -8795,7 +10096,15 @@ singe_loader::functions! { LIBRARY;
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
-    /// - `fbcStats`: Reference to [nvmlFBCStats_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlFBCStats__t.html#structnvmlfbcstats__t) structure containing NvFBC stats.
+    /// - `fbcStats`: Reference to [`nvmlFBCStats_t`] structure containing NvFBC stats.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `fbcStats` is fetched.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `fbcStats` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetFBCStats(
         device: nvmlDevice_t,
         fbcStats: *mut nvmlFBCStats_t,
@@ -8806,15 +10115,26 @@ singe_loader::functions! { LIBRARY;
     ///
     /// An array of active FBC sessions is returned in the caller-supplied buffer pointed at by `sessionInfo`. The array element count is passed in `sessionCount`, and `sessionCount` is used to return the number of sessions written to the buffer.
     ///
-    /// If the supplied buffer is not large enough to accommodate the active session array, the function returns [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`], with the element count of [nvmlFBCSessionInfo_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlFBCSessionInfo__t.html#structnvmlfbcsessioninfo__t) array required in `sessionCount`. To query the number of active FBC sessions, call this function with \*sessionCount = 0. The code will return [`nvmlReturn_t::NVML_SUCCESS`] with number of active FBC sessions updated in \*sessionCount.
+    /// If the supplied buffer is not large enough to accommodate the active session array, the function returns [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`], with the element count of [`nvmlFBCSessionInfo_t`] array required in `sessionCount`. To query the number of active FBC sessions, call this function with \*sessionCount = 0. The code will return [`nvmlReturn_t::NVML_SUCCESS`] with number of active FBC sessions updated in \*sessionCount.
     ///
     /// For Maxwell or newer fully supported devices.
+    ///
+    /// Note: hResolution, vResolution, averageFPS and averageLatency data for a FBC session returned in `sessionInfo` may be zero if there are no new frames captured since the session started.
     ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `sessionCount`: Reference to caller supplied array size, and returns the number of sessions.
     /// - `sessionInfo`: Reference in which to return the session information.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `sessionInfo` is fetched.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`]: if `sessionCount` is too small, array element count is returned in `sessionCount`.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `sessionCount` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetFBCSessions(
         device: nvmlDevice_t,
         sessionCount: *mut ::core::ffi::c_uint,
@@ -8828,7 +10148,7 @@ singe_loader::functions! { LIBRARY;
     ///
     /// On Windows platforms the device driver can run in either WDDM, MCDM or WDM (TCC) modes. If a display is attached to the device it must run in WDDM mode. MCDM mode is preferred if a display is not attached. TCC mode is deprecated. Driver-model availability is architecture-specific; attempting to set an unsupported driver model returns [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`].
     ///
-    /// See [nvmlDriverModel_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceEnums.html#group__nvmldeviceenums_1gab430456172f55466d483eb950f0f57e1) for details on available driver models.
+    /// See [`nvmlDriverModel_t`] for details on available driver models.
     ///
     /// See also
     ///
@@ -8839,6 +10159,15 @@ singe_loader::functions! { LIBRARY;
     /// - `device`: The identifier of the target device.
     /// - `current`: Reference in which to return the current driver model.
     /// - `pending`: Reference in which to return the pending driver model.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if either `current` and/or `pending` have been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or both `current` and `pending` are NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the platform is not windows.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetDriverModel_v2(
         device: nvmlDevice_t,
         current: *mut nvmlDriverModel_t,
@@ -8857,6 +10186,15 @@ singe_loader::functions! { LIBRARY;
     /// - `device`: The identifier of the target device.
     /// - `version`: Reference to which to return the VBIOS version.
     /// - `length`: The maximum allowed length of the string returned in `version`.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `version` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid, or `version` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`]: if `length` is too small.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetVbiosVersion(
         device: nvmlDevice_t,
         version: *mut ::core::ffi::c_char,
@@ -8872,6 +10210,15 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `bridgeHierarchy`: Reference to the returned bridge chip Hierarchy.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if bridge chip exists.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid, or `bridgeInfo` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if bridge chip not supported on the device.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetBridgeChipInfo(
         device: nvmlDevice_t,
         bridgeHierarchy: *mut nvmlBridgeChipHierarchy_t,
@@ -8894,11 +10241,24 @@ singe_loader::functions! { LIBRARY;
     ///
     /// [`nvmlSystemGetProcessName`].
     ///
+    /// Note: In MIG mode, if device handle is provided, the API returns aggregate information, only if the caller has appropriate privileges. Per-instance information can be queried by using specific MIG device handles. Querying per-instance information using MIG device handles is not supported if the device is in vGPU Host virtualization mode.
+    ///
     /// # Parameters
     ///
     /// - `device`: The device handle or MIG device handle.
     /// - `infoCount`: Reference in which to provide the `infos` array size, and to return the number of returned elements.
     /// - `infos`: Reference in which to return the process information.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `infoCount` and `infos` have been populated.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`]: if `infoCount` indicates that the `infos` array is too small `infoCount` will contain minimal amount of space necessary for the call to complete.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: if the user doesn’t have permission to perform this operation.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid, either of `infoCount` or `infos` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if this query is not supported by `device`.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetComputeRunningProcesses_v3(
         device: nvmlDevice_t,
         infoCount: *mut ::core::ffi::c_uint,
@@ -8922,11 +10282,24 @@ singe_loader::functions! { LIBRARY;
     ///
     /// [`nvmlSystemGetProcessName`].
     ///
+    /// Note: In MIG mode, if device handle is provided, the API returns aggregate information, only if the caller has appropriate privileges. Per-instance information can be queried by using specific MIG device handles. Querying per-instance information using MIG device handles is not supported if the device is in vGPU Host virtualization mode.
+    ///
     /// # Parameters
     ///
     /// - `device`: The device handle or MIG device handle.
     /// - `infoCount`: Reference in which to provide the `infos` array size, and to return the number of returned elements.
     /// - `infos`: Reference in which to return the process information.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `infoCount` and `infos` have been populated.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`]: if `infoCount` indicates that the `infos` array is too small `infoCount` will contain minimal amount of space necessary for the call to complete.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: if the user doesn’t have permission to perform this operation.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid, either of `infoCount` or `infos` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if this query is not supported by `device`.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetGraphicsRunningProcesses_v3(
         device: nvmlDevice_t,
         infoCount: *mut ::core::ffi::c_uint,
@@ -8950,11 +10323,23 @@ singe_loader::functions! { LIBRARY;
     ///
     /// [`nvmlSystemGetProcessName`].
     ///
+    /// Note: In MIG mode, if device handle is provided, the API returns aggregate information, only if the caller has appropriate privileges. Per-instance information can be queried by using specific MIG device handles. Querying per-instance information using MIG device handles is not supported if the device is in vGPU Host virtualization mode.
+    ///
     /// # Parameters
     ///
     /// - `device`: The device handle or MIG device handle.
     /// - `infoCount`: Reference in which to provide the `infos` array size, and to return the number of returned elements.
     /// - `infos`: Reference in which to return the process information.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `infoCount` and `infos` have been populated.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`]: if `infoCount` indicates that the `infos` array is too small `infoCount` will contain minimal amount of space necessary for the call to complete.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid, either of `infoCount` or `infos` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if this query is not supported by `device`.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetMPSComputeRunningProcesses_v3(
         device: nvmlDevice_t,
         infoCount: *mut ::core::ffi::c_uint,
@@ -8974,10 +10359,23 @@ singe_loader::functions! { LIBRARY;
     ///
     /// Keep in mind that information returned by this call is dynamic and the number of elements might change in time. Allocate more space for *plist->procArray* table in case new processes are spawned.
     ///
+    /// Note: In MIG mode, if device handle is provided, the API returns aggregate information, only if the caller has appropriate privileges. Per-instance information can be queried by using specific MIG device handles. Querying per-instance information using MIG device handles is not supported if the device is in vGPU Host virtualization mode. Protected memory usage is currently not available in MIG mode and in windows.
+    ///
     /// # Parameters
     ///
     /// - `device`: The device handle or MIG device handle.
     /// - `plist`: Reference in which to process detail list *plist->version* The api version *plist->mode* The process mode *plist->procArray* Reference in which to return the process information *plist->numProcArrayEntries* Proc array size of returned entries.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if *plist->numprocArrayEntries* and *plist->procArray* have been populated.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`]: if *plist->numprocArrayEntries* indicates that the *plist->procArray* is too small *plist->numprocArrayEntries* will contain minimal amount of space necessary for the call to complete.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: if the user doesn’t have permission to perform this operation.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid, `plist` is NULL, *plist->version* is invalid, *plist->mode* is invalid,.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if this query is not supported by `device`.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetRunningProcessDetailList(
         device: nvmlDevice_t,
         plist: *mut nvmlProcessDetailList_t,
@@ -8993,6 +10391,15 @@ singe_loader::functions! { LIBRARY;
     /// - `device1`: The first GPU device.
     /// - `device2`: The second GPU device.
     /// - `onSameBoard`: Reference in which to return the status. Non-zero indicates that the GPUs are on the same board.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `onSameBoard` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `dev1` or `dev2` are invalid or `onSameBoard` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if this check is not supported by the device.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the either GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceOnSameBoard(
         device1: nvmlDevice_t,
         device2: nvmlDevice_t,
@@ -9002,19 +10409,28 @@ singe_loader::functions! { LIBRARY;
 singe_loader::functions! { LIBRARY;
     /// Retrieves the root/admin permissions on the target API.
     ///
-    /// See `nvmlRestrictedAPI_t` for the list of supported APIs. If an API is restricted only root users can call that API. See [`nvmlDeviceSetAPIRestriction`] to change current permissions.
+    /// See [`nvmlRestrictedAPI_t`] for the list of supported APIs. If an API is restricted only root users can call that API. See [`nvmlDeviceSetAPIRestriction`] to change current permissions.
     ///
     /// For all fully supported products.
     ///
     /// See also
     ///
-    /// [nvmlRestrictedAPI_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceEnums.html#group__nvmldeviceenums_1ga05bf18d5df6e163cdb8b26ce93bbf797).
+    /// [`nvmlRestrictedAPI_t`].
     ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `apiType`: Target API type for this operation.
     /// - `isRestricted`: Reference in which to return the current restriction [`nvmlEnableState_t::NVML_FEATURE_ENABLED`] indicates that the API is root-only [`nvmlEnableState_t::NVML_FEATURE_DISABLED`] indicates that the API is accessible to all users.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `isRestricted` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid, `apiType` incorrect or `isRestricted` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if this query is not supported by the device or the device does not support the feature that is being queried (E.G. Enabling/disabling Auto Boosted clocks is not supported by the device).
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetAPIRestriction(
         device: nvmlDevice_t,
         apiType: nvmlRestrictedAPI_t,
@@ -9028,13 +10444,15 @@ singe_loader::functions! { LIBRARY;
     ///
     /// Based on type, this method can be used to fetch the power, utilization or clock samples maintained in the buffer by the driver.
     ///
-    /// Power, Utilization and Clock samples are returned as type “unsigned int” for the union [nvmlValue_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/unionnvmlValue__t.html#unionnvmlvalue__t).
+    /// Power, Utilization and Clock samples are returned as type “unsigned int” for the union [`nvmlValue_t`].
     ///
     /// To get the size of samples that user needs to allocate, the method is invoked with samples set to NULL. The returned samplesCount will provide the number of samples that can be queried. The user needs to allocate the buffer with size as samplesCount \* sizeof(nvmlSample_t).
     ///
     /// lastSeenTimeStamp represents CPU timestamp in microseconds. Set it to 0 to fetch all the samples maintained by the underlying buffer. Set lastSeenTimeStamp to one of the timeStamps retrieved from the date of the previous query to get more recent samples.
     ///
     /// This method fetches the number of entries which can be accommodated in the provided samples array, and the reference samplesCount is updated to indicate how many samples were actually retrieved. The advantage of using this method for samples in contrast to polling via existing methods is to get get higher frequency data at lower polling cost.
+    ///
+    /// Note: On MIG-enabled GPUs, querying the following sample types, [`nvmlSamplingType_t::NVML_GPU_UTILIZATION_SAMPLES`], [`nvmlSamplingType_t::NVML_MEMORY_UTILIZATION_SAMPLES`], [`nvmlSamplingType_t::NVML_ENC_UTILIZATION_SAMPLES`] and [`nvmlSamplingType_t::NVML_DEC_UTILIZATION_SAMPLES`], is not currently supported.
     ///
     /// # Parameters
     ///
@@ -9044,6 +10462,16 @@ singe_loader::functions! { LIBRARY;
     /// - `sampleValType`: Output parameter to represent the type of sample value as described in nvmlSampleVal_t.
     /// - `sampleCount`: Reference to provide the number of elements which can be queried in samples array.
     /// - `samples`: Reference in which samples are returned.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if samples are successfully retrieved.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid, `samplesCount` is NULL or reference to `sampleCount` is 0 for non null `samples`.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if this query is not supported by the device.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_FOUND`]: if sample entries are not found.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetSamples(
         device: nvmlDevice_t,
         type_: nvmlSamplingType_t,
@@ -9060,18 +10488,27 @@ singe_loader::functions! { LIBRARY;
     ///
     /// For Kepler or newer fully supported devices.
     ///
+    /// Note: In MIG mode, if device handle is provided, the API returns aggregate information, only if the caller has appropriate privileges. Per-instance information can be queried by using specific MIG device handles.
+    ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `bar1Memory`: Reference in which BAR1 memory information is returned.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if BAR1 memory is successfully retrieved.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid, `bar1Memory` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if this query is not supported by the device.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetBAR1MemoryInfo(
         device: nvmlDevice_t,
         bar1Memory: *mut nvmlBAR1Memory_t,
     ) -> nvmlReturn_t;
 }
 singe_loader::functions! { LIBRARY;
-    /// [Deprecated:](https://docs.nvidia.com/deploy/nvml-api/latest/api/deprecated.html#deprecated_1_deprecated000026):   Use [`nvmlDeviceGetFieldValues`] to query this data. This API will be removed in CUDA 14.0.
-    ///
     /// Translations are as follows:
     ///
     /// [`nvmlPerfPolicyType_t::NVML_PERF_POLICY_POWER`] -> NVML_FI_DEV_CLOCKS_EVENT_REASON_SW_POWER_CAP
@@ -9082,6 +10519,9 @@ singe_loader::functions! { LIBRARY;
     /// [`nvmlPerfPolicyType_t::NVML_PERF_POLICY_RELIABILITY`] -> NVML_FI_DEV_PERF_POLICY_RELIABILITY
     /// [`nvmlPerfPolicyType_t::NVML_PERF_POLICY_TOTAL_APP_CLOCKS`] -> DEPRECATED, Do not use
     /// [`nvmlPerfPolicyType_t::NVML_PERF_POLICY_TOTAL_BASE_CLOCKS`] -> NVML_FI_DEV_PERF_POLICY_TOTAL_BASE_CLOCKS.
+    ///
+    /// Deprecated: Use [`nvmlDeviceGetFieldValues`] to query this data. This API will be removed in CUDA 14.0.
+    #[deprecated]
     pub fn nvmlDeviceGetViolationStatus(
         device: nvmlDevice_t,
         perfPolicyType: nvmlPerfPolicyType_t,
@@ -9095,6 +10535,14 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `irqNum`: The interrupt number associated with the specified device.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if irq number is successfully retrieved.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid, or `irqNum` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if this query is not supported by the device.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
     pub fn nvmlDeviceGetIrqNum(
         device: nvmlDevice_t,
         irqNum: *mut ::core::ffi::c_uint,
@@ -9103,10 +10551,20 @@ singe_loader::functions! { LIBRARY;
 singe_loader::functions! { LIBRARY;
     /// Gets the device’s core count.
     ///
+    /// Note: On MIG-enabled GPUs, querying the device’s core count is currently not supported using this API. Please use [`nvmlDeviceGetGpuInstanceProfileInfo`] to fetch the MIG device’s core count.
+    ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `numCores`: The number of cores for the specified device.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if GPU core count is successfully retrieved.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid, or `numCores` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if this query is not supported by the device or a mig device.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
     pub fn nvmlDeviceGetNumGpuCores(
         device: nvmlDevice_t,
         numCores: *mut ::core::ffi::c_uint,
@@ -9119,6 +10577,14 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `powerSource`: The power source of the device.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if the current power source was successfully retrieved.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid, or `powerSource` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if this query is not supported by the device.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
     pub fn nvmlDeviceGetPowerSource(
         device: nvmlDevice_t,
         powerSource: *mut nvmlPowerSource_t,
@@ -9131,6 +10597,14 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `busWidth`: The devices’s memory bus width.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if the memory bus width is successfully retrieved.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid, or `busWidth` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if this query is not supported by the device.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
     pub fn nvmlDeviceGetMemoryBusWidth(
         device: nvmlDevice_t,
         busWidth: *mut ::core::ffi::c_uint,
@@ -9143,6 +10617,14 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `maxSpeed`: The devices’s PCIE Max Link speed in MBPS.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if PCIe Max Link Speed is successfully retrieved.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid, or `maxSpeed` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if this query is not supported by the device.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
     pub fn nvmlDeviceGetPcieLinkMaxSpeed(
         device: nvmlDevice_t,
         maxSpeed: *mut ::core::ffi::c_uint,
@@ -9155,6 +10637,14 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `pcieSpeed`: The devices’s PCIe Max Link speed in Mbps.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `pcieSpeed` has been retrieved.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `pcieSpeed` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support PCIe speed getting.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetPcieSpeed(
         device: nvmlDevice_t,
         pcieSpeed: *mut ::core::ffi::c_uint,
@@ -9167,6 +10657,14 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `adaptiveClockStatus`: The current adaptive clocking status, either NVML_ADAPTIVE_CLOCKING_INFO_STATUS_DISABLED or NVML_ADAPTIVE_CLOCKING_INFO_STATUS_ENABLED.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if the current adaptive clocking status is successfully retrieved.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid, or `adaptiveClockStatus` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if this query is not supported by the device.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
     pub fn nvmlDeviceGetAdaptiveClockInfoStatus(
         device: nvmlDevice_t,
         adaptiveClockStatus: *mut ::core::ffi::c_uint,
@@ -9177,7 +10675,7 @@ singe_loader::functions! { LIBRARY;
     ///
     /// return
     ///
-    /// * [`nvmlReturn_enum::NVML_SUCCESS`] if the bus `type` is successfully retreived
+    /// * [`nvmlReturn_enum::NVML_SUCCESS`] if the bus `type` is successfully retrieved
     /// * [`nvmlReturn_enum::NVML_ERROR_UNINITIALIZED`] if the library has not been successfully initialized
     /// * [`nvmlReturn_enum::NVML_ERROR_INVALID_ARGUMENT`] if `device` is invalid or `type` is NULL
     /// * [`nvmlReturn_enum::NVML_ERROR_UNKNOWN`] on any unexpected error.
@@ -9192,18 +10690,24 @@ singe_loader::functions! { LIBRARY;
     ) -> nvmlReturn_t;
 }
 singe_loader::functions! { LIBRARY;
-    /// [Deprecated:](https://docs.nvidia.com/deploy/nvml-api/latest/api/deprecated.html#deprecated_1_deprecated000027):   Will be deprecated in a future release. Use [`nvmlDeviceGetGpuFabricInfoV`] instead
-    ///
     /// Get fabric information associated with the device.
     ///
     /// For Hopper or newer fully supported devices.
     ///
     /// On Hopper + NVSwitch systems, GPU is registered with the NVIDIA Fabric Manager Upon successful registration, the GPU is added to the NVLink fabric to enable peer-to-peer communication. This API reports the current state of the GPU in the NVLink fabric along with other useful information.
     ///
+    /// Deprecated: Will be deprecated in a future release. Use [`nvmlDeviceGetGpuFabricInfoV`] instead.
+    ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `gpuFabricInfo`: Information about GPU fabric state.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: Upon success.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If `device` doesn’t support gpu fabric.
+    #[deprecated]
     pub fn nvmlDeviceGetGpuFabricInfo(
         device: nvmlDevice_t,
         gpuFabricInfo: *mut nvmlGpuFabricInfo_t,
@@ -9214,10 +10718,23 @@ singe_loader::functions! { LIBRARY;
     ///
     /// For Hopper or newer fully supported devices.
     ///
+    /// Note: The caller must set the [`nvmlGpuFabricInfoV_t::version`](nvmlGpuFabricInfo_v3_t::version) field to the appropriate version prior to calling this function. For example:
+    ///
+    /// ```text
+    /// nvmlGpuFabricInfoV_t fabricInfo =
+    /// { .version = nvmlGpuFabricInfo_v2 };
+    /// nvmlReturn_t result = nvmlDeviceGetGpuFabricInfoV(device,&fabricInfo);
+    /// ```
+    ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `gpuFabricInfo`: Information about GPU fabric state.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: Upon success.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If `device` doesn’t support gpu fabric.
     pub fn nvmlDeviceGetGpuFabricInfoV(
         device: nvmlDevice_t,
         gpuFabricInfo: *mut nvmlGpuFabricInfoV_t,
@@ -9230,12 +10747,23 @@ singe_loader::functions! { LIBRARY;
     ///
     /// On Hopper systems, the driver reports Unicast Pointer and Multicast Pointer cliques. On Blackwell and Rubin, Unicast Logical Endpoint and Multicast Logical Endpoint are additionally reported.
     ///
+    /// ```text
+    /// nvmlGpuFabricInfo_v4_t fabricInfo = {0};
+    /// nvmlReturn_t result = nvmlDeviceGetGpuFabricInfo_v4(device, &fabricInfo);
+    /// ```
+    ///
     /// For Hopper or newer fully supported devices.
     ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `gpuFabricInfo`: Information about GPU fabric state including per-type cliques.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: Upon success.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If `device` doesn’t support gpu fabric.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `device` or `gpuFabricInfo` is invalid.
     pub fn nvmlDeviceGetGpuFabricInfo_v4(
         device: nvmlDevice_t,
         gpuFabricInfo: *mut nvmlGpuFabricInfo_v4_t,
@@ -9249,6 +10777,13 @@ singe_loader::functions! { LIBRARY;
     /// # Parameters
     ///
     /// - `capabilities`: System CC capabilities
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `capabilities` were successfully queried.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `capabilities` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if this query is not supported by the device.
     pub fn nvmlSystemGetConfComputeCapabilities(
         capabilities: *mut nvmlConfComputeSystemCaps_t,
     ) -> nvmlReturn_t;
@@ -9261,6 +10796,13 @@ singe_loader::functions! { LIBRARY;
     /// # Parameters
     ///
     /// - `state`: System CC State
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `state` were successfully queried.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `state` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if this query is not supported by the device.
     pub fn nvmlSystemGetConfComputeState(
         state: *mut nvmlConfComputeSystemState_t,
     ) -> nvmlReturn_t;
@@ -9274,6 +10816,13 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: Device handle.
     /// - `memInfo`: Protected/Unprotected Memory sizes.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `memInfo` were successfully queried.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `memInfo` or `device` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if this query is not supported by the device.
     pub fn nvmlDeviceGetConfComputeMemSizeInfo(
         device: nvmlDevice_t,
         memInfo: *mut nvmlConfComputeMemSizeInfo_t,
@@ -9307,6 +10856,14 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `memory`: Reference in which to return the memory information.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `memory` has been populated.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `memory` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if this query is not supported by the device.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetConfComputeProtectedMemoryUsage(
         device: nvmlDevice_t,
         memory: *mut nvmlMemory_t,
@@ -9321,6 +10878,14 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `gpuCert`: Reference in which to return the gpu certificate information.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `gpu` certificate info has been populated.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `memory` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if this query is not supported by the device.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetConfComputeGpuCertificate(
         device: nvmlDevice_t,
         gpuCert: *mut nvmlConfComputeGpuCertificate_t,
@@ -9335,6 +10900,14 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `gpuAtstReport`: Reference in which to return the gpu attestation report.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `gpu` attestation report has been populated.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `memory` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if this query is not supported by the device.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetConfComputeGpuAttestationReport(
         device: nvmlDevice_t,
         gpuAtstReport: *mut nvmlConfComputeGpuAttestationReport_t,
@@ -9348,6 +10921,14 @@ singe_loader::functions! { LIBRARY;
     /// # Parameters
     ///
     /// - `pKeyRotationThrInfo`: Reference in which to return the key rotation threshold data
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `gpu` key rotation threshold info has been populated.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `memory` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if this query is not supported by the device.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlSystemGetConfComputeKeyRotationThresholdInfo(
         pKeyRotationThrInfo: *mut nvmlConfComputeGetKeyRotationThresholdInfo_t,
     ) -> nvmlReturn_t;
@@ -9361,6 +10942,13 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: Device Handle.
     /// - `sizeKiB`: Unprotected Memory size to be set in KiB.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `sizeKiB` successfully set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if this query is not supported by the device.
     pub fn nvmlDeviceSetConfComputeUnprotectedMemSize(
         device: nvmlDevice_t,
         sizeKiB: ::core::ffi::c_ulonglong,
@@ -9395,6 +10983,15 @@ singe_loader::functions! { LIBRARY;
     /// # Parameters
     ///
     /// - `pKeyRotationThrInfo`: Reference to the key rotation threshold data
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `key` rotation threshold max attacker advantage has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `memory` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_STATE`]: if confidential compute GPU ready state is enabled.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if this query is not supported by the device.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlSystemSetConfComputeKeyRotationThresholdInfo(
         pKeyRotationThrInfo: *mut nvmlConfComputeSetKeyRotationThresholdInfo_t,
     ) -> nvmlReturn_t;
@@ -9407,6 +11004,16 @@ singe_loader::functions! { LIBRARY;
     /// # Parameters
     ///
     /// - `settings`: System CC settings
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: If the query is success.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: If the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `device` is invalid or `counters` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: If the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_ARGUMENT_VERSION_MISMATCH`]: If the provided version is invalid/unsupported.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: On any unexpected error.
     pub fn nvmlSystemGetConfComputeSettings(
         settings: *mut nvmlSystemConfComputeSettings_t,
     ) -> nvmlReturn_t;
@@ -9420,6 +11027,13 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: Device handle.
     /// - `version`: The retrieved GSP firmware version.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if GSP firmware version is successfully retrieved.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or GSP `version` pointer is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if GSP firmware is not enabled for GPU.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetGspFirmwareVersion(
         device: nvmlDevice_t,
         version: *mut ::core::ffi::c_char,
@@ -9435,6 +11049,13 @@ singe_loader::functions! { LIBRARY;
     /// - `device`: Device handle.
     /// - `isEnabled`: Pointer to specify if GSP firmware is enabled.
     /// - `defaultMode`: Pointer to specify if GSP firmware is supported by default on `device`.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if GSP firmware mode is successfully retrieved.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or any of `isEnabled` or `defaultMode` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if GSP firmware is not enabled for GPU.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetGspFirmwareMode(
         device: nvmlDevice_t,
         isEnabled: *mut ::core::ffi::c_uint,
@@ -9452,6 +11073,16 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `status`: Returns SRAM ECC error status.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: If `limit` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: If the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `device` is invalid or `counters` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: If the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_ARGUMENT_VERSION_MISMATCH`]: If the version of [`nvmlEccSramErrorStatus_t`] is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: On any unexpected error.
     pub fn nvmlDeviceGetSramEccErrorStatus(
         device: nvmlDevice_t,
         status: *mut nvmlEccSramErrorStatus_t,
@@ -9488,10 +11119,21 @@ singe_loader::functions! { LIBRARY;
     ///
     /// [`NVML_FI_DEV_POWER_CURRENT_LIMIT`].
     ///
+    /// Note: Limit is not persistent across reboots or driver unloads. Enable persistent mode to prevent driver from unloading when no application is using the device.
+    ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `powerValue`: Power management limit in milliwatts to set.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `limit` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `powerValue` is NULL or contains invalid values.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceSetPowerManagementLimit_v2(
         device: nvmlDevice_t,
         powerValue: *mut nvmlPowerValue_v2_t,
@@ -9504,10 +11146,20 @@ singe_loader::functions! { LIBRARY;
     ///
     /// See [`nvmlDeviceGetAccountingStats`] for more details. See [`nvmlDeviceSetAccountingMode`].
     ///
+    /// Note: In the MPS locality-domain view, this API returns the physical parent’s accounting mode as reported by MPS. See [MPS Locality Domain Device Enumeration](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlMpsDeviceEnumeration.html#group__nvmlmpsdeviceenumeration).
+    ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `mode`: Reference in which to return the current accounting mode.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if the mode has been successfully retrieved.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `mode` are NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device doesn’t support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetAccountingMode(
         device: nvmlDevice_t,
         mode: *mut nvmlEnableState_t,
@@ -9518,19 +11170,36 @@ singe_loader::functions! { LIBRARY;
     ///
     /// For Kepler or newer fully supported devices.
     ///
-    /// Accounting stats capture GPU utilization and other statistics across the lifetime of a process. Accounting stats can be queried during life time of the process and after its termination. The time field in [nvmlAccountingStats_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlAccountingStats__t.html#structnvmlaccountingstats__t) is reported as 0 during the lifetime of the process and updated to actual running time after its termination. Accounting stats are kept in a circular buffer, newly created processes overwrite information about old processes.
+    /// Accounting stats capture GPU utilization and other statistics across the lifetime of a process. Accounting stats can be queried during life time of the process and after its termination. The time field in [`nvmlAccountingStats_t`] is reported as 0 during the lifetime of the process and updated to actual running time after its termination. Accounting stats are kept in a circular buffer, newly created processes overwrite information about old processes.
     ///
-    /// See [nvmlAccountingStats_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlAccountingStats__t.html#structnvmlaccountingstats__t) for description of each returned metric. List of processes that can be queried can be retrieved from [`nvmlDeviceGetAccountingPids`].
+    /// See [`nvmlAccountingStats_t`] for description of each returned metric. List of processes that can be queried can be retrieved from [`nvmlDeviceGetAccountingPids`].
     ///
     /// See also
     ///
     /// [`nvmlDeviceGetAccountingBufferSize`].
+    ///
+    /// Note: Accounting Mode needs to be on. See [`nvmlDeviceGetAccountingMode`].
+    ///
+    /// Note: Only compute and graphics applications stats can be queried. Monitoring applications stats can’t be queried since they don’t contribute to GPU utilization.
+    ///
+    /// Note: In case of pid collision stats of only the latest process (that terminated last) will be reported.
+    ///
+    /// Warning: On Kepler devices per process statistics are accurate only if there’s one process running on a GPU.
     ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `pid`: Process Id of the target process to query stats for.
     /// - `stats`: Reference in which to return the process’s accounting stats.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if stats have been successfully retrieved.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `stats` are NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_FOUND`]: if process stats were not found.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if `device` doesn’t support this feature or accounting mode is disabled or on vGPU host.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetAccountingStats(
         device: nvmlDevice_t,
         pid: ::core::ffi::c_uint,
@@ -9552,11 +11221,22 @@ singe_loader::functions! { LIBRARY;
     ///
     /// [`nvmlDeviceGetAccountingBufferSize`].
     ///
+    /// Note: In case of PID collision some processes might not be accessible before the circular buffer is full.
+    ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `count`: Reference in which to provide the `pids` array size, and to return the number of elements ready to be queried.
     /// - `pids`: Reference in which to return list of process ids.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if pids were successfully retrieved.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `count` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if `device` doesn’t support this feature or accounting mode is disabled or on vGPU host.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`]: if `count` is too small (`count` is set to expected value).
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetAccountingPids(
         device: nvmlDevice_t,
         count: *mut ::core::ffi::c_uint,
@@ -9582,6 +11262,14 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `bufferSize`: Reference in which to provide the size (in number of elements) of the circular buffer for accounting stats.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if buffer size was successfully retrieved.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `bufferSize` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device doesn’t support this feature or accounting mode is disabled.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetAccountingBufferSize(
         device: nvmlDevice_t,
         bufferSize: *mut ::core::ffi::c_uint,
@@ -9600,10 +11288,27 @@ singe_loader::functions! { LIBRARY;
     ///
     /// [`nvmlDeviceGetAccountingBufferSize`].
     ///
+    /// Note: Accounting Mode needs to be on. See [`nvmlDeviceGetAccountingMode`].
+    ///
+    /// Note: Only compute and graphics applications stats can be queried. Monitoring applications stats can’t be queried since they don’t contribute to GPU utilization.
+    ///
+    /// Note: In case of pid collision stats of only the latest process (that terminated last) will be reported.
+    ///
+    /// Warning: On Kepler devices per process statistics are accurate only if there’s one process running on a GPU.
+    ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `stats`: Reference in which to return the process’s accounting stats (v2).
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if stats (v2) have been successfully retrieved.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `stats` are NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_FOUND`]: if process stats were not found.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if `device` doesn’t support this feature or accounting mode is disabled or on vGPU host.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetAccountingStats_v2(
         device: nvmlDevice_t,
         stats: *mut nvmlAccountingStats_v2_t,
@@ -9622,6 +11327,16 @@ singe_loader::functions! { LIBRARY;
     /// - `cause`: Filter page addresses by cause of retirement.
     /// - `pageCount`: Reference in which to provide the `addresses` buffer size, and to return the number of retired pages that match `cause` Set to 0 to query the size without allocating an `addresses` buffer.
     /// - `addresses`: Buffer to write the page addresses into.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `pageCount` was populated and `addresses` was filled.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`]: if `pageCount` indicates the buffer is not large enough to store all the matching page addresses. `pageCount` is set to the needed size.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid, `pageCount` is NULL, `cause` is invalid, or `addresses` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device doesn’t support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetRetiredPages(
         device: nvmlDevice_t,
         cause: nvmlPageRetirementCause_t,
@@ -9636,6 +11351,8 @@ singe_loader::functions! { LIBRARY;
     ///
     /// For Kepler or newer fully supported devices.
     ///
+    /// Note: nvmlDeviceGetRetiredPages_v2 adds an additional timestamps parameter to return the time of each page’s retirement. This is supported for Pascal and newer architecture.
+    ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
@@ -9643,6 +11360,16 @@ singe_loader::functions! { LIBRARY;
     /// - `pageCount`: Reference in which to provide the `addresses` buffer size, and to return the number of retired pages that match `cause` Set to 0 to query the size without allocating an `addresses` buffer.
     /// - `addresses`: Buffer to write the page addresses into.
     /// - `timestamps`: Buffer to write the timestamps of page retirement, additional for _v2.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `pageCount` was populated and `addresses` was filled.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`]: if `pageCount` indicates the buffer is not large enough to store all the matching page addresses. `pageCount` is set to the needed size.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid, `pageCount` is NULL, `cause` is invalid, or `addresses` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device doesn’t support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetRetiredPages_v2(
         device: nvmlDevice_t,
         cause: nvmlPageRetirementCause_t,
@@ -9660,6 +11387,15 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `isPending`: Reference in which to return the pending status.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `isPending` was populated.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `isPending` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device doesn’t support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetRetiredPagesPendingStatus(
         device: nvmlDevice_t,
         isPending: *mut nvmlEnableState_t,
@@ -9672,6 +11408,8 @@ singe_loader::functions! { LIBRARY;
     ///
     /// For Ampere or newer fully supported devices.
     ///
+    /// Note: On MIG-enabled GPUs with active instances, querying the number of remapped rows is not supported.
+    ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
@@ -9679,6 +11417,13 @@ singe_loader::functions! { LIBRARY;
     /// - `uncRows`: Reference for number of rows remapped due to uncorrectable errors.
     /// - `isPending`: Reference for whether or not remappings are pending.
     /// - `failureOccurred`: Reference that is set when a remapping has failed in the past.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: Upon success.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `corrRows`, `uncRows`, `isPending` or `failureOccurred` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If MIG is enabled or if the device doesn’t support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: Unexpected error.
     pub fn nvmlDeviceGetRemappedRows(
         device: nvmlDevice_t,
         corrRows: *mut ::core::ffi::c_uint,
@@ -9696,6 +11441,11 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: Device handle.
     /// - `values`: Histogram values.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: On success.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: On any unexpected error.
     pub fn nvmlDeviceGetRowRemapperHistogram(
         device: nvmlDevice_t,
         values: *mut nvmlRowRemapperHistogramValues_t,
@@ -9708,6 +11458,12 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `arch`: Reference where architecture is returned, if call successful. Set to NVML_DEVICE_ARCH_\* upon success.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: Upon success.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: If library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `device` or `arch` (output refererence) are invalid.
     pub fn nvmlDeviceGetArchitecture(
         device: nvmlDevice_t,
         arch: *mut nvmlDeviceArchitecture_t,
@@ -9718,7 +11474,7 @@ singe_loader::functions! { LIBRARY;
     ///
     /// For Ampere or newer fully supported devices. Requires root user.
     ///
-    /// See [nvmlClkMonStatus_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlClkMonStatus__t.html#structnvmlclkmonstatus__t) for details on decoding the status output.
+    /// See [`nvmlClkMonStatus_t`] for details on decoding the status output.
     ///
     /// See also
     ///
@@ -9728,6 +11484,15 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `status`: Reference in which to return the clkmon fault status.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `status` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `status` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetClkMonStatus(
         device: nvmlDevice_t,
         status: *mut nvmlClkMonStatus_t,
@@ -9746,12 +11511,24 @@ singe_loader::functions! { LIBRARY;
     ///
     /// lastSeenTimeStamp represents the CPU timestamp in microseconds at which utilization samples were last read. Set it to 0 to read utilization based on all the samples maintained by the driver’s internal sample buffer. Set lastSeenTimeStamp to a timeStamp retrieved from a previous query to read utilization since the previous query.
     ///
+    /// Note: On MIG-enabled GPUs, querying process utilization is not currently supported.
+    ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `utilization`: Pointer to caller-supplied buffer in which guest process utilization samples are returned.
     /// - `processSamplesCount`: Pointer to caller-supplied array size, and returns number of processes running.
     /// - `lastSeenTimeStamp`: Return only samples with timestamp greater than lastSeenTimeStamp.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `utilization` has been populated.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid, `utilization` is NULL, or `samplingPeriodUs` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_FOUND`]: if sample entries are not found.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetProcessUtilization(
         device: nvmlDevice_t,
         utilization: *mut nvmlProcessUtilizationSample_t,
@@ -9774,10 +11551,24 @@ singe_loader::functions! { LIBRARY;
     ///
     /// *procesesUtilInfo->version* is the version number of the structure nvmlProcessesUtilizationInfo_t, the caller should set the correct version number to retrieve the specific version of processes utilization information.
     ///
+    /// Note: On MIG-enabled GPUs, querying process utilization is not currently supported.
+    ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `procesesUtilInfo`: Pointer to the caller-provided structure of nvmlProcessesUtilizationInfo_t.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: If *procesesUtilInfo->procUtilArray* has been populated.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: If the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `device` is invalid, or `procesesUtilInfo` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_FOUND`]: If sample entries are not found.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: If the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_ARGUMENT_VERSION_MISMATCH`]: If the version of `procesesUtilInfo` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`]: If *procesesUtilInfo->procUtilArray* is NULL, or the buffer size of procesesUtilInfo->procUtilArray is too small. The caller should check the minimul array size from the returned procesesUtilInfo->processSamplesCount, and call the function again with a buffer no smaller than procesesUtilInfo->processSamplesCount \* sizeof(nvmlProcessUtilizationInfo_t).
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: On any unexpected error.
     pub fn nvmlDeviceGetProcessesUtilizationInfo(
         device: nvmlDevice_t,
         procesesUtilInfo: *mut nvmlProcessesUtilizationInfo_t,
@@ -9794,6 +11585,15 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `platformInfo`: Pointer to the caller-provided structure of nvmlPlatformInfo_t.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: If `platformInfo` has been retrieved.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `device` is invalid or `platformInfo` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_MEMORY`]: if system memory is insufficient.
+    /// - [`nvmlReturn_t::NVML_ERROR_ARGUMENT_VERSION_MISMATCH`]: If the version of [`nvmlPlatformInfo_t`] is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: On any unexpected error.
     pub fn nvmlDeviceGetPlatformInfo(
         device: nvmlDevice_t,
         platformInfo: *mut nvmlPlatformInfo_t,
@@ -9810,6 +11610,16 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `pdi`: Reference to the caller-provided structure to return the GPU PDI.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `pdi` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid, or `pdi` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_ARGUMENT_VERSION_MISMATCH`]: if the version is invalid/unsupported.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetPdi(device: nvmlDevice_t, pdi: *mut nvmlPdi_t) -> nvmlReturn_t;
 }
 singe_loader::functions! { LIBRARY;
@@ -9828,7 +11638,17 @@ singe_loader::functions! { LIBRARY;
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
-    /// - `hostname`: Reference to the caller-provided nvmlHostname_v1_t struct containing the hostname.
+    /// - `hostname`: Reference to the caller-provided [`nvmlHostname_v1_t`] struct containing the hostname.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if the hostname was set successfully.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `hostname` is NULL or contains invalid characters.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: if the user doesn’t have permission to perform this operation.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceSetHostname_v1(
         device: nvmlDevice_t,
         hostname: *mut nvmlHostname_v1_t,
@@ -9848,7 +11668,16 @@ singe_loader::functions! { LIBRARY;
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
-    /// - `hostname`: Reference to the caller-provided nvmlHostname_v1_t struct to return the hostname.
+    /// - `hostname`: Reference to the caller-provided [`nvmlHostname_v1_t`] struct to return the hostname.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if the hostname was retrieved successfully.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `hostname` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetHostname_v1(
         device: nvmlDevice_t,
         hostname: *mut nvmlHostname_v1_t,
@@ -9863,6 +11692,11 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `samples`: Reference to *[`nvmlPerfMetricsSamples_v1_t`]*.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if the query is successful.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if this query is not supported by the device.
     pub fn nvmlDevicePerfMetricsGetSamples_v1(
         device: nvmlDevice_t,
         samples: *mut nvmlPerfMetricsSamples_v1_t,
@@ -9879,7 +11713,7 @@ singe_loader::functions! { LIBRARY;
     ///
     /// **Current S-Class products don’t provide unique LEDs for each unit. As such, both front and back LEDs will be toggled in unison regardless of which unit is specified with this command.**
     ///
-    /// See [nvmlLedColor_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlUnitStructs.html#group__nvmlunitstructs_1ga03dd4a91d7b9dac971ce3304afcf9b71) for available colors.
+    /// See [`nvmlLedColor_t`] for available colors.
     ///
     /// See also
     ///
@@ -9889,6 +11723,15 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `unit`: The identifier of the target unit.
     /// - `color`: The target LED color.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if the LED color has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `unit` or `color` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if this is not an S-class product.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: if the user doesn’t have permission to perform this operation.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlUnitSetLedState(unit: nvmlUnit_t, color: nvmlLedColor_t) -> nvmlReturn_t;
 }
 singe_loader::functions! { LIBRARY;
@@ -9900,7 +11743,7 @@ singe_loader::functions! { LIBRARY;
     ///
     /// This operation takes effect immediately. It is not persistent across reboots. After each reboot the persistence mode is reset to “Disabled”.
     ///
-    /// See [nvmlEnableState_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceEnums.html#group__nvmldeviceenums_1ga11160f9605a87d03a59f987cccbd7b86) for available modes.
+    /// See [`nvmlEnableState_t`] for available modes.
     ///
     /// After calling this API with mode set to [`nvmlEnableState_t::NVML_FEATURE_DISABLED`] on a device that has its own NUMA memory, the given device handle will no longer be valid, and to continue to interact with this device, a new handle should be obtained from one of the nvmlDeviceGetHandleBy\*() APIs. This limitation is currently only applicable to devices that have a coherent NVLink connection to system memory.
     ///
@@ -9912,6 +11755,16 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `mode`: The target persistence mode.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if the persistence mode was set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `mode` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: if the user doesn’t have permission to perform this operation.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceSetPersistenceMode(
         device: nvmlDevice_t,
         mode: nvmlEnableState_t,
@@ -9928,16 +11781,28 @@ singe_loader::functions! { LIBRARY;
     ///
     /// Under windows compute mode may only be set to DEFAULT when running in WDDM
     ///
-    /// See [nvmlComputeMode_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceEnums.html#group__nvmldeviceenums_1gabed1b88f2e3ba39070d31d1db4340233) for details on available compute modes.
+    /// See [`nvmlComputeMode_t`] for details on available compute modes.
     ///
     /// See also
     ///
     /// [`nvmlDeviceGetComputeMode`].
     ///
+    /// Note: If MIG is enabled on a GPU, device must be MIG device handle.
+    ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device handle or MIG device handle.
     /// - `mode`: The target compute mode.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if the compute mode was set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `mode` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: if the user doesn’t have permission to perform this operation.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceSetComputeMode(
         device: nvmlDevice_t,
         mode: nvmlComputeMode_t,
@@ -9952,7 +11817,7 @@ singe_loader::functions! { LIBRARY;
     ///
     /// This operation takes effect after the next reboot.
     ///
-    /// See [nvmlEnableState_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceEnums.html#group__nvmldeviceenums_1ga11160f9605a87d03a59f987cccbd7b86) for details on available modes.
+    /// See [`nvmlEnableState_t`] for details on available modes.
     ///
     /// See also
     ///
@@ -9962,6 +11827,16 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `ecc`: The target ECC mode.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if the ECC mode was set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `ecc` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: if the user doesn’t have permission to perform this operation.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceSetEccMode(
         device: nvmlDevice_t,
         ecc: nvmlEnableState_t,
@@ -9976,7 +11851,7 @@ singe_loader::functions! { LIBRARY;
     ///
     /// This operation takes effect immediately.
     ///
-    /// See [nvmlMemoryErrorType_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceEnums.html#group__nvmldeviceenums_1gac5469bd68b9fdcf78734471d86becb24) for details on available counter types.
+    /// See [`nvmlMemoryErrorType_t`] for details on available counter types.
     ///
     /// See also
     ///
@@ -9987,6 +11862,16 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `counterType`: Flag that indicates which type of errors should be cleared.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if the error counts were cleared.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `counterType` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: if the user doesn’t have permission to perform this operation.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceClearEccErrorCounts(
         device: nvmlDevice_t,
         counterType: nvmlEccCounterType_t,
@@ -10009,7 +11894,7 @@ singe_loader::functions! { LIBRARY;
     ///
     /// Change driver model to WDDM is not supported when GPU doesn’t support graphics acceleration or will not support it after reboot. See [`nvmlDeviceSetGpuOperationMode`].
     ///
-    /// See [nvmlDriverModel_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceEnums.html#group__nvmldeviceenums_1gab430456172f55466d483eb950f0f57e1) for details on available driver models. See [`nvmlFlagDefault`] and [`nvmlFlagForce`]
+    /// See [`nvmlDriverModel_t`] for details on available driver models. See [`nvmlFlagDefault`] and [`nvmlFlagForce`]
     ///
     /// See also
     ///
@@ -10020,6 +11905,16 @@ singe_loader::functions! { LIBRARY;
     /// - `device`: The identifier of the target device.
     /// - `driverModel`: The target driver model.
     /// - `flags`: Flags that change the default behavior.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if the driver model has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `driverModel` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the platform is not windows or the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: if the user doesn’t have permission to perform this operation.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceSetDriverModel(
         device: nvmlDevice_t,
         driverModel: nvmlDriverModel_t,
@@ -10069,6 +11964,16 @@ singe_loader::functions! { LIBRARY;
     /// - `device`: The identifier of the target device.
     /// - `minGpuClockMHz`: Requested minimum gpu clock in MHz.
     /// - `maxGpuClockMHz`: Requested maximum gpu clock in MHz.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if new settings were successfully set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `minGpuClockMHz` and `maxGpuClockMHz` is not a valid clock combination.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: if the user doesn’t have permission to perform this operation.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device doesn’t support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceSetGpuLockedClocks(
         device: nvmlDevice_t,
         minGpuClockMHz: ::core::ffi::c_uint,
@@ -10089,6 +11994,15 @@ singe_loader::functions! { LIBRARY;
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if new settings were successfully set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceResetGpuLockedClocks(device: nvmlDevice_t) -> nvmlReturn_t;
 }
 singe_loader::functions! { LIBRARY;
@@ -10109,6 +12023,16 @@ singe_loader::functions! { LIBRARY;
     /// - `device`: The identifier of the target device.
     /// - `minMemClockMHz`: Requested minimum memory clock in MHz.
     /// - `maxMemClockMHz`: Requested maximum memory clock in MHz.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if new settings were successfully set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `minGpuClockMHz` and `maxGpuClockMHz` is not a valid clock combination.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: if the user doesn’t have permission to perform this operation.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device doesn’t support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceSetMemoryLockedClocks(
         device: nvmlDevice_t,
         minMemClockMHz: ::core::ffi::c_uint,
@@ -10129,12 +12053,22 @@ singe_loader::functions! { LIBRARY;
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if new settings were successfully set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceResetMemoryLockedClocks(device: nvmlDevice_t) -> nvmlReturn_t;
 }
 singe_loader::functions! { LIBRARY;
-    /// [Deprecated:](https://docs.nvidia.com/deploy/nvml-api/latest/api/deprecated.html#deprecated_1_deprecated000028):   Applications clocks are deprecated and will be removed in CUDA 14.0.
-    ///
     /// Please use [`nvmlDeviceSetMemoryLockedClocks`] for Memory Clocks and [`nvmlDeviceSetGpuLockedClocks`] for Graphics Clocks.
+    ///
+    /// Deprecated: Applications clocks are deprecated and will be removed in CUDA 14.0.
+    #[deprecated]
     pub fn nvmlDeviceSetApplicationsClocks(
         device: nvmlDevice_t,
         memClockMHz: ::core::ffi::c_uint,
@@ -10142,9 +12076,10 @@ singe_loader::functions! { LIBRARY;
     ) -> nvmlReturn_t;
 }
 singe_loader::functions! { LIBRARY;
-    /// [Deprecated:](https://docs.nvidia.com/deploy/nvml-api/latest/api/deprecated.html#deprecated_1_deprecated000029):   Applications clocks are deprecated and will be removed in CUDA 14.0.
-    ///
     /// Please use [`nvmlDeviceResetMemoryLockedClocks`] for Memory Clocks and [`nvmlDeviceResetGpuLockedClocks`] for Graphics Clocks.
+    ///
+    /// Deprecated: Applications clocks are deprecated and will be removed in CUDA 14.0.
+    #[deprecated]
     pub fn nvmlDeviceResetApplicationsClocks(device: nvmlDevice_t) -> nvmlReturn_t;
 }
 singe_loader::functions! { LIBRARY;
@@ -10162,6 +12097,15 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `enabled`: What state to try to set Auto Boosted clocks of the target device to.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: If the Auto Boosted clocks were successfully set to the state specified by `enabled`.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support Auto Boosted clocks.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceSetAutoBoostedClocksEnabled(
         device: nvmlDevice_t,
         enabled: nvmlEnableState_t,
@@ -10183,6 +12127,16 @@ singe_loader::functions! { LIBRARY;
     /// - `device`: The identifier of the target device.
     /// - `enabled`: What state to try to set default Auto Boosted clocks of the target device to.
     /// - `flags`: Flags that change the default behavior. Currently Unused.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: If the Auto Boosted clock’s default state was successfully set to the state specified by `enabled`.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: If the calling user does not have permission to change Auto Boosted clock’s default state.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support Auto Boosted clocks.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceSetDefaultAutoBoostedClocksEnabled(
         device: nvmlDevice_t,
         enabled: nvmlEnableState_t,
@@ -10198,6 +12152,14 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `fan`: The index of the fan, starting at zero.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if speed has been adjusted.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if device is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this (doesn’t have fans).
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceSetDefaultFanSpeed_v2(
         device: nvmlDevice_t,
         fan: ::core::ffi::c_uint,
@@ -10217,6 +12179,14 @@ singe_loader::functions! { LIBRARY;
     /// - `device`: The identifier of the target `device`.
     /// - `fan`: The index of the fan, starting at zero.
     /// - `policy`: The fan control `policy` to set.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `policy` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `policy` is null or the `fan` given doesn’t reference a fan that exists.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the `device` is older than Maxwell.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceSetFanControlPolicy(
         device: nvmlDevice_t,
         fan: ::core::ffi::c_uint,
@@ -10228,13 +12198,22 @@ singe_loader::functions! { LIBRARY;
     ///
     /// For Maxwell or newer fully supported devices.
     ///
-    /// See [nvmlTemperatureThresholds_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceEnums.html#group__nvmldeviceenums_1ga78b44c4aca06cb6cd28f0444b91d3027) for details on available temperature thresholds.
+    /// See [`nvmlTemperatureThresholds_t`] for details on available temperature thresholds.
     ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `thresholdType`: The type of threshold value to be set.
     /// - `temp`: Reference which hold the value to be set.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `temp` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid, `thresholdType` is invalid or `temp` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not have a temperature sensor or is unsupported.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceSetTemperatureThreshold(
         device: nvmlDevice_t,
         thresholdType: nvmlTemperatureThresholds_t,
@@ -10256,10 +12235,21 @@ singe_loader::functions! { LIBRARY;
     ///
     /// [`nvmlDeviceGetPowerManagementDefaultLimit`].
     ///
+    /// Note: Limit is not persistent across reboots or driver unloads. Enable persistent mode to prevent driver from unloading when no application is using the device.
+    ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `limit`: Power management limit in milliwatts to set.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `limit` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `defaultLimit` is out of range.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceSetPowerManagementLimit(
         device: nvmlDevice_t,
         limit: ::core::ffi::c_uint,
@@ -10268,7 +12258,7 @@ singe_loader::functions! { LIBRARY;
 singe_loader::functions! { LIBRARY;
     /// Sets new GOM.
     ///
-    /// See `nvmlGpuOperationMode_t` for details.
+    /// See [`nvmlGpuOperationMode_t`] for details.
     ///
     /// For GK110 M-class and X-class Tesla products from the Kepler family. Modes [`nvmlGom_enum::NVML_GOM_LOW_DP`] and [`nvmlGom_enum::NVML_GOM_ALL_ON`] are supported on fully supported GeForce products. Not supported on Quadro and Tesla C-class products. Requires root/admin permissions.
     ///
@@ -10278,7 +12268,7 @@ singe_loader::functions! { LIBRARY;
     ///
     /// See also
     ///
-    /// [nvmlGpuOperationMode_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceEnums.html#group__nvmldeviceenums_1ga2b4120e21686a4892ab27fed68026571)
+    /// [`nvmlGpuOperationMode_t`]
     ///
     /// See also
     ///
@@ -10288,6 +12278,16 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `mode`: Target GOM.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `mode` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `mode` incorrect.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support GOM or specific mode.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: if the user doesn’t have permission to perform this operation.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceSetGpuOperationMode(
         device: nvmlDevice_t,
         mode: nvmlGpuOperationMode_t,
@@ -10296,19 +12296,29 @@ singe_loader::functions! { LIBRARY;
 singe_loader::functions! { LIBRARY;
     /// Changes the root/admin restructions on certain APIs.
     ///
-    /// See `nvmlRestrictedAPI_t` for the list of supported APIs. This method can be used by a root/admin user to give non-root/admin access to certain otherwise-restricted APIs. The new setting lasts for the lifetime of the NVIDIA driver; it is not persistent. See [`nvmlDeviceGetAPIRestriction`] to query the current restriction settings.
+    /// See [`nvmlRestrictedAPI_t`] for the list of supported APIs. This method can be used by a root/admin user to give non-root/admin access to certain otherwise-restricted APIs. The new setting lasts for the lifetime of the NVIDIA driver; it is not persistent. See [`nvmlDeviceGetAPIRestriction`] to query the current restriction settings.
     ///
     /// For Kepler or newer fully supported devices. Requires root/admin permissions.
     ///
     /// See also
     ///
-    /// [nvmlRestrictedAPI_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceEnums.html#group__nvmldeviceenums_1ga05bf18d5df6e163cdb8b26ce93bbf797).
+    /// [`nvmlRestrictedAPI_t`].
     ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `apiType`: Target API type for this operation.
     /// - `isRestricted`: The target restriction.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `isRestricted` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `apiType` incorrect.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support changing API restrictions or the device does not support the feature that api restrictions are being set for (E.G. Enabling/disabling auto boosted clocks is not supported by the device).
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: if the user doesn’t have permission to perform this operation.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceSetAPIRestriction(
         device: nvmlDevice_t,
         apiType: nvmlRestrictedAPI_t,
@@ -10342,28 +12352,48 @@ singe_loader::functions! { LIBRARY;
     ) -> nvmlReturn_t;
 }
 singe_loader::functions! { LIBRARY;
-    /// [Deprecated:](https://docs.nvidia.com/deploy/nvml-api/latest/api/deprecated.html#deprecated_1_deprecated000030):   Will be deprecated in a future release. Use [`nvmlDeviceSetClockOffsets`] instead. It works on Maxwell onwards GPU architectures.
-    ///
     /// Set the GPCCLK VF offset value.
+    ///
+    /// Deprecated: Will be deprecated in a future release. Use [`nvmlDeviceSetClockOffsets`] instead. It works on Maxwell onwards GPU architectures.
     ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `offset`: The GPCCLK VF offset value to set.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `offset` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `offset` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
+    #[deprecated]
     pub fn nvmlDeviceSetGpcClkVfOffset(
         device: nvmlDevice_t,
         offset: ::core::ffi::c_int,
     ) -> nvmlReturn_t;
 }
 singe_loader::functions! { LIBRARY;
-    /// [Deprecated:](https://docs.nvidia.com/deploy/nvml-api/latest/api/deprecated.html#deprecated_1_deprecated000031):   Will be deprecated in a future release. Use [`nvmlDeviceSetClockOffsets`] instead. It works on Maxwell onwards GPU architectures.
-    ///
     /// Set the MemClk (Memory Clock) VF offset value. It requires elevated privileges.
+    ///
+    /// Deprecated: Will be deprecated in a future release. Use [`nvmlDeviceSetClockOffsets`] instead. It works on Maxwell onwards GPU architectures.
     ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `offset`: The MemClk VF offset value to set.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `offset` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `offset` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
+    #[deprecated]
     pub fn nvmlDeviceSetMemClkVfOffset(
         device: nvmlDevice_t,
         offset: ::core::ffi::c_int,
@@ -10376,10 +12406,27 @@ singe_loader::functions! { LIBRARY;
     ///
     /// See [`nvmlDeviceGetAccountingMode`] See [`nvmlDeviceGetAccountingStats`] See [`nvmlDeviceClearAccountingPids`].
     ///
+    /// Note: This setting is not persistent and will default to disabled after driver unloads. Enable persistence mode to be sure the setting doesn’t switch off to disabled.
+    ///
+    /// Note: Enabling accounting mode has no negative impact on the GPU performance.
+    ///
+    /// Note: Disabling accounting clears all accounting pids information.
+    ///
+    /// Note: On MIG-enabled GPUs, accounting mode would be set to DISABLED and changing it is not supported.
+    ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `mode`: The target accounting mode.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if the new mode has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` or `mode` are invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device doesn’t support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: if the user doesn’t have permission to perform this operation.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceSetAccountingMode(
         device: nvmlDevice_t,
         mode: nvmlEnableState_t,
@@ -10395,6 +12442,15 @@ singe_loader::functions! { LIBRARY;
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if accounting information has been cleared.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` are invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device doesn’t support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: if the user doesn’t have permission to perform this operation.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceClearAccountingPids(device: nvmlDevice_t) -> nvmlReturn_t;
 }
 impl nvmlNvlinkVersion_enum {
@@ -10435,11 +12491,11 @@ impl nvmlNvlinkVersion_enum {
         8,
     );
 }
-/// Represents Nvlink Version
+/// Represents Nvlink Version.
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlNvlinkVersion_enum(pub ::core::ffi::c_uint);
-/// Represents Nvlink Version
+/// Represents Nvlink Version.
 pub use self::nvmlNvlinkVersion_enum as nvmlNvlinkVersion_t;
 /// Supported NVLink bandwidth mode identifiers.
 #[repr(C)]
@@ -10564,7 +12620,15 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `link`: Specifies the NvLink link to be queried.
-    /// - `isActive`: `nvmlEnableState_t` where [`nvmlEnableState_t::NVML_FEATURE_ENABLED`] indicates that the link is active and [`nvmlEnableState_t::NVML_FEATURE_DISABLED`] indicates it is inactive.
+    /// - `isActive`: [`nvmlEnableState_t`] where [`nvmlEnableState_t::NVML_FEATURE_ENABLED`] indicates that the link is active and [`nvmlEnableState_t::NVML_FEATURE_DISABLED`] indicates it is inactive.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `isActive` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` or `link` is invalid or `isActive` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device doesn’t support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetNvLinkState(
         device: nvmlDevice_t,
         link: ::core::ffi::c_uint,
@@ -10580,7 +12644,15 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `link`: Specifies the NvLink link to be queried.
-    /// - `version`: Requested NvLink version from [nvmlNvlinkVersion_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__NvLink.html#group__nvlink_1ga85928518b55c516cc67c9965dbad6e1f).
+    /// - `version`: Requested NvLink version from [`nvmlNvlinkVersion_t`].
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `version` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` or `link` is invalid or `version` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device doesn’t support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetNvLinkVersion(
         device: nvmlDevice_t,
         link: ::core::ffi::c_uint,
@@ -10588,7 +12660,7 @@ singe_loader::functions! { LIBRARY;
     ) -> nvmlReturn_t;
 }
 singe_loader::functions! { LIBRARY;
-    /// Retrieves the requested capability from the device’s NvLink for the link specified Please refer to the `nvmlNvLinkCapability_t` structure for the specific caps that can be queried The return value should be treated as a boolean.
+    /// Retrieves the requested capability from the device’s NvLink for the link specified Please refer to the [`nvmlNvLinkCapability_t`] structure for the specific caps that can be queried The return value should be treated as a boolean.
     ///
     /// For Pascal or newer fully supported devices.
     ///
@@ -10596,8 +12668,16 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `link`: Specifies the NvLink link to be queried.
-    /// - `capability`: Specifies the `nvmlNvLinkCapability_t` to be queried.
+    /// - `capability`: Specifies the [`nvmlNvLinkCapability_t`] to be queried.
     /// - `capResult`: A boolean for the queried capability indicating that feature is available.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `capResult` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device`, `link`, or `capability` is invalid or `capResult` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device doesn’t support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetNvLinkCapability(
         device: nvmlDevice_t,
         link: ::core::ffi::c_uint,
@@ -10614,7 +12694,15 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `link`: Specifies the NvLink link to be queried.
-    /// - `pci`: *[nvmlPciInfo_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlPciInfo__t.html#structnvmlpciinfo__t)* of the remote node for the specified link.
+    /// - `pci`: *[`nvmlPciInfo_t`]* of the remote node for the specified link.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `pci` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` or `link` is invalid or `pci` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device doesn’t support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetNvLinkRemotePciInfo_v2(
         device: nvmlDevice_t,
         link: ::core::ffi::c_uint,
@@ -10622,7 +12710,7 @@ singe_loader::functions! { LIBRARY;
     ) -> nvmlReturn_t;
 }
 singe_loader::functions! { LIBRARY;
-    /// Retrieves the specified error counter value Please refer to `nvmlNvLinkErrorCounter_t` for error counters that are available.
+    /// Retrieves the specified error counter value Please refer to [`nvmlNvLinkErrorCounter_t`] for error counters that are available.
     ///
     /// For Pascal or newer fully supported devices.
     ///
@@ -10632,6 +12720,14 @@ singe_loader::functions! { LIBRARY;
     /// - `link`: Specifies the NvLink link to be queried.
     /// - `counter`: Specifies the NvLink counter to be queried.
     /// - `counterValue`: Returned counter value.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `counter` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device`, `link`, or `counter` is invalid or `counterValue` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device doesn’t support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetNvLinkErrorCounter(
         device: nvmlDevice_t,
         link: ::core::ffi::c_uint,
@@ -10640,7 +12736,7 @@ singe_loader::functions! { LIBRARY;
     ) -> nvmlReturn_t;
 }
 singe_loader::functions! { LIBRARY;
-    /// Resets all error counters to zero Please refer to `nvmlNvLinkErrorCounter_t` for the list of error counters that are reset.
+    /// Resets all error counters to zero Please refer to [`nvmlNvLinkErrorCounter_t`] for the list of error counters that are reset.
     ///
     /// For Pascal or newer fully supported devices.
     ///
@@ -10648,25 +12744,42 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `link`: Specifies the NvLink link to be queried.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if the reset is successful.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` or `link` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device doesn’t support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceResetNvLinkErrorCounters(
         device: nvmlDevice_t,
         link: ::core::ffi::c_uint,
     ) -> nvmlReturn_t;
 }
 singe_loader::functions! { LIBRARY;
-    /// [Deprecated:](https://docs.nvidia.com/deploy/nvml-api/latest/api/deprecated.html#deprecated_1_deprecated000032):   Setting utilization counter control is no longer supported.
-    ///
-    /// Set the NVLINK utilization counter control information for the specified counter, 0 or 1. Please refer to *[nvmlNvLinkUtilizationControl_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlNvLinkUtilizationControl__t.html#structnvmlnvlinkutilizationcontrol__t)* for the structure definition. Performs a reset of the counters if the reset parameter is non-zero.
+    /// Set the NVLINK utilization counter control information for the specified counter, 0 or 1. Please refer to *[`nvmlNvLinkUtilizationControl_t`]* for the structure definition. Performs a reset of the counters if the reset parameter is non-zero.
     ///
     /// For Pascal or newer fully supported devices.
+    ///
+    /// Deprecated: Setting utilization counter control is no longer supported.
     ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `link`: Specifies the NvLink link to be queried.
     /// - `counter`: Specifies the counter that should be set (0 or 1).
-    /// - `control`: A reference to the *[nvmlNvLinkUtilizationControl_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlNvLinkUtilizationControl__t.html#structnvmlnvlinkutilizationcontrol__t)* to set.
+    /// - `control`: A reference to the *[`nvmlNvLinkUtilizationControl_t`]* to set.
     /// - `reset`: Resets the counters on set if non-zero.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if the control has been set successfully.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device`, `counter`, `link`, or `control` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device doesn’t support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
+    #[deprecated]
     pub fn nvmlDeviceSetNvLinkUtilizationControl(
         device: nvmlDevice_t,
         link: ::core::ffi::c_uint,
@@ -10676,18 +12789,27 @@ singe_loader::functions! { LIBRARY;
     ) -> nvmlReturn_t;
 }
 singe_loader::functions! { LIBRARY;
-    /// [Deprecated:](https://docs.nvidia.com/deploy/nvml-api/latest/api/deprecated.html#deprecated_1_deprecated000033):   Getting utilization counter control is no longer supported.
-    ///
-    /// Get the NVLINK utilization counter control information for the specified counter, 0 or 1. Please refer to *[nvmlNvLinkUtilizationControl_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlNvLinkUtilizationControl__t.html#structnvmlnvlinkutilizationcontrol__t)* for the structure definition
+    /// Get the NVLINK utilization counter control information for the specified counter, 0 or 1. Please refer to *[`nvmlNvLinkUtilizationControl_t`]* for the structure definition
     ///
     /// For Pascal or newer fully supported devices.
+    ///
+    /// Deprecated: Getting utilization counter control is no longer supported.
     ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `link`: Specifies the NvLink link to be queried.
     /// - `counter`: Specifies the counter that should be set (0 or 1).
-    /// - `control`: A reference to the *[nvmlNvLinkUtilizationControl_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlNvLinkUtilizationControl__t.html#structnvmlnvlinkutilizationcontrol__t)* to place information.
+    /// - `control`: A reference to the *[`nvmlNvLinkUtilizationControl_t`]* to place information.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if the control has been set successfully.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device`, `counter`, `link`, or `control` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device doesn’t support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
+    #[deprecated]
     pub fn nvmlDeviceGetNvLinkUtilizationControl(
         device: nvmlDevice_t,
         link: ::core::ffi::c_uint,
@@ -10696,11 +12818,11 @@ singe_loader::functions! { LIBRARY;
     ) -> nvmlReturn_t;
 }
 singe_loader::functions! { LIBRARY;
-    /// [Deprecated:](https://docs.nvidia.com/deploy/nvml-api/latest/api/deprecated.html#deprecated_1_deprecated000034):   Use [`nvmlDeviceGetFieldValues`] with NVML_FI_DEV_NVLINK_THROUGHPUT_\* as field values instead.
-    ///
     /// Retrieve the NVLINK utilization counter based on the current control for a specified counter. In general it is good practice to use [`nvmlDeviceSetNvLinkUtilizationControl`] before reading the utilization counters as they have no default state
     ///
     /// For Pascal or newer fully supported devices.
+    ///
+    /// Deprecated: Use [`nvmlDeviceGetFieldValues`] with NVML_FI_DEV_NVLINK_THROUGHPUT_\* as field values instead.
     ///
     /// # Parameters
     ///
@@ -10709,6 +12831,15 @@ singe_loader::functions! { LIBRARY;
     /// - `counter`: Specifies the counter that should be read (0 or 1).
     /// - `rxcounter`: Receive counter return value.
     /// - `txcounter`: Transmit counter return value.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `rxcounter` and `txcounter` have been successfully set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device`, `counter`, or `link` is invalid or `rxcounter` or `txcounter` are NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device doesn’t support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
+    #[deprecated]
     pub fn nvmlDeviceGetNvLinkUtilizationCounter(
         device: nvmlDevice_t,
         link: ::core::ffi::c_uint,
@@ -10718,11 +12849,11 @@ singe_loader::functions! { LIBRARY;
     ) -> nvmlReturn_t;
 }
 singe_loader::functions! { LIBRARY;
-    /// [Deprecated:](https://docs.nvidia.com/deploy/nvml-api/latest/api/deprecated.html#deprecated_1_deprecated000035):   Freezing NVLINK utilization counters is no longer supported.
-    ///
     /// Freeze the NVLINK utilization counters Both the receive and transmit counters are operated on by this function
     ///
     /// For Pascal or newer fully supported devices.
+    ///
+    /// Deprecated: Freezing NVLINK utilization counters is no longer supported.
     ///
     /// # Parameters
     ///
@@ -10730,6 +12861,15 @@ singe_loader::functions! { LIBRARY;
     /// - `link`: Specifies the NvLink link to be queried.
     /// - `counter`: Specifies the counter that should be frozen (0 or 1).
     /// - `freeze`: [`nvmlEnableState_t::NVML_FEATURE_ENABLED`] = freeze the receive and transmit counters [`nvmlEnableState_t::NVML_FEATURE_DISABLED`] = unfreeze the receive and transmit counters.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if counters were successfully frozen or unfrozen.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device`, `link`, `counter`, or `freeze` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device doesn’t support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
+    #[deprecated]
     pub fn nvmlDeviceFreezeNvLinkUtilizationCounter(
         device: nvmlDevice_t,
         link: ::core::ffi::c_uint,
@@ -10738,17 +12878,26 @@ singe_loader::functions! { LIBRARY;
     ) -> nvmlReturn_t;
 }
 singe_loader::functions! { LIBRARY;
-    /// [Deprecated:](https://docs.nvidia.com/deploy/nvml-api/latest/api/deprecated.html#deprecated_1_deprecated000036):   Resetting NVLINK utilization counters is no longer supported.
-    ///
     /// Reset the NVLINK utilization counters Both the receive and transmit counters are operated on by this function
     ///
     /// For Pascal or newer fully supported devices.
+    ///
+    /// Deprecated: Resetting NVLINK utilization counters is no longer supported.
     ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `link`: Specifies the NvLink link to be reset.
     /// - `counter`: Specifies the counter that should be reset (0 or 1).
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if counters were successfully reset.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device`, `link`, or `counter` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device doesn’t support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
+    #[deprecated]
     pub fn nvmlDeviceResetNvLinkUtilizationCounter(
         device: nvmlDevice_t,
         link: ::core::ffi::c_uint,
@@ -10763,6 +12912,15 @@ singe_loader::functions! { LIBRARY;
     /// - `device`: The device handle of the target GPU.
     /// - `link`: The NVLink link index on the target GPU.
     /// - `pNvLinkDeviceType`: Pointer in which the output remote device type is returned.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `pNvLinkDeviceType` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if NVLink is not supported.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` or `link` is invalid, or `pNvLinkDeviceType` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetNvLinkRemoteDeviceType(
         device: nvmlDevice_t,
         link: ::core::ffi::c_uint,
@@ -10777,7 +12935,15 @@ singe_loader::functions! { LIBRARY;
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
-    /// - `info`: Reference to `nvmlNvLinkPowerThres_t` struct input parameters.
+    /// - `info`: Reference to [`nvmlNvLinkPowerThres_t`] struct input parameters.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if the `Threshold` is successfully set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `Threshold` is not within range.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_READY`]: if an internal driver setting prevents the threshold from being used.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if this query is not supported by the device.
     pub fn nvmlDeviceSetNvLinkDeviceLowPowerThreshold(
         device: nvmlDevice_t,
         info: *mut nvmlNvLinkPowerThres_t,
@@ -10789,6 +12955,14 @@ singe_loader::functions! { LIBRARY;
     /// # Parameters
     ///
     /// - `nvlinkBwMode`: nvlink bandwidth mode
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: on success.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if an invalid argument is provided.
+    /// - [`nvmlReturn_t::NVML_ERROR_IN_USE`]: if P2P object exists.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if GPU is not Hopper or newer architecture.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: if not root user.
     pub fn nvmlSystemSetNvlinkBwMode(nvlinkBwMode: ::core::ffi::c_uint) -> nvmlReturn_t;
 }
 singe_loader::functions! { LIBRARY;
@@ -10797,6 +12971,13 @@ singe_loader::functions! { LIBRARY;
     /// # Parameters
     ///
     /// - `nvlinkBwMode`: reference of nvlink bandwidth mode
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: on success.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if an invalid pointer is provided.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if GPU is not Hopper or newer architecture.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: if not root user.
     pub fn nvmlSystemGetNvlinkBwMode(
         nvlinkBwMode: *mut ::core::ffi::c_uint,
     ) -> nvmlReturn_t;
@@ -10809,7 +12990,14 @@ singe_loader::functions! { LIBRARY;
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
-    /// - `supportedBwMode`: Reference to `nvmlNvlinkSupportedBwModes_t`.
+    /// - `supportedBwMode`: Reference to [`nvmlNvlinkSupportedBwModes_t`].
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if the query was successful.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if device is invalid or supportedBwMode is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if this feature is not supported by the device.
+    /// - [`nvmlReturn_t::NVML_ERROR_ARGUMENT_VERSION_MISMATCH`]: if the version specified is not supported.
     pub fn nvmlDeviceGetNvlinkSupportedBwModes(
         device: nvmlDevice_t,
         supportedBwMode: *mut nvmlNvlinkSupportedBwModes_t,
@@ -10823,7 +13011,14 @@ singe_loader::functions! { LIBRARY;
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
-    /// - `getBwMode`: Reference to `nvmlNvlinkGetBwMode_t`.
+    /// - `getBwMode`: Reference to [`nvmlNvlinkGetBwMode_t`].
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if the query was successful.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if device is invalid or getBwMode is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if this feature is not supported by the device.
+    /// - [`nvmlReturn_t::NVML_ERROR_ARGUMENT_VERSION_MISMATCH`]: if the version specified is not supported.
     pub fn nvmlDeviceGetNvlinkBwMode(
         device: nvmlDevice_t,
         getBwMode: *mut nvmlNvlinkGetBwMode_t,
@@ -10837,7 +13032,15 @@ singe_loader::functions! { LIBRARY;
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
-    /// - `setBwMode`: Reference to `nvmlNvlinkSetBwMode_t`.
+    /// - `setBwMode`: Reference to [`nvmlNvlinkSetBwMode_t`].
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if the Bandwidth mode was successfully set.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if device is invalid or setBwMode is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: if user does not have permission to change Bandwidth mode.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if this feature is not supported by the device.
+    /// - [`nvmlReturn_t::NVML_ERROR_ARGUMENT_VERSION_MISMATCH`]: if the version specified is not supported.
     pub fn nvmlDeviceSetNvlinkBwMode(
         device: nvmlDevice_t,
         setBwMode: *mut nvmlNvlinkSetBwMode_t,
@@ -10858,6 +13061,13 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `setBwModeAsync`: Reference to [`nvmlNvlinkSetBwModeAsync_v1_t`].
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if the Bandwidth mode was successfully set.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if device or `setBwModeAsync` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: if user does not have permission to change Bandwidth mode.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if this feature is not supported by the device.
     pub fn nvmlDeviceSetNvlinkBwModeAsync_v1(
         device: nvmlDevice_t,
         setBwModeAsync: *mut nvmlNvlinkSetBwModeAsync_v1_t,
@@ -10869,7 +13079,17 @@ singe_loader::functions! { LIBRARY;
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
-    /// - `info`: Reference to `nvmlNvLinkInfo_t`.
+    /// - `info`: Reference to [`nvmlNvLinkInfo_t`].
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if query is success.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid, or `info` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_ARGUMENT_VERSION_MISMATCH`]: if the version is invalid/unsupported.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetNvLinkInfo(
         device: nvmlDevice_t,
         info: *mut nvmlNvLinkInfo_t,
@@ -10946,6 +13166,14 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The device handle of the GPU to retrieve samples for.
     /// - `samples`: Request/response batch (see [`nvmlNvlinkTelemetrySamples_v1_t`]).
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: If the call succeeded.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If any required pointer is NULL, a given enum value is out of range, a slot’s `linkId` is out of range, a slot’s `sampleCount` is non-zero with a NULL `samples` pointer, or a slot’s `sampleCount` is greater than the supported `sampleCount` for the given link.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: If the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If the given device does not support this API.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: On any unexpected error.
     pub fn nvmlDeviceGetNvLinkTelemetrySamples_v1(
         device: nvmlDevice_t,
         samples: *mut nvmlNvlinkTelemetrySamples_v1_t,
@@ -10965,6 +13193,13 @@ singe_loader::functions! { LIBRARY;
     /// # Parameters
     ///
     /// - `set`: Reference in which to return the event handle
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if the event has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `set` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlEventSetCreate(set: *mut nvmlEventSet_t) -> nvmlReturn_t;
 }
 singe_loader::functions! { LIBRARY;
@@ -10999,6 +13234,15 @@ singe_loader::functions! { LIBRARY;
     /// - `device`: The identifier of the target device.
     /// - `eventTypes`: Bitmask of [Event Types](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlEventType.html#group__nvmleventtype) to record.
     /// - `set`: Set to which add new event types.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if the event has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `eventTypes` is invalid or `set` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the platform does not support this feature or some of requested event types.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceRegisterEvents(
         device: nvmlDevice_t,
         eventTypes: ::core::ffi::c_ulonglong,
@@ -11024,6 +13268,14 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `eventTypes`: Reference in which to return bitmask of supported events.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if the eventTypes has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `eventType` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetSupportedEventTypes(
         device: nvmlDevice_t,
         eventTypes: *mut ::core::ffi::c_ulonglong,
@@ -11057,6 +13309,15 @@ singe_loader::functions! { LIBRARY;
     /// - `set`: Reference to set of events to wait on.
     /// - `data`: Reference in which to return event data.
     /// - `timeoutms`: Maximum amount of wait time in milliseconds for registered event.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if the data has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `set` or `data` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_TIMEOUT`]: if no event arrived in specified timeout or interrupt arrived.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if a GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlEventSetWait_v2(
         set: nvmlEventSet_t,
         data: *mut nvmlEventData_t,
@@ -11078,7 +13339,7 @@ singe_loader::functions! { LIBRARY;
     ///
     /// See also
     ///
-    /// [nvmlGpuOperationalEventConfig_v1_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlGpuOperationalEventConfig__v1__t.html#structnvmlgpuoperationaleventconfig__v1__t)
+    /// [`nvmlGpuOperationalEventConfig_v1_t`]
     ///
     /// See also
     ///
@@ -11092,6 +13353,17 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `eventSet`: Event set created by [`nvmlEventSetCreate`].
     /// - `config`: GPU Operational Event subscription configuration.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if the GPU Operational Event subscription was registered.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `eventSet` or `config` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if structured GPU Operational Events are not supported on this platform, or if the requested subscription is not supported.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: if the caller lacks permission for the requested scope.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_RESOURCES`]: if the event set cannot accept another subscription.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlEventSetRegisterGpuOperationalEvents_v1(
         eventSet: nvmlEventSet_t,
         config: *const nvmlGpuOperationalEventConfig_v1_t,
@@ -11132,6 +13404,17 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `set`: Reference to set of events to wait on.
     /// - `params`: Wait parameters and returned event data.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if the event data has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `set` or `params` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_TIMEOUT`]: if no event arrived in specified timeout or interrupt arrived.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if this API is not available on the platform or driver.
+    /// - [`nvmlReturn_t::NVML_ERROR_MEMORY`]: if system memory is insufficient.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if a GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlEventSetWait_v3(
         set: nvmlEventSet_t,
         params: *mut nvmlEventSetWait_v3_t,
@@ -11162,6 +13445,15 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `set`: Event set previously used with [`nvmlEventSetWait_v3`].
     /// - `params`: Parameters in which to return the number of context records.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `params` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `set` or `params` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if this API is not available on the platform or driver.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_FOUND`]: if no event has been returned by [`nvmlEventSetWait_v3`].
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlEventSetGetContextCount_v1(
         set: nvmlEventSet_t,
         params: *mut nvmlEventSetGetContextCount_v1_t,
@@ -11192,6 +13484,15 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `set`: Event set previously used with [`nvmlEventSetWait_v3`].
     /// - `params`: Context index and returned context metadata.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if the context metadata has been returned.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if arguments are invalid or `params->index` is out of range.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_FOUND`]: if no event has been returned by [`nvmlEventSetWait_v3`].
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if this API is not available on the platform or driver.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlEventSetGetContextInfo_v1(
         set: nvmlEventSet_t,
         params: *mut nvmlEventSetGetContextInfo_v1_t,
@@ -11222,6 +13523,16 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `set`: Event set previously used with [`nvmlEventSetWait_v3`].
     /// - `params`: Context index, optional data buffer, and buffer size.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if the raw context payload has been copied.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if arguments are invalid or `params->index` is out of range.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_FOUND`]: if no event has been returned by [`nvmlEventSetWait_v3`].
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`]: if `params->data` is NULL or too small for a non-empty payload.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if this API is not available on the platform or driver.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlEventSetGetContextData_v1(
         set: nvmlEventSet_t,
         params: *mut nvmlEventSetGetContextData_v1_t,
@@ -11252,6 +13563,15 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `set`: Event set previously used with [`nvmlEventSetWait_v3`].
     /// - `params`: Context index and returned legacy-Xid data.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if the GPU legacy-Xid context has been returned.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if arguments are invalid or `params->index` is out of range.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_FOUND`]: if no event has been returned or the context is not a GPU legacy-Xid context.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if this API is not available on the platform or driver.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlEventSetGetGpuOperationalEventContextLegacyXid_v1(
         set: nvmlEventSet_t,
         params: *mut nvmlEventSetGetGpuOperationalEventContextLegacyXid_v1_t,
@@ -11269,6 +13589,12 @@ singe_loader::functions! { LIBRARY;
     /// # Parameters
     ///
     /// - `set`: Reference to events to be released
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if the event has been successfully released.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlEventSetFree(set: nvmlEventSet_t) -> nvmlReturn_t;
 }
 singe_loader::functions! { LIBRARY;
@@ -11285,6 +13611,14 @@ singe_loader::functions! { LIBRARY;
     /// # Parameters
     ///
     /// - `request`: Reference to nvmlSystemEventSetCreateRequest_t
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if the event has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if request is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_ARGUMENT_VERSION_MISMATCH`]: for unsupported version.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlSystemEventSetCreate(
         request: *mut nvmlSystemEventSetCreateRequest_t,
     ) -> nvmlReturn_t;
@@ -11301,6 +13635,14 @@ singe_loader::functions! { LIBRARY;
     /// # Parameters
     ///
     /// - `request`: Reference to nvmlSystemEventSetFreeRequest_t
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if the event has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if request is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_ARGUMENT_VERSION_MISMATCH`]: for unsupported version.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlSystemEventSetFree(
         request: *mut nvmlSystemEventSetFreeRequest_t,
     ) -> nvmlReturn_t;
@@ -11329,6 +13671,14 @@ singe_loader::functions! { LIBRARY;
     /// # Parameters
     ///
     /// - `request`: Reference to the struct nvmlSystemRegisterEventRequest_t
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if the event has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if request is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_ARGUMENT_VERSION_MISMATCH`]: for unsupported version.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlSystemRegisterEvents(
         request: *mut nvmlSystemRegisterEventRequest_t,
     ) -> nvmlReturn_t;
@@ -11353,6 +13703,15 @@ singe_loader::functions! { LIBRARY;
     /// # Parameters
     ///
     /// - `request`: Reference in which to nvmlSystemEventSetWaitRequest_t
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if the event has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if request is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_ARGUMENT_VERSION_MISMATCH`]: for unsupported version.
+    /// - [`nvmlReturn_t::NVML_ERROR_TIMEOUT`]: if no event notification after timeoutms.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlSystemEventSetWait(
         request: *mut nvmlSystemEventSetWaitRequest_t,
     ) -> nvmlReturn_t;
@@ -11367,7 +13726,17 @@ singe_loader::functions! { LIBRARY;
     /// # Parameters
     ///
     /// - `pciInfo`: The PCI address of the GPU drain state to be modified.
-    /// - `newState`: The drain state that should be entered, see [nvmlEnableState_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceEnums.html#group__nvmldeviceenums_1ga11160f9605a87d03a59f987cccbd7b86).
+    /// - `newState`: The drain state that should be entered, see [`nvmlEnableState_t`].
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if counters were successfully reset.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `nvmlIndex` or `newState` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device doesn’t support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: if the calling process has insufficient permissions to perform operation.
+    /// - [`nvmlReturn_t::NVML_ERROR_IN_USE`]: if the device has persistence mode turned on.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceModifyDrainState(
         pciInfo: *mut nvmlPciInfo_t,
         newState: nvmlEnableState_t,
@@ -11383,7 +13752,15 @@ singe_loader::functions! { LIBRARY;
     /// # Parameters
     ///
     /// - `pciInfo`: The PCI address of the GPU drain state to be queried.
-    /// - `currentState`: The current drain state for this GPU, see [nvmlEnableState_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceEnums.html#group__nvmldeviceenums_1ga11160f9605a87d03a59f987cccbd7b86).
+    /// - `currentState`: The current drain state for this GPU, see [`nvmlEnableState_t`].
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if counters were successfully reset.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `nvmlIndex` or `currentState` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device doesn’t support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceQueryDrainState(
         pciInfo: *mut nvmlPciInfo_t,
         currentState: *mut nvmlEnableState_t,
@@ -11401,8 +13778,16 @@ singe_loader::functions! { LIBRARY;
     /// # Parameters
     ///
     /// - `pciInfo`: The PCI address of the GPU to be removed.
-    /// - `gpuState`: Whether the GPU is to be removed, from the OS see [nvmlDetachGpuState_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDrainDefs.html#group__nvmldraindefs_1gad8049c64e43dc187b2e1bebf3ef79b64).
-    /// - `linkState`: Requested upstream PCIe link state, see [nvmlPcieLinkState_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDrainDefs.html#group__nvmldraindefs_1ga0590ae5cac2350595ed5de66266255f1).
+    /// - `gpuState`: Whether the GPU is to be removed, from the OS see [`nvmlDetachGpuState_t`].
+    /// - `linkState`: Requested upstream PCIe link state, see [`nvmlPcieLinkState_t`].
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if counters were successfully reset.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `nvmlIndex` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device doesn’t support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_IN_USE`]: if the device is still in use and cannot be removed.
     pub fn nvmlDeviceRemoveGpu_v2(
         pciInfo: *mut nvmlPciInfo_t,
         gpuState: nvmlDetachGpuState_t,
@@ -11423,6 +13808,16 @@ singe_loader::functions! { LIBRARY;
     /// # Parameters
     ///
     /// - `pciInfo`: The PCI tree to be searched.  Only the domain, bus, and device fields are used in this call.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if counters were successfully reset.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `pciInfo` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the operating system does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_OPERATING_SYSTEM`]: if the operating system is denying this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: if the calling process has insufficient permissions to perform operation.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceDiscoverGpus(pciInfo: *mut nvmlPciInfo_t) -> nvmlReturn_t;
 }
 singe_loader::functions! { LIBRARY;
@@ -11435,6 +13830,11 @@ singe_loader::functions! { LIBRARY;
     /// - `device`: The device handle of the GPU to request field values for.
     /// - `valuesCount`: Number of entries in values that should be retrieved.
     /// - `values`: Array of `valuesCount` structures to hold field values. Each value’s fieldId must be populated prior to this call.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if any values in `values` were populated. Note that you must check the nvmlReturn field of each value for each individual status.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `values` is NULL.
     pub fn nvmlDeviceGetFieldValues(
         device: nvmlDevice_t,
         valuesCount: ::core::ffi::c_int,
@@ -11451,6 +13851,11 @@ singe_loader::functions! { LIBRARY;
     /// - `device`: The device handle of the GPU to request field values for.
     /// - `valuesCount`: Number of entries in values that should be cleared.
     /// - `values`: Array of `valuesCount` structures to hold field values. Each value’s fieldId must be populated prior to this call.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if any values in `values` were cleared. Note that you must check the nvmlReturn field of each value for each individual status.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `values` is NULL.
     pub fn nvmlDeviceClearFieldValues(
         device: nvmlDevice_t,
         valuesCount: ::core::ffi::c_int,
@@ -11466,6 +13871,14 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: Identifier of the target device.
     /// - `pVirtualMode`: Reference to virtualization mode. One of NVML_GPU_VIRTUALIZATION_?
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `pVirtualMode` is fetched.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `pVirtualMode` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetVirtualizationMode(
         device: nvmlDevice_t,
         pVirtualMode: *mut nvmlGpuVirtualizationMode_t,
@@ -11480,6 +13893,13 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `pHostVgpuMode`: Reference in which to return the current vGPU mode.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if device’s vGPU mode has been successfully retrieved.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` handle is 0 or `pVgpuMode` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if `device` doesn’t support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: if any unexpected error occurred.
     pub fn nvmlDeviceGetHostVgpuMode(
         device: nvmlDevice_t,
         pHostVgpuMode: *mut nvmlHostVgpuMode_t,
@@ -11494,6 +13914,15 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: Identifier of the target device.
     /// - `virtualMode`: virtualization mode. One of NVML_GPU_VIRTUALIZATION_?
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `virtualMode` is set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `virtualMode` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if setting of virtualization mode is not supported.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: if setting of virtualization mode is not allowed for this client.
     pub fn nvmlDeviceSetVirtualizationMode(
         device: nvmlDevice_t,
         virtualMode: nvmlGpuVirtualizationMode_t,
@@ -11510,6 +13939,15 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `pHeterogeneousMode`: Pointer to the caller-provided structure of nvmlVgpuHeterogeneousMode_t.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: Upon success.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: If library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `device` is invalid or `pHeterogeneousMode` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If MIG is enabled or `device` doesn’t support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_ARGUMENT_VERSION_MISMATCH`]: If the version of `pHeterogeneousMode` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: On any unexpected error.
     pub fn nvmlDeviceGetVgpuHeterogeneousMode(
         device: nvmlDevice_t,
         pHeterogeneousMode: *mut nvmlVgpuHeterogeneousMode_t,
@@ -11526,6 +13964,17 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: Identifier of the target device.
     /// - `pHeterogeneousMode`: Pointer to the caller-provided structure of nvmlVgpuHeterogeneousMode_t.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: Upon success.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: If library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `device` or `pHeterogeneousMode` is NULL or *pHeterogeneousMode->mode* is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_IN_USE`]: If the `device` is in use.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: If user doesn’t have permission to perform the operation.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If MIG is enabled or `device` doesn’t support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_ARGUMENT_VERSION_MISMATCH`]: If the version of `pHeterogeneousMode` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: On any unexpected error.
     pub fn nvmlDeviceSetVgpuHeterogeneousMode(
         device: nvmlDevice_t,
         pHeterogeneousMode: *const nvmlVgpuHeterogeneousMode_t,
@@ -11539,7 +13988,15 @@ singe_loader::functions! { LIBRARY;
     /// # Parameters
     ///
     /// - `vgpuInstance`: Identifier of the target vGPU instance.
-    /// - `pPlacement`: Pointer to vGPU placement ID structure `nvmlVgpuPlacementId_t`.
+    /// - `pPlacement`: Pointer to vGPU placement ID structure [`nvmlVgpuPlacementId_t`].
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: If information is successfully retrieved.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_FOUND`]: If `vgpuInstance` does not match a valid active vGPU instance.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `vgpuInstance` is invalid or `pPlacement` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_ARGUMENT_VERSION_MISMATCH`]: If the version of `pPlacement` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: On any unexpected error.
     pub fn nvmlVgpuInstanceGetPlacementId(
         vgpuInstance: nvmlVgpuInstance_t,
         pPlacement: *mut nvmlVgpuPlacementId_t,
@@ -11556,7 +14013,18 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: Identifier of the target device.
     /// - `vgpuTypeId`: Handle to vGPU type. The vGPU type ID.
-    /// - `pPlacementList`: Pointer to the vGPU placement structure `nvmlVgpuPlacementList_t`.
+    /// - `pPlacementList`: Pointer to the vGPU placement structure [`nvmlVgpuPlacementList_t`].
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: Upon success.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: If library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `device` or `vgpuTypeId` is invalid or `pPlacementList` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If `device` or `vgpuTypeId` isn’t supported.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: If user doesn’t have permission to perform the operation.
+    /// - [`nvmlReturn_t::NVML_ERROR_ARGUMENT_VERSION_MISMATCH`]: If the version of `pPlacementList` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`]: If the buffer is small, element count is returned in *pPlacementList->count*.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: On any unexpected error.
     pub fn nvmlDeviceGetVgpuTypeSupportedPlacements(
         device: nvmlDevice_t,
         vgpuTypeId: nvmlVgpuTypeId_t,
@@ -11574,7 +14042,17 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `vgpuTypeId`: Handle to vGPU type. The vGPU type ID.
-    /// - `pPlacementList`: Pointer to the list of vGPU placement structure `nvmlVgpuPlacementList_t`.
+    /// - `pPlacementList`: Pointer to the list of vGPU placement structure [`nvmlVgpuPlacementList_t`].
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: Upon success.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: If library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `device` or `vgpuTypeId` is invalid or `pPlacementList` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If MIG is enabled or `device` or `vgpuTypeId` isn’t supported.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: If user doesn’t have permission to perform the operation.
+    /// - [`nvmlReturn_t::NVML_ERROR_ARGUMENT_VERSION_MISMATCH`]: If the version of `pPlacementList` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: On any unexpected error.
     pub fn nvmlDeviceGetVgpuTypeCreatablePlacements(
         device: nvmlDevice_t,
         vgpuTypeId: nvmlVgpuTypeId_t,
@@ -11588,6 +14066,13 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `vgpuTypeId`: Handle to vGPU type.
     /// - `gspHeapSize`: Reference to return the GSP heap size value.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: Successful completion.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: If the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `vgpuTypeId` is invalid, or `gspHeapSize` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: On any unexpected error.
     pub fn nvmlVgpuTypeGetGspHeapSize(
         vgpuTypeId: nvmlVgpuTypeId_t,
         gspHeapSize: *mut ::core::ffi::c_ulonglong,
@@ -11600,6 +14085,13 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `vgpuTypeId`: Handle to vGPU type.
     /// - `fbReservation`: Reference to return the framebuffer reservation.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: Successful completion.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: If the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `vgpuTypeId` is invalid, or `fbReservation` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: On any unexpected error.
     pub fn nvmlVgpuTypeGetFbReservation(
         vgpuTypeId: nvmlVgpuTypeId_t,
         fbReservation: *mut ::core::ffi::c_ulonglong,
@@ -11615,7 +14107,16 @@ singe_loader::functions! { LIBRARY;
     /// # Parameters
     ///
     /// - `vgpuInstance`: Identifier of the target vGPU instance.
-    /// - `pState`: Pointer to the vGPU runtime state’s structure `nvmlVgpuRuntimeState_t`.
+    /// - `pState`: Pointer to the vGPU runtime state’s structure [`nvmlVgpuRuntimeState_t`].
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: If information is successfully retrieved.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: If the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `vgpuInstance` is invalid, or `pState` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_FOUND`]: If `vgpuInstance` does not match a valid active vGPU instance on the system.
+    /// - [`nvmlReturn_t::NVML_ERROR_ARGUMENT_VERSION_MISMATCH`]: If the version of `pState` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: On any unexpected error.
     pub fn nvmlVgpuInstanceGetRuntimeStateSize(
         vgpuInstance: nvmlVgpuInstance_t,
         pState: *mut nvmlVgpuRuntimeState_t,
@@ -11624,13 +14125,21 @@ singe_loader::functions! { LIBRARY;
 singe_loader::functions! { LIBRARY;
     /// Set the desirable vGPU capability of a device.
     ///
-    /// Refer to the `nvmlDeviceVgpuCapability_t` structure for the specific capabilities that can be set. See [nvmlEnableState_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceEnums.html#group__nvmldeviceenums_1ga11160f9605a87d03a59f987cccbd7b86) for available state.
+    /// Refer to the [`nvmlDeviceVgpuCapability_t`] structure for the specific capabilities that can be set. See [`nvmlEnableState_t`] for available state.
     ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
-    /// - `capability`: Specifies the `nvmlDeviceVgpuCapability_t` to be set.
+    /// - `capability`: Specifies the [`nvmlDeviceVgpuCapability_t`] to be set.
     /// - `state`: The target capability mode.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: Successful completion.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: If the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `device` is invalid, or `capability` is invalid, or `state` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: The API is not supported in current state, or `device` not in vGPU mode.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: On any unexpected error.
     pub fn nvmlDeviceSetVgpuCapabilities(
         device: nvmlDevice_t,
         capability: nvmlDeviceVgpuCapability_t,
@@ -11642,9 +14151,22 @@ singe_loader::functions! { LIBRARY;
     ///
     /// For Ada or newer fully supported devices. Forces the unload of the GSP firmware on a device currently operating in vGPU mode. This operation forcibly removes the GSP from the targeted GPU and terminates all GSP operations.
     ///
+    /// Note: This is a disruptive operation that will impact any active vGPU instances and should only be used when absolutely necessary, such as during error recovery or maintenance operations.
+    ///
+    /// Warning: This operation may result in a temporary loss of GPU functionality and should be used with caution.
+    ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: GSP reset completed successfully.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: If the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `device` is invalid or null.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: The API is not supported in current state, or `device` not in vGPU mode.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: The user doesn’t have permission to perform this operation.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: On any unexpected error during GSP reset operation.
     pub fn nvmlDeviceVgpuForceGspUnload(device: nvmlDevice_t) -> nvmlReturn_t;
 }
 singe_loader::functions! { LIBRARY;
@@ -11656,6 +14178,12 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: Identifier of the target device.
     /// - `pGridLicensableFeatures`: Pointer to structure in which vGPU software licensable features are returned.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if licensable features are successfully retrieved.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `pGridLicensableFeatures` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetGridLicensableFeatures_v4(
         device: nvmlDevice_t,
         pGridLicensableFeatures: *mut nvmlGridLicensableFeatures_t,
@@ -11664,14 +14192,22 @@ singe_loader::functions! { LIBRARY;
 singe_loader::functions! { LIBRARY;
     /// Retrieve the requested vGPU driver capability.
     ///
-    /// Refer to the `nvmlVgpuDriverCapability_t` structure for the specific capabilities that can be queried. The return value in `capResult` should be treated as a boolean, with a non-zero value indicating that the capability is supported.
+    /// Refer to the [`nvmlVgpuDriverCapability_t`] structure for the specific capabilities that can be queried. The return value in `capResult` should be treated as a boolean, with a non-zero value indicating that the capability is supported.
     ///
     /// For Maxwell or newer fully supported devices.
     ///
     /// # Parameters
     ///
-    /// - `capability`: Specifies the `nvmlVgpuDriverCapability_t` to be queried.
+    /// - `capability`: Specifies the [`nvmlVgpuDriverCapability_t`] to be queried.
     /// - `capResult`: A boolean for the queried capability indicating that feature is supported.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: successful completion.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `capability` is invalid, or `capResult` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: the API is not supported in current state or `devices` not in vGPU mode.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlGetVgpuDriverCapabilities(
         capability: nvmlVgpuDriverCapability_t,
         capResult: *mut ::core::ffi::c_uint,
@@ -11680,15 +14216,23 @@ singe_loader::functions! { LIBRARY;
 singe_loader::functions! { LIBRARY;
     /// Retrieve the requested vGPU capability for GPU.
     ///
-    /// Refer to the `nvmlDeviceVgpuCapability_t` structure for the specific capabilities that can be queried. The return value in `capResult` reports a non-zero value indicating that the capability is supported, and also reports the capability’s data based on the queried capability.
+    /// Refer to the [`nvmlDeviceVgpuCapability_t`] structure for the specific capabilities that can be queried. The return value in `capResult` reports a non-zero value indicating that the capability is supported, and also reports the capability’s data based on the queried capability.
     ///
     /// For Maxwell or newer fully supported devices.
     ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
-    /// - `capability`: Specifies the `nvmlDeviceVgpuCapability_t` to be queried.
+    /// - `capability`: Specifies the [`nvmlDeviceVgpuCapability_t`] to be queried.
     /// - `capResult`: Specifies that the queried capability is supported, and also returns capability’s data.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: successful completion.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid, or `capability` is invalid, or `capResult` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: the API is not supported in current state or `device` not in vGPU mode.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetVgpuCapabilities(
         device: nvmlDevice_t,
         capability: nvmlDeviceVgpuCapability_t,
@@ -11707,6 +14251,14 @@ singe_loader::functions! { LIBRARY;
     /// - `device`: The identifier of the target device.
     /// - `vgpuCount`: Pointer to caller-supplied array size, and returns number of vGPU types.
     /// - `vgpuTypeIds`: Pointer to caller-supplied array in which to return list of vGPU types.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: successful completion.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`]: `vgpuTypeIds` buffer is too small, array element count is returned in `vgpuCount`.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `vgpuCount` is NULL or `device` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if vGPU is not supported by the device.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetSupportedVgpus(
         device: nvmlDevice_t,
         vgpuCount: *mut ::core::ffi::c_uint,
@@ -11727,6 +14279,14 @@ singe_loader::functions! { LIBRARY;
     /// - `device`: The identifier of the target device.
     /// - `vgpuCount`: Pointer to caller-supplied array size, and returns number of vGPU types.
     /// - `vgpuTypeIds`: Pointer to caller-supplied array in which to return list of vGPU types.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: successful completion.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`]: `vgpuTypeIds` buffer is too small, array element count is returned in `vgpuCount`.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `vgpuCount` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if vGPU is not supported by the device.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetCreatableVgpus(
         device: nvmlDevice_t,
         vgpuCount: *mut ::core::ffi::c_uint,
@@ -11745,6 +14305,13 @@ singe_loader::functions! { LIBRARY;
     /// - `vgpuTypeId`: Handle to vGPU type.
     /// - `vgpuTypeClass`: Pointer to string array to return class in.
     /// - `size`: Size of string.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: successful completion.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `vgpuTypeId` is invalid, or `vgpuTypeClass` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`]: if `size` is too small.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlVgpuTypeGetClass(
         vgpuTypeId: nvmlVgpuTypeId_t,
         vgpuTypeClass: *mut ::core::ffi::c_char,
@@ -11763,6 +14330,13 @@ singe_loader::functions! { LIBRARY;
     /// - `vgpuTypeId`: Handle to vGPU type.
     /// - `vgpuTypeName`: Pointer to buffer to return name.
     /// - `size`: Size of buffer.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: successful completion.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `vgpuTypeId` is invalid, or `name` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`]: if `size` is too small.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlVgpuTypeGetName(
         vgpuTypeId: nvmlVgpuTypeId_t,
         vgpuTypeName: *mut ::core::ffi::c_char,
@@ -11780,6 +14354,13 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `vgpuTypeId`: Handle to vGPU type.
     /// - `gpuInstanceProfileId`: GPU Instance Profile ID.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: successful completion.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if `device` is not in vGPU Host virtualization mode.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `vgpuTypeId` is invalid, or `gpuInstanceProfileId` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlVgpuTypeGetGpuInstanceProfileId(
         vgpuTypeId: nvmlVgpuTypeId_t,
         gpuInstanceProfileId: *mut ::core::ffi::c_uint,
@@ -11795,6 +14376,13 @@ singe_loader::functions! { LIBRARY;
     /// - `vgpuTypeId`: Handle to vGPU type.
     /// - `deviceID`: Device ID and vendor ID of the device contained in single 32 bit value.
     /// - `subsystemID`: Subsystem ID and subsystem vendor ID of the device contained in single 32 bit value.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: successful completion.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `vgpuTypeId` is invalid, or `deviceId` or `subsystemID` are NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlVgpuTypeGetDeviceID(
         vgpuTypeId: nvmlVgpuTypeId_t,
         deviceID: *mut ::core::ffi::c_ulonglong,
@@ -11810,6 +14398,13 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `vgpuTypeId`: Handle to vGPU type.
     /// - `fbSize`: Pointer to framebuffer size in bytes.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: successful completion.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `vgpuTypeId` is invalid, or `fbSize` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlVgpuTypeGetFramebufferSize(
         vgpuTypeId: nvmlVgpuTypeId_t,
         fbSize: *mut ::core::ffi::c_ulonglong,
@@ -11824,6 +14419,13 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `vgpuTypeId`: Handle to vGPU type.
     /// - `numDisplayHeads`: Pointer to number of display heads.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: successful completion.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `vgpuTypeId` is invalid, or `numDisplayHeads` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlVgpuTypeGetNumDisplayHeads(
         vgpuTypeId: nvmlVgpuTypeId_t,
         numDisplayHeads: *mut ::core::ffi::c_uint,
@@ -11840,6 +14442,13 @@ singe_loader::functions! { LIBRARY;
     /// - `displayIndex`: Zero-based index of display head.
     /// - `xdim`: Pointer to maximum number of pixels in X dimension.
     /// - `ydim`: Pointer to maximum number of pixels in Y dimension.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: successful completion.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `vgpuTypeId` is invalid, or `xdim` or `ydim` are NULL, or `displayIndex` is out of range.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlVgpuTypeGetResolution(
         vgpuTypeId: nvmlVgpuTypeId_t,
         displayIndex: ::core::ffi::c_uint,
@@ -11861,6 +14470,14 @@ singe_loader::functions! { LIBRARY;
     /// - `vgpuTypeId`: Handle to vGPU type.
     /// - `vgpuTypeLicenseString`: Pointer to buffer to return license info.
     /// - `size`: Size of `vgpuTypeLicenseString` buffer.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: successful completion.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `vgpuTypeId` is invalid, or `vgpuTypeLicenseString` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`]: if `size` is too small.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlVgpuTypeGetLicense(
         vgpuTypeId: nvmlVgpuTypeId_t,
         vgpuTypeLicenseString: *mut ::core::ffi::c_char,
@@ -11876,6 +14493,14 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `vgpuTypeId`: Handle to vGPU type.
     /// - `frameRateLimit`: Reference to return the frame rate limit value.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: successful completion.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if frame rate limiter is turned off for the vGPU type.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `vgpuTypeId` is invalid, or `frameRateLimit` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlVgpuTypeGetFrameRateLimit(
         vgpuTypeId: nvmlVgpuTypeId_t,
         frameRateLimit: *mut ::core::ffi::c_uint,
@@ -11891,6 +14516,13 @@ singe_loader::functions! { LIBRARY;
     /// - `device`: The identifier of the target device.
     /// - `vgpuTypeId`: Handle to vGPU type.
     /// - `vgpuInstanceCount`: Pointer to get the max number of vGPU instances that can be created on a deicve for given vgpuTypeId.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: successful completion.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `vgpuTypeId` is invalid or is not supported on target device, or `vgpuInstanceCount` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlVgpuTypeGetMaxInstances(
         device: nvmlDevice_t,
         vgpuTypeId: nvmlVgpuTypeId_t,
@@ -11906,6 +14538,13 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `vgpuTypeId`: Handle to vGPU type.
     /// - `vgpuInstanceCountPerVm`: Pointer to get the max number of vGPU instances supported per VM for given `vgpuTypeId`.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: successful completion.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `vgpuTypeId` is invalid, or `vgpuInstanceCountPerVm` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlVgpuTypeGetMaxInstancesPerVm(
         vgpuTypeId: nvmlVgpuTypeId_t,
         vgpuInstanceCountPerVm: *mut ::core::ffi::c_uint,
@@ -11919,7 +14558,14 @@ singe_loader::functions! { LIBRARY;
     /// # Parameters
     ///
     /// - `vgpuTypeId`: Handle to vGPU type.
-    /// - `bar1Info`: Pointer to the vGPU type BAR1 information structure `nvmlVgpuTypeBar1Info_t`.
+    /// - `bar1Info`: Pointer to the vGPU type BAR1 information structure [`nvmlVgpuTypeBar1Info_t`].
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: successful completion.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `vgpuTypeId` is invalid, or `bar1Info` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlVgpuTypeGetBAR1Info(
         vgpuTypeId: nvmlVgpuTypeId_t,
         bar1Info: *mut nvmlVgpuTypeBar1Info_t,
@@ -11939,6 +14585,15 @@ singe_loader::functions! { LIBRARY;
     /// - `device`: The identifier of the target device.
     /// - `vgpuCount`: Pointer which passes in the array size as well as get back the number of types.
     /// - `vgpuInstances`: Pointer to array in which to return list of vGPU instances.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: successful completion.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid, or `vgpuCount` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`]: if `size` is too small.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if vGPU is not supported by the device.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetActiveVgpus(
         device: nvmlDevice_t,
         vgpuCount: *mut ::core::ffi::c_uint,
@@ -11960,6 +14615,15 @@ singe_loader::functions! { LIBRARY;
     /// - `vmId`: Pointer to caller-supplied buffer to hold VM ID.
     /// - `size`: Size of buffer in bytes.
     /// - `vmIdType`: Pointer to hold VM ID type.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: successful completion.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `vmId` or `vmIdType` is NULL, or `vgpuInstance` is 0.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_FOUND`]: if `vgpuInstance` does not match a valid active vGPU instance on the system.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`]: if `size` is too small.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlVgpuInstanceGetVmID(
         vgpuInstance: nvmlVgpuInstance_t,
         vmId: *mut ::core::ffi::c_char,
@@ -11979,6 +14643,15 @@ singe_loader::functions! { LIBRARY;
     /// - `vgpuInstance`: Identifier of the target vGPU instance.
     /// - `uuid`: Pointer to caller-supplied buffer to hold vGPU UUID.
     /// - `size`: Size of buffer in bytes.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: successful completion.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `vgpuInstance` is 0, or `uuid` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_FOUND`]: if `vgpuInstance` does not match a valid active vGPU instance on the system.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`]: if `size` is too small.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlVgpuInstanceGetUUID(
         vgpuInstance: nvmlVgpuInstance_t,
         uuid: *mut ::core::ffi::c_char,
@@ -11999,6 +14672,15 @@ singe_loader::functions! { LIBRARY;
     /// - `vgpuInstance`: Identifier of the target vGPU instance.
     /// - `version`: Caller-supplied buffer to return driver version string.
     /// - `length`: Size of `version` buffer.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `version` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `vgpuInstance` is 0.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_FOUND`]: if `vgpuInstance` does not match a valid active vGPU instance on the system.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`]: if `length` is too small.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlVgpuInstanceGetVmDriverVersion(
         vgpuInstance: nvmlVgpuInstance_t,
         version: *mut ::core::ffi::c_char,
@@ -12016,24 +14698,41 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `vgpuInstance`: The identifier of the target instance.
     /// - `fbUsage`: Pointer to framebuffer usage in bytes.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: successful completion.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `vgpuInstance` is 0, or `fbUsage` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_FOUND`]: if `vgpuInstance` does not match a valid active vGPU instance on the system.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlVgpuInstanceGetFbUsage(
         vgpuInstance: nvmlVgpuInstance_t,
         fbUsage: *mut ::core::ffi::c_ulonglong,
     ) -> nvmlReturn_t;
 }
 singe_loader::functions! { LIBRARY;
-    /// [Deprecated:](https://docs.nvidia.com/deploy/nvml-api/latest/api/deprecated.html#deprecated_1_deprecated000037):   Use [`nvmlVgpuInstanceGetLicenseInfo_v2`].
-    ///
     /// Retrieve the current licensing state of the vGPU instance.
     ///
     /// If the vGPU is currently licensed, `licensed` is set to 1, otherwise it is set to 0.
     ///
     /// For Kepler or newer fully supported devices.
     ///
+    /// Deprecated: Use [`nvmlVgpuInstanceGetLicenseInfo_v2`].
+    ///
     /// # Parameters
     ///
     /// - `vgpuInstance`: Identifier of the target vGPU instance.
     /// - `licensed`: Reference to return the licensing status.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `licensed` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `vgpuInstance` is 0, or `licensed` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_FOUND`]: if `vgpuInstance` does not match a valid active vGPU instance on the system.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
+    #[deprecated]
     pub fn nvmlVgpuInstanceGetLicenseStatus(
         vgpuInstance: nvmlVgpuInstance_t,
         licensed: *mut ::core::ffi::c_uint,
@@ -12050,6 +14749,14 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `vgpuInstance`: Identifier of the target vGPU instance.
     /// - `vgpuTypeId`: Reference to return the vgpuTypeId.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `vgpuTypeId` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `vgpuInstance` is 0, or `vgpuTypeId` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_FOUND`]: if `vgpuInstance` does not match a valid active vGPU instance on the system.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlVgpuInstanceGetType(
         vgpuInstance: nvmlVgpuInstance_t,
         vgpuTypeId: *mut nvmlVgpuTypeId_t,
@@ -12066,6 +14773,15 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `vgpuInstance`: Identifier of the target vGPU instance.
     /// - `frameRateLimit`: Reference to return the frame rate limit.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `frameRateLimit` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if frame rate limiter is turned off for the vGPU type.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `vgpuInstance` is 0, or `frameRateLimit` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_FOUND`]: if `vgpuInstance` does not match a valid active vGPU instance on the system.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlVgpuInstanceGetFrameRateLimit(
         vgpuInstance: nvmlVgpuInstance_t,
         frameRateLimit: *mut ::core::ffi::c_uint,
@@ -12078,6 +14794,15 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `vgpuInstance`: The identifier of the target vGPU instance.
     /// - `eccMode`: Reference in which to return the current ECC mode.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if the vgpuInstance’s ECC mode has been successfully retrieved.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `vgpuInstance` is 0, or `mode` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_FOUND`]: if `vgpuInstance` does not match a valid active vGPU instance on the system.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the vGPU doesn’t support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlVgpuInstanceGetEccMode(
         vgpuInstance: nvmlVgpuInstance_t,
         eccMode: *mut nvmlEnableState_t,
@@ -12092,6 +14817,14 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `vgpuInstance`: Identifier of the target vGPU instance.
     /// - `encoderCapacity`: Reference to an unsigned int for the encoder capacity.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `encoderCapacity` has been retrieved.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `vgpuInstance` is 0, or `encoderQueryType` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_FOUND`]: if `vgpuInstance` does not match a valid active vGPU instance on the system.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlVgpuInstanceGetEncoderCapacity(
         vgpuInstance: nvmlVgpuInstance_t,
         encoderCapacity: *mut ::core::ffi::c_uint,
@@ -12106,6 +14839,14 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `vgpuInstance`: Identifier of the target vGPU instance.
     /// - `encoderCapacity`: Unsigned int for the encoder capacity value.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `encoderCapacity` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `vgpuInstance` is 0, or `encoderCapacity` is out of range of 0-100.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_FOUND`]: if `vgpuInstance` does not match a valid active vGPU instance on the system.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlVgpuInstanceSetEncoderCapacity(
         vgpuInstance: nvmlVgpuInstance_t,
         encoderCapacity: ::core::ffi::c_uint,
@@ -12122,6 +14863,14 @@ singe_loader::functions! { LIBRARY;
     /// - `sessionCount`: Reference to an unsigned int for count of active encoder sessions.
     /// - `averageFps`: Reference to an unsigned int for trailing average FPS of all active sessions.
     /// - `averageLatency`: Reference to an unsigned int for encode latency in microseconds.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `sessionCount`, `averageFps` and `averageLatency` is fetched.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `sessionCount` , or `averageFps` or `averageLatency` is NULL or `vgpuInstance` is 0.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_FOUND`]: if `vgpuInstance` does not match a valid active vGPU instance on the system.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlVgpuInstanceGetEncoderStats(
         vgpuInstance: nvmlVgpuInstance_t,
         sessionCount: *mut ::core::ffi::c_uint,
@@ -12134,7 +14883,7 @@ singe_loader::functions! { LIBRARY;
     ///
     /// An array of active encoder sessions is returned in the caller-supplied buffer pointed at by `sessionInfo`. The array element count is passed in `sessionCount`, and `sessionCount` is used to return the number of sessions written to the buffer.
     ///
-    /// If the supplied buffer is not large enough to accommodate the active session array, the function returns [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`], with the element count of [nvmlEncoderSessionInfo_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlEncoderSessionInfo__t.html#structnvmlencodersessioninfo__t) array required in `sessionCount`. To query the number of active encoder sessions, call this function with \*sessionCount = 0. The code will return [`nvmlReturn_t::NVML_SUCCESS`] with number of active encoder sessions updated in \*sessionCount.
+    /// If the supplied buffer is not large enough to accommodate the active session array, the function returns [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`], with the element count of [`nvmlEncoderSessionInfo_t`] array required in `sessionCount`. To query the number of active encoder sessions, call this function with \*sessionCount = 0. The code will return [`nvmlReturn_t::NVML_SUCCESS`] with number of active encoder sessions updated in \*sessionCount.
     ///
     /// For Maxwell or newer fully supported devices.
     ///
@@ -12143,6 +14892,15 @@ singe_loader::functions! { LIBRARY;
     /// - `vgpuInstance`: Identifier of the target vGPU instance.
     /// - `sessionCount`: Reference to caller supplied array size, and returns the number of sessions.
     /// - `sessionInfo`: Reference to caller supplied array in which the list of session information us returned.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `sessionInfo` is fetched.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`]: if `sessionCount` is too small, array element count is returned in `sessionCount`.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `sessionCount` is NULL, or `vgpuInstance` is 0.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_FOUND`]: if `vgpuInstance` does not match a valid active vGPU instance on the system.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlVgpuInstanceGetEncoderSessions(
         vgpuInstance: nvmlVgpuInstance_t,
         sessionCount: *mut ::core::ffi::c_uint,
@@ -12157,7 +14915,15 @@ singe_loader::functions! { LIBRARY;
     /// # Parameters
     ///
     /// - `vgpuInstance`: Identifier of the target vGPU instance.
-    /// - `fbcStats`: Reference to [nvmlFBCStats_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlFBCStats__t.html#structnvmlfbcstats__t) structure containing NvFBC stats.
+    /// - `fbcStats`: Reference to [`nvmlFBCStats_t`] structure containing NvFBC stats.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `fbcStats` is fetched.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `vgpuInstance` is 0, or `fbcStats` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_FOUND`]: if `vgpuInstance` does not match a valid active vGPU instance on the system.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlVgpuInstanceGetFBCStats(
         vgpuInstance: nvmlVgpuInstance_t,
         fbcStats: *mut nvmlFBCStats_t,
@@ -12168,15 +14934,26 @@ singe_loader::functions! { LIBRARY;
     ///
     /// An array of active FBC sessions is returned in the caller-supplied buffer pointed at by `sessionInfo`. The array element count is passed in `sessionCount`, and `sessionCount` is used to return the number of sessions written to the buffer.
     ///
-    /// If the supplied buffer is not large enough to accommodate the active session array, the function returns [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`], with the element count of [nvmlFBCSessionInfo_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlFBCSessionInfo__t.html#structnvmlfbcsessioninfo__t) array required in `sessionCount`. To query the number of active FBC sessions, call this function with \*sessionCount = 0. The code will return [`nvmlReturn_t::NVML_SUCCESS`] with number of active FBC sessions updated in \*sessionCount.
+    /// If the supplied buffer is not large enough to accommodate the active session array, the function returns [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`], with the element count of [`nvmlFBCSessionInfo_t`] array required in `sessionCount`. To query the number of active FBC sessions, call this function with \*sessionCount = 0. The code will return [`nvmlReturn_t::NVML_SUCCESS`] with number of active FBC sessions updated in \*sessionCount.
     ///
     /// For Maxwell or newer fully supported devices.
+    ///
+    /// Note: hResolution, vResolution, averageFPS and averageLatency data for a FBC session returned in `sessionInfo` may be zero if there are no new frames captured since the session started.
     ///
     /// # Parameters
     ///
     /// - `vgpuInstance`: Identifier of the target vGPU instance.
     /// - `sessionCount`: Reference to caller supplied array size, and returns the number of sessions.
     /// - `sessionInfo`: Reference in which to return the session information.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `sessionInfo` is fetched.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `vgpuInstance` is 0, or `sessionCount` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_FOUND`]: if `vgpuInstance` does not match a valid active vGPU instance on the system.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`]: if `sessionCount` is too small, array element count is returned in `sessionCount`.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlVgpuInstanceGetFBCSessions(
         vgpuInstance: nvmlVgpuInstance_t,
         sessionCount: *mut ::core::ffi::c_uint,
@@ -12194,6 +14971,14 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `vgpuInstance`: Identifier of the target vGPU instance.
     /// - `gpuInstanceId`: GPU Instance ID.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: successful completion.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `vgpuInstance` is 0, or `gpuInstanceId` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_FOUND`]: if `vgpuInstance` does not match a valid active vGPU instance on the system.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlVgpuInstanceGetGpuInstanceId(
         vgpuInstance: nvmlVgpuInstance_t,
         gpuInstanceId: *mut ::core::ffi::c_uint,
@@ -12211,6 +14996,16 @@ singe_loader::functions! { LIBRARY;
     /// - `vgpuInstance`: Identifier of the target vGPU instance.
     /// - `vgpuPciId`: Caller-supplied buffer to return vGPU PCI Id string.
     /// - `length`: Size of the vgpuPciId buffer.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if vGPU PCI Id is successfully retrieved.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `vgpuInstance` is 0, or `vgpuPciId` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_FOUND`]: if `vgpuInstance` does not match a valid active vGPU instance on the system.
+    /// - [`nvmlReturn_t::NVML_ERROR_DRIVER_NOT_LOADED`]: if NVIDIA driver is not running on the vGPU instance.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`]: if `length` is too small, `length` is set to required length.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlVgpuInstanceGetGpuPciId(
         vgpuInstance: nvmlVgpuInstance_t,
         vgpuPciId: *mut ::core::ffi::c_char,
@@ -12220,15 +15015,22 @@ singe_loader::functions! { LIBRARY;
 singe_loader::functions! { LIBRARY;
     /// Retrieve the requested capability for a given vGPU type.
     ///
-    /// Refer to the `nvmlVgpuCapability_t` structure for the specific capabilities that can be queried. The return value in `capResult` should be treated as a boolean, with a non-zero value indicating that the capability is supported.
+    /// Refer to the [`nvmlVgpuCapability_t`] structure for the specific capabilities that can be queried. The return value in `capResult` should be treated as a boolean, with a non-zero value indicating that the capability is supported.
     ///
     /// For Maxwell or newer fully supported devices.
     ///
     /// # Parameters
     ///
     /// - `vgpuTypeId`: Handle to vGPU type.
-    /// - `capability`: Specifies the `nvmlVgpuCapability_t` to be queried.
+    /// - `capability`: Specifies the [`nvmlVgpuCapability_t`] to be queried.
     /// - `capResult`: A boolean for the queried capability indicating that feature is supported.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: successful completion.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `vgpuTypeId` is invalid, or `capability` is invalid, or `capResult` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlVgpuTypeGetCapabilities(
         vgpuTypeId: nvmlVgpuTypeId_t,
         capability: nvmlVgpuCapability_t,
@@ -12247,6 +15049,16 @@ singe_loader::functions! { LIBRARY;
     /// - `vgpuInstance`: Identifier of the target vGPU instance.
     /// - `mdevUuid`: Pointer to caller-supplied buffer to hold MDEV UUID.
     /// - `size`: Size of buffer in bytes.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: successful completion.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: on any hypervisor other than KVM.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `vgpuInstance` is 0, or `mdevUuid` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_FOUND`]: if `vgpuInstance` does not match a valid active vGPU instance on the system.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`]: if `size` is too small.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlVgpuInstanceGetMdevUUID(
         vgpuInstance: nvmlVgpuInstance_t,
         mdevUuid: *mut ::core::ffi::c_char,
@@ -12266,6 +15078,16 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `gpuInstance`: The GPU instance handle.
     /// - `pVgpus`: Pointer to the caller-provided structure of nvmlVgpuTypeIdInfo_t.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: Upon success.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: If library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `gpuInstance` is NULL or invalid, or `pVgpus` is NULL or GPU Instance Id is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If not on a vGPU host or an unsupported GPU.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`]: If *pVgpus->vgpuTypeIds* buffer is small.
+    /// - [`nvmlReturn_t::NVML_ERROR_ARGUMENT_VERSION_MISMATCH`]: If the version of `pVgpus` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: On any unexpected error.
     pub fn nvmlGpuInstanceGetCreatableVgpus(
         gpuInstance: nvmlGpuInstance_t,
         pVgpus: *mut nvmlVgpuTypeIdInfo_t,
@@ -12277,6 +15099,15 @@ singe_loader::functions! { LIBRARY;
     /// # Parameters
     ///
     /// - `pMaxInstance`: Pointer to the caller-provided structure of nvmlVgpuTypeMaxInstance_t
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: Upon success.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: If library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `pMaxInstance` is NULL or *pMaxInstance->vgpuTypeId* is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If not on a vGPU host or an unsupported GPU or non-MIG vGPU type.
+    /// - [`nvmlReturn_t::NVML_ERROR_ARGUMENT_VERSION_MISMATCH`]: If the version of `pMaxInstance` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: On any unexpected error.
     pub fn nvmlVgpuTypeGetMaxInstancesPerGpuInstance(
         pMaxInstance: *mut nvmlVgpuTypeMaxInstance_t,
     ) -> nvmlReturn_t;
@@ -12291,61 +15122,101 @@ singe_loader::functions! { LIBRARY;
     /// # Parameters
     ///
     /// - `gpuInstance`: The GPU instance handle.
-    /// - `pVgpuInstanceInfo`: Pointer to the vGPU instance information structure `nvmlActiveVgpuInstanceInfo_t`.
+    /// - `pVgpuInstanceInfo`: Pointer to the vGPU instance information structure [`nvmlActiveVgpuInstanceInfo_t`].
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: Successful completion.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: If the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `gpuInstance` is NULL or invalid, or `pVgpuInstanceInfo` is NULL or GPU Instance Id is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`]: *pVgpuInstanceInfo->vgpuTypeIds* buffer is too small, array element count is returned in *pVgpuInstanceInfo->vgpuCount*.
+    /// - [`nvmlReturn_t::NVML_ERROR_ARGUMENT_VERSION_MISMATCH`]: If the version of `pVgpuInstanceInfo` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If not on a vGPU host or an unsupported GPU.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: On any unexpected error.
     pub fn nvmlGpuInstanceGetActiveVgpus(
         gpuInstance: nvmlGpuInstance_t,
         pVgpuInstanceInfo: *mut nvmlActiveVgpuInstanceInfo_t,
     ) -> nvmlReturn_t;
 }
 singe_loader::functions! { LIBRARY;
-    /// [Deprecated:](https://docs.nvidia.com/deploy/nvml-api/latest/api/deprecated.html#deprecated_1_deprecated000038):   Will be deprecated in a future release. Use [`nvmlGpuInstanceSetVgpuSchedulerState_v2`] instead
-    ///
     /// Set vGPU scheduler state for the given GPU instance
     ///
     /// For Blackwell GB20x or newer fully supported devices.
     ///
-    /// Scheduler state and params will be allowed to set only when no VM is running within the GPU instance. In `nvmlVgpuSchedulerState_t`, IFF enableARRMode is enabled then provide the avgFactor and frequency as input. If enableARRMode is disabled then provide timeslice as input.
+    /// Scheduler state and params will be allowed to set only when no VM is running within the GPU instance. In [`nvmlVgpuSchedulerState_t`], IFF enableARRMode is enabled then provide the avgFactor and frequency as input. If enableARRMode is disabled then provide timeslice as input.
     ///
     /// The scheduler state change won’t persist across module load/unload and GPU Instance creation/deletion.
+    ///
+    /// Deprecated: Will be deprecated in a future release. Use [`nvmlGpuInstanceSetVgpuSchedulerState_v2`] instead.
     ///
     /// # Parameters
     ///
     /// - `gpuInstance`: The GPU instance handle.
     /// - `pScheduler`: Pointer to the caller-provided structure of nvmlVgpuSchedulerState_t.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: Upon success.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `gpuInstance` is NULL or invalid, or `pScheduler` is NULL or GPU Instance Id is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_RESET_REQUIRED`]: If setting the state failed with fatal error, reboot is required.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If not on a vGPU host or an unsupported GPU or if any vGPU instance exists.
+    /// - [`nvmlReturn_t::NVML_ERROR_ARGUMENT_VERSION_MISMATCH`]: If the version of `pScheduler` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: On any unexpected error.
+    #[deprecated]
     pub fn nvmlGpuInstanceSetVgpuSchedulerState(
         gpuInstance: nvmlGpuInstance_t,
         pScheduler: *mut nvmlVgpuSchedulerState_t,
     ) -> nvmlReturn_t;
 }
 singe_loader::functions! { LIBRARY;
-    /// [Deprecated:](https://docs.nvidia.com/deploy/nvml-api/latest/api/deprecated.html#deprecated_1_deprecated000039):   Will be deprecated in a future release. Use [`nvmlGpuInstanceGetVgpuSchedulerState_v2`] instead
-    ///
-    /// Returns the vGPU scheduler state for the given GPU instance. The information returned in `nvmlVgpuSchedulerStateInfo_t` is not relevant if the BEST EFFORT policy is set.
+    /// Returns the vGPU scheduler state for the given GPU instance. The information returned in [`nvmlVgpuSchedulerStateInfo_t`] is not relevant if the BEST EFFORT policy is set.
     ///
     /// For Blackwell GB20x or newer fully supported devices.
+    ///
+    /// Deprecated: Will be deprecated in a future release. Use [`nvmlGpuInstanceGetVgpuSchedulerState_v2`] instead.
     ///
     /// # Parameters
     ///
     /// - `gpuInstance`: The GPU instance handle.
     /// - `pSchedulerStateInfo`: Reference in which `pSchedulerStateInfo` is returned.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: vGPU scheduler state is successfully obtained.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: If library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `gpuInstance` is NULL or invalid, or `pSchedulerStateInfo` is NULL or GPU Instance Id is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If not on a vGPU host or an unsupported GPU.
+    /// - [`nvmlReturn_t::NVML_ERROR_ARGUMENT_VERSION_MISMATCH`]: If the version of `pSchedulerStateInfo` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
+    #[deprecated]
     pub fn nvmlGpuInstanceGetVgpuSchedulerState(
         gpuInstance: nvmlGpuInstance_t,
         pSchedulerStateInfo: *mut nvmlVgpuSchedulerStateInfo_t,
     ) -> nvmlReturn_t;
 }
 singe_loader::functions! { LIBRARY;
-    /// [Deprecated:](https://docs.nvidia.com/deploy/nvml-api/latest/api/deprecated.html#deprecated_1_deprecated000040):   Will be deprecated in a future release. Use [`nvmlGpuInstanceGetVgpuSchedulerLog_v2`] instead
-    ///
     /// Returns the vGPU scheduler logs for the given GPU instance. `pSchedulerLogInfo` points to a caller-allocated structure to contain the logs. The number of elements returned will never exceed [`NVML_SCHEDULER_SW_MAX_LOG_ENTRIES`].
     ///
     /// To get the entire logs, call the function at least 5 times a second.
     ///
     /// For Blackwell GB20x or newer fully supported devices.
     ///
+    /// Deprecated: Will be deprecated in a future release. Use [`nvmlGpuInstanceGetVgpuSchedulerLog_v2`] instead.
+    ///
     /// # Parameters
     ///
     /// - `gpuInstance`: The GPU instance handle.
     /// - `pSchedulerLogInfo`: Reference in which `pSchedulerLogInfo` is written.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: vGPU scheduler logs are successfully obtained.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: If library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `gpuInstance` is NULL or invalid, or `pSchedulerLogInfo` is NULL or GPU Instance Id is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If not on a vGPU host or an unsupported GPU.
+    /// - [`nvmlReturn_t::NVML_ERROR_ARGUMENT_VERSION_MISMATCH`]: If the version of `pSchedulerLogInfo` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
+    #[deprecated]
     pub fn nvmlGpuInstanceGetVgpuSchedulerLog(
         gpuInstance: nvmlGpuInstance_t,
         pSchedulerLogInfo: *mut nvmlVgpuSchedulerLogInfo_t,
@@ -12361,7 +15232,17 @@ singe_loader::functions! { LIBRARY;
     /// # Parameters
     ///
     /// - `gpuInstance`: The GPU instance handle.
-    /// - `pCreatablePlacementInfo`: Pointer to the list of vGPU creatable placement structure `nvmlVgpuCreatablePlacementInfo_t`.
+    /// - `pCreatablePlacementInfo`: Pointer to the list of vGPU creatable placement structure [`nvmlVgpuCreatablePlacementInfo_t`].
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: Successful completion.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: If the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `gpuInstance` is NULL or invalid, or `pCreatablePlacementInfo` is NULL or GPU Instance Id is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`]: If the buffer is small, element count is returned in *pCreatablePlacementInfo->count*.
+    /// - [`nvmlReturn_t::NVML_ERROR_ARGUMENT_VERSION_MISMATCH`]: If the version of `pCreatablePlacementInfo` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If not on a vGPU host or an unsupported GPU or vGPU heterogeneous mode is not enabled.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: On any unexpected error.
     pub fn nvmlGpuInstanceGetVgpuTypeCreatablePlacements(
         gpuInstance: nvmlGpuInstance_t,
         pCreatablePlacementInfo: *mut nvmlVgpuCreatablePlacementInfo_t,
@@ -12380,6 +15261,15 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `gpuInstance`: The GPU instance handle.
     /// - `pHeterogeneousMode`: Pointer to the caller-provided structure of nvmlVgpuHeterogeneousMode_t.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: Upon success.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: If library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `gpuInstance` is NULL or invalid, or `pHeterogeneousMode` is NULL or GPU Instance Id is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If not on a vGPU host or an unsupported GPU or not in MIG mode.
+    /// - [`nvmlReturn_t::NVML_ERROR_ARGUMENT_VERSION_MISMATCH`]: If the version of `pHeterogeneousMode` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: On any unexpected error.
     pub fn nvmlGpuInstanceGetVgpuHeterogeneousMode(
         gpuInstance: nvmlGpuInstance_t,
         pHeterogeneousMode: *mut nvmlVgpuHeterogeneousMode_t,
@@ -12396,6 +15286,16 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `gpuInstance`: The GPU instance handle.
     /// - `pHeterogeneousMode`: Pointer to the caller-provided structure of nvmlVgpuHeterogeneousMode_t.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: Upon success.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: If library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `gpuInstance` is NULL or invalid, or `pHeterogeneousMode` is NULL or *pHeterogeneousMode->mode* is invalid or GPU Instance Id is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_IN_USE`]: If the `gpuInstance` is in use.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If not on a vGPU host or an unsupported GPU.
+    /// - [`nvmlReturn_t::NVML_ERROR_ARGUMENT_VERSION_MISMATCH`]: If the version of `pHeterogeneousMode` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: On any unexpected error.
     pub fn nvmlGpuInstanceSetVgpuHeterogeneousMode(
         gpuInstance: nvmlGpuInstance_t,
         pHeterogeneousMode: *const nvmlVgpuHeterogeneousMode_t,
@@ -12412,6 +15312,13 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target `device`.
     /// - `pSchedulerStateInfo`: Reference in which `pSchedulerStateInfo` is returned.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: vGPU scheduler state is successfully obtained.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `pSchedulerStateInfo` is NULL or `device` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If MIG is enabled or `device` not in vGPU host mode.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: On any unexpected error.
     pub fn nvmlDeviceGetVgpuSchedulerState_v2(
         device: nvmlDevice_t,
         pSchedulerStateInfo: *mut nvmlVgpuSchedulerStateInfo_v2_t,
@@ -12428,6 +15335,14 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `gpuInstance`: The GPU instance handle.
     /// - `pSchedulerStateInfo`: Reference in which `pSchedulerStateInfo` is returned.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: vGPU scheduler state is successfully obtained.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: If library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `gpuInstance` is NULL or invalid, or `pSchedulerStateInfo` is NULL or GPU Instance Id is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If not on a vGPU host or an unsupported GPU.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlGpuInstanceGetVgpuSchedulerState_v2(
         gpuInstance: nvmlGpuInstance_t,
         pSchedulerStateInfo: *mut nvmlVgpuSchedulerStateInfo_v2_t,
@@ -12446,6 +15361,13 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target `device`.
     /// - `pSchedulerLogInfo`: Reference in which `pSchedulerLogInfo` is written.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: vGPU scheduler logs were successfully obtained.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `pSchedulerLogInfo` is NULL or `device` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If MIG is enabled or `device` not in vGPU host mode.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: On any unexpected error.
     pub fn nvmlDeviceGetVgpuSchedulerLog_v2(
         device: nvmlDevice_t,
         pSchedulerLogInfo: *mut nvmlVgpuSchedulerLogInfo_v2_t,
@@ -12464,6 +15386,14 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `gpuInstance`: The GPU instance handle.
     /// - `pSchedulerLogInfo`: Reference in which `pSchedulerLogInfo` is written.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: vGPU scheduler logs are successfully obtained.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: If library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `gpuInstance` is NULL or invalid, or `pSchedulerLogInfo` is NULL or GPU Instance Id is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If not on a vGPU host or an unsupported GPU.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlGpuInstanceGetVgpuSchedulerLog_v2(
         gpuInstance: nvmlGpuInstance_t,
         pSchedulerLogInfo: *mut nvmlVgpuSchedulerLogInfo_v2_t,
@@ -12480,6 +15410,14 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target `device`.
     /// - `pSchedulerState`: vGPU `pSchedulerState` to set.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: vGPU scheduler state has been successfully set.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `pSchedulerState` is NULL or `device` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_RESET_REQUIRED`]: If setting `pSchedulerState` failed with fatal error, reboot is required to overcome from this error.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If MIG is enabled or `device` not in vGPU host mode or if any vGPU instance currently exists on the `device`.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: On any unexpected error.
     pub fn nvmlDeviceSetVgpuSchedulerState_v2(
         device: nvmlDevice_t,
         pSchedulerState: *mut nvmlVgpuSchedulerState_v2_t,
@@ -12498,6 +15436,14 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `gpuInstance`: The GPU instance handle.
     /// - `pSchedulerState`: Pointer to the caller-provided structure of [`nvmlVgpuSchedulerState_v2_t`].
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: Upon success.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `gpuInstance` is NULL or invalid, or `pSchedulerState` is NULL or GPU Instance Id is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_RESET_REQUIRED`]: If setting the state failed with fatal error, reboot is required.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If not on a vGPU host or an unsupported GPU or if any vGPU instance exists.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: On any unexpected error.
     pub fn nvmlGpuInstanceSetVgpuSchedulerState_v2(
         gpuInstance: nvmlGpuInstance_t,
         pSchedulerState: *mut nvmlVgpuSchedulerState_v2_t,
@@ -12518,25 +15464,25 @@ pub type nvmlVgpuVersion_t = nvmlVgpuVersion_st;
 #[repr(C)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlVgpuMetadata_st {
-    /// Current version of the structure
+    /// Current version of the structure.
     pub version: ::core::ffi::c_uint,
-    /// Current revision of the structure
+    /// Current revision of the structure.
     pub revision: ::core::ffi::c_uint,
-    /// Current state of Guest-dependent fields
+    /// Current state of Guest-dependent fields.
     pub guestInfoState: nvmlVgpuGuestInfoState_t,
-    /// Version of driver installed in guest
+    /// Version of driver installed in guest.
     pub guestDriverVersion: [::core::ffi::c_char; 80usize],
-    /// Version of driver installed in host
+    /// Version of driver installed in host.
     pub hostDriverVersion: [::core::ffi::c_char; 80usize],
-    /// Reserved for internal use
+    /// Reserved for internal use.
     pub reserved: [::core::ffi::c_uint; 6usize],
-    /// vGPU virtualization capabilities bitfield
+    /// vGPU virtualization capabilities bitfield.
     pub vgpuVirtualizationCaps: ::core::ffi::c_uint,
-    /// vGPU version of guest driver
+    /// vGPU version of guest driver.
     pub guestVgpuVersion: ::core::ffi::c_uint,
-    /// Size of opaque data field in bytes
+    /// Size of opaque data field in bytes.
     pub opaqueDataSize: ::core::ffi::c_uint,
-    /// Opaque data
+    /// Opaque data.
     pub opaqueData: [::core::ffi::c_char; 4usize],
 }
 impl Default for nvmlVgpuMetadata_st {
@@ -12550,25 +15496,25 @@ impl Default for nvmlVgpuMetadata_st {
 }
 /// vGPU metadata structure.
 pub type nvmlVgpuMetadata_t = nvmlVgpuMetadata_st;
-/// Physical GPU metadata structure
+/// Physical GPU metadata structure.
 #[repr(C)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlVgpuPgpuMetadata_st {
-    /// Current version of the structure
+    /// Current version of the structure.
     pub version: ::core::ffi::c_uint,
-    /// Current revision of the structure
+    /// Current revision of the structure.
     pub revision: ::core::ffi::c_uint,
-    /// Host driver version
+    /// Host driver version.
     pub hostDriverVersion: [::core::ffi::c_char; 80usize],
-    /// Pgpu virtualization capabilities bitfield
+    /// Pgpu virtualization capabilities bitfield.
     pub pgpuVirtualizationCaps: ::core::ffi::c_uint,
-    /// Reserved for internal use
+    /// Reserved for internal use.
     pub reserved: [::core::ffi::c_uint; 5usize],
-    /// vGPU version range supported by host driver
+    /// vGPU version range supported by host driver.
     pub hostSupportedVgpuRange: nvmlVgpuVersion_t,
-    /// Size of opaque data field in bytes
+    /// Size of opaque data field in bytes.
     pub opaqueDataSize: ::core::ffi::c_uint,
-    /// Opaque data
+    /// Opaque data.
     pub opaqueData: [::core::ffi::c_char; 4usize],
 }
 impl Default for nvmlVgpuPgpuMetadata_st {
@@ -12604,11 +15550,11 @@ impl nvmlVgpuVmCompatibility_enum {
         8,
     );
 }
-/// vGPU VM compatibility codes
+/// vGPU VM compatibility codes.
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlVgpuVmCompatibility_enum(pub ::core::ffi::c_uint);
-/// vGPU VM compatibility codes
+/// vGPU VM compatibility codes.
 pub use self::nvmlVgpuVmCompatibility_enum as nvmlVgpuVmCompatibility_t;
 impl nvmlVgpuPgpuCompatibilityLimitCode_enum {
     /// Compatibility is not limited.
@@ -12632,19 +15578,19 @@ impl nvmlVgpuPgpuCompatibilityLimitCode_enum {
         2147483648,
     );
 }
-/// vGPU-pGPU compatibility limit codes
+/// vGPU-pGPU compatibility limit codes.
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlVgpuPgpuCompatibilityLimitCode_enum(pub ::core::ffi::c_uint);
-///  vGPU-pGPU compatibility limit codes
+/// vGPU-pGPU compatibility limit codes.
 pub use self::nvmlVgpuPgpuCompatibilityLimitCode_enum as nvmlVgpuPgpuCompatibilityLimitCode_t;
-/// vGPU-pGPU compatibility structure
+/// vGPU-pGPU compatibility structure.
 #[repr(C)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlVgpuPgpuCompatibility_st {
-    /// Compatibility of vGPU VM. See `nvmlVgpuVmCompatibility_t`
+    /// Compatibility of vGPU VM. See [`nvmlVgpuVmCompatibility_t`].
     pub vgpuVmCompatibility: nvmlVgpuVmCompatibility_t,
-    /// Limiting factor for vGPU-pGPU compatibility. See `nvmlVgpuPgpuCompatibilityLimitCode_t`
+    /// Limiting factor for vGPU-pGPU compatibility. See [`nvmlVgpuPgpuCompatibilityLimitCode_t`].
     pub compatibilityLimitCode: nvmlVgpuPgpuCompatibilityLimitCode_t,
 }
 impl Default for nvmlVgpuPgpuCompatibility_st {
@@ -12663,7 +15609,7 @@ singe_loader::functions! { LIBRARY;
     ///
     /// The structure contains information about the vGPU and its associated VM such as the currently installed NVIDIA guest driver version, together with host driver version and an opaque data section containing internal state.
     ///
-    /// [`nvmlVgpuInstanceGetMetadata`] may be called at any time for a vGPU instance. Some fields in the returned structure are dependent on information obtained from the guest VM, which may not yet have reached a state where that information is available. The current state of these dependent fields is reflected in the info structure’s [nvmlVgpuGuestInfoState_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlVirtualGpuEnums.html#group__nvmlvirtualgpuenums_1ga695f1fec53a6439ccf2ef5adb207c054) field.
+    /// [`nvmlVgpuInstanceGetMetadata`] may be called at any time for a vGPU instance. Some fields in the returned structure are dependent on information obtained from the guest VM, which may not yet have reached a state where that information is available. The current state of these dependent fields is reflected in the info structure’s [`nvmlVgpuGuestInfoState_t`] field.
     ///
     /// The VMM may choose to read and save the vGPU’s VM info as persistent metadata associated with the VM, and provide it to Virtual GPU Manager when creating a vGPU for subsequent instances of the VM.
     ///
@@ -12674,6 +15620,14 @@ singe_loader::functions! { LIBRARY;
     /// - `vgpuInstance`: vGPU instance handle.
     /// - `vgpuMetadata`: Pointer to caller-supplied buffer into which vGPU metadata is written.
     /// - `bufferSize`: Size of vgpuMetadata buffer.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: vGPU metadata structure was successfully returned.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`]: vgpuMetadata buffer is too small, required size is returned in `bufferSize`.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `bufferSize` is NULL or `vgpuInstance` is 0; if `vgpuMetadata` is NULL and the value of `bufferSize` is not 0.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_FOUND`]: if `vgpuInstance` does not match a valid active vGPU instance on the system.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlVgpuInstanceGetMetadata(
         vgpuInstance: nvmlVgpuInstance_t,
         vgpuMetadata: *mut nvmlVgpuMetadata_t,
@@ -12692,6 +15646,14 @@ singe_loader::functions! { LIBRARY;
     /// - `device`: The identifier of the target device.
     /// - `pgpuMetadata`: Pointer to caller-supplied buffer into which `pgpuMetadata` is written.
     /// - `bufferSize`: Pointer to size of `pgpuMetadata` buffer.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: GPU metadata structure was successfully returned.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`]: pgpuMetadata buffer is too small, required size is returned in `bufferSize`.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `bufferSize` is NULL or `device` is invalid; if `pgpuMetadata` is NULL and the value of `bufferSize` is not 0.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: vGPU is not supported by the system.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetVgpuMetadata(
         device: nvmlDevice_t,
         pgpuMetadata: *mut nvmlVgpuPgpuMetadata_t,
@@ -12701,7 +15663,7 @@ singe_loader::functions! { LIBRARY;
 singe_loader::functions! { LIBRARY;
     /// Takes a vGPU instance metadata structure read from [`nvmlVgpuInstanceGetMetadata`], and a vGPU metadata structure for a physical GPU read from [`nvmlDeviceGetVgpuMetadata`], and returns compatibility information of the vGPU instance and the physical GPU.
     ///
-    /// The caller passes in a buffer via `compatibilityInfo`, into which a compatibility information structure is written. The structure defines the states in which the vGPU / VM may be booted on the physical GPU. If the vGPU / VM compatibility with the physical GPU is limited, a limit code indicates the factor limiting compatability. (see [nvmlVgpuPgpuCompatibilityLimitCode_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlVgpuMigration.html#group__nvmlvgpumigration_1gaec041a4dadb43447ef886d7f4f9e5abc) for details).
+    /// The caller passes in a buffer via `compatibilityInfo`, into which a compatibility information structure is written. The structure defines the states in which the vGPU / VM may be booted on the physical GPU. If the vGPU / VM compatibility with the physical GPU is limited, a limit code indicates the factor limiting compatability. (see [`nvmlVgpuPgpuCompatibilityLimitCode_t`] for details).
     ///
     /// Note: vGPU compatibility does not take into account dynamic capacity conditions that may limit a system’s ability to boot a given vGPU or associated VM.
     ///
@@ -12710,6 +15672,12 @@ singe_loader::functions! { LIBRARY;
     /// - `vgpuMetadata`: Pointer to caller-supplied vGPU metadata structure.
     /// - `pgpuMetadata`: Pointer to caller-supplied GPU metadata structure.
     /// - `compatibilityInfo`: Pointer to caller-supplied buffer to hold compatibility info.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: vGPU metadata structure was successfully returned.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `vgpuMetadata` or `pgpuMetadata` or `bufferSize` are NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: On any unexpected error.
     pub fn nvmlGetVgpuCompatibility(
         vgpuMetadata: *mut nvmlVgpuMetadata_t,
         pgpuMetadata: *mut nvmlVgpuPgpuMetadata_t,
@@ -12726,6 +15694,14 @@ singe_loader::functions! { LIBRARY;
     /// - `device`: The identifier of the target device.
     /// - `pgpuMetadata`: Pointer to caller-supplied buffer into which `pgpuMetadata` is written.
     /// - `bufferSize`: Pointer to size of `pgpuMetadata` buffer.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: GPU metadata structure was successfully returned.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`]: `pgpuMetadata` buffer is too small, required size is returned in `bufferSize`.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `bufferSize` is NULL or `device` is invalid; if `pgpuMetadata` is NULL and the value of `bufferSize` is not 0.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If vGPU is not supported by the system.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: On any unexpected error.
     pub fn nvmlDeviceGetPgpuMetadataString(
         device: nvmlDevice_t,
         pgpuMetadata: *mut ::core::ffi::c_char,
@@ -12733,52 +15709,77 @@ singe_loader::functions! { LIBRARY;
     ) -> nvmlReturn_t;
 }
 singe_loader::functions! { LIBRARY;
-    /// [Deprecated:](https://docs.nvidia.com/deploy/nvml-api/latest/api/deprecated.html#deprecated_1_deprecated000041):   Will be deprecated in a future release. Use [`nvmlDeviceGetVgpuSchedulerLog_v2`] instead
-    ///
     /// Returns the vGPU Software scheduler logs. `pSchedulerLog` points to a caller-allocated structure to contain the logs. The number of elements returned will never exceed [`NVML_SCHEDULER_SW_MAX_LOG_ENTRIES`].
     ///
     /// To get the entire logs, call the function at least 5 times a second.
     ///
     /// For Pascal or newer fully supported devices.
     ///
+    /// Deprecated: Will be deprecated in a future release. Use [`nvmlDeviceGetVgpuSchedulerLog_v2`] instead.
+    ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target `device`.
     /// - `pSchedulerLog`: Reference in which `pSchedulerLog` is written.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: vGPU scheduler logs were successfully obtained.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `pSchedulerLog` is NULL or `device` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If MIG is enabled or `device` not in vGPU host mode.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: On any unexpected error.
+    #[deprecated]
     pub fn nvmlDeviceGetVgpuSchedulerLog(
         device: nvmlDevice_t,
         pSchedulerLog: *mut nvmlVgpuSchedulerLog_t,
     ) -> nvmlReturn_t;
 }
 singe_loader::functions! { LIBRARY;
-    /// [Deprecated:](https://docs.nvidia.com/deploy/nvml-api/latest/api/deprecated.html#deprecated_1_deprecated000042):   Will be deprecated in a future release. Use [`nvmlDeviceGetVgpuSchedulerState_v2`] instead
-    ///
-    /// Returns the vGPU scheduler state. The information returned in *[nvmlVgpuSchedulerGetState_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlVgpuSchedulerGetState__t.html#structnvmlvgpuschedulergetstate__t)* is not relevant if the BEST EFFORT policy is set.
+    /// Returns the vGPU scheduler state. The information returned in *[`nvmlVgpuSchedulerGetState_t`]* is not relevant if the BEST EFFORT policy is set.
     ///
     /// For Pascal or newer fully supported devices.
+    ///
+    /// Deprecated: Will be deprecated in a future release. Use [`nvmlDeviceGetVgpuSchedulerState_v2`] instead.
     ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target `device`.
     /// - `pSchedulerState`: Reference in which `pSchedulerState` is returned.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: vGPU scheduler state is successfully obtained.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `pSchedulerState` is NULL or `device` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If MIG is enabled or `device` not in vGPU host mode.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: On any unexpected error.
+    #[deprecated]
     pub fn nvmlDeviceGetVgpuSchedulerState(
         device: nvmlDevice_t,
         pSchedulerState: *mut nvmlVgpuSchedulerGetState_t,
     ) -> nvmlReturn_t;
 }
 singe_loader::functions! { LIBRARY;
-    /// [Deprecated:](https://docs.nvidia.com/deploy/nvml-api/latest/api/deprecated.html#deprecated_1_deprecated000043):   Will be deprecated in a future release. Use [`nvmlDeviceSetVgpuSchedulerState_v2`] instead
-    ///
     /// Sets the vGPU scheduler state.
     ///
     /// For Pascal or newer fully supported devices.
     ///
-    /// The scheduler state change won’t persist across module load/unload. Scheduler state and params will be allowed to set only when no VM is running. In *[nvmlVgpuSchedulerSetState_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlVgpuSchedulerSetState__t.html#structnvmlvgpuschedulersetstate__t)*, IFF enableARRMode is enabled then provide avgFactorForARR and frequency as input. If enableARRMode is disabled then provide timeslice as input.
+    /// The scheduler state change won’t persist across module load/unload. Scheduler state and params will be allowed to set only when no VM is running. In *[`nvmlVgpuSchedulerSetState_t`]*, IFF enableARRMode is enabled then provide avgFactorForARR and frequency as input. If enableARRMode is disabled then provide timeslice as input.
+    ///
+    /// Deprecated: Will be deprecated in a future release. Use [`nvmlDeviceSetVgpuSchedulerState_v2`] instead.
     ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target `device`.
     /// - `pSchedulerState`: vGPU `pSchedulerState` to set.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: vGPU scheduler state has been successfully set.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `pSchedulerState` is NULL or `device` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_RESET_REQUIRED`]: If setting `pSchedulerState` failed with fatal error, reboot is required to overcome from this error.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If MIG is enabled or `device` not in vGPU host mode or if any vGPU instance currently exists on the `device`.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: On any unexpected error.
+    #[deprecated]
     pub fn nvmlDeviceSetVgpuSchedulerState(
         device: nvmlDevice_t,
         pSchedulerState: *mut nvmlVgpuSchedulerSetState_t,
@@ -12787,7 +15788,7 @@ singe_loader::functions! { LIBRARY;
 singe_loader::functions! { LIBRARY;
     /// Returns the vGPU scheduler capabilities.
     ///
-    /// The list of supported vGPU schedulers returned in *[nvmlVgpuSchedulerCapabilities_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlVgpuSchedulerCapabilities__t.html#structnvmlvgpuschedulercapabilities__t)* is from the NVML_VGPU_SCHEDULER_POLICY_\*. This list enumerates the supported scheduler policies if the engine is Graphics type. The other values in *[nvmlVgpuSchedulerCapabilities_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlVgpuSchedulerCapabilities__t.html#structnvmlvgpuschedulercapabilities__t)* are also applicable if the engine is Graphics type. For other engine types, it is BEST EFFORT policy. If ARR is supported and enabled, scheduling frequency and averaging factor are applicable else timeSlice is applicable.
+    /// The list of supported vGPU schedulers returned in *[`nvmlVgpuSchedulerCapabilities_t`]* is from the NVML_VGPU_SCHEDULER_POLICY_\*. This list enumerates the supported scheduler policies if the engine is Graphics type. The other values in *[`nvmlVgpuSchedulerCapabilities_t`]* are also applicable if the engine is Graphics type. For other engine types, it is BEST EFFORT policy. If ARR is supported and enabled, scheduling frequency and averaging factor are applicable else timeSlice is applicable.
     ///
     /// For Pascal or newer fully supported devices.
     ///
@@ -12795,6 +15796,13 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target `device`.
     /// - `pCapabilities`: Reference in which `pCapabilities` is written.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: vGPU scheduler capabilities were successfully obtained.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `pCapabilities` is NULL or `device` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: The API is not supported in current state or `device` not in vGPU host mode.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: On any unexpected error.
     pub fn nvmlDeviceGetVgpuSchedulerCapabilities(
         device: nvmlDevice_t,
         pCapabilities: *mut nvmlVgpuSchedulerCapabilities_t,
@@ -12805,7 +15813,7 @@ singe_loader::functions! { LIBRARY;
     ///
     /// This function gets the linear range of supported vGPU versions that is preset for the NVIDIA vGPU Manager and the range set by an administrator. If the preset range has not been overridden by [`nvmlSetVgpuVersion`], both ranges are the same.
     ///
-    /// The caller passes pointers to the following [nvmlVgpuVersion_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlVgpuVersion__t.html#structnvmlvgpuversion__t) structures, into which the NVIDIA vGPU Manager writes the ranges:
+    /// The caller passes pointers to the following [`nvmlVgpuVersion_t`] structures, into which the NVIDIA vGPU Manager writes the ranges:
     ///
     /// 1. `supported` structure that represents the preset range of vGPU versions supported by the NVIDIA vGPU Manager.
     /// 2. `current` structure that represents the range of supported vGPU versions set by an administrator. By default, this range is the same as the preset range.
@@ -12814,6 +15822,13 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `supported`: Pointer to the structure in which the preset range of vGPU versions supported by the NVIDIA vGPU Manager is written.
     /// - `current`: Pointer to the structure in which the range of supported vGPU versions set by an administrator is written.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: The vGPU version range structures were successfully obtained.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: The API is not supported.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: The `supported` parameter or the `current` parameter is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: An error occurred while the data was being fetched.
     pub fn nvmlGetVgpuVersion(
         supported: *mut nvmlVgpuVersion_t,
         current: *mut nvmlVgpuVersion_t,
@@ -12824,13 +15839,26 @@ singe_loader::functions! { LIBRARY;
     ///
     /// This function configures the NVIDIA vGPU Manager with a range of supported vGPU versions set by an administrator. This range must be a subset of the preset range that the NVIDIA vGPU Manager supports. The custom range set by an administrator takes precedence over the preset range and is advertised to the guest VM for negotiating the vGPU version. See [`nvmlGetVgpuVersion`] for details of how to query the preset range of versions supported.
     ///
-    /// This function takes a pointer to vGPU version range structure [nvmlVgpuVersion_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlVgpuVersion__t.html#structnvmlvgpuversion__t) as input to override the preset vGPU version range that the NVIDIA vGPU Manager supports.
+    /// This function takes a pointer to vGPU version range structure [`nvmlVgpuVersion_t`] as input to override the preset vGPU version range that the NVIDIA vGPU Manager supports.
     ///
     /// After host system reboot or driver reload, the range of supported versions reverts to the range that is preset for the NVIDIA vGPU Manager.
+    ///
+    /// Note: 1. The range set by the administrator must be a subset of the preset range that the NVIDIA vGPU Manager supports. Otherwise, an error is returned.
+    ///
+    /// 1. If the range of supported guest driver versions does not overlap the range set by the administrator, the guest driver fails to load.
+    /// 2. If the range of supported guest driver versions overlaps the range set by the administrator, the guest driver will load with a negotiated vGPU version that is the maximum value in the overlapping range.
+    /// 3. No VMs must be running on the host when this function is called. If a VM is running on the host, the call to this function fails.
     ///
     /// # Parameters
     ///
     /// - `vgpuVersion`: Pointer to a caller-supplied range of supported vGPU versions.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: The preset range of supported vGPU versions was successfully overridden.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: The API is not supported.
+    /// - [`nvmlReturn_t::NVML_ERROR_IN_USE`]: The range was not overridden because a VM is running on the host.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: The `vgpuVersion` parameter specifies a range that is outside the range supported by the NVIDIA vGPU Manager or if `vgpuVersion` is NULL.
     pub fn nvmlSetVgpuVersion(vgpuVersion: *mut nvmlVgpuVersion_t) -> nvmlReturn_t;
 }
 singe_loader::functions! { LIBRARY;
@@ -12838,7 +15866,7 @@ singe_loader::functions! { LIBRARY;
     ///
     /// For Kepler or newer fully supported devices.
     ///
-    /// Reads recent utilization of GPU SM (3D/Compute), framebuffer, video encoder, and video decoder for vGPU instances running on a device. Utilization values are returned as an array of utilization sample structures in the caller-supplied buffer pointed at by `utilizationSamples`. One utilization sample structure is returned per vGPU instance, and includes the CPU timestamp at which the samples were recorded. Individual utilization values are returned as “unsigned int” values in [nvmlValue_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/unionnvmlValue__t.html#unionnvmlvalue__t) unions. The function sets the caller-supplied `sampleValType` to [`nvmlValueType_t::NVML_VALUE_TYPE_UNSIGNED_INT`] to indicate the returned value type.
+    /// Reads recent utilization of GPU SM (3D/Compute), framebuffer, video encoder, and video decoder for vGPU instances running on a device. Utilization values are returned as an array of utilization sample structures in the caller-supplied buffer pointed at by `utilizationSamples`. One utilization sample structure is returned per vGPU instance, and includes the CPU timestamp at which the samples were recorded. Individual utilization values are returned as “unsigned int” values in [`nvmlValue_t`] unions. The function sets the caller-supplied `sampleValType` to [`nvmlValueType_t::NVML_VALUE_TYPE_UNSIGNED_INT`] to indicate the returned value type.
     ///
     /// To read utilization values, first determine the size of buffer required to hold the samples by invoking the function with `utilizationSamples` set to NULL. The function will return [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`], with the current vGPU instance count in `vgpuInstanceSamplesCount`, or [`nvmlReturn_t::NVML_SUCCESS`] if the current vGPU instance count is zero. The caller should allocate a buffer of size vgpuInstanceSamplesCount \* sizeof(nvmlVgpuInstanceUtilizationSample_t). Invoke the function again with the allocated buffer passed in `utilizationSamples`, and `vgpuInstanceSamplesCount` set to the number of entries the buffer is sized for.
     ///
@@ -12853,6 +15881,17 @@ singe_loader::functions! { LIBRARY;
     /// - `sampleValType`: Pointer to caller-supplied buffer to hold the type of returned sample values.
     /// - `vgpuInstanceSamplesCount`: Pointer to caller-supplied array size, and returns number of vGPU instances.
     /// - `utilizationSamples`: Pointer to caller-supplied buffer in which vGPU utilization samples are returned.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if utilization samples are successfully retrieved.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid, `vgpuInstanceSamplesCount` or `sampleValType` is NULL, or a sample count of 0 is passed with a non-NULL `utilizationSamples`.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`]: if supplied `vgpuInstanceSamplesCount` is too small to return samples for all vGPU instances currently executing on the device.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if vGPU is not supported by the device.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_FOUND`]: if sample entries are not found.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetVgpuUtilization(
         device: nvmlDevice_t,
         lastSeenTimeStamp: ::core::ffi::c_ulonglong,
@@ -12866,7 +15905,7 @@ singe_loader::functions! { LIBRARY;
     ///
     /// For Kepler or newer fully supported devices.
     ///
-    /// Reads recent utilization of GPU SM (3D/Compute), framebuffer, video encoder, video decoder, jpeg decoder, and OFA for vGPU instances running on a device. Utilization values are returned as an array of utilization sample structures in the caller-supplied buffer pointed at by *vgpuUtilInfo->vgpuUtilArray*. One utilization sample structure is returned per vGPU instance, and includes the CPU timestamp at which the samples were recorded. Individual utilization values are returned as “unsigned int” values in [nvmlValue_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/unionnvmlValue__t.html#unionnvmlvalue__t) unions. The function sets the caller-supplied *vgpuUtilInfo->sampleValType* to [`nvmlValueType_t::NVML_VALUE_TYPE_UNSIGNED_INT`] to indicate the returned value type.
+    /// Reads recent utilization of GPU SM (3D/Compute), framebuffer, video encoder, video decoder, jpeg decoder, and OFA for vGPU instances running on a device. Utilization values are returned as an array of utilization sample structures in the caller-supplied buffer pointed at by *vgpuUtilInfo->vgpuUtilArray*. One utilization sample structure is returned per vGPU instance, and includes the CPU timestamp at which the samples were recorded. Individual utilization values are returned as “unsigned int” values in [`nvmlValue_t`] unions. The function sets the caller-supplied *vgpuUtilInfo->sampleValType* to [`nvmlValueType_t::NVML_VALUE_TYPE_UNSIGNED_INT`] to indicate the returned value type.
     ///
     /// To read utilization values, first determine the size of buffer required to hold the samples by invoking the function with *vgpuUtilInfo->vgpuUtilArray* set to NULL. The function will return [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`], with the current vGPU instance count in *vgpuUtilInfo->vgpuInstanceCount*, or [`nvmlReturn_t::NVML_SUCCESS`] if the current vGPU instance count is zero. The caller should allocate a buffer of size vgpuUtilInfo->vgpuInstanceCount \* sizeof(nvmlVgpuInstanceUtilizationInfo_t). Invoke the function again with the allocated buffer passed in *vgpuUtilInfo->vgpuUtilArray*, and *vgpuUtilInfo->vgpuInstanceCount* set to the number of entries the buffer is sized for.
     ///
@@ -12878,6 +15917,18 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier for the target device.
     /// - `vgpuUtilInfo`: Pointer to the caller-provided structure of nvmlVgpuInstancesUtilizationInfo_t.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: If utilization samples are successfully retrieved.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: If the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `device` is invalid, `vgpuUtilInfo` is NULL, or *vgpuUtilInfo->vgpuInstanceCount* is 0.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If vGPU is not supported by the device.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: If the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_ARGUMENT_VERSION_MISMATCH`]: If the version of `vgpuUtilInfo` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`]: If *vgpuUtilInfo->vgpuUtilArray* is NULL, or the buffer size of vgpuUtilInfo->vgpuInstanceCount is too small. The caller should check the current vGPU instance count from the returned vgpuUtilInfo->vgpuInstanceCount, and call the function again with a buffer of size vgpuUtilInfo->vgpuInstanceCount \* sizeof(nvmlVgpuInstanceUtilizationInfo_t).
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_FOUND`]: If sample entries are not found.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: On any unexpected error.
     pub fn nvmlDeviceGetVgpuInstancesUtilizationInfo(
         device: nvmlDevice_t,
         vgpuUtilInfo: *mut nvmlVgpuInstancesUtilizationInfo_t,
@@ -12902,6 +15953,17 @@ singe_loader::functions! { LIBRARY;
     /// - `lastSeenTimeStamp`: Return only samples with timestamp greater than lastSeenTimeStamp.
     /// - `vgpuProcessSamplesCount`: Pointer to caller-supplied array size, and returns number of processes running on vGPU instances.
     /// - `utilizationSamples`: Pointer to caller-supplied buffer in which vGPU sub process utilization samples are returned.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if utilization samples are successfully retrieved.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid, `vgpuProcessSamplesCount` or a sample count of 0 is passed with a non-NULL `utilizationSamples`.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`]: if supplied `vgpuProcessSamplesCount` is too small to return samples for all vGPU instances currently executing on the device.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if vGPU is not supported by the device.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_FOUND`]: if sample entries are not found.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetVgpuProcessUtilization(
         device: nvmlDevice_t,
         lastSeenTimeStamp: ::core::ffi::c_ulonglong,
@@ -12926,6 +15988,18 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier for the target device.
     /// - `vgpuProcUtilInfo`: Pointer to the caller-provided structure of nvmlVgpuProcessesUtilizationInfo_t.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: If utilization samples are successfully retrieved.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: If the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `device` is invalid, or `vgpuProcUtilInfo` is null.
+    /// - [`nvmlReturn_t::NVML_ERROR_ARGUMENT_VERSION_MISMATCH`]: If the version of `vgpuProcUtilInfo` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`]: If *vgpuProcUtilInfo->vgpuProcUtilArray* is null, or supplied *vgpuProcUtilInfo->vgpuProcessCount* is too small to return samples for all processes on vGPU instances currently executing on the device. The caller should check the current processes count from the returned *vgpuProcUtilInfo->vgpuProcessCount*, and call the function again with a buffer of size vgpuProcUtilInfo->vgpuProcessCount \* sizeof(nvmlVgpuProcessUtilizationSample_t).
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If vGPU is not supported by the device.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: If the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_FOUND`]: If sample entries are not found.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: On any unexpected error.
     pub fn nvmlDeviceGetVgpuProcessesUtilizationInfo(
         device: nvmlDevice_t,
         vgpuProcUtilInfo: *mut nvmlVgpuProcessesUtilizationInfo_t,
@@ -12940,6 +16014,16 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `vgpuInstance`: The identifier of the target vGPU instance.
     /// - `mode`: Reference in which to return the current accounting mode.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if the mode has been successfully retrieved.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `vgpuInstance` is 0, or `mode` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_FOUND`]: if `vgpuInstance` does not match a valid active vGPU instance on the system.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the vGPU doesn’t support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_DRIVER_NOT_LOADED`]: if NVIDIA driver is not running on the vGPU instance.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlVgpuInstanceGetAccountingMode(
         vgpuInstance: nvmlVgpuInstance_t,
         mode: *mut nvmlEnableState_t,
@@ -12960,11 +16044,23 @@ singe_loader::functions! { LIBRARY;
     ///
     /// [`nvmlVgpuInstanceGetAccountingPids`].
     ///
+    /// Note: In case of PID collision some processes might not be accessible before the circular buffer is full.
+    ///
     /// # Parameters
     ///
     /// - `vgpuInstance`: The identifier of the target vGPU instance.
     /// - `count`: Reference in which to provide the `pids` array size, and to return the number of elements ready to be queried.
     /// - `pids`: Reference in which to return list of process ids.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if pids were successfully retrieved.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `vgpuInstance` is 0, or `count` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_FOUND`]: if `vgpuInstance` does not match a valid active vGPU instance on the system.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the vGPU doesn’t support this feature or accounting mode is disabled.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`]: if `count` is too small (`count` is set to expected value).
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlVgpuInstanceGetAccountingPids(
         vgpuInstance: nvmlVgpuInstance_t,
         count: *mut ::core::ffi::c_uint,
@@ -12976,15 +16072,30 @@ singe_loader::functions! { LIBRARY;
     ///
     /// For Maxwell or newer fully supported devices.
     ///
-    /// Accounting stats capture GPU utilization and other statistics across the lifetime of a process, and can be queried during life time of the process or after its termination. The time field in [nvmlAccountingStats_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlAccountingStats__t.html#structnvmlaccountingstats__t) is reported as 0 during the lifetime of the process and updated to actual running time after its termination. Accounting stats are kept in a circular buffer, newly created processes overwrite information about old processes.
+    /// Accounting stats capture GPU utilization and other statistics across the lifetime of a process, and can be queried during life time of the process or after its termination. The time field in [`nvmlAccountingStats_t`] is reported as 0 during the lifetime of the process and updated to actual running time after its termination. Accounting stats are kept in a circular buffer, newly created processes overwrite information about old processes.
     ///
-    /// See [nvmlAccountingStats_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlAccountingStats__t.html#structnvmlaccountingstats__t) for description of each returned metric. List of processes that can be queried can be retrieved from [`nvmlVgpuInstanceGetAccountingPids`].
+    /// See [`nvmlAccountingStats_t`] for description of each returned metric. List of processes that can be queried can be retrieved from [`nvmlVgpuInstanceGetAccountingPids`].
+    ///
+    /// Note: Accounting Mode needs to be on. See [`nvmlVgpuInstanceGetAccountingMode`].
+    ///
+    /// Note: Only compute and graphics applications stats can be queried. Monitoring applications stats can’t be queried since they don’t contribute to GPU utilization.
+    ///
+    /// Note: In case of pid collision stats of only the latest process (that terminated last) will be reported.
     ///
     /// # Parameters
     ///
     /// - `vgpuInstance`: The identifier of the target vGPU instance.
     /// - `pid`: Process Id of the target process to query stats for.
     /// - `stats`: Reference in which to return the process’s accounting stats.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if stats have been successfully retrieved.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `vgpuInstance` is 0, or `stats` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_FOUND`]: if `vgpuInstance` does not match a valid active vGPU instance on the system or `stats` is not found.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the vGPU doesn’t support this feature or accounting mode is disabled.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlVgpuInstanceGetAccountingStats(
         vgpuInstance: nvmlVgpuInstance_t,
         pid: ::core::ffi::c_uint,
@@ -12996,9 +16107,22 @@ singe_loader::functions! { LIBRARY;
     ///
     /// For Maxwell or newer fully supported devices. Requires root/admin permissions.
     ///
+    /// Note: Accounting Mode needs to be on. See [`nvmlVgpuInstanceGetAccountingMode`].
+    ///
+    /// Note: Only compute and graphics applications stats are reported and can be cleared since monitoring applications stats don’t contribute to GPU utilization.
+    ///
     /// # Parameters
     ///
     /// - `vgpuInstance`: The identifier of the target vGPU instance
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if accounting information has been cleared.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `vgpuInstance` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: if the user doesn’t have permission to perform this operation.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the vGPU doesn’t support this feature or accounting mode is disabled.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlVgpuInstanceClearAccountingPids(
         vgpuInstance: nvmlVgpuInstance_t,
     ) -> nvmlReturn_t;
@@ -13012,18 +16136,26 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `vgpuInstance`: Identifier of the target vGPU instance.
     /// - `licenseInfo`: Pointer to vGPU license information structure.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if information is successfully retrieved.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `vgpuInstance` is 0, or `licenseInfo` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_FOUND`]: if `vgpuInstance` does not match a valid active vGPU instance on the system.
+    /// - [`nvmlReturn_t::NVML_ERROR_DRIVER_NOT_LOADED`]: if NVIDIA driver is not running on the vGPU instance.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlVgpuInstanceGetLicenseInfo_v2(
         vgpuInstance: nvmlVgpuInstance_t,
         licenseInfo: *mut nvmlVgpuLicenseInfo_t,
     ) -> nvmlReturn_t;
 }
-/// Excluded GPU device information
+/// Excluded GPU device information.
 #[repr(C)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlExcludedDeviceInfo_st {
-    /// The PCI information for the excluded GPU
+    /// The PCI information for the excluded GPU.
     pub pciInfo: nvmlPciInfo_t,
-    /// The ASCII string UUID for the excluded GPU
+    /// The ASCII string UUID for the excluded GPU.
     pub uuid: [::core::ffi::c_char; 80usize],
 }
 impl Default for nvmlExcludedDeviceInfo_st {
@@ -13045,6 +16177,11 @@ singe_loader::functions! { LIBRARY;
     /// # Parameters
     ///
     /// - `deviceCount`: Reference in which to return the number of excluded devices
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `deviceCount` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `deviceCount` is NULL.
     pub fn nvmlGetExcludedDeviceCount(
         deviceCount: *mut ::core::ffi::c_uint,
     ) -> nvmlReturn_t;
@@ -13064,6 +16201,11 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `index`: The index of the target GPU, >= 0 and &lt; `deviceCount`.
     /// - `info`: Reference in which to return the device information.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `device` has been set.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `index` is invalid or `info` is NULL.
     pub fn nvmlGetExcludedDeviceInfoByIndex(
         index: ::core::ffi::c_uint,
         info: *mut nvmlExcludedDeviceInfo_t,
@@ -13118,8 +16260,15 @@ singe_loader::functions! { LIBRARY;
     ///
     /// # Parameters
     ///
-    /// - `device`: Identifer of target GPU device.
+    /// - `device`: Identifier of target GPU device.
     /// - `buffer`: Structure holding the input data in TLV format as well as the PRM register contents in TLV format (in the case of a successful read operation). Note: the input data and any returned data shall be in network byte order.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: on success.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` or `buffer` are invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: if user does not have permission to perform this operation.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if this feature is not supported by the device.
     pub fn nvmlDeviceReadWritePRM_v1(
         device: nvmlDevice_t,
         buffer: *mut nvmlPRMTLV_v1_t,
@@ -13295,8 +16444,16 @@ singe_loader::functions! { LIBRARY;
     ///
     /// # Parameters
     ///
-    /// - `device`: Identifer of target GPU device.
+    /// - `device`: Identifier of target GPU device.
     /// - `counterList`: Structure holding the input parameters as well as the retrieved counter values.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: on success.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `counterList` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: if user does not have permission to perform this operation.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if this feature is not supported by the device.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any other error.
     pub fn nvmlDeviceReadPRMCounters_v1(
         device: nvmlDevice_t,
         counterList: *mut nvmlPRMCounterList_v1_t,
@@ -13306,9 +16463,9 @@ singe_loader::functions! { LIBRARY;
 #[repr(C)]
 #[derive(Debug, Default, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlGpuInstancePlacement_st {
-    /// Index of first occupied memory slice
+    /// Index of first occupied memory slice.
     pub start: ::core::ffi::c_uint,
-    /// Number of memory slices occupied
+    /// Number of memory slices occupied.
     pub size: ::core::ffi::c_uint,
 }
 /// MIG GPU-instance placement expressed as a starting memory slice and a memory-slice count.
@@ -13317,62 +16474,62 @@ pub type nvmlGpuInstancePlacement_t = nvmlGpuInstancePlacement_st;
 #[repr(C)]
 #[derive(Debug, Default, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlGpuInstanceProfileInfo_st {
-    /// Unique profile ID within the device
+    /// Unique profile ID within the device.
     pub id: ::core::ffi::c_uint,
-    /// Peer-to-Peer support
+    /// Peer-to-Peer support.
     pub isP2pSupported: ::core::ffi::c_uint,
-    /// GPU Slice count
+    /// GPU Slice count.
     pub sliceCount: ::core::ffi::c_uint,
-    /// GPU instance count
+    /// GPU instance count.
     pub instanceCount: ::core::ffi::c_uint,
-    /// Streaming Multiprocessor count
+    /// Streaming Multiprocessor count.
     pub multiprocessorCount: ::core::ffi::c_uint,
-    /// Copy Engine count
+    /// Copy Engine count.
     pub copyEngineCount: ::core::ffi::c_uint,
-    /// Decoder Engine count
+    /// Decoder Engine count.
     pub decoderCount: ::core::ffi::c_uint,
-    /// Encoder Engine count
+    /// Encoder Engine count.
     pub encoderCount: ::core::ffi::c_uint,
-    /// JPEG Engine count
+    /// JPEG Engine count.
     pub jpegCount: ::core::ffi::c_uint,
-    /// OFA Engine count
+    /// OFA Engine count.
     pub ofaCount: ::core::ffi::c_uint,
-    /// Memory size in MBytes
+    /// Memory size in MBytes.
     pub memorySizeMB: ::core::ffi::c_ulonglong,
 }
 /// GPU instance profile information.
 pub type nvmlGpuInstanceProfileInfo_t = nvmlGpuInstanceProfileInfo_st;
 /// GPU instance profile information (v2).
 ///
-/// Version 2 adds the `nvmlGpuInstanceProfileInfo_v2_t.version` field to the start of the structure, and the `nvmlGpuInstanceProfileInfo_v2_t.name` field to the end. This structure is not backwards-compatible with `nvmlGpuInstanceProfileInfo_t`.
+/// Version 2 adds the [`nvmlGpuInstanceProfileInfo_v2_t::version`](nvmlGpuInstanceProfileInfo_v2_st::version) field to the start of the structure, and the [`nvmlGpuInstanceProfileInfo_v2_t::name`](nvmlGpuInstanceProfileInfo_v2_st::name) field to the end. This structure is not backwards-compatible with [`nvmlGpuInstanceProfileInfo_t`].
 #[repr(C)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlGpuInstanceProfileInfo_v2_st {
-    /// Structure version identifier (set to `nvmlGpuInstanceProfileInfo_v2)`
+    /// Structure version identifier (set to [nvmlGpuInstanceProfileInfo_v2](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlMultiInstanceGPU.html#group__nvmlmultiinstancegpu_1ga9a8c09d532c131bc963bc734563412b0)).
     pub version: ::core::ffi::c_uint,
-    /// Unique profile ID within the device
+    /// Unique profile ID within the device.
     pub id: ::core::ffi::c_uint,
-    /// Peer-to-Peer support
+    /// Peer-to-Peer support.
     pub isP2pSupported: ::core::ffi::c_uint,
-    /// GPU Slice count
+    /// GPU Slice count.
     pub sliceCount: ::core::ffi::c_uint,
-    /// GPU instance count
+    /// GPU instance count.
     pub instanceCount: ::core::ffi::c_uint,
-    /// Streaming Multiprocessor count
+    /// Streaming Multiprocessor count.
     pub multiprocessorCount: ::core::ffi::c_uint,
-    /// Copy Engine count
+    /// Copy Engine count.
     pub copyEngineCount: ::core::ffi::c_uint,
-    /// Decoder Engine count
+    /// Decoder Engine count.
     pub decoderCount: ::core::ffi::c_uint,
-    /// Encoder Engine count
+    /// Encoder Engine count.
     pub encoderCount: ::core::ffi::c_uint,
-    /// JPEG Engine count
+    /// JPEG Engine count.
     pub jpegCount: ::core::ffi::c_uint,
-    /// OFA Engine count
+    /// OFA Engine count.
     pub ofaCount: ::core::ffi::c_uint,
-    /// Memory size in MBytes
+    /// Memory size in MBytes.
     pub memorySizeMB: ::core::ffi::c_ulonglong,
-    /// Profile name
+    /// Profile name.
     pub name: [::core::ffi::c_char; 96usize],
 }
 impl Default for nvmlGpuInstanceProfileInfo_v2_st {
@@ -13386,39 +16543,39 @@ impl Default for nvmlGpuInstanceProfileInfo_v2_st {
 }
 /// GPU instance profile information (v2).
 ///
-/// Version 2 adds the [nvmlGpuInstanceProfileInfo_v2_t::version](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlGpuInstanceProfileInfo__v2__t.html#structnvmlgpuinstanceprofileinfo__v2__t_1a0be43a6c450bf732343370bea41d1083) field to the start of the structure, and the [nvmlGpuInstanceProfileInfo_v2_t::name](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlGpuInstanceProfileInfo__v2__t.html#structnvmlgpuinstanceprofileinfo__v2__t_1ad70c8dd90141033076b5f5ce428c8954) field to the end. This structure is not backwards-compatible with [nvmlGpuInstanceProfileInfo_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlGpuInstanceProfileInfo__t.html#structnvmlgpuinstanceprofileinfo__t).
+/// Version 2 adds the [`nvmlGpuInstanceProfileInfo_v2_t::version`](nvmlGpuInstanceProfileInfo_v2_st::version) field to the start of the structure, and the [`nvmlGpuInstanceProfileInfo_v2_t::name`](nvmlGpuInstanceProfileInfo_v2_st::name) field to the end. This structure is not backwards-compatible with [`nvmlGpuInstanceProfileInfo_t`].
 pub type nvmlGpuInstanceProfileInfo_v2_t = nvmlGpuInstanceProfileInfo_v2_st;
 /// GPU instance profile information (v3).
 ///
-/// Version 3 removes isP2pSupported field and adds the `nvmlGpuInstanceProfileInfo_v3_t.capabilities` field `nvmlGpuInstanceProfileInfo_t`.
+/// Version 3 removes isP2pSupported field and adds the [`nvmlGpuInstanceProfileInfo_v3_t::capabilities`](nvmlGpuInstanceProfileInfo_v3_st::capabilities) field [`nvmlGpuInstanceProfileInfo_t`].
 #[repr(C)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlGpuInstanceProfileInfo_v3_st {
-    /// Structure version identifier (set to `nvmlGpuInstanceProfileInfo_v3)`
+    /// Structure version identifier (set to [nvmlGpuInstanceProfileInfo_v3](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlMultiInstanceGPU.html#group__nvmlmultiinstancegpu_1gae8331351dd25ca1d89852f7fdba0886d)).
     pub version: ::core::ffi::c_uint,
-    /// Unique profile ID within the device
+    /// Unique profile ID within the device.
     pub id: ::core::ffi::c_uint,
-    /// GPU Slice count
+    /// GPU Slice count.
     pub sliceCount: ::core::ffi::c_uint,
-    /// GPU instance count
+    /// GPU instance count.
     pub instanceCount: ::core::ffi::c_uint,
-    /// Streaming Multiprocessor count
+    /// Streaming Multiprocessor count.
     pub multiprocessorCount: ::core::ffi::c_uint,
-    /// Copy Engine count
+    /// Copy Engine count.
     pub copyEngineCount: ::core::ffi::c_uint,
-    /// Decoder Engine count
+    /// Decoder Engine count.
     pub decoderCount: ::core::ffi::c_uint,
-    /// Encoder Engine count
+    /// Encoder Engine count.
     pub encoderCount: ::core::ffi::c_uint,
-    /// JPEG Engine count
+    /// JPEG Engine count.
     pub jpegCount: ::core::ffi::c_uint,
-    /// OFA Engine count
+    /// OFA Engine count.
     pub ofaCount: ::core::ffi::c_uint,
-    /// Memory size in MBytes
+    /// Memory size in MBytes.
     pub memorySizeMB: ::core::ffi::c_ulonglong,
-    /// Profile name
+    /// Profile name.
     pub name: [::core::ffi::c_char; 96usize],
-    /// Additional capabilities
+    /// Additional capabilities.
     pub capabilities: ::core::ffi::c_uint,
 }
 impl Default for nvmlGpuInstanceProfileInfo_v3_st {
@@ -13432,19 +16589,19 @@ impl Default for nvmlGpuInstanceProfileInfo_v3_st {
 }
 /// GPU instance profile information (v3).
 ///
-/// Version 3 removes isP2pSupported field and adds the [nvmlGpuInstanceProfileInfo_v3_t::capabilities](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlGpuInstanceProfileInfo__v3__t.html#structnvmlgpuinstanceprofileinfo__v3__t_1ad9e76b079f0e392344ed74621f6083f0) field [nvmlGpuInstanceProfileInfo_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlGpuInstanceProfileInfo__t.html#structnvmlgpuinstanceprofileinfo__t).
+/// Version 3 removes isP2pSupported field and adds the [`nvmlGpuInstanceProfileInfo_v3_t::capabilities`](nvmlGpuInstanceProfileInfo_v3_st::capabilities) field [`nvmlGpuInstanceProfileInfo_t`].
 pub type nvmlGpuInstanceProfileInfo_v3_t = nvmlGpuInstanceProfileInfo_v3_st;
 /// MIG GPU-instance parent device, instance and profile identifiers, and placement.
 #[repr(C)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlGpuInstanceInfo_st {
-    /// Parent device
+    /// Parent device.
     pub device: nvmlDevice_t,
-    /// Unique instance ID within the device
+    /// Unique instance ID within the device.
     pub id: ::core::ffi::c_uint,
-    /// Unique profile ID within the device
+    /// Unique profile ID within the device.
     pub profileId: ::core::ffi::c_uint,
-    /// Placement for this instance
+    /// Placement for this instance.
     pub placement: nvmlGpuInstancePlacement_t,
 }
 impl Default for nvmlGpuInstanceInfo_st {
@@ -13462,9 +16619,9 @@ pub type nvmlGpuInstanceInfo_t = nvmlGpuInstanceInfo_st;
 #[repr(C)]
 #[derive(Debug, Default, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlComputeInstancePlacement_st {
-    /// Index of first occupied compute slice
+    /// Index of first occupied compute slice.
     pub start: ::core::ffi::c_uint,
-    /// Number of compute slices occupied
+    /// Number of compute slices occupied.
     pub size: ::core::ffi::c_uint,
 }
 /// MIG compute-instance placement expressed as a starting compute slice and a compute-slice count.
@@ -13473,54 +16630,54 @@ pub type nvmlComputeInstancePlacement_t = nvmlComputeInstancePlacement_st;
 #[repr(C)]
 #[derive(Debug, Default, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlComputeInstanceProfileInfo_st {
-    /// Unique profile ID within the GPU instance
+    /// Unique profile ID within the GPU instance.
     pub id: ::core::ffi::c_uint,
-    /// GPU Slice count
+    /// GPU Slice count.
     pub sliceCount: ::core::ffi::c_uint,
-    /// Compute instance count
+    /// Compute instance count.
     pub instanceCount: ::core::ffi::c_uint,
-    /// Streaming Multiprocessor count
+    /// Streaming Multiprocessor count.
     pub multiprocessorCount: ::core::ffi::c_uint,
-    /// Shared Copy Engine count
+    /// Shared Copy Engine count.
     pub sharedCopyEngineCount: ::core::ffi::c_uint,
-    /// Shared Decoder Engine count
+    /// Shared Decoder Engine count.
     pub sharedDecoderCount: ::core::ffi::c_uint,
-    /// Shared Encoder Engine count
+    /// Shared Encoder Engine count.
     pub sharedEncoderCount: ::core::ffi::c_uint,
-    /// Shared JPEG Engine count
+    /// Shared JPEG Engine count.
     pub sharedJpegCount: ::core::ffi::c_uint,
-    /// Shared OFA Engine count
+    /// Shared OFA Engine count.
     pub sharedOfaCount: ::core::ffi::c_uint,
 }
 /// Compute instance profile information.
 pub type nvmlComputeInstanceProfileInfo_t = nvmlComputeInstanceProfileInfo_st;
 /// Compute instance profile information (v2).
 ///
-/// Version 2 adds the `nvmlComputeInstanceProfileInfo_v2_t.version` field to the start of the structure, and the `nvmlComputeInstanceProfileInfo_v2_t.name` field to the end. This structure is not backwards-compatible with `nvmlComputeInstanceProfileInfo_t`.
+/// Version 2 adds the [`nvmlComputeInstanceProfileInfo_v2_t::version`](nvmlComputeInstanceProfileInfo_v2_st::version) field to the start of the structure, and the [`nvmlComputeInstanceProfileInfo_v2_t::name`](nvmlComputeInstanceProfileInfo_v2_st::name) field to the end. This structure is not backwards-compatible with [`nvmlComputeInstanceProfileInfo_t`].
 #[repr(C)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlComputeInstanceProfileInfo_v2_st {
-    /// Structure version identifier (set to `nvmlComputeInstanceProfileInfo_v2)`
+    /// Structure version identifier (set to [nvmlComputeInstanceProfileInfo_v2](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlMultiInstanceGPU.html#group__nvmlmultiinstancegpu_1gade639d508687332437fb244e97b6ba78)).
     pub version: ::core::ffi::c_uint,
-    /// Unique profile ID within the GPU instance
+    /// Unique profile ID within the GPU instance.
     pub id: ::core::ffi::c_uint,
-    /// GPU Slice count
+    /// GPU Slice count.
     pub sliceCount: ::core::ffi::c_uint,
-    /// Compute instance count
+    /// Compute instance count.
     pub instanceCount: ::core::ffi::c_uint,
-    /// Streaming Multiprocessor count
+    /// Streaming Multiprocessor count.
     pub multiprocessorCount: ::core::ffi::c_uint,
-    /// Shared Copy Engine count
+    /// Shared Copy Engine count.
     pub sharedCopyEngineCount: ::core::ffi::c_uint,
-    /// Shared Decoder Engine count
+    /// Shared Decoder Engine count.
     pub sharedDecoderCount: ::core::ffi::c_uint,
-    /// Shared Encoder Engine count
+    /// Shared Encoder Engine count.
     pub sharedEncoderCount: ::core::ffi::c_uint,
-    /// Shared JPEG Engine count
+    /// Shared JPEG Engine count.
     pub sharedJpegCount: ::core::ffi::c_uint,
-    /// Shared OFA Engine count
+    /// Shared OFA Engine count.
     pub sharedOfaCount: ::core::ffi::c_uint,
-    /// Profile name
+    /// Profile name.
     pub name: [::core::ffi::c_char; 96usize],
 }
 impl Default for nvmlComputeInstanceProfileInfo_v2_st {
@@ -13534,37 +16691,37 @@ impl Default for nvmlComputeInstanceProfileInfo_v2_st {
 }
 /// Compute instance profile information (v2).
 ///
-/// Version 2 adds the [nvmlComputeInstanceProfileInfo_v2_t::version](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlComputeInstanceProfileInfo__v2__t.html#structnvmlcomputeinstanceprofileinfo__v2__t_1a2be4b9b0d6a5d6c9490b169ae50c111c) field to the start of the structure, and the [nvmlComputeInstanceProfileInfo_v2_t::name](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlComputeInstanceProfileInfo__v2__t.html#structnvmlcomputeinstanceprofileinfo__v2__t_1aeca4bf193d24c7700f604b3c68d95821) field to the end. This structure is not backwards-compatible with [nvmlComputeInstanceProfileInfo_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlComputeInstanceProfileInfo__t.html#structnvmlcomputeinstanceprofileinfo__t).
+/// Version 2 adds the [`nvmlComputeInstanceProfileInfo_v2_t::version`](nvmlComputeInstanceProfileInfo_v2_st::version) field to the start of the structure, and the [`nvmlComputeInstanceProfileInfo_v2_t::name`](nvmlComputeInstanceProfileInfo_v2_st::name) field to the end. This structure is not backwards-compatible with [`nvmlComputeInstanceProfileInfo_t`].
 pub type nvmlComputeInstanceProfileInfo_v2_t = nvmlComputeInstanceProfileInfo_v2_st;
 /// Compute instance profile information (v3).
 ///
-/// Version 3 adds the `nvmlComputeInstanceProfileInfo_v3_t.capabilities` field `nvmlComputeInstanceProfileInfo_t`.
+/// Version 3 adds the [`nvmlComputeInstanceProfileInfo_v3_t::capabilities`](nvmlComputeInstanceProfileInfo_v3_st::capabilities) field [`nvmlComputeInstanceProfileInfo_t`].
 #[repr(C)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlComputeInstanceProfileInfo_v3_st {
-    /// Structure version identifier (set to `nvmlComputeInstanceProfileInfo_v3)`
+    /// Structure version identifier (set to [nvmlComputeInstanceProfileInfo_v3](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlMultiInstanceGPU.html#group__nvmlmultiinstancegpu_1gab5f64c7cd81f6a14ecfaca4e06c36686)).
     pub version: ::core::ffi::c_uint,
-    /// Unique profile ID within the GPU instance
+    /// Unique profile ID within the GPU instance.
     pub id: ::core::ffi::c_uint,
-    /// GPU Slice count
+    /// GPU Slice count.
     pub sliceCount: ::core::ffi::c_uint,
-    /// Compute instance count
+    /// Compute instance count.
     pub instanceCount: ::core::ffi::c_uint,
-    /// Streaming Multiprocessor count
+    /// Streaming Multiprocessor count.
     pub multiprocessorCount: ::core::ffi::c_uint,
-    /// Shared Copy Engine count
+    /// Shared Copy Engine count.
     pub sharedCopyEngineCount: ::core::ffi::c_uint,
-    /// Shared Decoder Engine count
+    /// Shared Decoder Engine count.
     pub sharedDecoderCount: ::core::ffi::c_uint,
-    /// Shared Encoder Engine count
+    /// Shared Encoder Engine count.
     pub sharedEncoderCount: ::core::ffi::c_uint,
-    /// Shared JPEG Engine count
+    /// Shared JPEG Engine count.
     pub sharedJpegCount: ::core::ffi::c_uint,
-    /// Shared OFA Engine count
+    /// Shared OFA Engine count.
     pub sharedOfaCount: ::core::ffi::c_uint,
-    /// Profile name
+    /// Profile name.
     pub name: [::core::ffi::c_char; 96usize],
-    /// Additional capabilities
+    /// Additional capabilities.
     pub capabilities: ::core::ffi::c_uint,
 }
 impl Default for nvmlComputeInstanceProfileInfo_v3_st {
@@ -13578,21 +16735,21 @@ impl Default for nvmlComputeInstanceProfileInfo_v3_st {
 }
 /// Compute instance profile information (v3).
 ///
-/// Version 3 adds the [nvmlComputeInstanceProfileInfo_v3_t::capabilities](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlComputeInstanceProfileInfo__v3__t.html#structnvmlcomputeinstanceprofileinfo__v3__t_1a9cfd266f4c46066bde91f575655ca162) field [nvmlComputeInstanceProfileInfo_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlComputeInstanceProfileInfo__t.html#structnvmlcomputeinstanceprofileinfo__t).
+/// Version 3 adds the [`nvmlComputeInstanceProfileInfo_v3_t::capabilities`](nvmlComputeInstanceProfileInfo_v3_st::capabilities) field [`nvmlComputeInstanceProfileInfo_t`].
 pub type nvmlComputeInstanceProfileInfo_v3_t = nvmlComputeInstanceProfileInfo_v3_st;
 /// MIG compute-instance parent device and GPU instance, instance and profile identifiers, and placement.
 #[repr(C)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct nvmlComputeInstanceInfo_st {
-    /// Parent device
+    /// Parent device.
     pub device: nvmlDevice_t,
-    /// Parent GPU instance
+    /// Parent GPU instance.
     pub gpuInstance: nvmlGpuInstance_t,
-    /// Unique instance ID within the GPU instance
+    /// Unique instance ID within the GPU instance.
     pub id: ::core::ffi::c_uint,
-    /// Unique profile ID within the GPU instance
+    /// Unique profile ID within the GPU instance.
     pub profileId: ::core::ffi::c_uint,
-    /// Placement for this instance within the GPU instance's compute slice range {0, sliceCount}
+    /// Placement for this instance within the GPU instance’s compute slice range {0, sliceCount}.
     pub placement: nvmlComputeInstancePlacement_t,
 }
 impl Default for nvmlComputeInstanceInfo_st {
@@ -13627,11 +16784,21 @@ singe_loader::functions! { LIBRARY;
     ///
     /// `activationStatus` would return the appropriate error code upon unsuccessful activation. For example, if device unbind fails because the device isn’t idle, [`nvmlReturn_enum::NVML_ERROR_IN_USE`] would be returned. The caller of this API is expected to idle the device and retry setting the `mode`.
     ///
+    /// Note: On Windows, only disabling MIG mode is supported. `activationStatus` would return [`nvmlReturn_enum::NVML_ERROR_NOT_SUPPORTED`] as GPU reset is not supported on Windows through this API.
+    ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `mode`: The mode to be set, [`NVML_DEVICE_MIG_DISABLE`] or [`NVML_DEVICE_MIG_ENABLE`].
     /// - `activationStatus`: The activationStatus status.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: Upon success.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: If library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `device`,`mode` or `activationStatus` are invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: If user doesn’t have permission to perform the operation.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If `device` doesn’t support MIG mode.
     pub fn nvmlDeviceSetMigMode(
         device: nvmlDevice_t,
         mode: ::core::ffi::c_uint,
@@ -13650,6 +16817,14 @@ singe_loader::functions! { LIBRARY;
     /// - `device`: The identifier of the target device.
     /// - `currentMode`: Returns the current mode, [`NVML_DEVICE_MIG_DISABLE`] or [`NVML_DEVICE_MIG_ENABLE`].
     /// - `pendingMode`: Returns the pending mode, [`NVML_DEVICE_MIG_DISABLE`] or [`NVML_DEVICE_MIG_ENABLE`].
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: Upon success.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: If library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `device`, `currentMode` or `pendingMode` are invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If `device` doesn’t support MIG mode.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetMigMode(
         device: nvmlDevice_t,
         currentMode: *mut ::core::ffi::c_uint,
@@ -13663,11 +16838,21 @@ singe_loader::functions! { LIBRARY;
     ///
     /// For Ampere or newer fully supported devices. Supported on Linux only.
     ///
+    /// Note: This API can be used to enumerate all MIG profiles supported by NVML in a forward compatible way by invoking it on `profile` values starting from 0, until the API returns [`nvmlReturn_enum::NVML_ERROR_INVALID_ARGUMENT`].
+    ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `profile`: One of the NVML_GPU_INSTANCE_PROFILE_\*.
     /// - `info`: Returns detailed profile information.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: Upon success.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: If library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `device`, `profile` or `info` are invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If `device` doesn’t support MIG or `profile` isn’t supported.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: If user doesn’t have permission to perform the operation.
     pub fn nvmlDeviceGetGpuInstanceProfileInfo(
         device: nvmlDevice_t,
         profile: ::core::ffi::c_uint,
@@ -13675,15 +16860,33 @@ singe_loader::functions! { LIBRARY;
     ) -> nvmlReturn_t;
 }
 singe_loader::functions! { LIBRARY;
-    /// Versioned wrapper around [`nvmlDeviceGetGpuInstanceProfileInfo`] that accepts a versioned [nvmlGpuInstanceProfileInfo_v2_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlGpuInstanceProfileInfo__v2__t.html#structnvmlgpuinstanceprofileinfo__v2__t) or later output structure.
+    /// Versioned wrapper around [`nvmlDeviceGetGpuInstanceProfileInfo`] that accepts a versioned [`nvmlGpuInstanceProfileInfo_v2_t`] or later output structure.
     ///
     /// For Ampere or newer fully supported devices. Supported on Linux only.
+    ///
+    /// Note: The caller must set the [`nvmlGpuInstanceProfileInfo_v2_t::version`](nvmlGpuInstanceProfileInfo_v2_st::version) field to the appropriate version prior to calling this function. For example:
+    ///
+    /// ```text
+    /// nvmlGpuInstanceProfileInfo_v2_t profileInfo =
+    /// { .version = nvmlGpuInstanceProfileInfo_v2 };
+    /// nvmlReturn_t result = nvmlDeviceGetGpuInstanceProfileInfoV(device,
+    /// profile,
+    /// &profileInfo);
+    /// ```
     ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `profile`: One of the NVML_GPU_INSTANCE_PROFILE_\*.
     /// - `info`: Returns detailed profile information.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: Upon success.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: If library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `device`, `profile`, `info`, or *info->version* are invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If `device` doesn’t have MIG mode enabled or `profile` isn’t supported.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: If user doesn’t have permission to perform the operation.
     pub fn nvmlDeviceGetGpuInstanceProfileInfoV(
         device: nvmlDevice_t,
         profile: ::core::ffi::c_uint,
@@ -13693,15 +16896,33 @@ singe_loader::functions! { LIBRARY;
 singe_loader::functions! { LIBRARY;
     /// GPU instance profile query function that accepts profile ID, instead of profile name.
     ///
-    /// It accepts a versioned [nvmlGpuInstanceProfileInfo_v2_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlGpuInstanceProfileInfo__v2__t.html#structnvmlgpuinstanceprofileinfo__v2__t) or later output structure.
+    /// It accepts a versioned [`nvmlGpuInstanceProfileInfo_v2_t`] or later output structure.
     ///
     /// For Ampere or newer fully supported devices. Supported on Linux only.
+    ///
+    /// Note: The caller must set the [`nvmlGpuInstanceProfileInfo_v2_t::version`](nvmlGpuInstanceProfileInfo_v2_st::version) field to the appropriate version prior to calling this function. For example:
+    ///
+    /// ```text
+    /// nvmlGpuInstanceProfileInfo_v2_t profileInfo =
+    /// { .version = nvmlGpuInstanceProfileInfo_v2 };
+    /// nvmlReturn_t result = nvmlDeviceGetGpuInstanceProfileInfoV(device,
+    /// profile,
+    /// &profileInfo);
+    /// ```
     ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `profileId`: One of the profile IDs.
     /// - `info`: Returns detailed profile information.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: Upon success.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: If library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `device`, `profileId`, `info`, or *info->version* are invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If `device` doesn’t have MIG mode enabled or `profile` isn’t supported.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: If user doesn’t have permission to perform the operation.
     pub fn nvmlDeviceGetGpuInstanceProfileInfoByIdV(
         device: nvmlDevice_t,
         profileId: ::core::ffi::c_uint,
@@ -13721,6 +16942,14 @@ singe_loader::functions! { LIBRARY;
     /// - `profileId`: The GPU instance profile ID. See [`nvmlDeviceGetGpuInstanceProfileInfo`].
     /// - `placements`: Returns placements allowed for the profile. Can be NULL to discover number of allowed placements for this profile. If non-NULL must be large enough to accommodate the placements supported by the profile.
     /// - `count`: Returns number of allowed placemenets for the profile.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: Upon success.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: If library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `device`, `profileId` or `count` are invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If `device` doesn’t support MIG or `profileId` isn’t supported.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: If user doesn’t have permission to perform the operation.
     pub fn nvmlDeviceGetGpuInstancePossiblePlacements_v2(
         device: nvmlDevice_t,
         profileId: ::core::ffi::c_uint,
@@ -13738,6 +16967,14 @@ singe_loader::functions! { LIBRARY;
     /// - `device`: The identifier of the target device.
     /// - `profileId`: The GPU instance profile ID. See [`nvmlDeviceGetGpuInstanceProfileInfo`].
     /// - `count`: Returns remaining instance count for the profile ID.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: Upon success.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: If library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `device`, `profileId` or `count` are invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If `device` doesn’t have MIG mode enabled or `profileId` isn’t supported.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: If user doesn’t have permission to perform the operation.
     pub fn nvmlDeviceGetGpuInstanceRemainingCapacity(
         device: nvmlDevice_t,
         profileId: ::core::ffi::c_uint,
@@ -13756,6 +16993,15 @@ singe_loader::functions! { LIBRARY;
     /// - `device`: The identifier of the target device.
     /// - `profileId`: The GPU instance profile ID. See [`nvmlDeviceGetGpuInstanceProfileInfo`].
     /// - `gpuInstance`: Returns the GPU instance handle.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: Upon success.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: If library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `device`, `profile`, `profileId` or `gpuInstance` are invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If `device` doesn’t have MIG mode enabled or in vGPU guest.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: If user doesn’t have permission to perform the operation.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_RESOURCES`]: If the requested GPU instance could not be created.
     pub fn nvmlDeviceCreateGpuInstance(
         device: nvmlDevice_t,
         profileId: ::core::ffi::c_uint,
@@ -13775,6 +17021,15 @@ singe_loader::functions! { LIBRARY;
     /// - `profileId`: The GPU instance profile ID. See [`nvmlDeviceGetGpuInstanceProfileInfo`].
     /// - `placement`: The requested placement. See [`nvmlDeviceGetGpuInstancePossiblePlacements_v2`].
     /// - `gpuInstance`: Returns the GPU instance handle.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: Upon success.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: If library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `device`, `profile`, `profileId`, `placement` or `gpuInstance` are invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If `device` doesn’t have MIG mode enabled or in vGPU guest.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: If user doesn’t have permission to perform the operation.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_RESOURCES`]: If the requested GPU instance could not be created.
     pub fn nvmlDeviceCreateGpuInstanceWithPlacement(
         device: nvmlDevice_t,
         profileId: ::core::ffi::c_uint,
@@ -13790,6 +17045,15 @@ singe_loader::functions! { LIBRARY;
     /// # Parameters
     ///
     /// - `gpuInstance`: The GPU instance handle
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: Upon success.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: If library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `gpuInstance` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If `device` doesn’t have MIG mode enabled or in vGPU guest.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: If user doesn’t have permission to perform the operation.
+    /// - [`nvmlReturn_t::NVML_ERROR_IN_USE`]: If the GPU instance is in use. This error would be returned if processes (e.g. CUDA application) or compute instances are active on the GPU instance.
     pub fn nvmlGpuInstanceDestroy(gpuInstance: nvmlGpuInstance_t) -> nvmlReturn_t;
 }
 singe_loader::functions! { LIBRARY;
@@ -13803,6 +17067,14 @@ singe_loader::functions! { LIBRARY;
     /// - `profileId`: The GPU instance profile ID. See [`nvmlDeviceGetGpuInstanceProfileInfo`].
     /// - `gpuInstances`: Returns pre-exiting GPU instances, the buffer must be large enough to accommodate the instances supported by the profile. See [`nvmlDeviceGetGpuInstanceProfileInfo`].
     /// - `count`: The count of returned GPU instances.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: Upon success.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: If library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `device`, `profileId`, `gpuInstances` or `count` are invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If `device` doesn’t have MIG mode enabled.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: If user doesn’t have permission to perform the operation.
     pub fn nvmlDeviceGetGpuInstances(
         device: nvmlDevice_t,
         profileId: ::core::ffi::c_uint,
@@ -13820,6 +17092,15 @@ singe_loader::functions! { LIBRARY;
     /// - `device`: The identifier of the target device.
     /// - `id`: The GPU instance ID.
     /// - `gpuInstance`: Returns GPU instance.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: Upon success.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: If library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `device`, `id` or `gpuInstance` are invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If `device` doesn’t have MIG mode enabled.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: If user doesn’t have permission to perform the operation.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_FOUND`]: If the GPU instance is not found.
     pub fn nvmlDeviceGetGpuInstanceById(
         device: nvmlDevice_t,
         id: ::core::ffi::c_uint,
@@ -13835,6 +17116,13 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `gpuInstance`: The GPU instance handle.
     /// - `info`: Return GPU instance information.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: Upon success.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: If library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `gpuInstance` or `info` are invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: If user doesn’t have permission to perform the operation.
     pub fn nvmlGpuInstanceGetInfo(
         gpuInstance: nvmlGpuInstance_t,
         info: *mut nvmlGpuInstanceInfo_t,
@@ -13847,12 +17135,22 @@ singe_loader::functions! { LIBRARY;
     ///
     /// For Ampere or newer fully supported devices. Supported on Linux only.
     ///
+    /// Note: This API can be used to enumerate all MIG profiles supported by NVML in a forward compatible way by invoking it on `profile` values starting from 0, until the API returns [`nvmlReturn_enum::NVML_ERROR_INVALID_ARGUMENT`].
+    ///
     /// # Parameters
     ///
     /// - `gpuInstance`: The identifier of the target GPU instance.
     /// - `profile`: One of the NVML_COMPUTE_INSTANCE_PROFILE_\*.
     /// - `engProfile`: One of the NVML_COMPUTE_INSTANCE_ENGINE_PROFILE_\*.
     /// - `info`: Returns detailed profile information.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: Upon success.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: If library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `gpuInstance`, `profile`, `engProfile` or `info` are invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If `profile` isn’t supported.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: If user doesn’t have permission to perform the operation.
     pub fn nvmlGpuInstanceGetComputeInstanceProfileInfo(
         gpuInstance: nvmlGpuInstance_t,
         profile: ::core::ffi::c_uint,
@@ -13861,9 +17159,20 @@ singe_loader::functions! { LIBRARY;
     ) -> nvmlReturn_t;
 }
 singe_loader::functions! { LIBRARY;
-    /// Versioned wrapper around [`nvmlGpuInstanceGetComputeInstanceProfileInfo`] that accepts a versioned [nvmlComputeInstanceProfileInfo_v2_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlComputeInstanceProfileInfo__v2__t.html#structnvmlcomputeinstanceprofileinfo__v2__t) or later output structure.
+    /// Versioned wrapper around [`nvmlGpuInstanceGetComputeInstanceProfileInfo`] that accepts a versioned [`nvmlComputeInstanceProfileInfo_v2_t`] or later output structure.
     ///
     /// For Ampere or newer fully supported devices. Supported on Linux only.
+    ///
+    /// Note: The caller must set the [`nvmlGpuInstanceProfileInfo_v2_t::version`](nvmlGpuInstanceProfileInfo_v2_st::version) field to the appropriate version prior to calling this function. For example:
+    ///
+    /// ```text
+    /// nvmlComputeInstanceProfileInfo_v2_t profileInfo =
+    /// { .version = nvmlComputeInstanceProfileInfo_v2 };
+    /// nvmlReturn_t result = nvmlGpuInstanceGetComputeInstanceProfileInfoV(gpuInstance,
+    /// profile,
+    /// engProfile,
+    /// &profileInfo);
+    /// ```
     ///
     /// # Parameters
     ///
@@ -13871,6 +17180,14 @@ singe_loader::functions! { LIBRARY;
     /// - `profile`: One of the NVML_COMPUTE_INSTANCE_PROFILE_\*.
     /// - `engProfile`: One of the NVML_COMPUTE_INSTANCE_ENGINE_PROFILE_\*.
     /// - `info`: Returns detailed profile information.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: Upon success.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: If library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `gpuInstance`, `profile`, `engProfile`, `info`, or *info->version* are invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If `profile` isn’t supported.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: If user doesn’t have permission to perform the operation.
     pub fn nvmlGpuInstanceGetComputeInstanceProfileInfoV(
         gpuInstance: nvmlGpuInstance_t,
         profile: ::core::ffi::c_uint,
@@ -13888,6 +17205,14 @@ singe_loader::functions! { LIBRARY;
     /// - `gpuInstance`: The identifier of the target GPU instance.
     /// - `profileId`: The compute instance profile ID. See [`nvmlGpuInstanceGetComputeInstanceProfileInfo`].
     /// - `count`: Returns remaining instance count for the profile ID.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: Upon success.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: If library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `gpuInstance`, `profileId` or `availableCount` are invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If `profileId` isn’t supported.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: If user doesn’t have permission to perform the operation.
     pub fn nvmlGpuInstanceGetComputeInstanceRemainingCapacity(
         gpuInstance: nvmlGpuInstance_t,
         profileId: ::core::ffi::c_uint,
@@ -13907,6 +17232,14 @@ singe_loader::functions! { LIBRARY;
     /// - `profileId`: The compute instance profile ID. See [`nvmlGpuInstanceGetComputeInstanceProfileInfo`].
     /// - `placements`: Returns placements allowed for the profile. Can be NULL to discover number of allowed placements for this profile. If non-NULL must be large enough to accommodate the placements supported by the profile.
     /// - `count`: Returns number of allowed placemenets for the profile.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: Upon success.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: If library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `gpuInstance`, `profileId` or `count` are invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If `device` doesn’t have MIG mode enabled or `profileId` isn’t supported.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: If user doesn’t have permission to perform the operation.
     pub fn nvmlGpuInstanceGetComputeInstancePossiblePlacements(
         gpuInstance: nvmlGpuInstance_t,
         profileId: ::core::ffi::c_uint,
@@ -13926,6 +17259,15 @@ singe_loader::functions! { LIBRARY;
     /// - `gpuInstance`: The identifier of the target GPU instance.
     /// - `profileId`: The compute instance profile ID. See [`nvmlGpuInstanceGetComputeInstanceProfileInfo`].
     /// - `computeInstance`: Returns the compute instance handle.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: Upon success.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: If library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `gpuInstance`, `profile`, `profileId` or `computeInstance` are invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If `profileId` isn’t supported.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: If user doesn’t have permission to perform the operation.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_RESOURCES`]: If the requested compute instance could not be created.
     pub fn nvmlGpuInstanceCreateComputeInstance(
         gpuInstance: nvmlGpuInstance_t,
         profileId: ::core::ffi::c_uint,
@@ -13945,6 +17287,15 @@ singe_loader::functions! { LIBRARY;
     /// - `profileId`: The compute instance profile ID. See [`nvmlGpuInstanceGetComputeInstanceProfileInfo`].
     /// - `placement`: The requested placement. See [`nvmlGpuInstanceGetComputeInstancePossiblePlacements`].
     /// - `computeInstance`: Returns the compute instance handle.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: Upon success.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: If library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `gpuInstance`, `profile`, `profileId` or `computeInstance` are invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If `profileId` isn’t supported.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: If user doesn’t have permission to perform the operation.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_RESOURCES`]: If the requested compute instance could not be created.
     pub fn nvmlGpuInstanceCreateComputeInstanceWithPlacement(
         gpuInstance: nvmlGpuInstance_t,
         profileId: ::core::ffi::c_uint,
@@ -13960,6 +17311,14 @@ singe_loader::functions! { LIBRARY;
     /// # Parameters
     ///
     /// - `computeInstance`: The compute instance handle
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: Upon success.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: If library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `computeInstance` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: If user doesn’t have permission to perform the operation.
+    /// - [`nvmlReturn_t::NVML_ERROR_IN_USE`]: If the compute instance is in use. This error would be returned if processes (e.g. CUDA application) are active on the compute instance.
     pub fn nvmlComputeInstanceDestroy(
         computeInstance: nvmlComputeInstance_t,
     ) -> nvmlReturn_t;
@@ -13975,6 +17334,14 @@ singe_loader::functions! { LIBRARY;
     /// - `profileId`: The compute instance profile ID. See [`nvmlGpuInstanceGetComputeInstanceProfileInfo`].
     /// - `computeInstances`: Returns pre-exiting compute instances, the buffer must be large enough to accommodate the instances supported by the profile. See [`nvmlGpuInstanceGetComputeInstanceProfileInfo`].
     /// - `count`: The count of returned compute instances.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: Upon success.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: If library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `gpuInstance`, `profileId`, `computeInstances` or `count` are invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If `profileId` isn’t supported.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: If user doesn’t have permission to perform the operation.
     pub fn nvmlGpuInstanceGetComputeInstances(
         gpuInstance: nvmlGpuInstance_t,
         profileId: ::core::ffi::c_uint,
@@ -13992,6 +17359,15 @@ singe_loader::functions! { LIBRARY;
     /// - `gpuInstance`: The identifier of the target GPU instance.
     /// - `id`: The compute instance ID.
     /// - `computeInstance`: Returns compute instance.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: Upon success.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: If library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `device`, `ID` or `computeInstance` are invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If `device` doesn’t have MIG mode enabled.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: If user doesn’t have permission to perform the operation.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_FOUND`]: If the compute instance is not found.
     pub fn nvmlGpuInstanceGetComputeInstanceById(
         gpuInstance: nvmlGpuInstance_t,
         id: ::core::ffi::c_uint,
@@ -14007,6 +17383,13 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `computeInstance`: The compute instance handle.
     /// - `info`: Return compute instance information.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: Upon success.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: If library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `computeInstance` or `info` are invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: If user doesn’t have permission to perform the operation.
     pub fn nvmlComputeInstanceGetInfo_v2(
         computeInstance: nvmlComputeInstance_t,
         info: *mut nvmlComputeInstanceInfo_t,
@@ -14023,6 +17406,14 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: NVML handle to test.
     /// - `isMigDevice`: True when handle refers to a MIG device.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `device` status was successfully retrieved.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` handle or `isMigDevice` reference is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if this check is not supported by the device.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceIsMigDeviceHandle(
         device: nvmlDevice_t,
         isMigDevice: *mut ::core::ffi::c_uint,
@@ -14039,6 +17430,14 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: Target MIG device handle.
     /// - `id`: GPU instance ID.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if instance ID was successfully retrieved.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` or `id` reference is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if this query is not supported by the device.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetGpuInstanceId(
         device: nvmlDevice_t,
         id: *mut ::core::ffi::c_uint,
@@ -14055,6 +17454,14 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: Target MIG device handle.
     /// - `id`: Compute instance ID.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if instance ID was successfully retrieved.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` or `id` reference is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if this query is not supported by the device.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetComputeInstanceId(
         device: nvmlDevice_t,
         id: *mut ::core::ffi::c_uint,
@@ -14071,6 +17478,13 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: Target device handle.
     /// - `count`: Count of MIG devices.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `count` was successfully retrieved.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` or `count` reference is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetMaxMigDeviceCount(
         device: nvmlDevice_t,
         count: *mut ::core::ffi::c_uint,
@@ -14088,6 +17502,15 @@ singe_loader::functions! { LIBRARY;
     /// - `device`: Reference to the parent GPU device handle.
     /// - `index`: Index of the MIG device.
     /// - `migDevice`: Reference to the MIG device handle.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `migDevice` handle was successfully created.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device`, `index` or `migDevice` reference is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if this query is not supported by the device.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_FOUND`]: if no valid MIG device was found at `index`.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetMigDeviceHandleByIndex(
         device: nvmlDevice_t,
         index: ::core::ffi::c_uint,
@@ -14103,6 +17526,14 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `migDevice`: MIG device handle.
     /// - `device`: Device handle.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `device` handle was successfully created.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `migDevice` or `device` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if this query is not supported by the device.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetDeviceHandleFromMigDeviceHandle(
         migDevice: nvmlDevice_t,
         device: *mut nvmlDevice_t,
@@ -15628,9 +19059,16 @@ singe_loader::functions! { LIBRARY;
     ///
     /// To retrieve metrics, the user must first allocate the two sample buffers at *metricsGet->sample1* and *metricsGet->sample2* by calling *[`nvmlGpmSampleAlloc`]*. Next, the user should fill in the ID of each metric in *metricsGet->metrics*\[i\].metricId and specify the total number of metrics to retrieve in *metricsGet->numMetrics*, The version should be set to NVML_GPM_METRICS_GET_VERSION in *metricsGet->version*. The user then calls the *[`nvmlGpmSampleGet`]* API twice to obtain 2 samples of counters.
     ///
+    /// Note: The interval between these two *[`nvmlGpmSampleGet`]* calls should be greater than 100ms due to the internal sample refresh rate. Finally, the user calls [`nvmlGpmMetricsGet`] to retrieve the metrics, which will be stored at *metricsGet->metrics*.
+    ///
     /// # Parameters
     ///
     /// - `metricsGet`: IN/OUT: populated [`nvmlGpmMetricsGet_t`] struct
+    ///
+    /// # Return value
+    ///
+    /// [`nvmlReturn_enum::NVML_SUCCESS`] on success
+    /// * Nonzero NVML_ERROR_? enum on error.
     pub fn nvmlGpmMetricsGet(metricsGet: *mut nvmlGpmMetricsGet_t) -> nvmlReturn_t;
 }
 singe_loader::functions! { LIBRARY;
@@ -15641,6 +19079,11 @@ singe_loader::functions! { LIBRARY;
     /// # Parameters
     ///
     /// - `gpmSample`: Sample to free
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: on success.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if an invalid pointer is provided.
     pub fn nvmlGpmSampleFree(gpmSample: nvmlGpmSample_t) -> nvmlReturn_t;
 }
 singe_loader::functions! { LIBRARY;
@@ -15653,6 +19096,12 @@ singe_loader::functions! { LIBRARY;
     /// # Parameters
     ///
     /// - `gpmSample`: Where  the allocated sample will be stored
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: on success.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if an invalid pointer is provided.
+    /// - [`nvmlReturn_t::NVML_ERROR_MEMORY`]: if system memory is insufficient.
     pub fn nvmlGpmSampleAlloc(gpmSample: *mut nvmlGpmSample_t) -> nvmlReturn_t;
 }
 singe_loader::functions! { LIBRARY;
@@ -15662,10 +19111,19 @@ singe_loader::functions! { LIBRARY;
     ///
     /// For Hopper or newer fully supported devices.
     ///
+    /// Note: The interval between two *[`nvmlGpmSampleGet`]* calls should be greater than 100ms due to the internal sample refresh rate.
+    ///
+    /// Note: This API supports the device handle and MIG device handle.
+    ///
     /// # Parameters
     ///
     /// - `device`: The device handle or MIG device handle to get samples for.
     /// - `gpmSample`: Buffer to read samples into.
+    ///
+    /// # Return value
+    ///
+    /// [`nvmlReturn_enum::NVML_SUCCESS`] on success
+    /// * Nonzero NVML_ERROR_? enum on error.
     pub fn nvmlGpmSampleGet(
         device: nvmlDevice_t,
         gpmSample: nvmlGpmSample_t,
@@ -15678,11 +19136,18 @@ singe_loader::functions! { LIBRARY;
     ///
     /// For Hopper or newer fully supported devices.
     ///
+    /// Note: The interval between two *[`nvmlGpmMigSampleGet`]* calls should be greater than 100ms due to the internal sample refresh rate.
+    ///
     /// # Parameters
     ///
     /// - `device`: Device to get samples for.
     /// - `gpuInstanceId`: MIG GPU Instance ID.
     /// - `gpmSample`: Buffer to read samples into.
+    ///
+    /// # Return value
+    ///
+    /// [`nvmlReturn_enum::NVML_SUCCESS`] on success
+    /// * Nonzero NVML_ERROR_? enum on error.
     pub fn nvmlGpmMigSampleGet(
         device: nvmlDevice_t,
         gpuInstanceId: ::core::ffi::c_uint,
@@ -15694,10 +19159,17 @@ singe_loader::functions! { LIBRARY;
     ///
     /// For Hopper or newer fully supported devices.
     ///
+    /// Note: This API supports the device handle and MIG device handle.
+    ///
     /// # Parameters
     ///
     /// - `device`: The device handle or MIG device handle to query for.
     /// - `gpmSupport`: Structure to indicate GPM support *[`nvmlGpmSupport_t`]*. Indicates GPM support per system for the supplied device.
+    ///
+    /// # Return value
+    ///
+    /// [`nvmlReturn_t::NVML_SUCCESS`] on success
+    /// * Nonzero NVML_ERROR_? enum if there is an error in processing the query.
     pub fn nvmlGpmQueryDeviceSupport(
         device: nvmlDevice_t,
         gpmSupport: *mut nvmlGpmSupport_t,
@@ -15712,6 +19184,13 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `state`: Returns GPM stream state [`nvmlEnableState_t::NVML_FEATURE_DISABLED`] or [`nvmlEnableState_t::NVML_FEATURE_ENABLED`].
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `current` GPM stream state were successfully queried.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `state` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if this query is not supported by the device.
     pub fn nvmlGpmQueryIfStreamingEnabled(
         device: nvmlDevice_t,
         state: *mut ::core::ffi::c_uint,
@@ -15726,6 +19205,13 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `state`: GPM stream state, [`nvmlEnableState_t::NVML_FEATURE_DISABLED`] or [`nvmlEnableState_t::NVML_FEATURE_ENABLED`].
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `current` GPM stream state is successfully set.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if this query is not supported by the device.
     pub fn nvmlGpmSetStreamingEnabled(
         device: nvmlDevice_t,
         state: ::core::ffi::c_uint,
@@ -15740,31 +19226,27 @@ pub struct nvmlDeviceCapabilities_v1_t {
     /// OUT: Bit mask of capabilities.
     pub capMask: ::core::ffi::c_uint,
 }
-/// Device capabilities
+/// Device capabilities.
 pub type nvmlDeviceCapabilities_t = nvmlDeviceCapabilities_v1_t;
 singe_loader::functions! { LIBRARY;
     /// Get device capabilities
     ///
     /// See [`nvmlDeviceCapabilities_v1_t`] for more information on the struct.
     ///
-    ///
-    ///
-    ///
-    ///
-    /// # Return value
-    ///
-    /// - [`nvmlReturn_enum::NVML_SUCCESS`]                         If the query is success
-    /// - [`nvmlReturn_enum::NVML_ERROR_UNINITIALIZED`]             If the library has not been successfully initialized
-    /// - [`nvmlReturn_enum::NVML_ERROR_INVALID_ARGUMENT`]          If `device` is invalid or `counters` is NULL
-    /// - [`nvmlReturn_enum::NVML_ERROR_NOT_SUPPORTED`]             If the device does not support this feature
-    /// - [`nvmlReturn_enum::NVML_ERROR_GPU_IS_LOST`]               If the target GPU has fallen off the bus or is otherwise inaccessible
-    /// - [`nvmlReturn_enum::NVML_ERROR_ARGUMENT_VERSION_MISMATCH`] If the provided version is invalid/unsupported
-    /// - [`nvmlReturn_enum::NVML_ERROR_UNKNOWN`]                   On any unexpected error
-    ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device
     /// - `caps`: Returns GPU's capabilities
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_enum::NVML_SUCCESS`]: If the query is success
+    /// - [`nvmlReturn_enum::NVML_ERROR_UNINITIALIZED`]: If the library has not been successfully initialized
+    /// - [`nvmlReturn_enum::NVML_ERROR_INVALID_ARGUMENT`]: If `device` is invalid or `counters` is NULL
+    /// - [`nvmlReturn_enum::NVML_ERROR_NOT_SUPPORTED`]: If the device does not support this feature
+    /// - [`nvmlReturn_enum::NVML_ERROR_GPU_IS_LOST`]: If the target GPU has fallen off the bus or is otherwise inaccessible
+    /// - [`nvmlReturn_enum::NVML_ERROR_ARGUMENT_VERSION_MISMATCH`]: If the provided version is invalid/unsupported
+    /// - [`nvmlReturn_enum::NVML_ERROR_UNKNOWN`]: On any unexpected error
     pub fn nvmlDeviceGetCapabilities(
         device: nvmlDevice_t,
         caps: *mut nvmlDeviceCapabilities_t,
@@ -15996,7 +19478,18 @@ singe_loader::functions! { LIBRARY;
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
-    /// - `profilesInfo`: Reference to struct `nvmlWorkloadPowerProfileProfilesInfo_t`.
+    /// - `profilesInfo`: Reference to struct [`nvmlWorkloadPowerProfileProfilesInfo_t`].
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: If the query is successful.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`]: If struct is fully allocated.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: If the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `device` is invalid or `pointer` to struct is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: If the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_ARGUMENT_VERSION_MISMATCH`]: If the provided version is invalid/unsupported.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: On any unexpected error.
     pub fn nvmlDeviceWorkloadPowerProfileGetProfilesInfo(
         device: nvmlDevice_t,
         profilesInfo: *mut nvmlWorkloadPowerProfileProfilesInfo_t,
@@ -16011,34 +19504,66 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `currentProfiles`: Reference to struct *[`nvmlWorkloadPowerProfileCurrentProfiles_v1_t`]*.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: If the query is successful.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: If the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `device` is invalid or the pointer to struct is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: If the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_ARGUMENT_VERSION_MISMATCH`]: If the provided version is invalid/unsupported.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: On any unexpected error.
     pub fn nvmlDeviceWorkloadPowerProfileGetCurrentProfiles(
         device: nvmlDevice_t,
         currentProfiles: *mut nvmlWorkloadPowerProfileCurrentProfiles_t,
     ) -> nvmlReturn_t;
 }
 singe_loader::functions! { LIBRARY;
-    /// [Deprecated:](https://docs.nvidia.com/deploy/nvml-api/latest/api/deprecated.html#deprecated_1_deprecated000044):   Use [`nvmlDeviceWorkloadPowerProfileUpdateProfiles_v1`] instead Set Requested Performance Profiles
-    ///
     /// For Blackwell or newer fully supported devices. See [`nvmlWorkloadPowerProfileRequestedProfiles_v1_t`] for more information on the struct. Request one or more performance profiles be activated using the input bitmask `requestedProfilesMask`, where each bit set corresponds to a supported bit from the `perfProfilesMask`. These profiles will be added to existing list of currently requested profiles. Requires root/admin permissions.
+    ///
+    /// Deprecated: Use [`nvmlDeviceWorkloadPowerProfileUpdateProfiles_v1`] instead Set Requested Performance Profiles.
     ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `requestedProfiles`: Reference to struct *[`nvmlWorkloadPowerProfileRequestedProfiles_v1_t`]*.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: If the query is successful.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: If the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `device` is invalid or `pointer` to struct is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: If the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_ARGUMENT_VERSION_MISMATCH`]: If the provided version is invalid/unsupported.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: On any unexpected error.
+    #[deprecated]
     pub fn nvmlDeviceWorkloadPowerProfileSetRequestedProfiles(
         device: nvmlDevice_t,
         requestedProfiles: *mut nvmlWorkloadPowerProfileRequestedProfiles_t,
     ) -> nvmlReturn_t;
 }
 singe_loader::functions! { LIBRARY;
-    /// [Deprecated:](https://docs.nvidia.com/deploy/nvml-api/latest/api/deprecated.html#deprecated_1_deprecated000045):   Use [`nvmlDeviceWorkloadPowerProfileUpdateProfiles_v1`] instead Clear Requested Performance Profiles
-    ///
     /// For Blackwell or newer fully supported devices. See [`nvmlWorkloadPowerProfileRequestedProfiles_v1_t`] for more information on the struct. Clear one or more performance profiles be using the input bitmask `requestedProfilesMask`, where each bit set corresponds to a supported bit from the `perfProfilesMask`. These profiles will be removed from the existing list of currently requested profiles. Requires root/admin permissions.
+    ///
+    /// Deprecated: Use [`nvmlDeviceWorkloadPowerProfileUpdateProfiles_v1`] instead Clear Requested Performance Profiles.
     ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `requestedProfiles`: Reference to struct *[`nvmlWorkloadPowerProfileRequestedProfiles_v1_t`]*.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: If the query is successful.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: If the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `device` is invalid or `pointer` to struct is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: If the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_ARGUMENT_VERSION_MISMATCH`]: If the provided version is invalid/unsupported.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: On any unexpected error.
+    #[deprecated]
     pub fn nvmlDeviceWorkloadPowerProfileClearRequestedProfiles(
         device: nvmlDevice_t,
         requestedProfiles: *mut nvmlWorkloadPowerProfileRequestedProfiles_t,
@@ -16053,6 +19578,15 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `updateProfiles`: Reference to struct *[`nvmlWorkloadPowerProfileUpdateProfiles_v1_t`]*.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: If the query is successful.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: If the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `device` is invalid or `pointer` to struct is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If the device does not support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: If the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: On any unexpected error.
     pub fn nvmlDeviceWorkloadPowerProfileUpdateProfiles_v1(
         device: nvmlDevice_t,
         updateProfiles: *mut nvmlWorkloadPowerProfileUpdateProfiles_v1_t,
@@ -16066,7 +19600,7 @@ pub struct nvmlPowerSmoothingProfile_v1_t {
     pub version: ::core::ffi::c_uint,
     /// The requested profile ID.
     pub profileId: ::core::ffi::c_uint,
-    /// The requested paramater ID.
+    /// The requested parameter ID.
     pub paramId: ::core::ffi::c_uint,
     /// The requested value for the given parameter.
     pub value: f64,
@@ -16094,7 +19628,7 @@ impl Default for nvmlPowerSmoothingState_v1_t {
 /// Power Smoothing Structure for Feature Enablement
 pub type nvmlPowerSmoothingState_t = nvmlPowerSmoothingState_v1_t;
 singe_loader::functions! { LIBRARY;
-    /// Activiate a specific preset profile for datacenter power smoothing.
+    /// Activate a specific preset profile for datacenter power smoothing.
     ///
     /// The API only sets the active preset profile based on the input profileId, and ignores the other parameters of the structure. Requires root/admin permissions.
     ///
@@ -16104,6 +19638,13 @@ singe_loader::functions! { LIBRARY;
     ///
     /// - `device`: The identifier of the target device.
     /// - `profile`: Reference to [`nvmlPowerSmoothingProfile_v1_t`]. Note that only *profile->profileId* is used and the rest of the structure is ignored.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if the Desired Profile was successfully set.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if device is invalid or structure was NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: if user does not have permission to change the profile number.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if this feature is not supported by the device.
     pub fn nvmlDevicePowerSmoothingActivatePresetProfile(
         device: nvmlDevice_t,
         profile: *mut nvmlPowerSmoothingProfile_t,
@@ -16116,12 +19657,19 @@ singe_loader::functions! { LIBRARY;
     ///
     /// For Blackwell or newer fully supported devices.
     ///
-    /// NVML_POWER_SMOOTHING_PROFILE_PARAM_PERCENT_TMP_FLOOR expects a value as a percentage from 00.00-100.00% NVML_POWER_SMOOTHING_PROFILE_PARAM_RAMP_UP_RATE expects a value in W/s NVML_POWER_SMOOTHING_PROFILE_PARAM_RAMP_DOWN_RATE expects a value in W/s NVML_POWER_SMOOTHING_PROFILE_PARAM_RAMP_DOWN_HYSTERESIS expects a value in ms.
+    /// NVML_POWER_SMOOTHING_PROFILE_PARAM_PERCENT_TMP_FLOOR expects a value as a percentage from 00.00-100.00% NVML_POWER_SMOOTHING_PROFILE_PARAM_RAMP_UP_RATE expects a value in mW/s NVML_POWER_SMOOTHING_PROFILE_PARAM_RAMP_DOWN_RATE expects a value in mW/s NVML_POWER_SMOOTHING_PROFILE_PARAM_RAMP_DOWN_HYSTERESIS expects a value in ms NVML_POWER_SMOOTHING_PROFILE_PARAM_SECONDARY_POWER_FLOOR expects a value in mW NVML_POWER_SMOOTHING_PROFILE_PARAM_PRIMARY_FLOOR_ACT_WIN_MULT expects a value from 0-255 NVML_POWER_SMOOTHING_PROFILE_PARAM_PRIMARY_FLOOR_TAR_WIN_MULT expects a value from 0-255 NVML_POWER_SMOOTHING_PROFILE_PARAM_PRIMARY_FLOOR_ACT_OFFSET expects a value in mW.
     ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `profile`: Reference to [`nvmlPowerSmoothingProfile_v1_t`] struct.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if the Active Profile was successfully set.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if device is invalid or profile parameter/value was invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: if user does not have permission to change any profile parameters.
+    /// - [`nvmlReturn_t::NVML_ERROR_ARGUMENT_VERSION_MISMATCH`]: if the structure version is not supported.
     pub fn nvmlDevicePowerSmoothingUpdatePresetProfileParam(
         device: nvmlDevice_t,
         profile: *mut nvmlPowerSmoothingProfile_t,
@@ -16134,12 +19682,19 @@ singe_loader::functions! { LIBRARY;
     ///
     /// For Blackwell or newer fully supported devices.
     ///
-    /// See [nvmlEnableState_t](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceEnums.html#group__nvmldeviceenums_1ga11160f9605a87d03a59f987cccbd7b86) for details on allowed states.
+    /// See [`nvmlEnableState_t`] for details on allowed states.
     ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `state`: Reference to [`nvmlPowerSmoothingState_v1_t`].
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if the feature state was successfully set.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if device is invalid or state is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: if user does not have permission to change feature state.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if this feature is not supported by the device.
     pub fn nvmlDevicePowerSmoothingSetState(
         device: nvmlDevice_t,
         state: *mut nvmlPowerSmoothingState_t,
@@ -16162,10 +19717,22 @@ singe_loader::functions! { LIBRARY;
     ///
     /// On successful return of the second query, the function updates *errorCounts->entries* with all unique errors. This may fail if *errorCounts->entryCount* is smaller than the actual number of unique errors. This can happen in cases like new errors occur since the previous query of *errorCounts->entryCount*. No matter the query succeeds or not, the latest number of unique errors will be returned in *errorCounts->entryCount*.
     ///
+    /// Note: The query is only supported when ECC mode is enabled.
+    ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `errorCounts`: Pointer to caller-supplied array which returns the unique error count entries.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `utilization` has been populated.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid, *errorCounts->entryCount* is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device does not support this feature or ECC mods is not enabled.
+    /// - [`nvmlReturn_t::NVML_ERROR_INSUFFICIENT_SIZE`]: if the allocated error entry array is not big enough.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetSramUniqueUncorrectedEccErrorCounts(
         device: nvmlDevice_t,
         errorCounts: *mut nvmlEccSramUniqueUncorrectedErrorCounts_t,
@@ -16176,10 +19743,19 @@ singe_loader::functions! { LIBRARY;
     ///
     /// For Ampere or newer fully supported devices.
     ///
+    /// Note: On MIG-enabled GPUs with active instances, querying the number of remapped rows is not supported.
+    ///
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
     /// - `info`: Reference for [`nvmlRemappedRowsInfo_v2_t`].
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: Upon success.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: If `info` is invalid.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: If MIG is enabled or if the device doesn’t support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: Unexpected error.
     pub fn nvmlDeviceGetRemappedRows_v2(
         device: nvmlDevice_t,
         info: *mut nvmlRemappedRowsInfo_v2_t,
@@ -16193,7 +19769,15 @@ singe_loader::functions! { LIBRARY;
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
-    /// - `settings`: Reference to nvmlRusdSettings_v1_t struct.
+    /// - `settings`: Reference to [`nvmlRusdSettings_v1_t`] struct.
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if the RUSD setting was successfully set.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if device is invalid or state is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NO_PERMISSION`]: if user does not have permission to change feature state.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if this feature is not supported by NVIDIA kernel driver.
+    /// - [`nvmlReturn_t::NVML_ERROR_ARGUMENT_VERSION_MISMATCH`]: if the input version is not supported.
     pub fn nvmlDeviceSetRusdSettings_v1(
         device: nvmlDevice_t,
         settings: *mut nvmlRusdSettings_v1_t,
@@ -16229,7 +19813,16 @@ singe_loader::functions! { LIBRARY;
     /// # Parameters
     ///
     /// - `device`: The identifier of the target device.
-    /// - `pBankRemapperStatus`: Reference to `nvmlEccBankRemapperStatus_t`.
+    /// - `pBankRemapperStatus`: Reference to [`nvmlEccBankRemapperStatus_v1_t`].
+    ///
+    /// # Return value
+    ///
+    /// - [`nvmlReturn_t::NVML_SUCCESS`]: if `pBankRemapperStatus` was populated.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNINITIALIZED`]: if the library has not been successfully initialized.
+    /// - [`nvmlReturn_t::NVML_ERROR_INVALID_ARGUMENT`]: if `device` is invalid or `pBankRemapperStatus` is NULL.
+    /// - [`nvmlReturn_t::NVML_ERROR_NOT_SUPPORTED`]: if the device doesn’t support this feature.
+    /// - [`nvmlReturn_t::NVML_ERROR_GPU_IS_LOST`]: if the target GPU has fallen off the bus or is otherwise inaccessible.
+    /// - [`nvmlReturn_t::NVML_ERROR_UNKNOWN`]: on any unexpected error.
     pub fn nvmlDeviceGetBankRemapperStatus_v1(
         device: nvmlDevice_t,
         pBankRemapperStatus: *mut nvmlEccBankRemapperStatus_v1_t,

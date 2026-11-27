@@ -685,9 +685,15 @@
     "source": "nvtiff.h"
   },
   "nvtiffDecode": {
-    "doc": "Decodes the regions configured in `params` from one source stream.\n\nSubmits the decode request described by `params` against `tiff_stream`. The request has one or more effective regions (see `nvtiffDecodeParamsSetRegions)`. A freshly created params object, or one reset with `nvtiffDecodeParamsSetRegions(params`, NULL, 0), has exactly one effective region: the first full image at IFD offset 0. The function is asynchronous with respect to the host.\n\n`image_out` points to an array of output descriptors, one per effective region. For a freshly created params object this is a single descriptor; after a non-empty `nvtiffDecodeParamsSetRegions(params`, regions, count) call, `image_out` must contain `count` descriptors. Each descriptor must provide one plane with sufficient, sample-aligned pitch for the resolved output width.\n\nA multi-region request executes as one compatible batch or is rejected with `::NVTIFF_STATUS_BATCH_INCOMPATIBLE`. The library never silently splits an incompatible request into serial decodes. Regions may resolve to different output sizes within a single batch; each is written to its own descriptor in `image_out`. Compatibility depends on the images sharing strile layout and codec, not on the regions being the same size.\n\n\n\nNote: A decoder may have only one decode in flight at a time. Every call to `nvtiffDecode` must be followed by stream completion (for example `cudaStreamSynchronize)`, regardless of the returned status, before the same decoder is reused or destroyed. The decoder reuses internal scratch buffers and may have submitted work before reporting an error. To decode concurrently, use separate decoders. The source `tiff_stream` and any memory backing it must remain valid until the submitted work completes.\n\n\n\n# Return value\n\nAn error code as specified in `nvtiffStatus_t` \"API Return Status Codes\".",
+    "doc": "Decodes the regions configured in `params` from one source stream.\n\nSubmits the decode request described by `params` against `tiff_stream`. The request has one or more effective regions (see `nvtiffDecodeParamsSetRegions)`. A freshly created params object, or one reset with `nvtiffDecodeParamsSetRegions(params`, NULL, 0), has exactly one effective region: the first full image at IFD offset 0. The function is asynchronous with respect to the host.\n\n`image_out` points to an array of output descriptors, one per effective region. For a freshly created params object this is a single descriptor; after a non-empty `nvtiffDecodeParamsSetRegions(params`, regions, count) call, `image_out` must contain `count` descriptors. Each descriptor must provide one plane with sufficient, sample-aligned pitch for the resolved output width.\n\nA multi-region request executes as one compatible batch or is rejected with ``NVTIFF_STATUS_BATCH_INCOMPATIBLE``. The library never silently splits an incompatible request into serial decodes. Regions may resolve to different output sizes within a single batch; each is written to its own descriptor in `image_out`. Compatibility depends on the images sharing strile layout and codec, not on the regions being the same size.",
     "kind": "function",
     "members": {},
+    "notes": [
+      {
+        "doc": "A decoder may have only one decode in flight at a time. Every call to `nvtiffDecode` must be followed by stream completion (for example `cudaStreamSynchronize)`, regardless of the returned status, before the same decoder is reused or destroyed. The decoder reuses internal scratch buffers and may have submitted work before reporting an error. To decode concurrently, use separate decoders. The source `tiff_stream` and any memory backing it must remain valid until the submitted work completes.",
+        "type": "note"
+      }
+    ],
     "parameters": {
       "decoder": {
         "doc": "[in] Decoder handle."
@@ -705,10 +711,13 @@
         "doc": "[in] TIFF stream handle containing the parsed file. All region IFD offsets are interpreted in this stream's address space."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvtiffStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvtiff.h"
   },
   "nvtiffDecodeCheckSupported": {
-    "doc": "Dry-run of `nvtiffDecode`: validates the request without enqueuing GPU work.\n\nValidates the configured request against the provided stream without enqueuing GPU work. It omits the `cudaStream_t` for that reason, and takes a `const` `image_out` because it inspects the descriptors but does not mutate them.\n\n`image_out` has two modes:\n- Non-`NULL`: full dry-run. The same source-image, batch-compatibility, and output-descriptor checks `nvtiffDecode` performs are applied, and the call returns the pre-launch status `nvtiffDecode` would return for the same `tiff_stream`, `decoder`, `params`, and descriptor values. (`nvtiffDecode` itself rejects a `NULL` `image_out` as an invalid argument.)\n- `NULL`: request-only probe. Output-descriptor validation is skipped; only the request and source images are checked. Use this to ask \"are these images individually decodable, and can they batch together?\" without allocating output descriptors.\n\nIn both modes a caller can distinguish \"unsupported image\" (e.g. `::NVTIFF_STATUS_TIFF_NOT_SUPPORTED)` from \"valid images that cannot batch together\" (`::NVTIFF_STATUS_BATCH_INCOMPATIBLE)` before submitting work.\n\n\n\n# Return value\n\nThe pre-launch status `nvtiffDecode` would return, as specified in `nvtiffStatus_t` \"API Return Status Codes\".",
+    "doc": "Dry-run of `nvtiffDecode`: validates the request without enqueuing GPU work.\n\nValidates the configured request against the provided stream without enqueuing GPU work. It omits the `cudaStream_t` for that reason, and takes a `const` `image_out` because it inspects the descriptors but does not mutate them.\n\n`image_out` has two modes:\n- Non-`NULL`: full dry-run. The same source-image, batch-compatibility, and output-descriptor checks `nvtiffDecode` performs are applied, and the call returns the pre-launch status `nvtiffDecode` would return for the same `tiff_stream`, `decoder`, `params`, and descriptor values. (`nvtiffDecode` itself rejects a `NULL` `image_out` as an invalid argument.)\n- `NULL`: request-only probe. Output-descriptor validation is skipped; only the request and source images are checked. Use this to ask \"are these images individually decodable, and can they batch together?\" without allocating output descriptors.\n\nIn both modes a caller can distinguish \"unsupported image\" (e.g. ``NVTIFF_STATUS_TIFF_NOT_SUPPORTED`)` from \"valid images that cannot batch together\" (``NVTIFF_STATUS_BATCH_INCOMPATIBLE`)` before submitting work.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -725,6 +734,9 @@
         "doc": "[in] TIFF stream handle containing the parsed file."
       }
     },
+    "return_value": {
+      "doc": "The pre-launch status `nvtiffDecode` would return, as specified in `nvtiffStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvtiff.h"
   },
   "nvtiffDecodeParams": {
@@ -733,7 +745,7 @@
     "source": "nvtiff.h"
   },
   "nvtiffDecodeParamsCreate": {
-    "doc": "Creates an instance of the decode parameters handle.\n\n\n\n# Return value\n\nAn error code as specified in `nvtiffStatus_t` \"API Return Status Codes\".",
+    "doc": "Creates an instance of the decode parameters handle.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -741,10 +753,13 @@
         "doc": "[out] Pointer to decode parameters handle."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvtiffStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvtiff.h"
   },
   "nvtiffDecodeParamsDestroy": {
-    "doc": "Releases the decode parameters handle.\n\n\n\n# Return value\n\nAn error code as specified in `nvtiffStatus_t` \"API Return Status Codes\".",
+    "doc": "Releases the decode parameters handle.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -752,10 +767,13 @@
         "doc": "[in] Decode parameters handle to destroy."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvtiffStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvtiff.h"
   },
   "nvtiffDecodeParamsSetOutputFormat": {
-    "doc": "Sets the decode output format.\n\nThe default value is `::NVTIFF_OUTPUT_UNCHANGED_I`.\n\n**Buffer size and pitch requirements:**\n\nWhen `::NVTIFF_OUTPUT_UNCHANGED_I` is used:\n- Buffer size: <tt>image_height * DivUp(image_width * bits_per_pixel, 8)</tt>\n- Pitch must be aligned to <tt>DivUp(bits_per_sample[0], 8)</tt> bytes.\n- Default pitch (if not specified): <tt>DivUp(image_width * bits_per_pixel, 8)</tt>\n\nWhen `::NVTIFF_OUTPUT_RGB_I_UINT8` is used:\n- Buffer size: <tt>image_width * image_height * 3</tt>\n- Pitch must be aligned to 1 byte.\n\nWhen `::NVTIFF_OUTPUT_RGB_I_UINT16` is used:\n- Buffer size: <tt>image_width * image_height * 6</tt>\n- Pitch must be aligned to 2 bytes.\n\n\n\n# Return value\n\nAn error code as specified in `nvtiffStatus_t` \"API Return Status Codes\".",
+    "doc": "Sets the decode output format.\n\nThe default value is ``NVTIFF_OUTPUT_UNCHANGED_I``.\n\n**Buffer size and pitch requirements:**\n\nWhen ``NVTIFF_OUTPUT_UNCHANGED_I`` is used:\n- Buffer size: <tt>image_height * DivUp(image_width * bits_per_pixel, 8)</tt>\n- Pitch must be aligned to <tt>DivUp(bits_per_sample[0], 8)</tt> bytes.\n- Default pitch (if not specified): <tt>DivUp(image_width * bits_per_pixel, 8)</tt>\n\nWhen ``NVTIFF_OUTPUT_RGB_I_UINT8`` is used:\n- Buffer size: <tt>image_width * image_height * 3</tt>\n- Pitch must be aligned to 1 byte.\n\nWhen ``NVTIFF_OUTPUT_RGB_I_UINT16`` is used:\n- Buffer size: <tt>image_width * image_height * 6</tt>\n- Pitch must be aligned to 2 bytes.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -766,10 +784,13 @@
         "doc": "[in] Output format value."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvtiffStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvtiff.h"
   },
   "nvtiffDecodeParamsSetRegions": {
-    "doc": "Configures the explicit set of regions to decode.\n\nReplaces the entire explicit region set in `decode_params` with exactly the provided array. This is the only region-configuration API; a full image at any IFD offset is a one-element array with `width` = `height` = 0.\n\nFresh params already represent the default request (one full image at IFD offset 0), so the common \"decode the first full image\" path needs no call to this function. Passing `regions` = `NULL` and `count` = 0 resets params to that default; this is supported for state reset, but prefer fresh params for the default path and an explicit one-element array for a non-default full-image decode.\n\nThe region descriptors are source-free: they carry no stream handle, and their IFD offsets are interpreted against whichever `tiff_stream` is later passed to `nvtiffDecode` or `nvtiffDecodeCheckSupported`. A configured params object can therefore be reused across streams.\n\nThis call performs only mechanical argument checks; it does not validate region contents against any stream. IFD offset validity, ROI bounds, codec support, output descriptors, and batch compatibility are validated by `nvtiffDecodeCheckSupported` and `nvtiffDecode`.\n\nFor a non-empty input, the caller's array is deep-copied before this call returns, so the caller may free or mutate it afterwards. If the call fails a mechanical check or an allocation while copying, the existing params state is left unchanged.\n\n\n\n# Return value\n\nAn error code as specified in `nvtiffStatus_t` \"API Return Status Codes\".",
+    "doc": "Configures the explicit set of regions to decode.\n\nReplaces the entire explicit region set in `decode_params` with exactly the provided array. This is the only region-configuration API; a full image at any IFD offset is a one-element array with `width` = `height` = 0.\n\nFresh params already represent the default request (one full image at IFD offset 0), so the common \"decode the first full image\" path needs no call to this function. Passing `regions` = `NULL` and `count` = 0 resets params to that default; this is supported for state reset, but prefer fresh params for the default path and an explicit one-element array for a non-default full-image decode.\n\nThe region descriptors are source-free: they carry no stream handle, and their IFD offsets are interpreted against whichever `tiff_stream` is later passed to `nvtiffDecode` or `nvtiffDecodeCheckSupported`. A configured params object can therefore be reused across streams.\n\nThis call performs only mechanical argument checks; it does not validate region contents against any stream. IFD offset validity, ROI bounds, codec support, output descriptors, and batch compatibility are validated by `nvtiffDecodeCheckSupported` and `nvtiffDecode`.\n\nFor a non-empty input, the caller's array is deep-copied before this call returns, so the caller may free or mutate it afterwards. If the call fails a mechanical check or an allocation while copying, the existing params state is left unchanged.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -782,6 +803,9 @@
       "regions": {
         "doc": "[in] Array of `count` region descriptors, or `NULL` when `count` is 0."
       }
+    },
+    "return_value": {
+      "doc": "An error code as specified in `nvtiffStatus_t` \"API Return Status Codes\"."
     },
     "source": "nvtiff.h"
   },
@@ -800,7 +824,7 @@
         "doc": "IFD offset of the source image; 0 selects the first IFD."
       },
       "offset_x": {
-        "doc": "Horizontal region offset from the top-left corner. Must be >= 0; negative values are reserved for future out-of-bounds ROI support and currently rejected with `::NVTIFF_STATUS_INVALID_PARAMETER`."
+        "doc": "Horizontal region offset from the top-left corner. Must be >= 0; negative values are reserved for future out-of-bounds ROI support and currently rejected with ``NVTIFF_STATUS_INVALID_PARAMETER``."
       },
       "offset_y": {
         "doc": "Vertical region offset from the top-left corner. Must be >= 0 (see `offset_x)`."
@@ -821,7 +845,7 @@
         "doc": "IFD offset of the source image; 0 selects the first IFD."
       },
       "offset_x": {
-        "doc": "Horizontal region offset from the top-left corner. Must be >= 0; negative values are reserved for future out-of-bounds ROI support and currently rejected with `::NVTIFF_STATUS_INVALID_PARAMETER`."
+        "doc": "Horizontal region offset from the top-left corner. Must be >= 0; negative values are reserved for future out-of-bounds ROI support and currently rejected with ``NVTIFF_STATUS_INVALID_PARAMETER``."
       },
       "offset_y": {
         "doc": "Vertical region offset from the top-left corner. Must be >= 0 (see `offset_x)`."
@@ -838,7 +862,7 @@
     "source": "nvtiff.h"
   },
   "nvtiffDecoderCreate": {
-    "doc": "Creates an instance of the decoder handle with custom memory allocators.\n\n\n\n# Return value\n\nAn error code as specified in `nvtiffStatus_t` \"API Return Status Codes\".",
+    "doc": "Creates an instance of the decoder handle with custom memory allocators.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -855,10 +879,13 @@
         "doc": "[in] CUDA stream for asynchronous API calls."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvtiffStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvtiff.h"
   },
   "nvtiffDecoderCreateSimple": {
-    "doc": "Creates an instance of the decoder handle with default memory allocators.\n\n\n\n# Return value\n\nAn error code as specified in `nvtiffStatus_t` \"API Return Status Codes\".",
+    "doc": "Creates an instance of the decoder handle with default memory allocators.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -869,10 +896,13 @@
         "doc": "[in] CUDA stream for asynchronous API calls."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvtiffStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvtiff.h"
   },
   "nvtiffDecoderDestroy": {
-    "doc": "Releases the decoder handle.\n\n\n\n# Return value\n\nAn error code as specified in `nvtiffStatus_t` \"API Return Status Codes\".",
+    "doc": "Releases the decoder handle.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -882,6 +912,9 @@
       "stream": {
         "doc": "[in] CUDA stream for asynchronous API calls."
       }
+    },
+    "return_value": {
+      "doc": "An error code as specified in `nvtiffStatus_t` \"API Return Status Codes\"."
     },
     "source": "nvtiff.h"
   },
@@ -921,17 +954,23 @@
     "source": "nvtiff.h"
   },
   "nvtiffDeviceFreeAsync": {
-    "doc": "Prototype for stream-ordered device memory deallocation.\n\n\n\n[in] User-defined context pointer.\n\n[in] Pointer to memory to free.\n\n[in] Size in bytes that was allocated.\n\n[in] CUDA stream for ordered deallocation.\n\n# Return value\n\n0 on success, non-zero on failure.",
+    "doc": "Prototype for stream-ordered device memory deallocation.\n\n[in] User-defined context pointer.\n\n[in] Pointer to memory to free.\n\n[in] Size in bytes that was allocated.\n\n[in] CUDA stream for ordered deallocation.",
     "members": {},
+    "return_value": {
+      "doc": "0 on success, non-zero on failure."
+    },
     "source": "nvtiff.h"
   },
   "nvtiffDeviceMallocAsync": {
-    "doc": "Prototype for stream-ordered device memory allocation.\n\n\n\n[in] User-defined context pointer.\n\n[out] Pointer to allocated memory.\n\n[in] Size in bytes to allocate.\n\n[in] CUDA stream for ordered allocation.\n\n# Return value\n\n0 on success, non-zero on failure.",
+    "doc": "Prototype for stream-ordered device memory allocation.\n\n[in] User-defined context pointer.\n\n[out] Pointer to allocated memory.\n\n[in] Size in bytes to allocate.\n\n[in] CUDA stream for ordered allocation.",
     "members": {},
+    "return_value": {
+      "doc": "0 on success, non-zero on failure."
+    },
     "source": "nvtiff.h"
   },
   "nvtiffEncode": {
-    "doc": "Performs asynchronous TIFF encoding of one or more images.\n\nParameters must be set using `nvtiffEncodeParamsSetImageInfo()` and `nvtiffEncodeParamsSetInputs()` before calling this function. LZW output is written as LZW even when the compressed bitstream is larger than the raw input image data. If an encoded strile exceeds the reserved output allocation, `nvtiffEncodeFinalize()` reports an error.\n\n\n\n# Return value\n\nAn error code as specified in `nvtiffStatus_t` \"API Return Status Codes\".",
+    "doc": "Performs asynchronous TIFF encoding of one or more images.\n\nParameters must be set using `nvtiffEncodeParamsSetImageInfo()` and `nvtiffEncodeParamsSetInputs()` before calling this function. LZW output is written as LZW even when the compressed bitstream is larger than the raw input image data. If an encoded strile exceeds the reserved output allocation, `nvtiffEncodeFinalize()` reports an error.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -948,10 +987,13 @@
         "doc": "[in] CUDA stream."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvtiffStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvtiff.h"
   },
   "nvtiffEncodeFinalize": {
-    "doc": "Finalizes asynchronous TIFF encoding operation started by `nvtiffEncode()`.\n\nThis function must be called before the encoded bitstream can be written with `nvtiffWriteTiffBuffer()` or `nvtiffWriteTiffFile()`.\n\n\n\n# Return value\n\nAn error code as specified in `nvtiffStatus_t` \"API Return Status Codes\".",
+    "doc": "Finalizes asynchronous TIFF encoding operation started by `nvtiffEncode()`.\n\nThis function must be called before the encoded bitstream can be written with `nvtiffWriteTiffBuffer()` or `nvtiffWriteTiffFile()`.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -967,6 +1009,9 @@
       "stream": {
         "doc": "[in] CUDA stream."
       }
+    },
+    "return_value": {
+      "doc": "An error code as specified in `nvtiffStatus_t` \"API Return Status Codes\"."
     },
     "source": "nvtiff.h"
   },
@@ -976,7 +1021,7 @@
     "source": "nvtiff.h"
   },
   "nvtiffEncodeParamsCreate": {
-    "doc": "Creates and initializes encode parameters object.\n\n\n\n# Return value\n\nAn error code as specified in `nvtiffStatus_t` \"API Return Status Codes\".",
+    "doc": "Creates and initializes encode parameters object.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -984,10 +1029,13 @@
         "doc": "[out] Pointer to encode parameters handle."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvtiffStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvtiff.h"
   },
   "nvtiffEncodeParamsDestroy": {
-    "doc": "Destroys encode parameters object and frees associated resources.\n\n\n\n# Return value\n\nAn error code as specified in `nvtiffStatus_t` \"API Return Status Codes\".",
+    "doc": "Destroys encode parameters object and frees associated resources.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -998,10 +1046,13 @@
         "doc": "[in] CUDA stream."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvtiffStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvtiff.h"
   },
   "nvtiffEncodeParamsSetGeoKey": {
-    "doc": "Sets a GeoTIFF key with arbitrary type and value.\n\n\n\n# Return value\n\nAn error code as specified in `nvtiffStatus_t` \"API Return Status Codes\".",
+    "doc": "Sets a GeoTIFF key with arbitrary type and value.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1024,10 +1075,13 @@
         "doc": "[in] Size of individual value in bytes."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvtiffStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvtiff.h"
   },
   "nvtiffEncodeParamsSetGeoKeyASCII": {
-    "doc": "Sets a GeoTIFF key with ASCII value type.\n\n\n\n# Return value\n\nAn error code as specified in `nvtiffStatus_t` \"API Return Status Codes\".",
+    "doc": "Sets a GeoTIFF key with ASCII value type.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1044,10 +1098,13 @@
         "doc": "[in] Size of ASCII string including null terminator."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvtiffStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvtiff.h"
   },
   "nvtiffEncodeParamsSetGeoKeyDOUBLE": {
-    "doc": "Sets a GeoTIFF key with DOUBLE value type.\n\n\n\n# Return value\n\nAn error code as specified in `nvtiffStatus_t` \"API Return Status Codes\".",
+    "doc": "Sets a GeoTIFF key with DOUBLE value type.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1064,10 +1121,13 @@
         "doc": "[in] DOUBLE value to set."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvtiffStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvtiff.h"
   },
   "nvtiffEncodeParamsSetGeoKeySHORT": {
-    "doc": "Sets a GeoTIFF key with SHORT value type.\n\n\n\n# Return value\n\nAn error code as specified in `nvtiffStatus_t` \"API Return Status Codes\".",
+    "doc": "Sets a GeoTIFF key with SHORT value type.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1084,10 +1144,13 @@
         "doc": "[in] SHORT value to set."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvtiffStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvtiff.h"
   },
   "nvtiffEncodeParamsSetImageGeometry": {
-    "doc": "Sets strip/tile geometry for encoding.\n\nThis is optional. By default, JPEG-encoded images are written as a single full-height strip; None and LZW compression use the existing approximately 8 KiB strip default. For striped output, set `type` to ::NVTIFF_IMAGE_STRIPED and `strile_height` to the number of rows per strip. If `strile_width` is set for striped output, it must match the image width. For tiled output, set `type` to ::NVTIFF_IMAGE_TILED and set `strile_width` and `strile_height` to the tile dimensions. Tile dimensions must be positive multiples of 16.\n\n\n\n# Return value\n\nAn error code as specified in `nvtiffStatus_t` \"API Return Status Codes\".",
+    "doc": "Sets strip/tile geometry for encoding.\n\nThis is optional. By default, JPEG-encoded images are written as a single full-height strip; None and LZW compression use the existing approximately 8 KiB strip default. For striped output, set `type` to `NVTIFF_IMAGE_STRIPED` and `strile_height` to the number of rows per strip. If `strile_width` is set for striped output, it must match the image width. For tiled output, set `type` to `NVTIFF_IMAGE_TILED` and set `strile_width` and `strile_height` to the tile dimensions. Tile dimensions must be positive multiples of 16.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1098,10 +1161,13 @@
         "doc": "[in] Encode parameters handle."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvtiffStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvtiff.h"
   },
   "nvtiffEncodeParamsSetImageInfo": {
-    "doc": "Sets image information for encoding.\n\nRequired fields: `image_width`, `image_height`, `samples_per_pixel`, `bits_per_sample`, and `sample_format` (for each sample in a pixel).\n\nConstraints:\n- `samples_per_pixel` must be 1, or 3 to 5 for non-JPEG encodes.\n- `photometric_int` must be `::NVTIFF_PHOTOMETRIC_RGB` (if `samples_per_pixel` is 3 or more) or `::NVTIFF_PHOTOMETRIC_MINISBLACK` (if `samples_per_pixel` is 1). `::NVTIFF_PHOTOMETRIC_UNKNOWN` is auto-set.\n- `sample_format` must be `::NVTIFF_SAMPLEFORMAT_UNKNOWN`, `::NVTIFF_SAMPLEFORMAT_UINT`, or `::NVTIFF_SAMPLEFORMAT_IEEEFP`.\n- `planar_config` must be `::NVTIFF_PLANARCONFIG_CONTIG`.\n- `compression` must be `::NVTIFF_COMPRESSION_LZW`, `::NVTIFF_COMPRESSION_NONE`, or `::NVTIFF_COMPRESSION_JPEG`. JPEG encoding requires nvJPEG and supports only unsigned 8-bit grayscale or RGB input.\n\n\n\n# Return value\n\nAn error code as specified in `nvtiffStatus_t` \"API Return Status Codes\".",
+    "doc": "Sets image information for encoding.\n\nRequired fields: `image_width`, `image_height`, `samples_per_pixel`, `bits_per_sample`, and `sample_format` (for each sample in a pixel).\n\nConstraints:\n- `samples_per_pixel` must be 1, or 3 to 5 for non-JPEG encodes.\n- `photometric_int` must be ``NVTIFF_PHOTOMETRIC_RGB`` (if `samples_per_pixel` is 3 or more) or ``NVTIFF_PHOTOMETRIC_MINISBLACK`` (if `samples_per_pixel` is 1). ``NVTIFF_PHOTOMETRIC_UNKNOWN`` is auto-set.\n- `sample_format` must be ``NVTIFF_SAMPLEFORMAT_UNKNOWN``, ``NVTIFF_SAMPLEFORMAT_UINT``, or ``NVTIFF_SAMPLEFORMAT_IEEEFP``.\n- `planar_config` must be ``NVTIFF_PLANARCONFIG_CONTIG``.\n- `compression` must be ``NVTIFF_COMPRESSION_LZW``, ``NVTIFF_COMPRESSION_NONE``, or ``NVTIFF_COMPRESSION_JPEG``. JPEG encoding requires nvJPEG and supports only unsigned 8-bit grayscale or RGB input.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1112,10 +1178,13 @@
         "doc": "[in] Encode parameters handle."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvtiffStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvtiff.h"
   },
   "nvtiffEncodeParamsSetInputs": {
-    "doc": "Sets input image pointers for encoding.\n\n\n\n# Return value\n\nAn error code as specified in `nvtiffStatus_t` \"API Return Status Codes\".",
+    "doc": "Sets input image pointers for encoding.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1129,10 +1198,13 @@
         "doc": "[in] Encode parameters handle."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvtiffStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvtiff.h"
   },
   "nvtiffEncodeParamsSetJpegOptions": {
-    "doc": "Sets JPEG-specific encode options.\n\nThis API is optional and affects only `::NVTIFF_COMPRESSION_JPEG` encodes. It may be called before or after `nvtiffEncodeParamsSetImageInfo()`. The defaults preserve the built-in JPEG preset: quality 90, optimized Huffman disabled, and 4:2:0 chroma sampling for RGB input.\n\n\n\n# Return value\n\nAn error code as specified in `nvtiffStatus_t` \"API Return Status Codes\".",
+    "doc": "Sets JPEG-specific encode options.\n\nThis API is optional and affects only ``NVTIFF_COMPRESSION_JPEG`` encodes. It may be called before or after `nvtiffEncodeParamsSetImageInfo()`. The defaults preserve the built-in JPEG preset: quality 90, optimized Huffman disabled, and 4:2:0 chroma sampling for RGB input.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1143,10 +1215,13 @@
         "doc": "[in] Encode parameters handle."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvtiffStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvtiff.h"
   },
   "nvtiffEncodeParamsSetTag": {
-    "doc": "Sets a TIFF tag with specified type and value.\n\n\n\n# Return value\n\nAn error code as specified in `nvtiffStatus_t` \"API Return Status Codes\".",
+    "doc": "Sets a TIFF tag with specified type and value.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1166,10 +1241,13 @@
         "doc": "[in] Pointer to tag value."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvtiffStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvtiff.h"
   },
   "nvtiffEncodeParamsSetTiffVariant": {
-    "doc": "Sets the TIFF variant (regular or BigTIFF) for encoding.\n\nThis API is optional; by default, regular TIFF is used.\n\n\n\n# Return value\n\nAn error code as specified in `nvtiffStatus_t` \"API Return Status Codes\".",
+    "doc": "Sets the TIFF variant (regular or BigTIFF) for encoding.\n\nThis API is optional; by default, regular TIFF is used.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1177,8 +1255,11 @@
         "doc": "[in] Encode parameters handle."
       },
       "variant": {
-        "doc": "[in] TIFF variant (`::NVTIFF_REGULAR_TIFF` or `::NVTIFF_BIG_TIFF)`."
+        "doc": "[in] TIFF variant (``NVTIFF_REGULAR_TIFF`` or ``NVTIFF_BIG_TIFF`)`."
       }
+    },
+    "return_value": {
+      "doc": "An error code as specified in `nvtiffStatus_t` \"API Return Status Codes\"."
     },
     "source": "nvtiff.h"
   },
@@ -1193,7 +1274,7 @@
     "source": "nvtiff.h"
   },
   "nvtiffEncoderCreate": {
-    "doc": "Creates and initializes a TIFF encoder instance.\n\n\n\n# Return value\n\nAn error code as specified in `nvtiffStatus_t` \"API Return Status Codes\".",
+    "doc": "Creates and initializes a TIFF encoder instance.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1210,10 +1291,13 @@
         "doc": "[in] CUDA stream."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvtiffStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvtiff.h"
   },
   "nvtiffEncoderDestroy": {
-    "doc": "Destroys a TIFF encoder instance and frees associated resources.\n\n\n\n# Return value\n\nAn error code as specified in `nvtiffStatus_t` \"API Return Status Codes\".",
+    "doc": "Destroys a TIFF encoder instance and frees associated resources.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1223,6 +1307,9 @@
       "stream": {
         "doc": "[in] CUDA stream."
       }
+    },
+    "return_value": {
+      "doc": "An error code as specified in `nvtiffStatus_t` \"API Return Status Codes\"."
     },
     "source": "nvtiff.h"
   },
@@ -1252,7 +1339,7 @@
     "source": "nvtiff.h"
   },
   "nvtiffGetBitstreamSize": {
-    "doc": "Calculates the size of TIFF metadata and/or compressed bitstream.\n\nEither `metadata_size` or `bitstream_size` can be `NULL` to skip that calculation. `metadata_size` can be calculated before calling `nvtiffEncode()`, but `bitstream_size` can only be calculated after `nvtiffEncodeFinalize()` is called.\n\n\n\n# Return value\n\nAn error code as specified in `nvtiffStatus_t` \"API Return Status Codes\".",
+    "doc": "Calculates the size of TIFF metadata and/or compressed bitstream.\n\nEither `metadata_size` or `bitstream_size` can be `NULL` to skip that calculation. `metadata_size` can be calculated before calling `nvtiffEncode()`, but `bitstream_size` can only be calculated after `nvtiffEncodeFinalize()` is called.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1272,10 +1359,13 @@
         "doc": "[in] Array of encode parameters."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvtiffStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvtiff.h"
   },
   "nvtiffGetProperty": {
-    "doc": "Gets the library's property values.\n\nThis function retrieves version information about the nvTIFF library. The `libraryPropertyType` enum is defined in CUDA's `library_types.h` header.\n\n\n\n# Return value\n\nAn error code as specified in `nvtiffStatus_t` \"API Return Status Codes\".",
+    "doc": "Gets the library's property values.\n\nThis function retrieves version information about the nvTIFF library. The `libraryPropertyType` enum is defined in CUDA's `library_types.h` header.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1285,6 +1375,9 @@
       "value": {
         "doc": "[out] Pointer to receive the numeric value of the requested property."
       }
+    },
+    "return_value": {
+      "doc": "An error code as specified in `nvtiffStatus_t` \"API Return Status Codes\"."
     },
     "source": "nvtiff.h"
   },
@@ -1304,7 +1397,7 @@
     "source": "nvtiff.h"
   },
   "nvtiffImageGeometry": {
-    "doc": "Image geometry information.\n\nStores image geometry along with strip/tile dimensions. When the geometry type is `::NVTIFF_IMAGE_STRIPED`, `strile_width` equals `image_width`.",
+    "doc": "Image geometry information.\n\nStores image geometry along with strip/tile dimensions. When the geometry type is ``NVTIFF_IMAGE_STRIPED``, `strile_width` equals `image_width`.",
     "members": {
       "image_depth": {
         "doc": "Image depth (for 3D images)."
@@ -1341,7 +1434,7 @@
     "source": "nvtiff.h"
   },
   "nvtiffImageGeometry_t": {
-    "doc": "Image geometry information.\n\nStores image geometry along with strip/tile dimensions. When the geometry type is `::NVTIFF_IMAGE_STRIPED`, `strile_width` equals `image_width`.",
+    "doc": "Image geometry information.\n\nStores image geometry along with strip/tile dimensions. When the geometry type is ``NVTIFF_IMAGE_STRIPED``, `strile_width` equals `image_width`.",
     "members": {
       "image_depth": {
         "doc": "Image depth (for 3D images)."
@@ -1516,12 +1609,62 @@
   },
   "nvtiffPhotometricInt": {
     "doc": "Photometric interpretation types.\n\nCorresponds to the PhotometricInterpretation (262) tag defined in the TIFF specification.",
-    "members": {},
+    "members": {
+      "NVTIFF_PHOTOMETRIC_MASK": {
+        "value": 4
+      },
+      "NVTIFF_PHOTOMETRIC_MINISBLACK": {
+        "value": 1
+      },
+      "NVTIFF_PHOTOMETRIC_MINISWHITE": {
+        "value": 0
+      },
+      "NVTIFF_PHOTOMETRIC_PALETTE": {
+        "value": 3
+      },
+      "NVTIFF_PHOTOMETRIC_RGB": {
+        "value": 2
+      },
+      "NVTIFF_PHOTOMETRIC_SEPARATED": {
+        "value": 5
+      },
+      "NVTIFF_PHOTOMETRIC_UNKNOWN": {
+        "value": -1
+      },
+      "NVTIFF_PHOTOMETRIC_YCBCR": {
+        "value": 6
+      }
+    },
     "source": "nvtiff.h"
   },
   "nvtiffPhotometricInt_t": {
     "doc": "Photometric interpretation types.\n\nCorresponds to the PhotometricInterpretation (262) tag defined in the TIFF specification.",
-    "members": {},
+    "members": {
+      "NVTIFF_PHOTOMETRIC_MASK": {
+        "value": 4
+      },
+      "NVTIFF_PHOTOMETRIC_MINISBLACK": {
+        "value": 1
+      },
+      "NVTIFF_PHOTOMETRIC_MINISWHITE": {
+        "value": 0
+      },
+      "NVTIFF_PHOTOMETRIC_PALETTE": {
+        "value": 3
+      },
+      "NVTIFF_PHOTOMETRIC_RGB": {
+        "value": 2
+      },
+      "NVTIFF_PHOTOMETRIC_SEPARATED": {
+        "value": 5
+      },
+      "NVTIFF_PHOTOMETRIC_UNKNOWN": {
+        "value": -1
+      },
+      "NVTIFF_PHOTOMETRIC_YCBCR": {
+        "value": 6
+      }
+    },
     "source": "nvtiff.h"
   },
   "nvtiffPinnedAllocator": {
@@ -1555,13 +1698,19 @@
     "source": "nvtiff.h"
   },
   "nvtiffPinnedFreeAsync": {
-    "doc": "Prototype for stream-ordered pinned memory deallocation.\n\n\n\n[in] User-defined context pointer.\n\n[in] Pointer to memory to free.\n\n[in] Size in bytes that was allocated.\n\n[in] CUDA stream for ordered deallocation.\n\n# Return value\n\n0 on success, non-zero on failure.",
+    "doc": "Prototype for stream-ordered pinned memory deallocation.\n\n[in] User-defined context pointer.\n\n[in] Pointer to memory to free.\n\n[in] Size in bytes that was allocated.\n\n[in] CUDA stream for ordered deallocation.",
     "members": {},
+    "return_value": {
+      "doc": "0 on success, non-zero on failure."
+    },
     "source": "nvtiff.h"
   },
   "nvtiffPinnedMallocAsync": {
-    "doc": "Prototype for stream-ordered pinned memory allocation.\n\n\n\n[in] User-defined context pointer.\n\n[out] Pointer to allocated memory.\n\n[in] Size in bytes to allocate.\n\n[in] CUDA stream for ordered allocation.\n\n# Return value\n\n0 on success, non-zero on failure.",
+    "doc": "Prototype for stream-ordered pinned memory allocation.\n\n[in] User-defined context pointer.\n\n[out] Pointer to allocated memory.\n\n[in] Size in bytes to allocate.\n\n[in] CUDA stream for ordered allocation.",
     "members": {},
+    "return_value": {
+      "doc": "0 on success, non-zero on failure."
+    },
     "source": "nvtiff.h"
   },
   "nvtiffPlanarConfig": {
@@ -1600,7 +1749,7 @@
     "source": "nvtiff.h"
   },
   "nvtiffStreamClose": {
-    "doc": "Closes a bitstream handle and releases its resources.\n\nCloses a handle previously opened by `nvtiffStreamOpen` or `nvtiffStreamOpenFromFile`.\n\n\n\n# Return value\n\nAn error code as specified in `nvtiffStatus_t` \"API Return Status Codes\".",
+    "doc": "Closes a bitstream handle and releases its resources.\n\nCloses a handle previously opened by `nvtiffStreamOpen` or `nvtiffStreamOpenFromFile`.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1608,15 +1757,18 @@
         "doc": "[in] nvTIFF bitstream handle to close."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvtiffStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvtiff.h"
   },
   "nvtiffStreamGetGeoKey": {
-    "doc": "Retrieves the values associated with a given GeoTIFF key.\n\n\n\n# Return value\n\nAn error code as specified in `nvtiffStatus_t` \"API Return Status Codes\".",
+    "doc": "Retrieves the values associated with a given GeoTIFF key.",
     "kind": "function",
     "members": {},
     "parameters": {
       "count": {
-        "doc": "[in] Number of values to copy. For `::NVTIFF_GEOKEY_TYPE_ASCII` this is ignored. For `::NVTIFF_GEOKEY_TYPE_SHORT`, `count=1` is implied."
+        "doc": "[in] Number of values to copy. For ``NVTIFF_GEOKEY_TYPE_ASCII`` this is ignored. For ``NVTIFF_GEOKEY_TYPE_SHORT``, `count=1` is implied."
       },
       "key": {
         "doc": "[in] GeoTIFF key to retrieve."
@@ -1628,10 +1780,13 @@
         "doc": "[out] Pointer to buffer to receive the key values."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvtiffStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvtiff.h"
   },
   "nvtiffStreamGetGeoKeyASCII": {
-    "doc": "Retrieves ASCII values associated with a GeoTIFF key.\n\n\n\n# Return value\n\nAn error code as specified in `nvtiffStatus_t` \"API Return Status Codes\".",
+    "doc": "Retrieves ASCII values associated with a GeoTIFF key.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1648,10 +1803,13 @@
         "doc": "[in] TIFF stream handle."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvtiffStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvtiff.h"
   },
   "nvtiffStreamGetGeoKeyDOUBLE": {
-    "doc": "Retrieves DOUBLE values associated with a GeoTIFF key.\n\n\n\n# Return value\n\nAn error code as specified in `nvtiffStatus_t` \"API Return Status Codes\".",
+    "doc": "Retrieves DOUBLE values associated with a GeoTIFF key.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1671,10 +1829,13 @@
         "doc": "[out] Pointer to buffer to receive the DOUBLE values."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvtiffStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvtiff.h"
   },
   "nvtiffStreamGetGeoKeyInfo": {
-    "doc": "Retrieves information about a GeoTIFF key.\n\nThis information is useful for retrieving the values associated with the geo key.\n\n\n\n# Return value\n\nAn error code as specified in `nvtiffStatus_t` \"API Return Status Codes\".",
+    "doc": "Retrieves information about a GeoTIFF key.\n\nThis information is useful for retrieving the values associated with the geo key.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1694,10 +1855,13 @@
         "doc": "[out] Pointer to receive the datatype of values stored in key."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvtiffStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvtiff.h"
   },
   "nvtiffStreamGetGeoKeySHORT": {
-    "doc": "Retrieves SHORT values associated with a GeoTIFF key.\n\n\n\n# Return value\n\nAn error code as specified in `nvtiffStatus_t` \"API Return Status Codes\".",
+    "doc": "Retrieves SHORT values associated with a GeoTIFF key.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1717,10 +1881,13 @@
         "doc": "[out] Pointer to buffer to receive the SHORT values."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvtiffStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvtiff.h"
   },
   "nvtiffStreamGetHeader": {
-    "doc": "Reads the file header: the TIFF format variant and the first image's IFD offset.\n\n\n\n# Return value\n\nAn error code as specified in `nvtiffStatus_t` \"API Return Status Codes\".",
+    "doc": "Reads the file header: the TIFF format variant and the first image's IFD offset.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1731,10 +1898,13 @@
         "doc": "[in] TIFF stream handle."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvtiffStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvtiff.h"
   },
   "nvtiffStreamGetImageGeometry": {
-    "doc": "Retrieves image geometry information.\n\nGeometry includes information whether the images use strips or tiles and their corresponding dimensions.\n\n\n\n# Return value\n\nAn error code as specified in `nvtiffStatus_t` \"API Return Status Codes\".",
+    "doc": "Retrieves image geometry information.\n\nGeometry includes information whether the images use strips or tiles and their corresponding dimensions.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1748,10 +1918,13 @@
         "doc": "[in] TIFF stream handle."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvtiffStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvtiff.h"
   },
   "nvtiffStreamGetImageInfo": {
-    "doc": "Retrieves the image information for a given image in a TIFF file.\n\n\n\n# Return value\n\nAn error code as specified in `nvtiffStatus_t` \"API Return Status Codes\".",
+    "doc": "Retrieves the image information for a given image in a TIFF file.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1765,10 +1938,13 @@
         "doc": "[in] TIFF stream handle."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvtiffStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvtiff.h"
   },
   "nvtiffStreamGetNextIFDOffset": {
-    "doc": "Returns the IFD offset of the image (IFD) following `ifd_offset` in the chain.\n\nReads each IFD's header (entry count and next-IFD pointer) and extends the internal chain map as needed; it does not parse tag data.\n\n**Count images** - walk and tally:\n\n\n\n```text\n nvtiffStreamHeader_t h; uint32_t n = 0;\n nvtiffStreamGetHeader(s, &h);\n for (size_t off = h.first_ifd_offset; off != NVTIFF_NO_IMAGE; n++)\n     nvtiffStreamGetNextIFDOffset(s, off, &off);\n```\n\n**Collect offsets** - push each into a container:\n\n\n\n```text\n nvtiffStreamHeader_t h;\n nvtiffStreamGetHeader(s, &h);\n std::vector<size_t> offsets;\n for (size_t off = h.first_ifd_offset; off != NVTIFF_NO_IMAGE; )\n     { offsets.push_back(off); nvtiffStreamGetNextIFDOffset(s, off, &off); }\n```\n\nTo walk a SubIFD chain, seed with the SubIFD's offset instead of `h.first_ifd_offset`.\n\n\n\n# Return value\n\nAn error code as specified in `nvtiffStatus_t` \"API Return Status Codes\".",
+    "doc": "Returns the IFD offset of the image (IFD) following `ifd_offset` in the chain.\n\nReads each IFD's header (entry count and next-IFD pointer) and extends the internal chain map as needed; it does not parse tag data.\n\n**Count images** - walk and tally:\n\n```text\n nvtiffStreamHeader_t h; uint32_t n = 0;\n nvtiffStreamGetHeader(s, &h);\n for (size_t off = h.first_ifd_offset; off != NVTIFF_NO_IMAGE; n++)\n     nvtiffStreamGetNextIFDOffset(s, off, &off);\n```\n\n**Collect offsets** - push each into a container:\n\n```text\n nvtiffStreamHeader_t h;\n nvtiffStreamGetHeader(s, &h);\n std::vector<size_t> offsets;\n for (size_t off = h.first_ifd_offset; off != NVTIFF_NO_IMAGE; )\n     { offsets.push_back(off); nvtiffStreamGetNextIFDOffset(s, off, &off); }\n```\n\nTo walk a SubIFD chain, seed with the SubIFD's offset instead of `h.first_ifd_offset`.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1782,10 +1958,13 @@
         "doc": "[in] TIFF stream handle."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvtiffStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvtiff.h"
   },
   "nvtiffStreamGetNumberOfGeoKeys": {
-    "doc": "Retrieves the list of GeoTIFF keys present in a TIFF file and their count.\n\nUse the two-call pattern: first call with key=`NULL` to get the count, then allocate a buffer and call again to retrieve the key IDs.\n\n\n\n# Return value\n\nAn error code as specified in `nvtiffStatus_t` \"API Return Status Codes\".",
+    "doc": "Retrieves the list of GeoTIFF keys present in a TIFF file and their count.\n\nUse the two-call pattern: first call with key=`NULL` to get the count, then allocate a buffer and call again to retrieve the key IDs.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1799,10 +1978,13 @@
         "doc": "[in] TIFF stream handle."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvtiffStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvtiff.h"
   },
   "nvtiffStreamGetNumberOfTags": {
-    "doc": "Enumerates all TIFF tags present in a specific image.\n\nUse the two-call pattern: first call with tags=`NULL` to get the count, then allocate a buffer and call again to retrieve the tag IDs.\n\n\n\n# Return value\n\nAn error code as specified in `nvtiffStatus_t` \"API Return Status Codes\".",
+    "doc": "Enumerates all TIFF tags present in a specific image.\n\nUse the two-call pattern: first call with tags=`NULL` to get the count, then allocate a buffer and call again to retrieve the tag IDs.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1819,10 +2001,13 @@
         "doc": "[in] TIFF stream handle."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvtiffStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvtiff.h"
   },
   "nvtiffStreamGetTagInfo": {
-    "doc": "Retrieves TIFF tag information.\n\nRetrieves tag type, size per element, and count for any TIFF tag in an image. If the tag is not found, returns `::NVTIFF_STATUS_TAG_NOT_FOUND`.\n\n\n\n# Return value\n\nAn error code as specified in `nvtiffStatus_t` \"API Return Status Codes\".",
+    "doc": "Retrieves TIFF tag information.\n\nRetrieves tag type, size per element, and count for any TIFF tag in an image. If the tag is not found, returns ``NVTIFF_STATUS_TAG_NOT_FOUND``.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1833,7 +2018,7 @@
         "doc": "[in] IFD offset of the IFD; 0 selects the first IFD."
       },
       "size": {
-        "doc": "[out] Pointer to receive the size per element. When tag type is `::NVTIFF_TAG_TYPE_ASCII`, the string is NULL terminated."
+        "doc": "[out] Pointer to receive the size per element. When tag type is ``NVTIFF_TAG_TYPE_ASCII``, the string is NULL terminated."
       },
       "tag_type": {
         "doc": "[out] Pointer to receive the datatype of the tag."
@@ -1845,10 +2030,13 @@
         "doc": "[in] TIFF tag ID"
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvtiffStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvtiff.h"
   },
   "nvtiffStreamGetTagValue": {
-    "doc": "Retrieves the values stored in a TIFF tag.\n\nIf the tag is not found, returns `::NVTIFF_STATUS_TAG_NOT_FOUND`.\n\n\n\n# Return value\n\nAn error code as specified in `nvtiffStatus_t` \"API Return Status Codes\".",
+    "doc": "Retrieves the values stored in a TIFF tag.\n\nIf the tag is not found, returns ``NVTIFF_STATUS_TAG_NOT_FOUND``.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1868,10 +2056,13 @@
         "doc": "[in] TIFF tag ID"
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvtiffStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvtiff.h"
   },
   "nvtiffStreamHasTag": {
-    "doc": "Checks whether a specific tag exists in an image.\n\nThis is useful for quickly determining tag presence without enumerating all tags.\n\n\n\n# Return value\n\nAn error code as specified in `nvtiffStatus_t` \"API Return Status Codes\".",
+    "doc": "Checks whether a specific tag exists in an image.\n\nThis is useful for quickly determining tag presence without enumerating all tags.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1887,6 +2078,9 @@
       "tiff_stream": {
         "doc": "[in] TIFF stream handle."
       }
+    },
+    "return_value": {
+      "doc": "An error code as specified in `nvtiffStatus_t` \"API Return Status Codes\"."
     },
     "source": "nvtiff.h"
   },
@@ -1915,7 +2109,7 @@
     "source": "nvtiff.h"
   },
   "nvtiffStreamOpen": {
-    "doc": "Opens a TIFF from host memory: allocates the handle and validates the TIFF header only.\n\nSee `nvtiffStreamOpenFromFile` for the open/lazy-parse contract (it allocates the handle and sets `*tiff_stream` to `NULL` on failure). The host buffer must remain valid and unmodified for the entire lifetime of the stream (until `nvtiffStreamClose)`, since IFDs and tag data are read on demand. For best decode performance, the host buffer should be page-locked (pinned) memory, e.g. allocated with `cudaHostAlloc`.\n\n\n\n# Return value\n\nAn error code as specified in `nvtiffStatus_t` \"API Return Status Codes\".",
+    "doc": "Opens a TIFF from host memory: allocates the handle and validates the TIFF header only.\n\nSee `nvtiffStreamOpenFromFile` for the open/lazy-parse contract (it allocates the handle and sets `*tiff_stream` to `NULL` on failure). The host buffer must remain valid and unmodified for the entire lifetime of the stream (until `nvtiffStreamClose)`, since IFDs and tag data are read on demand. For best decode performance, the host buffer should be page-locked (pinned) memory, e.g. allocated with `cudaHostAlloc`.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1929,10 +2123,13 @@
         "doc": "[out] Receives the newly opened TIFF stream handle (`NULL` on failure)."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvtiffStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvtiff.h"
   },
   "nvtiffStreamOpenFromFile": {
-    "doc": "Opens a TIFF from a file: allocates the handle and validates the TIFF header only.\n\nAllocates a new stream handle (no separate create step) and reads and validates the TIFF header. Each IFD is parsed on first access (e.g. `nvtiffStreamGetImageInfo`, a tag getter, or decode). Opening returns an error for an I/O failure (missing or unreadable file) or a malformed TIFF header (bad magic or version); an IFD whose structure or contents are invalid reports `::NVTIFF_STATUS_BAD_TIFF` when it is first accessed. On any failure `*tiff_stream` is set to `NULL` and there is nothing to close. On success, close the handle with `nvtiffStreamClose`.\n\n\n\n# Return value\n\nAn error code as specified in `nvtiffStatus_t` \"API Return Status Codes\".",
+    "doc": "Opens a TIFF from a file: allocates the handle and validates the TIFF header only.\n\nAllocates a new stream handle (no separate create step) and reads and validates the TIFF header. Each IFD is parsed on first access (e.g. `nvtiffStreamGetImageInfo`, a tag getter, or decode). Opening returns an error for an I/O failure (missing or unreadable file) or a malformed TIFF header (bad magic or version); an IFD whose structure or contents are invalid reports ``NVTIFF_STATUS_BAD_TIFF`` when it is first accessed. On any failure `*tiff_stream` is set to `NULL` and there is nothing to close. On success, close the handle with `nvtiffStreamClose`.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -1943,16 +2140,22 @@
         "doc": "[out] Receives the newly opened TIFF stream handle (`NULL` on failure)."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvtiffStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvtiff.h"
   },
   "nvtiffStreamPrint": {
-    "doc": "Prints the TIFF file metadata to standard output.\n\n\n\n# Return value\n\nAn error code as specified in `nvtiffStatus_t` \"API Return Status Codes\".",
+    "doc": "Prints the TIFF file metadata to standard output.",
     "kind": "function",
     "members": {},
     "parameters": {
       "tiff_stream": {
         "doc": "[in] TIFF stream handle."
       }
+    },
+    "return_value": {
+      "doc": "An error code as specified in `nvtiffStatus_t` \"API Return Status Codes\"."
     },
     "source": "nvtiff.h"
   },
@@ -1982,7 +2185,7 @@
     "source": "nvtiff.h"
   },
   "nvtiffWriteTiffBuffer": {
-    "doc": "Writes complete TIFF data including metadata to a host memory buffer.\n\nThis function performs stream synchronization internally to ensure the bitstream is ready.\n\n\n\n# Return value\n\nAn error code as specified in `nvtiffStatus_t` \"API Return Status Codes\".",
+    "doc": "Writes complete TIFF data including metadata to a host memory buffer.\n\nThis function performs stream synchronization internally to ensure the bitstream is ready.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -2005,10 +2208,13 @@
         "doc": "[in] CUDA stream."
       }
     },
+    "return_value": {
+      "doc": "An error code as specified in `nvtiffStatus_t` \"API Return Status Codes\"."
+    },
     "source": "nvtiff.h"
   },
   "nvtiffWriteTiffFile": {
-    "doc": "Writes complete TIFF data including metadata to a file.\n\nThis function performs stream synchronization internally to ensure the bitstream is ready.\n\n\n\n# Return value\n\nAn error code as specified in `nvtiffStatus_t` \"API Return Status Codes\".",
+    "doc": "Writes complete TIFF data including metadata to a file.\n\nThis function performs stream synchronization internally to ensure the bitstream is ready.",
     "kind": "function",
     "members": {},
     "parameters": {
@@ -2027,6 +2233,9 @@
       "stream": {
         "doc": "[in] CUDA stream."
       }
+    },
+    "return_value": {
+      "doc": "An error code as specified in `nvtiffStatus_t` \"API Return Status Codes\"."
     },
     "source": "nvtiff.h"
   }

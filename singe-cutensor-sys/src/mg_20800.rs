@@ -126,8 +126,6 @@ impl cutensorMgContractionFindAttribute_t {
 }
 /// Represents various attributes for the contraction find
 ///
-///
-///
 /// While empty for now, future attributes will allow for a more fine-grained tuning of the distributed tensor contraction.
 #[repr(transparent)]
 #[derive(Debug, Copy, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
@@ -149,8 +147,8 @@ singe_loader::functions! { crate::MG;
     ///
     /// # Return value
     ///
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: Some input parameters were invalid.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: Some input parameters were invalid.
     pub fn cutensorMgCreate(
         handle: *mut cutensorMgHandle_t,
         numDevices: u32,
@@ -172,8 +170,8 @@ singe_loader::functions! { crate::MG;
     ///
     /// # Return value
     ///
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: Some input parameters were invalid.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: Some input parameters were invalid.
     pub fn cutensorMgDestroy(handle: cutensorMgHandle_t) -> cutensorStatus_t;
 }
 singe_loader::functions! { crate::MG;
@@ -246,9 +244,9 @@ singe_loader::functions! { crate::MG;
     ///
     /// # Return value
     ///
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: Some input parameters were invalid.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_SUPPORTED`]: This layout or data type is not supported.
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cutensorMgCreateTensorDescriptor(
         handle: cutensorMgHandle_t,
         desc: *mut cutensorMgTensorDescriptor_t,
@@ -276,8 +274,8 @@ singe_loader::functions! { crate::MG;
     ///
     /// # Return value
     ///
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: Some input parameters were invalid.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: Some input parameters were invalid.
     pub fn cutensorMgDestroyTensorDescriptor(
         desc: cutensorMgTensorDescriptor_t,
     ) -> cutensorStatus_t;
@@ -302,9 +300,9 @@ singe_loader::functions! { crate::MG;
     ///
     /// # Return value
     ///
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: Some input parameters were invalid.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_SUPPORTED`]: This tensor layout or precision combination is not supported.
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cutensorMgCreateCopyDescriptor(
         handle: cutensorMgHandle_t,
         desc: *mut cutensorMgCopyDescriptor_t,
@@ -327,8 +325,8 @@ singe_loader::functions! { crate::MG;
     ///
     /// # Return value
     ///
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: Some input parameters were invalid.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: Some input parameters were invalid.
     pub fn cutensorMgDestroyCopyDescriptor(
         desc: cutensorMgCopyDescriptor_t,
     ) -> cutensorStatus_t;
@@ -351,8 +349,8 @@ singe_loader::functions! { crate::MG;
     ///
     /// # Return value
     ///
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: Some input parameters were invalid.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: Some input parameters were invalid.
     pub fn cutensorMgCopyGetWorkspace(
         handle: cutensorMgHandle_t,
         desc: cutensorMgCopyDescriptor_t,
@@ -379,8 +377,8 @@ singe_loader::functions! { crate::MG;
     ///
     /// # Return value
     ///
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: Some input parameters were invalid.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: Some input parameters were invalid.
     pub fn cutensorMgCreateCopyPlan(
         handle: cutensorMgHandle_t,
         plan: *mut cutensorMgCopyPlan_t,
@@ -404,8 +402,8 @@ singe_loader::functions! { crate::MG;
     ///
     /// # Return value
     ///
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: Some input parameters were invalid.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: Some input parameters were invalid.
     pub fn cutensorMgDestroyCopyPlan(plan: cutensorMgCopyPlan_t) -> cutensorStatus_t;
 }
 singe_loader::functions! { crate::MG;
@@ -429,9 +427,9 @@ singe_loader::functions! { crate::MG;
     ///
     /// # Return value
     ///
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_CUDA_ERROR`]: An issue interacting with the CUDA runtime occurred.
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: Some input parameters were invalid.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: Some input parameters were invalid.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_CUDA_ERROR`]: An issue interacting with the CUDA runtime occurred.
     pub fn cutensorMgCopy(
         handle: cutensorMgHandle_t,
         plan: cutensorMgCopyPlan_t,
@@ -459,8 +457,8 @@ singe_loader::functions! { crate::MG;
     ///
     /// # Return value
     ///
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: Some input parameters were invalid.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: Some input parameters were invalid.
     pub fn cutensorMgCreateContractionFind(
         handle: cutensorMgHandle_t,
         find: *mut cutensorMgContractionFind_t,
@@ -480,28 +478,14 @@ singe_loader::functions! { crate::MG;
     ///
     /// # Return value
     ///
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: Some input parameters were invalid.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: Some input parameters were invalid.
     pub fn cutensorMgDestroyContractionFind(
         find: cutensorMgContractionFind_t,
     ) -> cutensorStatus_t;
 }
 singe_loader::functions! { crate::MG;
     /// Set a contraction find attribute
-    ///
-    ///
-    ///
-    ///
-    ///
-    /// # Return value
-    ///
-    /// A status code indicating the success or failure of the operation
-    ///
-    /// retval: The operation completed successfully.
-    ///
-    /// retval: Some input parameters were invalid.
-    ///
-    ///
     ///
     /// remarks: non-blocking, no reentrant, and thread-safe
     ///
@@ -512,6 +496,13 @@ singe_loader::functions! { crate::MG;
     /// - `attr`: The attribute to be set.
     /// - `value`: The value to set the attribute to.
     /// - `size`: The size of the value in bytes.
+    ///
+    /// # Return value
+    ///
+    /// A status code indicating the success or failure of the operation
+    ///
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: Some input parameters were invalid.
     pub fn cutensorMgContractionFindSetAttribute(
         handle: cutensorMgHandle_t,
         find: cutensorMgContractionFind_t,
@@ -549,9 +540,9 @@ singe_loader::functions! { crate::MG;
     ///
     /// # Return value
     ///
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: Some input parameters were invalid.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_SUPPORTED`]: This tensor layout or precision combination is not supported.
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cutensorMgCreateContractionDescriptor(
         handle: cutensorMgHandle_t,
         desc: *mut cutensorMgContractionDescriptor_t,
@@ -579,8 +570,8 @@ singe_loader::functions! { crate::MG;
     ///
     /// # Return value
     ///
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: Some input parameters were invalid.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: Some input parameters were invalid.
     pub fn cutensorMgDestroyContractionDescriptor(
         desc: cutensorMgContractionDescriptor_t,
     ) -> cutensorStatus_t;
@@ -605,9 +596,9 @@ singe_loader::functions! { crate::MG;
     ///
     /// # Return value
     ///
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: Some input parameters were invalid.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_SUPPORTED`]: This tensor layout or precision combination is not supported.
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cutensorMgContractionGetWorkspace(
         handle: cutensorMgHandle_t,
         desc: cutensorMgContractionDescriptor_t,
@@ -637,9 +628,9 @@ singe_loader::functions! { crate::MG;
     ///
     /// # Return value
     ///
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: Some input parameters were invalid.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_SUPPORTED`]: This tensor layout or precision combination is not supported.
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cutensorMgCreateContractionPlan(
         handle: cutensorMgHandle_t,
         plan: *mut cutensorMgContractionPlan_t,
@@ -664,8 +655,8 @@ singe_loader::functions! { crate::MG;
     ///
     /// # Return value
     ///
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: Some input parameters were invalid.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: Some input parameters were invalid.
     pub fn cutensorMgDestroyContractionPlan(
         plan: cutensorMgContractionPlan_t,
     ) -> cutensorStatus_t;
@@ -695,9 +686,9 @@ singe_loader::functions! { crate::MG;
     ///
     /// # Return value
     ///
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_CUDA_ERROR`]: An issue interacting with the CUDA runtime occurred.
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: Some input parameters were invalid.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: Some input parameters were invalid.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_CUDA_ERROR`]: An issue interacting with the CUDA runtime occurred.
     pub fn cutensorMgContraction(
         handle: cutensorMgHandle_t,
         plan: cutensorMgContractionPlan_t,

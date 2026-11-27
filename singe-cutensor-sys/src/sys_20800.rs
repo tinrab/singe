@@ -786,6 +786,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Parameters
     ///
     /// - `handle`: Pointer to cutensorHandle_t
+    ///
+    /// # Return value
+    ///
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: on success and an error code otherwise
     pub fn cutensorCreate(handle: *mut cutensorHandle_t) -> cutensorStatus_t;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -798,6 +802,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Parameters
     ///
     /// - `handle`: Pointer to cutensorHandle_t
+    ///
+    /// # Return value
+    ///
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: on success and an error code otherwise
     pub fn cutensorDestroy(handle: cutensorHandle_t) -> cutensorStatus_t;
 }
 singe_loader::functions! { crate::LIBRARY;
@@ -820,9 +828,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if some input data is invalid (this typically indicates an user error).
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if some input data is invalid (this typically indicates an user error).
     pub fn cutensorHandleResizePlanCache(
         handle: cutensorHandle_t,
         numEntries: u32,
@@ -842,10 +850,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if the no cache has been attached.
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_IO_ERROR`]: if the file cannot be written to.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if the no cache has been attached.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_IO_ERROR`]: if the file cannot be written to.
     pub fn cutensorHandleWritePlanCacheToFile(
         handle: cutensorHandle_t,
         filename: *const ::core::ffi::c_char,
@@ -868,11 +876,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INSUFFICIENT_WORKSPACE`]: if the stored cache requires more cachelines than those that are currently attached to the handle.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if the stored cache was created by a different cuTENSOR- or CUDA-version or if the GPU architecture (incl. multiprocessor count) doesn’t match.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INSUFFICIENT_WORKSPACE`]: if the stored cache requires more cachelines than those that are currently attached to the handle.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_IO_ERROR`]: if the file cannot be read.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized.
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cutensorHandleReadPlanCacheFromFile(
         handle: cutensorHandle_t,
         filename: *const ::core::ffi::c_char,
@@ -895,10 +903,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully or there were no kernels in the cache.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_IO_ERROR`]: if the file cannot be written to.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_SUPPORTED`]: if the function is not available for the operating system, CUDA Toolkit, or compute capability of the device.
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully or there were no kernels in the cache.
     pub fn cutensorWriteKernelCacheToFile(
         handle: cutensorHandle_t,
         filename: *const ::core::ffi::c_char,
@@ -920,11 +928,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully, or the file pointed to by filename was empty.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if the stored cache was created by a different cuTENSOR- or CUDA-version or if the GPU architecture (incl. multiprocessor count) doesn’t match.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_IO_ERROR`]: if the file cannot be read.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_SUPPORTED`]: if the function is not available for the operating system, CUDA Toolkit, or compute capability of the device.
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully, or the file pointed to by filename was empty.
     pub fn cutensorReadKernelCacheFromFile(
         handle: cutensorHandle_t,
         filename: *const ::core::ffi::c_char,
@@ -953,10 +961,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if some input data is invalid (this typically indicates an user error).
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_SUPPORTED`]: if the requested descriptor is not supported (e.g., due to non-supported data type).
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if some input data is invalid (this typically indicates an user error).
     pub fn cutensorCreateTensorDescriptor(
         handle: cutensorHandle_t,
         desc: *mut cutensorTensorDescriptor_t,
@@ -977,6 +985,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Parameters
     ///
     /// - `desc`: The cutensorTensorDescriptor_t object that will be deallocated.
+    ///
+    /// # Return value
+    ///
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: on success and an error code otherwise
     pub fn cutensorDestroyTensorDescriptor(
         desc: cutensorTensorDescriptor_t,
     ) -> cutensorStatus_t;
@@ -986,15 +998,15 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Said trinary operation has the following general form:
     /// $$
-    /// D_{\Pi^C(i_0,i_1,...,i_n)} = \Phi_{ABC}(\Phi_{AB}(\alpha op_A(A_{\Pi^A(i_0,i_1,...,i_n)}), \beta op_B(B_{\Pi^B(i_0,i_1,...,i_n)})), \gamma op_C(C_{\Pi^C(i_0,i_1,...,i_n)}))
+    /// D\_{\Pi^C(i\_0,i\_1,...,i\_n)} = \Phi\_{ABC}(\Phi\_{AB}(\alpha op\_A(A\_{\Pi^A(i\_0,i\_1,...,i\_n)}), \beta op\_B(B\_{\Pi^B(i\_0,i\_1,...,i\_n)})), \gamma op\_C(C\_{\Pi^C(i\_0,i\_1,...,i\_n)}))
     /// $$
     ///
     /// Where
     ///
     /// * A,B,C,D are multi-mode tensors (of arbitrary data types).
     /// * $\Pi^A, \Pi^B, \Pi^C$ are permutation operators that permute the modes of A, B, and C respectively.
-    /// * $op_{A},op_{B},op_{C}$ are unary element-wise operators (e.g., IDENTITY, CONJUGATE).
-    /// * $\Phi_{ABC}, \Phi_{AB}$ are binary element-wise operators (e.g., ADD, MUL, MAX, MIN).
+    /// * $op\_{A},op\_{B},op\_{C}$ are unary element-wise operators (e.g., IDENTITY, CONJUGATE).
+    /// * $\Phi\_{ABC}, \Phi\_{AB}$ are binary element-wise operators (e.g., ADD, MUL, MAX, MIN).
     ///
     /// Notice that the broadcasting (of a mode) can be achieved by simply omitting that mode from the respective tensor.
     ///
@@ -1007,10 +1019,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Examples:
     ///
-    /// * $D_{a,b,c,d} = A_{b,d,a,c}$
-    /// * $D_{a,b,c,d} = 2.2 \\* A_{b,d,a,c} + 1.3 \\* B_{c,b,d,a}$
-    /// * $D_{a,b,c,d} = 2.2 \\* A_{b,d,a,c} + 1.3 \\* B_{c,b,d,a} + C_{a,b,c,d}$
-    /// * $D_{a,b,c,d} = min((2.2 \\* A_{b,d,a,c} + 1.3 \\* B_{c,b,d,a}), C_{a,b,c,d})$
+    /// * $D\_{a,b,c,d} = A\_{b,d,a,c}$
+    /// * $D\_{a,b,c,d} = 2.2 \* A\_{b,d,a,c} + 1.3 \* B\_{c,b,d,a}$
+    /// * $D\_{a,b,c,d} = 2.2 \* A\_{b,d,a,c} + 1.3 \* B\_{c,b,d,a} + C\_{a,b,c,d}$
+    /// * $D\_{a,b,c,d} = min((2.2 \* A\_{b,d,a,c} + 1.3 \* B\_{c,b,d,a}), C\_{a,b,c,d})$
     ///
     /// Call [`cutensorElementwiseTrinaryExecute`] to perform the actual operation.
     ///
@@ -1041,7 +1053,7 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `handle`: Opaque handle holding cuTENSOR’s library context.
     /// - `desc`: This opaque struct gets allocated and filled with the information that encodes the requested elementwise operation.
     /// - `descA`: A descriptor that holds the information about the data type, modes, and strides of A.
-    /// - `modeA`: Array (in host memory) of size descA->numModes that holds the names of the modes of A (e.g., if $A_{a,b,c}$ then modeA = {‘a’,’b’,’c’}). The modeA\[i\] corresponds to extent\[i\] and stride\[i\] with respect to the arguments provided to [`cutensorCreateTensorDescriptor`].
+    /// - `modeA`: Array (in host memory) of size descA->numModes that holds the names of the modes of A (e.g., if $A\_{a,b,c}$ then modeA = {‘a’,’b’,’c’}). The modeA\[i\] corresponds to extent\[i\] and stride\[i\] with respect to the arguments provided to [`cutensorCreateTensorDescriptor`].
     /// - `opA`: Unary operator that will be applied to each element of A before it is further processed. The original data of this tensor remains unchanged.
     /// - `descB`: A descriptor that holds information about the data type, modes, and strides of B.
     /// - `modeB`: Array (in host memory) of size descB->numModes that holds the names of the modes of B. modeB\[i\] corresponds to extent\[i\] and stride\[i\] of the [`cutensorCreateTensorDescriptor`].
@@ -1051,16 +1063,16 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `opC`: Unary operator that will be applied to each element of C before it is further processed. The original data of this tensor remains unchanged.
     /// - `descD`: A descriptor that holds information about the data type, modes, and strides of D. Notice that we currently request descD and descC to be identical.
     /// - `modeD`: Array (in host memory) of size descD->numModes that holds the names of the modes of D. The modeD\[i\] corresponds to extent\[i\] and stride\[i\] of the [`cutensorCreateTensorDescriptor`].
-    /// - `opAB`: Element-wise binary operator (see $\Phi_{AB}$ above).
-    /// - `opABC`: Element-wise binary operator (see $\Phi_{ABC}$ above).
+    /// - `opAB`: Element-wise binary operator (see $\Phi\_{AB}$ above).
+    /// - `opABC`: Element-wise binary operator (see $\Phi\_{ABC}$ above).
     /// - `descCompute`: Determines the precision in which this operations is performed.
     ///
     /// # Return value
     ///
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_ARCH_MISMATCH`]: if the device is either not ready, or the target architecture is not supported.
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if some input data is invalid (this typically indicates an user error).
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if some input data is invalid (this typically indicates an user error).
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_ARCH_MISMATCH`]: if the device is either not ready, or the target architecture is not supported.
     pub fn cutensorCreateElementwiseTrinary(
         handle: cutensorHandle_t,
         desc: *mut cutensorOperationDescriptor_t,
@@ -1085,7 +1097,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function performs a element-wise tensor operation of the form:
     /// $$
-    /// D_{\Pi^C(i_0,i_1,...,i_n)} = \Phi_{ABC}(\Phi_{AB}(\alpha op_A(A_{\Pi^A(i_0,i_1,...,i_n)}), \beta op_B(B_{\Pi^B(i_0,i_1,...,i_n)})), \gamma op_C(C_{\Pi^C(i_0,i_1,...,i_n)}))
+    /// D\_{\Pi^C(i\_0,i\_1,...,i\_n)} = \Phi\_{ABC}(\Phi\_{AB}(\alpha op\_A(A\_{\Pi^A(i\_0,i\_1,...,i\_n)}), \beta op\_B(B\_{\Pi^B(i\_0,i\_1,...,i\_n)})), \gamma op\_C(C\_{\Pi^C(i\_0,i\_1,...,i\_n)}))
     /// $$
     ///
     /// See [`cutensorCreateElementwiseTrinary`] for details.
@@ -1109,10 +1121,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if tensor dimensions or modes have an illegal value.
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_SUPPORTED`]: if the combination of data types or operations is not supported.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if tensor dimensions or modes have an illegal value.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully without error.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized.
     pub fn cutensorElementwiseTrinaryExecute(
         handle: cutensorHandle_t,
         plan: cutensorPlan_t,
@@ -1131,7 +1143,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// The binary operation has the following general form:
     /// $$
-    /// D_{\Pi^C(i_0,i_1,...,i_n)} = \Phi_{AC}(\alpha op_A(A_{\Pi^A(i_0,i_1,...,i_n)}), \gamma op_C(C_{\Pi^C(i_0,i_1,...,i_n)}))
+    /// D\_{\Pi^C(i\_0,i\_1,...,i\_n)} = \Phi\_{AC}(\alpha op\_A(A\_{\Pi^A(i\_0,i\_1,...,i\_n)}), \gamma op\_C(C\_{\Pi^C(i\_0,i\_1,...,i\_n)}))
     /// $$
     ///
     /// Call [`cutensorElementwiseBinaryExecute`] to perform the actual operation.
@@ -1168,15 +1180,15 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `opC`: Unary operator that will be applied to each element of C before it is further processed. The original data of this tensor remains unchanged.
     /// - `descD`: The descriptor that holds information about the data type, modes, and strides of D. Notice that we currently request descD and descC to be identical.
     /// - `modeD`: Array (in host memory) of size descD->numModes that holds the names of the modes of D. The modeD\[i\] corresponds to extent\[i\] and stride\[i\] of the [`cutensorCreateTensorDescriptor`].
-    /// - `opAC`: Element-wise binary operator (corresponding to $\Phi_{AC}$ above).
+    /// - `opAC`: Element-wise binary operator (corresponding to $\Phi\_{AC}$ above).
     /// - `descCompute`: Determines the precision in which this operations is performed.
     ///
     /// # Return value
     ///
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if tensor dimensions or modes have an illegal value.
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_SUPPORTED`]: if the combination of data types or operations is not supported.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if tensor dimensions or modes have an illegal value.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully without error.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized.
     pub fn cutensorCreateElementwiseBinary(
         handle: cutensorHandle_t,
         desc: *mut cutensorOperationDescriptor_t,
@@ -1197,7 +1209,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function performs a element-wise tensor operation of the form:
     /// $$
-    /// D_{\Pi^C(i_0,i_1,...,i_n)} = \Phi_{AC}(\alpha op_A(A_{\Pi^A(i_0,i_1,...,i_n)}), \gamma op_C(C_{\Pi^C(i_0,i_1,...,i_n)}))
+    /// D\_{\Pi^C(i\_0,i\_1,...,i\_n)} = \Phi\_{AC}(\alpha op\_A(A\_{\Pi^A(i\_0,i\_1,...,i\_n)}), \gamma op\_C(C\_{\Pi^C(i\_0,i\_1,...,i\_n)}))
     /// $$
     ///
     /// See [`cutensorCreateElementwiseBinary`] for details.
@@ -1219,10 +1231,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if tensor dimensions or modes have an illegal value.
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_SUPPORTED`]: if the combination of data types or operations is not supported.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if tensor dimensions or modes have an illegal value.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully without error.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized.
     pub fn cutensorElementwiseBinaryExecute(
         handle: cutensorHandle_t,
         plan: cutensorPlan_t,
@@ -1239,7 +1251,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// The tensor permutation has the following general form:
     /// $$
-    /// B_{\Pi^B(i_0,i_1,...,i_n)} = \alpha op_A(A_{\Pi^A(i_0,i_1,...,i_n)})
+    /// B\_{\Pi^B(i\_0,i\_1,...,i\_n)} = \alpha op\_A(A\_{\Pi^A(i\_0,i\_1,...,i\_n)})
     /// $$
     ///
     /// Consequently, this function performs an out-of-place tensor permutation and is a specialization of [`cutensorCreateElementwiseBinary`].
@@ -1248,7 +1260,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// * A and B are multi-mode tensors (of arbitrary data types),
     /// * $\Pi^A, \Pi^B$ are permutation operators that permute the modes of A, B respectively,
-    /// * $op_A$ is an unary element-wise operators (e.g., IDENTITY, SQR, CONJUGATE), and
+    /// * $op\_A$ is an unary element-wise operators (e.g., IDENTITY, SQR, CONJUGATE), and
     ///
     /// Broadcasting (of a mode) can be achieved by simply omitting that mode from the respective tensor.
     ///
@@ -1293,10 +1305,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if tensor dimensions or modes have an illegal value.
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_SUPPORTED`]: if the combination of data types or operations is not supported.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if tensor dimensions or modes have an illegal value.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully without error.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized.
     pub fn cutensorCreatePermutation(
         handle: cutensorHandle_t,
         desc: *mut cutensorOperationDescriptor_t,
@@ -1313,7 +1325,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// This function performs an elementwise tensor operation of the form:
     /// $$
-    /// B_{\Pi^B(i_0,i_1,...,i_n)} = \alpha op_A(A_{\Pi^A(i_0,i_1,...,i_n)})
+    /// B\_{\Pi^B(i\_0,i\_1,...,i\_n)} = \alpha op\_A(A\_{\Pi^A(i\_0,i\_1,...,i\_n)})
     /// $$
     ///
     /// Consequently, this function performs an out-of-place tensor permutation.
@@ -1322,7 +1334,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// * A and B are multi-mode tensors (of arbitrary data types),
     /// * $\Pi^A, \Pi^B$ are permutation operators that permute the modes of A, B respectively,
-    /// * $op_A$ is an unary element-wise operators (e.g., IDENTITY, SQR, CONJUGATE), and is specified when creating the operation descriptor using [`cutensorCreatePermutation`]
+    /// * $op\_A$ is an unary element-wise operators (e.g., IDENTITY, SQR, CONJUGATE), and is specified when creating the operation descriptor using [`cutensorCreatePermutation`]
     ///
     /// Remark
     ///
@@ -1339,10 +1351,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if tensor dimensions or modes have an illegal value.
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_SUPPORTED`]: if the combination of data types or operations is not supported.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if tensor dimensions or modes have an illegal value.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully without error.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized.
     pub fn cutensorPermute(
         handle: cutensorHandle_t,
         plan: cutensorPlan_t,
@@ -1357,7 +1369,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Allocates data for `desc` to be used to perform a tensor contraction of the form:
     /// $$
-    /// \mathcal{D}_{{modes}_\mathcal{D}} \gets \alpha op_\mathcal{A}(\mathcal{A}_{{modes}_\mathcal{A}}) op_\mathcal{B}(B_{{modes}_\mathcal{B}}) + \beta op_\mathcal{C}(\mathcal{C}_{{modes}_\mathcal{C}}).
+    /// \mathcal{D}\_{{modes}\_\mathcal{D}} \gets \alpha op\_\mathcal{A}(\mathcal{A}\_{{modes}\_\mathcal{A}}) op\_\mathcal{B}(B\_{{modes}\_\mathcal{B}}) + \beta op\_\mathcal{C}(\mathcal{C}\_{{modes}\_\mathcal{C}}).
     /// $$
     ///
     /// See [`cutensorCreatePlan`] (or cutensorCreatePlanAutotuned) to create the plan (i.e., to select the kernel) followed by a call to [`cutensorContract`] to perform the actual contraction.
@@ -1410,10 +1422,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if tensor dimensions or modes have an illegal value.
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_SUPPORTED`]: if the combination of data types or operations is not supported.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if tensor dimensions or modes have an illegal value.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully without error.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized.
     pub fn cutensorCreateContraction(
         handle: cutensorHandle_t,
         desc: *mut cutensorOperationDescriptor_t,
@@ -1441,6 +1453,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Parameters
     ///
     /// - `desc`: The cutensorOperationDescriptor_t object that will be deallocated.
+    ///
+    /// # Return value
+    ///
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: on success and an error code otherwise
     pub fn cutensorDestroyOperationDescriptor(
         desc: cutensorOperationDescriptor_t,
     ) -> cutensorStatus_t;
@@ -1460,9 +1476,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if some input data is invalid (this typically indicates an user error).
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if some input data is invalid (this typically indicates an user error).
     pub fn cutensorOperationDescriptorSetAttribute(
         handle: cutensorHandle_t,
         desc: cutensorOperationDescriptor_t,
@@ -1486,9 +1502,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if some input data is invalid (this typically indicates an user error).
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if some input data is invalid (this typically indicates an user error).
     pub fn cutensorOperationDescriptorGetAttribute(
         handle: cutensorHandle_t,
         desc: cutensorOperationDescriptor_t,
@@ -1523,6 +1539,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Parameters
     ///
     /// - `pref`: The cutensorPlanPreference_t object that will be deallocated.
+    ///
+    /// # Return value
+    ///
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: on success and an error code otherwise
     pub fn cutensorDestroyPlanPreference(
         pref: cutensorPlanPreference_t,
     ) -> cutensorStatus_t;
@@ -1540,9 +1560,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if some input data is invalid (this typically indicates an user error).
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if some input data is invalid (this typically indicates an user error).
     pub fn cutensorPlanPreferenceGetAttribute(
         handle: cutensorHandle_t,
         pref: cutensorPlanPreference_t,
@@ -1564,9 +1584,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if some input data is invalid (this typically indicates an user error).
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if some input data is invalid (this typically indicates an user error).
     pub fn cutensorPlanPreferenceSetAttribute(
         handle: cutensorHandle_t,
         pref: cutensorPlanPreference_t,
@@ -1589,8 +1609,8 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if some input data is invalid (this typically indicates an user error).
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if some input data is invalid (this typically indicates an user error).
     pub fn cutensorPlanGetAttribute(
         handle: cutensorHandle_t,
         plan: cutensorPlan_t,
@@ -1612,9 +1632,9 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if some input data is invalid (this typically indicates an user error).
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if some input data is invalid (this typically indicates an user error).
     pub fn cutensorEstimateWorkspaceSize(
         handle: cutensorHandle_t,
         desc: cutensorOperationDescriptor_t,
@@ -1642,11 +1662,11 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: If a viable candidate has been found.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_SUPPORTED`]: If no viable candidate could be found.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_INSUFFICIENT_WORKSPACE`]: if the provided workspace was insufficient.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if some input data is invalid (this typically indicates an user error).
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized.
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_SUPPORTED`]: If no viable candidate could be found.
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: If a viable candidate has been found.
     pub fn cutensorCreatePlan(
         handle: cutensorHandle_t,
         plan: *mut cutensorPlan_t,
@@ -1665,12 +1685,16 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Parameters
     ///
     /// - `plan`: The cutensorPlan_t object that will be deallocated.
+    ///
+    /// # Return value
+    ///
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: on success and an error code otherwise
     pub fn cutensorDestroyPlan(plan: cutensorPlan_t) -> cutensorStatus_t;
 }
 singe_loader::functions! { crate::LIBRARY;
-    /// This routine computes the tensor contraction $D = alpha \\* A \\* B + beta \\* C$.
+    /// This routine computes the tensor contraction $D = alpha \* A \* B + beta \* C$.
     /// $$
-    /// \mathcal{D}_{{modes}_\mathcal{D}} \gets \alpha \\* \mathcal{A}_{{modes}_\mathcal{A}} B_{{modes}_\mathcal{B}} + \beta \mathcal{C}_{{modes}_\mathcal{C}}
+    /// \mathcal{D}\_{{modes}\_\mathcal{D}} \gets \alpha \* \mathcal{A}\_{{modes}\_\mathcal{A}} B\_{{modes}\_\mathcal{B}} + \beta \mathcal{C}\_{{modes}\_\mathcal{C}}
     /// $$
     ///
     /// The active CUDA device must match the CUDA device that was active at the time at which the plan was created.
@@ -1694,13 +1718,13 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_ARCH_MISMATCH`]: if the plan was created for a different device than the currently active device.
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_CUDA_ERROR`]: if some unknown CUDA error has occurred (e.g., out of memory).
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INSUFFICIENT_DRIVER`]: if the driver is insufficient.
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if some input data is invalid (this typically indicates an user error).
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_SUPPORTED`]: if operation is not supported.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if some input data is invalid (this typically indicates an user error).
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_ARCH_MISMATCH`]: if the plan was created for a different device than the currently active device.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INSUFFICIENT_DRIVER`]: if the driver is insufficient.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_CUDA_ERROR`]: if some unknown CUDA error has occurred (e.g., out of memory).
     pub fn cutensorContract(
         handle: cutensorHandle_t,
         plan: cutensorPlan_t,
@@ -1716,7 +1740,7 @@ singe_loader::functions! { crate::LIBRARY;
     ) -> cutensorStatus_t;
 }
 singe_loader::functions! { crate::LIBRARY;
-    /// Creates a cutensorOperatorDescriptor_t object that encodes a tensor reduction of the form $D = alpha \\* opReduce(opA(A)) + beta \\* opC(C)$.
+    /// Creates a cutensorOperatorDescriptor_t object that encodes a tensor reduction of the form $D = alpha \* opReduce(opA(A)) + beta \* opC(C)$.
     ///
     /// For example this function enables users to reduce an entire tensor to a scalar: C[] = alpha \* A\[i,j,k\];
     ///
@@ -1753,10 +1777,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if some input data is invalid (this typically indicates an user error).
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_SUPPORTED`]: if operation is not supported.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if some input data is invalid (this typically indicates an user error).
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized.
     pub fn cutensorCreateReduction(
         handle: cutensorHandle_t,
         desc: *mut cutensorOperationDescriptor_t,
@@ -1787,6 +1811,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `workspace`: Scratchpad (device) memory of size —at least— `workspaceSize` bytes; the workspace must be aligned to 256 bytes (i.e., the default alignment of cudaMalloc).
     /// - `workspaceSize`: Please use [`cutensorEstimateWorkspaceSize`] to query the required workspace.
     /// - `stream`: The CUDA stream in which all the computation is performed.
+    ///
+    /// # Return value
+    ///
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully.
     pub fn cutensorReduce(
         handle: cutensorHandle_t,
         plan: cutensorPlan_t,
@@ -1805,7 +1833,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Allocates data for `desc` to be used to perform a tensor contraction of the form:
     /// $$
-    /// \mathcal{E}_{{modes}_\mathcal{E}} \gets \alpha op_\mathcal{A}(\mathcal{A}_{{modes}_\mathcal{A}}) op_\mathcal{B}(\mathcal{B}_{{modes}_\mathcal{B}}) op_\mathcal{C}(\mathcal{C}_{{modes}_\mathcal{C}}) + \beta op_\mathcal{D}(\mathcal{D}_{{modes}_\mathcal{D}}).
+    /// \mathcal{E}\_{{modes}\_\mathcal{E}} \gets \alpha op\_\mathcal{A}(\mathcal{A}\_{{modes}\_\mathcal{A}}) op\_\mathcal{B}(\mathcal{B}\_{{modes}\_\mathcal{B}}) op\_\mathcal{C}(\mathcal{C}\_{{modes}\_\mathcal{C}}) + \beta op\_\mathcal{D}(\mathcal{D}\_{{modes}\_\mathcal{D}}).
     /// $$
     ///
     /// See [`cutensorCreatePlan`] (or cutensorCreatePlanAutotuned) to create the plan (i.e., to select the kernel) followed by a call to [`cutensorContractTrinary`] to perform the actual contraction.
@@ -1861,10 +1889,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if tensor dimensions or modes have an illegal value.
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_SUPPORTED`]: if the combination of data types or operations is not supported.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if tensor dimensions or modes have an illegal value.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully without error.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized.
     pub fn cutensorCreateContractionTrinary(
         handle: cutensorHandle_t,
         desc: *mut cutensorOperationDescriptor_t,
@@ -1886,9 +1914,9 @@ singe_loader::functions! { crate::LIBRARY;
     ) -> cutensorStatus_t;
 }
 singe_loader::functions! { crate::LIBRARY;
-    /// This routine computes the tensor contraction $E = alpha \\* A \\* B \\* C + beta \\* D$.
+    /// This routine computes the tensor contraction $E = alpha \* A \* B \* C + beta \* D$.
     /// $$
-    /// \mathcal{E}_{{modes}_\mathcal{E}} \gets \alpha \\* \mathcal{A}_{{modes}_\mathcal{A}} \mathcal{B}_{{modes}_\mathcal{B}} \mathcal{C}_{{modes}_\mathcal{C}} + \beta \mathcal{D}_{{modes}_\mathcal{D}}
+    /// \mathcal{E}\_{{modes}\_\mathcal{E}} \gets \alpha \* \mathcal{A}\_{{modes}\_\mathcal{A}} \mathcal{B}\_{{modes}\_\mathcal{B}} \mathcal{C}\_{{modes}\_\mathcal{C}} + \beta \mathcal{D}\_{{modes}\_\mathcal{D}}
     /// $$
     ///
     /// The active CUDA device must match the CUDA device that was active at the time at which the plan was created.
@@ -1913,13 +1941,13 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_ARCH_MISMATCH`]: if the plan was created for a different device than the currently active device.
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_CUDA_ERROR`]: if some unknown CUDA error has occurred (e.g., out of memory).
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INSUFFICIENT_DRIVER`]: if the driver is insufficient.
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if some input data is invalid (this typically indicates an user error).
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_SUPPORTED`]: if operation is not supported.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if some input data is invalid (this typically indicates an user error).
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_ARCH_MISMATCH`]: if the plan was created for a different device than the currently active device.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INSUFFICIENT_DRIVER`]: if the driver is insufficient.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_CUDA_ERROR`]: if some unknown CUDA error has occurred (e.g., out of memory).
     pub fn cutensorContractTrinary(
         handle: cutensorHandle_t,
         plan: cutensorPlan_t,
@@ -1973,7 +2001,7 @@ singe_loader::functions! { crate::LIBRARY;
     /// - `numModes`: The number of modes. Currently, a maximum of 32 modes is supported.
     /// - `numNonZeroBlocks`: The number of non-zero blocks in the block-sparse tensor.
     /// - `numSectionsPerMode`: The number of sections of each mode (host array of size `numModes`).
-    /// - `extent`: The extents of the sections of each mode (host array of size `\sum_i^numModes(numSectionsPerMode\[i\])`). First come the extents of the sections of the first mode, then the extents of the sections of the second mode, and so forth.
+    /// - `extent`: The extents of the sections of each mode (host array of size `\sum_i^numModes(numSectionsPerMode[i])`). First come the extents of the sections of the first mode, then the extents of the sections of the second mode, and so forth.
     /// - `nonZeroCoordinates`: Block-coordinates of each non-zero block (host array of size `numModes` x `numNonZeroBlocks` Blocks can be specified in any order, however, that order must be consistent with stride and alignmentRequirement arrays.
     /// - `stride`: The strides of each dense block (either nullptr or a host array of size `numModes` x `numNonZeroBlocks`). First the strides of the first block, then the strides of the second block, with the blocks in the same order as in nonZeroCoordinates. Passing nullptr means contiguous column-major order for each block. Moreover, the strides need to be compatible in the following sense: Suppose you sort the strides of the first block, such that they are ascending; this sorting results in a permutation. If you apply this permutation to the strides of any other block, the result needs to be sorted as well.
     /// - `dataType`: Data type of the stored entries. We assume the same datatype for each block. Currently, the only supported values are [`cudaDataType_t::CUDA_C_64F`], [`cudaDataType_t::CUDA_C_32F`], [`cudaDataType_t::CUDA_R_64F`], and [`cudaDataType_t::CUDA_R_32F`].
@@ -1999,6 +2027,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Parameters
     ///
     /// - `desc`: The cutensorBlockSparseTensorDescrptor_t object that will be deallocated.
+    ///
+    /// # Return value
+    ///
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: on success and an error code otherwise.
     pub fn cutensorDestroyBlockSparseTensorDescriptor(
         desc: cutensorBlockSparseTensorDescriptor_t,
     ) -> cutensorStatus_t;
@@ -2008,7 +2040,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// Allocates data for `desc` to be used to perform a block-sparse tensor contraction of the form:
     /// $$
-    /// \mathcal{D}_{{modes}_\mathcal{D}} \gets \alpha op_\mathcal{A}(\mathcal{A}_{{modes}_\mathcal{A}}) op_\mathcal{B}(B_{{modes}_\mathcal{B}}) + \beta op_\mathcal{C}(\mathcal{C}_{{modes}_\mathcal{C}}).
+    /// \mathcal{D}\_{{modes}\_\mathcal{D}} \gets \alpha op\_\mathcal{A}(\mathcal{A}\_{{modes}\_\mathcal{A}}) op\_\mathcal{B}(B\_{{modes}\_\mathcal{B}}) + \beta op\_\mathcal{C}(\mathcal{C}\_{{modes}\_\mathcal{C}}).
     /// $$
     ///
     /// Only the predefined non-zero blocks of $\mathcal{D}$ that were specified in [`cutensorCreateBlockSparseTensorDescriptor`] are actually computed. The other blocks are omitted, even if the true result of the contraction would be non-zero. Conversely, if a predefined non-zero block of $\mathcal{D}$ is present, but the result of the contraction is zero for this block, explicit zeros will be stored.
@@ -2024,7 +2056,7 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// For every mode, the segmentation of that mode must be identical in all tensors that it occurs in. For example, if modeA\[i\] = modeB\[j\] for some i and j, then numSectionsPerMode\[i\] of tensor A must have the same value as numSectionsPerMode\[j\] of tensor B, and the corresponding section extents must be identical.
     ///
-    /// For example, let A, B, and C be block matrices and consider the ordinary matrix-matrix product $C_{mn}=A_{mk}B_{kn}$. Then:
+    /// For example, let A, B, and C be block matrices and consider the ordinary matrix-matrix product $C\_{mn}=A\_{mk}B\_{kn}$. Then:
     ///
     /// * Mode ‘m’: C and A need to have the same number of block-rows, and each block-row of C needs to contain the same number of rows as the corresponding block-row of A.
     /// * Mode ‘n’: C and B need to have the same number of block-columns of matching size
@@ -2056,10 +2088,10 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if tensor dimensions or modes or section sizes have an illegal value.
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_SUPPORTED`]: if the combination of data types or operations is not supported.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if tensor dimensions or modes or section sizes have an illegal value.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully without error.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized.
     pub fn cutensorCreateBlockSparseContraction(
         handle: cutensorHandle_t,
         desc: *mut cutensorOperationDescriptor_t,
@@ -2078,14 +2110,14 @@ singe_loader::functions! { crate::LIBRARY;
     ) -> cutensorStatus_t;
 }
 singe_loader::functions! { crate::LIBRARY;
-    /// This routine computes the block-sparse tensor contraction $D = alpha \\* A \\* B + beta \\* C$.
+    /// This routine computes the block-sparse tensor contraction $D = alpha \* A \* B + beta \* C$.
     /// $$
-    /// \mathcal{D}_{{modes}_\mathcal{D}} \gets \alpha \\* \mathcal{A}_{{modes}_\mathcal{A}} B_{{modes}_\mathcal{B}} + \beta \mathcal{C}_{{modes}_\mathcal{C}}
+    /// \mathcal{D}\_{{modes}\_\mathcal{D}} \gets \alpha \* \mathcal{A}\_{{modes}\_\mathcal{A}} B\_{{modes}\_\mathcal{B}} + \beta \mathcal{C}\_{{modes}\_\mathcal{C}}
     /// $$
     ///
     /// The active CUDA device must match the CUDA device that was active at the time at which the plan was created.
     ///
-    /// The array-parameters `A`, `B`, `C`, and `D` are host-arrays containing pointers to GPU-accessible memory. For example, `A` is a host-array whose size equals the number of non-zero blocks in tensor $\mathcal{A}$. `A\[i\]` is a pointer to the GPU-accessible memory location of block number `i` of $\mathcal{A}$. The blocks are numbered in the same way as in the construction of $\mathcal{A}$’s block-sparse tensor descriptor. The same analogously holds for the other array-parameters `B`, `C`, and `D`.
+    /// The array-parameters `A`, `B`, `C`, and `D` are host-arrays containing pointers to GPU-accessible memory. For example, `A` is a host-array whose size equals the number of non-zero blocks in tensor $\mathcal{A}$. `A[i]` is a pointer to the GPU-accessible memory location of block number `i` of $\mathcal{A}$. The blocks are numbered in the same way as in the construction of $\mathcal{A}$’s block-sparse tensor descriptor. The same analogously holds for the other array-parameters `B`, `C`, and `D`.
     ///
     /// # Parameters
     ///
@@ -2103,13 +2135,13 @@ singe_loader::functions! { crate::LIBRARY;
     ///
     /// # Return value
     ///
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_ARCH_MISMATCH`]: if the plan was created for a different device than the currently active device.
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_CUDA_ERROR`]: if some unknown CUDA error has occurred (e.g., out of memory).
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INSUFFICIENT_DRIVER`]: if the driver is insufficient.
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if some input data is invalid (this typically indicates an user error).
-    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized.
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_SUPPORTED`]: if operation is not supported.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INVALID_VALUE`]: if some input data is invalid (this typically indicates an user error).
     /// - [`cutensorStatus_t::CUTENSOR_STATUS_SUCCESS`]: The operation completed successfully.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED`]: if the handle is not initialized.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_ARCH_MISMATCH`]: if the plan was created for a different device than the currently active device.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_INSUFFICIENT_DRIVER`]: if the driver is insufficient.
+    /// - [`cutensorStatus_t::CUTENSOR_STATUS_CUDA_ERROR`]: if some unknown CUDA error has occurred (e.g., out of memory).
     pub fn cutensorBlockSparseContract(
         handle: cutensorHandle_t,
         plan: cutensorPlan_t,
@@ -2134,6 +2166,10 @@ singe_loader::functions! { crate::LIBRARY;
     /// # Parameters
     ///
     /// - `error`: Error code to convert to string.
+    ///
+    /// # Return value
+    ///
+    /// - `The`: null-terminated error string.
     pub fn cutensorGetErrorString(error: cutensorStatus_t) -> *const ::core::ffi::c_char;
 }
 singe_loader::functions! { crate::LIBRARY;
