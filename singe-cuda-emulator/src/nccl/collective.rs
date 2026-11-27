@@ -3,16 +3,19 @@ use std::{
     ffi::c_int,
     slice,
     sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError},
-    task::Poll,
     time::{Duration, Instant},
 };
 
 use singe_nccl_sys::ncclResult_t;
-use singe_ptx::emulator::{ExecutionError, HostMemory};
+use singe_ptx::emulator::ExecutionError;
 
-use crate::nccl::{
-    reduce::{self, DataType, Reduction, Scalar},
-    symmetric::Spaces,
+use crate::{
+    gpu::collective::Ticket,
+    nccl::{
+        backend::SignalKey,
+        reduce::{DataType, Reduction, Scalar},
+        symmetric::Spaces,
+    },
 };
 
 /// How long a rank waits at a rendezvous for the others before the operation fails.
@@ -122,7 +125,7 @@ pub(crate) enum Key {
 
 impl Key {
     /// Returns the rank of `party`: a collective's parties are its ranks, and a transfer's are its sender and receiver.
-    fn rank(self, party: usize) -> usize {
+    pub(crate) fn rank(self, party: usize) -> usize {
         match self {
             Self::Collective(_) => party,
             Self::Transfer { from, to, .. } => {
@@ -136,21 +139,43 @@ impl Key {
     }
 }
 
+/// One party's arrival at an operation: what it asked for, and for the GPU backend, how to release its stream.
+pub(crate) struct Arrival {
+    pub(crate) contribution: Contribution,
+    pub(crate) ticket: Option<Ticket>,
+}
+
+/// The arrivals at one operation, until every party has arrived and the operation ran.
 #[derive(Default)]
-struct Slot {
-    arrivals: Vec<Option<Contribution>>,
-    outcome: Option<Result<(), ExecutionError>>,
-    departed: usize,
-    since: Option<Instant>,
+pub(crate) struct Slot {
+    pub(crate) arrivals: Vec<Option<Arrival>>,
+    /// The operation's result, which every party of a PTX operation takes as it departs.
+    pub(crate) outcome: Option<Result<(), ExecutionError>>,
+    pub(crate) departed: usize,
+    pub(crate) since: Option<Instant>,
+    /// Whether the operation ran or was abandoned, so a late arrival cannot run it again.
+    pub(crate) is_settled: bool,
 }
 
 impl Slot {
-    fn missing_ranks(&self, key: Key) -> impl Iterator<Item = usize> {
+    pub(crate) fn missing_ranks(&self, key: Key) -> impl Iterator<Item = usize> {
         self.arrivals
             .iter()
             .enumerate()
             .filter(|(_, arrival)| arrival.is_none())
             .map(move |(party, _)| key.rank(party))
+    }
+
+    pub(crate) fn is_complete(&self) -> bool {
+        self.arrivals.iter().all(Option::is_some)
+    }
+
+    pub(crate) fn contributions(&self) -> Vec<Contribution> {
+        self.arrivals
+            .iter()
+            .flatten()
+            .map(|arrival| arrival.contribution.clone())
+            .collect()
     }
 }
 
@@ -164,7 +189,7 @@ pub(crate) struct Clique {
     /// Splits of this clique's communicators, by sequence number.
     pub(crate) splits: Mutex<HashMap<u64, Arc<Split>>>,
     /// Host signals that arrived and no wait has taken yet, by receiver, sender, signal, and context.
-    pub(crate) signals: Mutex<HashMap<(usize, usize, c_int, c_int), u64>>,
+    pub(crate) signals: Mutex<HashMap<SignalKey, u64>>,
 }
 
 pub(crate) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -217,21 +242,25 @@ impl Clique {
         };
         Arc::clone(lock(&self.slots).entry(key).or_insert_with(|| {
             Arc::new(Mutex::new(Slot {
-                arrivals: vec![None; parties],
+                arrivals: (0..parties).map(|_| None).collect(),
                 ..Slot::default()
             }))
         }))
     }
+
+    /// Forgets the operation `key`, so a later operation with the same key starts a new slot.
+    pub(crate) fn remove_slot(&self, key: Key) {
+        lock(&self.slots).remove(&key);
+    }
 }
 
-/// One rank's part of an operation, polled until every party has arrived and the operation ran.
+/// One rank's part of an operation, before it arrives.
 pub(crate) struct Part {
-    clique: Arc<Clique>,
-    key: Key,
-    slot: Arc<Mutex<Slot>>,
-    party: usize,
-    contribution: Option<Contribution>,
-    done: bool,
+    pub(crate) clique: Arc<Clique>,
+    pub(crate) key: Key,
+    pub(crate) slot: Arc<Mutex<Slot>>,
+    pub(crate) party: usize,
+    pub(crate) contribution: Contribution,
 }
 
 impl Part {
@@ -246,218 +275,200 @@ impl Part {
             clique: Arc::clone(clique),
             key,
             party,
-            contribution: Some(contribution),
-            done: false,
+            contribution,
         }
     }
+}
 
-    /// Arrives if it has not, runs the operation once every party has, and returns whether it ran.
-    fn poll(&mut self, memory: &mut HostMemory<'_>) -> Result<bool, ExecutionError> {
-        if self.done {
-            return Ok(true);
-        }
+/// One output of an operation: `bytes` of staged input `input` from `offset`, written to `to`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Write {
+    pub(crate) input: usize,
+    pub(crate) offset: usize,
+    pub(crate) bytes: usize,
+    pub(crate) to: u64,
+}
 
-        let mut slot = lock(&self.slot);
-        if let Some(contribution) = self.contribution.take() {
-            slot.arrivals[self.party] = Some(contribution);
-            slot.since.get_or_insert_with(Instant::now);
-        }
+/// One reduced output: `bytes` from `offset` of every staged input, folded in input order and written to `to`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Fold {
+    pub(crate) offset: usize,
+    pub(crate) bytes: usize,
+    pub(crate) to: u64,
+}
 
-        if slot.outcome.is_none() && slot.arrivals.iter().all(Option::is_some) {
-            let arrivals: Vec<Contribution> = slot.arrivals.iter().flatten().cloned().collect();
-            slot.outcome = Some(perform(memory, &arrivals));
-        }
+/// What an operation reads and writes once every party has arrived, in terms every backend can run.
+///
+/// A backend reads every input before it writes any output, so in-place buffers work.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct Plan {
+    pub(crate) data_type: DataType,
+    /// The address and length of each input, in rank order for a reduction.
+    pub(crate) inputs: Vec<(u64, usize)>,
+    pub(crate) writes: Vec<Write>,
+    pub(crate) folds: Vec<Fold>,
+    /// The reduction the folds apply, with each input's scalar for a scaled sum.
+    pub(crate) reduction: Option<(Reduction, Vec<Scalar>)>,
+}
 
-        let Some(outcome) = slot.outcome.clone() else {
-            let faulted = slot.missing_ranks(self.key).find(|&rank| {
-                self.clique
-                    .device_of(rank)
-                    .is_some_and(|device| memory.is_faulted(device))
-            });
-            if let Some(rank) = faulted {
-                drop(slot);
+impl Plan {
+    /// Plans the operation the contributions ask for, or explains how the parties disagree.
+    pub(crate) fn create(contributions: &[Contribution]) -> Result<Self, ExecutionError> {
+        let first = &contributions[0];
+        let mut plan = Self {
+            data_type: first.data_type,
+            inputs: Vec::new(),
+            writes: Vec::new(),
+            folds: Vec::new(),
+            reduction: None,
+        };
+        if matches!(first.kind, Kind::Send | Kind::Receive) {
+            let (send, receive) = (&contributions[0], &contributions[1]);
+            if send.data_type != receive.data_type || send.count != receive.count {
                 return Err(ExecutionError::Invalid(format!(
-                    "nccl operation {:?} cannot finish: the device of rank {rank} faulted before the rank called it",
-                    self.key
+                    "nccl send of {} {:?} elements met a receive of {} {:?} elements",
+                    send.count, send.data_type, receive.count, receive.data_type
                 )));
             }
 
-            if slot
-                .since
-                .is_none_or(|since| since.elapsed() <= RENDEZVOUS_TIMEOUT)
+            let bytes = send.count * send.data_type.size();
+            plan.inputs.push((send.send, bytes));
+            plan.writes.push(Write {
+                input: 0,
+                offset: 0,
+                bytes,
+                to: receive.receive,
+            });
+            return Ok(plan);
+        }
+
+        for (rank, contribution) in contributions.iter().enumerate() {
+            if !contribution.kind.matches(&first.kind)
+                || contribution.data_type != first.data_type
+                || contribution.count != first.count
             {
-                return Ok(false);
+                return Err(ExecutionError::Invalid(format!(
+                    "nccl ranks disagree on a collective: rank 0 called {} of {} {:?} elements, rank {rank} called {} of {} {:?} elements",
+                    first.kind.name(),
+                    first.count,
+                    first.data_type,
+                    contribution.kind.name(),
+                    contribution.count,
+                    contribution.data_type,
+                )));
             }
+        }
 
-            let missing: Vec<usize> = slot.missing_ranks(self.key).collect();
-            drop(slot);
-            return Err(ExecutionError::Invalid(format!(
-                "nccl operation {:?} waited {} s for ranks {missing:?}, which never called it",
-                self.key,
-                RENDEZVOUS_TIMEOUT.as_secs()
-            )));
+        let ranks = contributions.len();
+        let chunk = first.count * first.data_type.size();
+        if let Some(reduction) = first.kind.reduction() {
+            let scalars = contributions
+                .iter()
+                .map(|contribution| match contribution.kind.reduction() {
+                    Some(Reduction::ScaledSum(scalar)) => scalar.clone(),
+                    _ => Scalar::Host(Vec::new()),
+                })
+                .collect();
+            plan.reduction = Some((reduction.clone(), scalars));
+        }
+
+        let each = |plan: &mut Self, bytes: usize| {
+            plan.inputs = contributions
+                .iter()
+                .map(|contribution| (contribution.send, bytes))
+                .collect();
         };
-        self.done = true;
-        slot.departed += 1;
-        let is_last = slot.departed == slot.arrivals.len();
-        drop(slot);
-        if is_last {
-            lock(&self.clique.slots).remove(&self.key);
-        }
-        outcome.map(|()| true)
-    }
-}
-
-/// Polls every part of a group on one stream; the group finishes when all of its parts have run.
-pub(crate) fn poll_parts(
-    parts: &mut [Part],
-    memory: &mut HostMemory<'_>,
-) -> Poll<Result<(), ExecutionError>> {
-    let mut finished = true;
-    for part in parts {
-        finished &= part.poll(memory)?;
-    }
-    if finished {
-        Poll::Ready(Ok(()))
-    } else {
-        Poll::Pending
-    }
-}
-
-fn read(memory: &HostMemory<'_>, address: u64, len: usize) -> Result<Vec<u8>, ExecutionError> {
-    Ok(memory.read(address, len)?.to_vec())
-}
-
-fn scalar(memory: &HostMemory<'_>, arrival: &Contribution) -> Result<Vec<u8>, ExecutionError> {
-    match arrival.kind.reduction() {
-        Some(Reduction::ScaledSum(Scalar::Host(bytes))) => Ok(bytes.clone()),
-        Some(Reduction::ScaledSum(Scalar::Device(address))) => {
-            read(memory, *address, arrival.data_type.size())
-        }
-        _ => Ok(Vec::new()),
-    }
-}
-
-/// Runs an operation once every party has arrived, reading every input before writing any output, so in-place buffers work.
-fn perform(memory: &mut HostMemory<'_>, arrivals: &[Contribution]) -> Result<(), ExecutionError> {
-    let first = &arrivals[0];
-    if matches!(first.kind, Kind::Send | Kind::Receive) {
-        let (send, receive) = (&arrivals[0], &arrivals[1]);
-        if send.data_type != receive.data_type || send.count != receive.count {
-            return Err(ExecutionError::Invalid(format!(
-                "nccl send of {} {:?} elements met a receive of {} {:?} elements",
-                send.count, send.data_type, receive.count, receive.data_type
-            )));
-        }
-
-        let bytes = send.count * send.data_type.size();
-        return memory.copy(send.send, receive.receive, bytes);
-    }
-
-    for (rank, arrival) in arrivals.iter().enumerate() {
-        if !arrival.kind.matches(&first.kind)
-            || arrival.data_type != first.data_type
-            || arrival.count != first.count
-        {
-            return Err(ExecutionError::Invalid(format!(
-                "nccl ranks disagree on a collective: rank 0 called {} of {} {:?} elements, rank {rank} called {} of {} {:?} elements",
-                first.kind.name(),
-                first.count,
-                first.data_type,
-                arrival.kind.name(),
-                arrival.count,
-                arrival.data_type,
-            )));
-        }
-    }
-
-    let ranks = arrivals.len();
-    let chunk = first.count * first.data_type.size();
-    let scalars = arrivals
-        .iter()
-        .map(|arrival| scalar(memory, arrival))
-        .collect::<Result<Vec<_>, _>>()?;
-    let combined = |memory: &HostMemory<'_>,
-                    reduction: &Reduction,
-                    offset: usize|
-     -> Result<Vec<u8>, ExecutionError> {
-        let inputs = arrivals
-            .iter()
-            .map(|arrival| read(memory, arrival.send + offset as u64, chunk))
-            .collect::<Result<Vec<_>, _>>()?;
-        let pairs: Vec<(&[u8], &[u8])> = inputs
-            .iter()
-            .zip(&scalars)
-            .map(|(input, scalar)| (input.as_slice(), scalar.as_slice()))
-            .collect();
-        let mut output = vec![0; chunk];
-        reduce::reduce(first.data_type, reduction, &pairs, &mut output);
-        Ok(output)
-    };
-
-    match &first.kind {
-        Kind::AllReduce(reduction) => {
-            let output = combined(memory, reduction, 0)?;
-            for arrival in arrivals {
-                memory.write(arrival.receive, &output)?;
+        match &first.kind {
+            Kind::AllReduce(_) => {
+                each(&mut plan, chunk);
+                plan.folds = contributions
+                    .iter()
+                    .map(|contribution| Fold {
+                        offset: 0,
+                        bytes: chunk,
+                        to: contribution.receive,
+                    })
+                    .collect();
             }
-        }
-        Kind::Reduce { reduction, root } => {
-            let output = combined(memory, reduction, 0)?;
-            memory.write(arrivals[*root].receive, &output)?;
-        }
-        Kind::ReduceScatter(reduction) => {
-            let outputs = (0..ranks)
-                .map(|rank| combined(memory, reduction, rank * chunk))
-                .collect::<Result<Vec<_>, _>>()?;
-            for (arrival, output) in arrivals.iter().zip(outputs) {
-                memory.write(arrival.receive, &output)?;
+            Kind::Reduce { root, .. } => {
+                each(&mut plan, chunk);
+                plan.folds.push(Fold {
+                    offset: 0,
+                    bytes: chunk,
+                    to: contributions[*root].receive,
+                });
             }
-        }
-        Kind::Broadcast { root } => {
-            let input = read(memory, arrivals[*root].send, chunk)?;
-            for arrival in arrivals {
-                memory.write(arrival.receive, &input)?;
+            Kind::ReduceScatter(_) => {
+                each(&mut plan, chunk * ranks);
+                plan.folds = contributions
+                    .iter()
+                    .enumerate()
+                    .map(|(rank, contribution)| Fold {
+                        offset: rank * chunk,
+                        bytes: chunk,
+                        to: contribution.receive,
+                    })
+                    .collect();
             }
-        }
-        Kind::AllGather | Kind::Gather { .. } => {
-            let inputs = arrivals
-                .iter()
-                .map(|arrival| read(memory, arrival.send, chunk))
-                .collect::<Result<Vec<_>, _>>()?;
-            let targets = match &first.kind {
-                Kind::Gather { root } => slice::from_ref(&arrivals[*root]),
-                _ => arrivals,
-            };
-            for target in targets {
-                for (rank, input) in inputs.iter().enumerate() {
-                    memory.write(target.receive + (rank * chunk) as u64, input)?;
+            Kind::Broadcast { root } => {
+                plan.inputs.push((contributions[*root].send, chunk));
+                plan.writes = contributions
+                    .iter()
+                    .map(|contribution| Write {
+                        input: 0,
+                        offset: 0,
+                        bytes: chunk,
+                        to: contribution.receive,
+                    })
+                    .collect();
+            }
+            Kind::AllGather | Kind::Gather { .. } => {
+                each(&mut plan, chunk);
+                let targets = match &first.kind {
+                    Kind::Gather { root } => slice::from_ref(&contributions[*root]),
+                    _ => contributions,
+                };
+                for target in targets {
+                    for rank in 0..ranks {
+                        plan.writes.push(Write {
+                            input: rank,
+                            offset: 0,
+                            bytes: chunk,
+                            to: target.receive + (rank * chunk) as u64,
+                        });
+                    }
                 }
             }
-        }
-        Kind::Scatter { root } => {
-            let input = read(memory, arrivals[*root].send, chunk * ranks)?;
-            for (rank, arrival) in arrivals.iter().enumerate() {
-                memory.write(arrival.receive, &input[rank * chunk..(rank + 1) * chunk])?;
+            Kind::Scatter { root } => {
+                plan.inputs.push((contributions[*root].send, chunk * ranks));
+                plan.writes = contributions
+                    .iter()
+                    .enumerate()
+                    .map(|(rank, contribution)| Write {
+                        input: 0,
+                        offset: rank * chunk,
+                        bytes: chunk,
+                        to: contribution.receive,
+                    })
+                    .collect();
             }
-        }
-        Kind::AllToAll => {
-            let inputs = arrivals
-                .iter()
-                .map(|arrival| read(memory, arrival.send, chunk * ranks))
-                .collect::<Result<Vec<_>, _>>()?;
-            for (to, arrival) in arrivals.iter().enumerate() {
-                for (from, input) in inputs.iter().enumerate() {
-                    memory.write(
-                        arrival.receive + (from * chunk) as u64,
-                        &input[to * chunk..(to + 1) * chunk],
-                    )?;
+            Kind::AllToAll => {
+                each(&mut plan, chunk * ranks);
+                for (to, contribution) in contributions.iter().enumerate() {
+                    for from in 0..ranks {
+                        plan.writes.push(Write {
+                            input: from,
+                            offset: to * chunk,
+                            bytes: chunk,
+                            to: contribution.receive + (from * chunk) as u64,
+                        });
+                    }
                 }
             }
+            Kind::Send | Kind::Receive => unreachable!("transfers return above"),
         }
-        Kind::Send | Kind::Receive => unreachable!("transfers return above"),
+        Ok(plan)
     }
-    Ok(())
 }
 
 /// A rank's clique and rank after a split, or `None` for a rank the split leaves out.
@@ -536,4 +547,27 @@ fn assign(arrivals: &[(c_int, c_int, usize)]) -> Vec<Assignment> {
         }
     }
     assignments
+}
+
+/// Describes the signals a rank still waits for after the rendezvous timeout.
+pub(crate) fn missing_signals(
+    rank: usize,
+    waits: &[(SignalKey, u64)],
+    arrived: impl Fn(&SignalKey) -> u64,
+) -> String {
+    let missing: Vec<String> = waits
+        .iter()
+        .map(|(key, expected)| {
+            let (_, from, signal, context) = *key;
+            format!(
+                "{} of {expected} from rank {from} on signal {signal}, context {context}",
+                arrived(key)
+            )
+        })
+        .collect();
+    format!(
+        "rank {rank} waited {} s for signals and has {}",
+        RENDEZVOUS_TIMEOUT.as_secs(),
+        missing.join("; ")
+    )
 }

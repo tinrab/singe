@@ -16,12 +16,12 @@ use singe_nccl_sys::{
 };
 
 use crate::{
-    driver::GRANULARITY,
-    machine::{Machine, store},
+    machine::store,
     nccl::{
-        Caller, Outcome, caller, clique_key,
+        Caller, Outcome,
+        backend::{Backend, Multicast, backend},
+        caller, clique_key,
         collective::Clique,
-        cuda, emulated,
         gin::{self, Layout, Placement},
         invalid, lock, outcome, with_communicator, with_nccl,
     },
@@ -53,22 +53,19 @@ struct Window {
     node: usize,
     base: u64,
     slot: u64,
+    /// Bytes of the whole allocation mapped at `slot`, of which the window is `size` bytes.
+    mapped_bytes: u64,
     size: u64,
     lsa_rank: usize,
     lsa_size: usize,
     world_rank: usize,
-    multicast: Multicast,
+    multicast: Option<Multicast>,
     allocation: u64,
-}
-
-#[derive(Clone, Copy)]
-struct Multicast {
-    handle: u64,
-    base: u64,
 }
 
 struct Space {
     base: u64,
+    size: u64,
     users: usize,
 }
 
@@ -76,7 +73,8 @@ struct Space {
 #[derive(Default)]
 pub(crate) struct Spaces {
     windows: HashMap<(u64, usize), Space>,
-    multicasts: HashMap<usize, Multicast>,
+    /// Each node's multicast object, or `None` on a machine without multicast.
+    multicasts: HashMap<usize, Option<Multicast>>,
 }
 
 /// Symmetric memory, windows, and device communicators across every communicator.
@@ -95,11 +93,12 @@ struct Team {
     lsa_rank: usize,
 }
 
-fn lsa_team(machine: &Machine, clique: &Clique, rank: usize) -> Result<Team, ncclResult_t> {
+fn lsa_team(backend: &dyn Backend, clique: &Clique, rank: usize) -> Result<Team, ncclResult_t> {
     let devices = clique.devices()?;
-    let node = machine.topology.node_of(devices[rank]);
+    let topology = backend.topology();
+    let node = topology.node_of(devices[rank]);
     let members: Vec<usize> = (0..devices.len())
-        .filter(|other| machine.topology.node_of(devices[*other]) == node)
+        .filter(|other| topology.node_of(devices[*other]) == node)
         .collect();
     let lsa_rank = members
         .iter()
@@ -118,24 +117,16 @@ fn reciprocal(value: usize) -> u32 {
 }
 
 fn allocate(device: usize, bytes: u64) -> Result<u64, ncclResult_t> {
-    let machine = emulated()?;
-    let size = bytes.max(1).div_ceil(GRANULARITY) * GRANULARITY;
-    let len = usize::try_from(size).map_err(invalid)?;
-    let peers: Vec<usize> = (0..machine.devices.len())
-        .filter(|other| *other == device || machine.topology.are_peers(device, *other))
+    let backend = backend()?;
+    let granularity = backend.granularity();
+    let size = bytes.max(1).div_ceil(granularity) * granularity;
+    let topology = backend.topology();
+    let peers: Vec<usize> = (0..backend.device_count())
+        .filter(|other| *other == device || topology.are_peers(device, *other))
         .collect();
-    let (physical, address) = machine
-        .host(move |memory| {
-            let physical = memory.allocate_physical(device, len)?;
-            let address = memory.reserve(size, GRANULARITY)?;
-            memory.map(address, size, physical, 0)?;
-            for peer in peers {
-                memory.set_access(address, size, peer, true)?;
-            }
-            Ok((physical, address))
-        })
-        .map_err(cuda)?;
-    machine.state().reservations.insert(address, size);
+    let physical = backend.allocate_physical(device, size)?;
+    let address = backend.reserve(size, granularity)?;
+    backend.map(address, size, physical, &peers)?;
     with_nccl(|nccl| {
         nccl.symmetric.allocations.insert(
             address,
@@ -152,7 +143,7 @@ fn allocate(device: usize, bytes: u64) -> Result<u64, ncclResult_t> {
 }
 
 fn free(address: u64) -> Outcome {
-    let machine = emulated()?;
+    let backend = backend()?;
     let allocation = with_nccl(|nccl| {
         let Entry::Occupied(entry) = nccl.symmetric.allocations.entry(address) else {
             return Err(ncclResult_t::ncclInvalidArgument);
@@ -162,19 +153,10 @@ fn free(address: u64) -> Outcome {
         }
         Ok(entry.remove())
     })?;
-    machine
-        .synchronize_device(allocation.device)
-        .map_err(cuda)?;
-    let (physical, size) = (allocation.physical, allocation.size);
-    machine
-        .host(move |memory| {
-            memory.unmap(address, size)?;
-            memory.free_reservation(address)?;
-            memory.free(physical)
-        })
-        .map_err(cuda)?;
-    machine.state().reservations.remove(&address);
-    Ok(())
+    backend.synchronize(allocation.device)?;
+    backend.unmap(address, allocation.size)?;
+    backend.free_reservation(address, allocation.size)?;
+    backend.release_physical(allocation.physical)
 }
 
 pub(crate) unsafe extern "C" fn memory_allocate(
@@ -182,8 +164,7 @@ pub(crate) unsafe extern "C" fn memory_allocate(
     bytes: size_t,
 ) -> ncclResult_t {
     outcome(|| {
-        let machine = emulated()?;
-        let device = machine.runtime_device().map_err(cuda)?;
+        let device = backend()?.current_device()?;
         let address = allocate(device, bytes)?;
         let address = usize::try_from(address).map_err(invalid)?;
         // SAFETY: `pointer` is the caller's output slot.
@@ -195,59 +176,55 @@ pub(crate) unsafe extern "C" fn memory_free(pointer: *mut c_void) -> ncclResult_
     outcome(|| free(pointer.addr() as u64))
 }
 
-/// Returns the multicast object of `team`'s node, creating it on first use.
+/// Returns the multicast object of `team`'s node, creating it on first use, or `None` on a machine without multicast.
 fn node_multicast(
-    machine: &Machine,
+    backend: &dyn Backend,
     spaces: &mut Spaces,
     team: &Team,
-) -> Result<Multicast, ncclResult_t> {
+) -> Result<Option<Multicast>, ncclResult_t> {
     if let Some(multicast) = spaces.multicasts.get(&team.node) {
         return Ok(*multicast);
     }
 
-    let devices = team.devices.clone();
-    let multicast = machine
-        .host(move |memory| {
-            let handle = memory.create_multicast(&devices, MULTICAST_BYTES)?;
-            let base = memory.map_multicast(handle)?;
-            Ok(Multicast { handle, base })
-        })
-        .map_err(cuda)?;
+    let multicast = backend.multicast(&team.devices, MULTICAST_BYTES)?;
     spaces.multicasts.insert(team.node, multicast);
     Ok(multicast)
 }
 
 /// Returns the flat range of window `sequence` on `team`'s node and the node's multicast object, creating either on first use.
 fn space(
-    machine: &Machine,
+    backend: &dyn Backend,
     clique: &Clique,
     sequence: u64,
     team: &Team,
-) -> Result<(u64, Multicast), ncclResult_t> {
+) -> Result<(u64, Option<Multicast>), ncclResult_t> {
     let mut spaces = lock(&clique.spaces);
-    let multicast = node_multicast(machine, &mut spaces, team)?;
+    let multicast = node_multicast(backend, &mut spaces, team)?;
     if let Some(space) = spaces.windows.get_mut(&(sequence, team.node)) {
         space.users += 1;
         return Ok((space.base, multicast));
     }
 
     let size = team.devices.len() as u64 * STRIDE;
-    let base = machine
-        .host(move |memory| memory.reserve(size, STRIDE))
-        .map_err(cuda)?;
-    machine.state().reservations.insert(base, size);
-    spaces
-        .windows
-        .insert((sequence, team.node), Space { base, users: 1 });
+    let base = backend.reserve(size, STRIDE)?;
+    spaces.windows.insert(
+        (sequence, team.node),
+        Space {
+            base,
+            size,
+            users: 1,
+        },
+    );
     drop(spaces);
     Ok((base, multicast))
 }
 
 /// Registers `size` bytes at `buffer`, which must lie in memory from `ncclMemAlloc`, and returns the window.
 ///
-/// Each rank maps its memory into its slot of a flat range shared by its node's ranks, and binds it into the node's multicast object; no rank waits for the others to register.
+/// Each rank maps its whole allocation into its slot of a flat range shared by its node's ranks, and binds the window into the node's multicast object; no rank waits for the others to register.
+/// The flat base points at the window's offset in slot 0, so peers' windows line up when every rank registers at the same offset in its allocation.
 fn register(comm: ncclComm_t, buffer: u64, size: u64, flags: c_int) -> Result<u64, ncclResult_t> {
-    let machine = emulated()?;
+    let backend = backend()?;
     if size == 0 {
         return Err(ncclResult_t::ncclInvalidArgument);
     }
@@ -265,7 +242,7 @@ fn register(comm: ncclComm_t, buffer: u64, size: u64, flags: c_int) -> Result<u6
         return Err(ncclResult_t::ncclSystemError);
     }
 
-    let (allocation, physical, offset) = with_nccl(|nccl| {
+    let (allocation, physical, mapped_bytes, offset) = with_nccl(|nccl| {
         let (&start, allocation) = nccl
             .symmetric
             .allocations
@@ -273,38 +250,31 @@ fn register(comm: ncclComm_t, buffer: u64, size: u64, flags: c_int) -> Result<u6
             .next_back()
             .filter(|(start, allocation)| buffer + size <= **start + allocation.size)
             .ok_or(ncclResult_t::ncclInvalidArgument)?;
-        if allocation.device != device {
+        if allocation.device != device || allocation.size > STRIDE {
             return Err(ncclResult_t::ncclInvalidArgument);
         }
 
         allocation.windows += 1;
-        Ok((start, allocation.physical, buffer - start))
+        Ok((start, allocation.physical, allocation.size, buffer - start))
     })?;
-    let team = lsa_team(machine, &clique, rank)?;
-    let (base, multicast) = space(machine, &clique, sequence, &team)?;
-    let slot = base + team.lsa_rank as u64 * STRIDE;
-    let devices = team.devices.clone();
+
+    let team = lsa_team(backend, &clique, rank)?;
+    let (space_base, multicast) = space(backend, &clique, sequence, &team)?;
+    let slot = space_base + team.lsa_rank as u64 * STRIDE;
+    backend.map(slot, mapped_bytes, physical, &team.devices)?;
+    let base = space_base + offset;
     let multicast_start = sequence * STRIDE;
-    machine
-        .host(move |memory| {
-            memory.map(slot, size, physical, offset)?;
-            for peer in devices {
-                memory.set_access(slot, size, peer, true)?;
-            }
-            memory.bind_multicast(
-                multicast.handle,
-                multicast_start,
-                device,
-                physical,
-                offset,
-                size,
-            )
-        })
-        .map_err(cuda)?;
+    if let Some(multicast) = multicast {
+        backend.bind_multicast(multicast, multicast_start, device, physical, offset, size)?;
+    }
 
     let lsa_rank = c_int::try_from(team.lsa_rank).map_err(invalid)?;
     let world_rank = c_int::try_from(rank).map_err(invalid)?;
-    let multicast_pages = u32::try_from(multicast_start / 4096).map_err(invalid)?;
+    let multicast_pages = if multicast.is_some() {
+        u32::try_from(multicast_start / 4096).map_err(invalid)?
+    } else {
+        0
+    };
     let mut bytes = vec![0; size_of::<ncclWindow_vidmem>()];
     for (offset, value) in [
         (
@@ -339,10 +309,8 @@ fn register(comm: ncclComm_t, buffer: u64, size: u64, flags: c_int) -> Result<u6
         gin::write_at(&mut bytes, offset, value);
     }
 
-    let window = machine.allocate(device, bytes.len() as u64).map_err(cuda)?;
-    machine
-        .host(move |memory| memory.write(window, &bytes))
-        .map_err(cuda)?;
+    let window = backend.allocate(device, bytes.len() as u64)?;
+    backend.write(device, window, bytes)?;
 
     gin::add_window(clique_key(&clique), sequence, rank, buffer, size);
     with_nccl(|nccl| {
@@ -356,6 +324,7 @@ fn register(comm: ncclComm_t, buffer: u64, size: u64, flags: c_int) -> Result<u6
                 node: team.node,
                 base,
                 slot,
+                mapped_bytes,
                 size,
                 lsa_rank: team.lsa_rank,
                 lsa_size: team.devices.len(),
@@ -406,28 +375,25 @@ pub(crate) unsafe extern "C" fn window_user_pointer(
 }
 
 fn deregister(window: u64) -> Outcome {
-    let machine = emulated()?;
+    let backend = backend()?;
     let record = with_nccl(|nccl| {
         nccl.symmetric
             .windows
             .remove(&window)
             .ok_or(ncclResult_t::ncclInvalidArgument)
     })?;
-    machine.synchronize_device(record.device).map_err(cuda)?;
+    backend.synchronize(record.device)?;
     gin::remove_window(
         clique_key(&record.clique),
         record.sequence,
         record.world_rank,
     );
-    let (slot, size, device) = (record.slot, record.size, record.device);
-    let (multicast, start) = (record.multicast.handle, record.sequence * STRIDE);
-    machine
-        .host(move |memory| {
-            memory.unmap(slot, size)?;
-            memory.unbind_multicast(multicast, start, device)
-        })
-        .map_err(cuda)?;
-    machine.free(window).map_err(cuda)?;
+    backend.unmap(record.slot, record.mapped_bytes)?;
+    if let Some(multicast) = record.multicast {
+        backend.unbind_multicast(multicast, record.sequence * STRIDE, record.device)?;
+    }
+
+    backend.free(window)?;
     with_nccl(|nccl| {
         if let Some(allocation) = nccl.symmetric.allocations.get_mut(&record.allocation) {
             allocation.windows -= 1;
@@ -443,11 +409,7 @@ fn deregister(window: u64) -> Outcome {
     let space = unused.then(|| spaces.windows.remove(&key)).flatten();
     drop(spaces);
     if let Some(space) = space {
-        let base = space.base;
-        machine
-            .host(move |memory| memory.free_reservation(base))
-            .map_err(cuda)?;
-        machine.state().reservations.remove(&base);
+        backend.free_reservation(space.base, space.size)?;
     }
     Ok(())
 }
@@ -567,7 +529,7 @@ unsafe fn resources(
     requirements: &ncclDevCommRequirements_t,
     ranks: usize,
     lsa_size: usize,
-    multicast: &ncclMultimemHandle_t,
+    multicast: Option<&ncclMultimemHandle_t>,
 ) -> Result<Resources, ncclResult_t> {
     let connection = requirements.ginConnectionType;
     let is_gin = connection != ncclGinConnectionType_t::NCCL_GIN_CONNECTION_NONE;
@@ -625,9 +587,9 @@ unsafe fn resources(
     while let Some(request) = unsafe { team.as_ref() } {
         let is_lsa = request.team.nRanks == lsa_ranks && request.team.stride == 1;
         if request.multimem {
-            if !is_lsa {
+            let Some(multicast) = multicast.filter(|_| is_lsa) else {
                 return Err(ncclResult_t::ncclInvalidUsage);
-            }
+            };
             if !request.outMultimemHandle.is_null() {
                 // SAFETY: the caller guarantees writable output pointers.
                 unsafe { request.outMultimemHandle.write(*multicast) };
@@ -689,7 +651,7 @@ pub(crate) unsafe extern "C" fn device_communicator_create(
     device_communicator: *mut ncclDevComm_t,
 ) -> ncclResult_t {
     outcome(|| {
-        let machine = emulated()?;
+        let backend = backend()?;
         // SAFETY: the caller passes valid requirements.
         let requirements =
             unsafe { requirements.as_ref() }.ok_or(ncclResult_t::ncclInvalidArgument)?;
@@ -703,37 +665,44 @@ pub(crate) unsafe extern "C" fn device_communicator_create(
             device,
         } = caller(comm)?;
         let ranks = clique.size;
-        let team = lsa_team(machine, &clique, rank)?;
+        let team = lsa_team(backend, &clique, rank)?;
         let lsa_size = team.devices.len();
-        let multicast = node_multicast(machine, &mut lock(&clique.spaces), &team)?;
-        let multimem = ncclMultimemHandle {
-            mcBasePtr: ptr::without_provenance_mut(
-                usize::try_from(multicast.base).map_err(invalid)?,
-            ),
-        };
+        let multicast = node_multicast(backend, &mut lock(&clique.spaces), &team)?;
+        let multimem = multicast
+            .map(|multicast| {
+                Ok(ncclMultimemHandle {
+                    mcBasePtr: ptr::without_provenance_mut(
+                        usize::try_from(multicast.base).map_err(invalid)?,
+                    ),
+                })
+            })
+            .transpose()?;
+        if requirements.lsaMultimem && multimem.is_none() {
+            return Err(ncclResult_t::ncclInvalidUsage);
+        }
+
         // SAFETY: the caller passes valid requirement lists.
-        let resources = unsafe { resources(requirements, ranks, lsa_size, &multimem) }?;
+        let resources = unsafe { resources(requirements, ranks, lsa_size, multimem.as_ref()) }?;
         let memory = allocate(device, resources.bytes)?;
+        let len = usize::try_from(resources.bytes).map_err(invalid)?;
+        backend.write(device, memory, vec![0; len])?;
         let flags = c_int::try_from(NCCL_WIN_COLL_SYMMETRIC).map_err(invalid)?;
         let window = register(comm, memory, resources.bytes, flags)?;
         let (base, multicast_pages) = with_nccl(|nccl| {
             nccl.symmetric.resources.insert(window, memory);
             let record = &nccl.symmetric.windows[&window];
-            Ok((
-                record.base,
-                u32::try_from(record.sequence * STRIDE / 4096).map_err(invalid)?,
-            ))
+            let multicast_pages = if record.multicast.is_some() {
+                u32::try_from(record.sequence * STRIDE / 4096).map_err(invalid)?
+            } else {
+                0
+            };
+            Ok((record.base, multicast_pages))
         })?;
 
         let placement = match &resources.gin {
-            Some(gin) => gin::install(
-                machine,
-                &gin.layout,
-                device,
-                clique_key(&clique),
-                rank,
-                window,
-            )?,
+            Some(gin) => {
+                backend.install_gin(&gin.layout, device, clique_key(&clique), rank, window)?
+            }
             None => Placement {
                 handle: 0,
                 shadows: 0,
@@ -755,11 +724,9 @@ pub(crate) unsafe extern "C" fn device_communicator_create(
                 stride4G: 1,
                 mcOffset4K: multicast_pages,
             },
-            lsaMultimem: if requirements.lsaMultimem {
-                multimem
-            } else {
-                ncclMultimemHandle::default()
-            },
+            lsaMultimem: multimem
+                .filter(|_| requirements.lsaMultimem)
+                .unwrap_or_default(),
             lsaBarrier: ncclLsaBarrierHandle {
                 bufHandle: 0,
                 nBarriers: resources.lsa_barriers,
@@ -809,16 +776,15 @@ pub(crate) unsafe extern "C" fn device_communicator_destroy(
             unsafe { device_communicator.as_ref() }.ok_or(ncclResult_t::ncclInvalidArgument)?;
         let window = value.resourceWindow.addr() as u64;
         // Kernels still using the device communicator need the GIN proxy until they finish.
-        emulated()?.synchronize_device(device).map_err(cuda)?;
+        let backend = backend()?;
+        backend.synchronize(device)?;
         let memory = with_nccl(|nccl| {
             nccl.symmetric
                 .resources
                 .remove(&window)
                 .ok_or(ncclResult_t::ncclInvalidArgument)
         })?;
-        if let Some(block) = gin::uninstall(window) {
-            emulated()?.free(block).map_err(cuda)?;
-        }
+        backend.uninstall_gin(window)?;
 
         deregister(window)?;
         free(memory)
@@ -830,7 +796,7 @@ pub(crate) unsafe extern "C" fn query_properties(
     properties: *mut ncclCommProperties_t,
 ) -> ncclResult_t {
     outcome(|| {
-        let machine = emulated()?;
+        let backend = backend()?;
         // SAFETY: the caller passes a writable properties structure.
         let properties = unsafe { properties.as_mut() }.ok_or(ncclResult_t::ncclInvalidArgument)?;
         let Caller {
@@ -841,7 +807,7 @@ pub(crate) unsafe extern "C" fn query_properties(
         let devices = clique.devices()?;
         let mut nodes: Vec<usize> = devices
             .iter()
-            .map(|device| machine.topology.node_of(*device))
+            .map(|device| backend.topology().node_of(*device))
             .collect();
         nodes.sort_unstable();
         nodes.dedup();
@@ -850,7 +816,7 @@ pub(crate) unsafe extern "C" fn query_properties(
         properties.cudaDev = c_int::try_from(device).map_err(invalid)?;
         properties.nvmlDev = properties.cudaDev;
         properties.deviceApiSupport = true;
-        properties.multimemSupport = true;
+        properties.multimemSupport = backend.has_multicast();
         properties.nLsaTeams = c_int::try_from(nodes.len()).map_err(invalid)?;
         properties.hostRmaSupport = true;
         properties.commHash = clique_key(&clique) as u64;
@@ -873,9 +839,9 @@ struct Position {
 
 /// Returns a communicator's rank and rank count, and its rank and size in its LSA team, or `None` for an unknown communicator.
 fn position(comm: ncclComm_t) -> Option<Position> {
-    let machine = emulated().ok()?;
+    let backend = backend().ok()?;
     let Caller { clique, rank, .. } = caller(comm).ok()?;
-    let team = lsa_team(machine, &clique, rank).ok()?;
+    let team = lsa_team(backend, &clique, rank).ok()?;
     Some(Position {
         rank: c_int::try_from(rank).ok()?,
         ranks: c_int::try_from(clique.size).ok()?,
@@ -984,7 +950,8 @@ pub(crate) unsafe extern "C" fn lsa_multimem_pointer(
 ) -> ncclResult_t {
     outcome(|| {
         window_pointer(window, pointer, |record| {
-            Ok(record.multicast.base + record.sequence * STRIDE + offset)
+            let multicast = record.multicast.ok_or(ncclResult_t::ncclInvalidUsage)?;
+            Ok(multicast.base + record.sequence * STRIDE + offset)
         })
     })
 }

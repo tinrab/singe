@@ -75,6 +75,9 @@ emulator-kernels:
     nvcc "${flags[@]}" -arch=sm_80 lsa.cu -o lsa.ptx
     nvcc "${flags[@]}" -arch=sm_80 gin.cu -o gin.ptx
     nvcc "${flags[@]}" -arch=sm_90 multimem.cu -o multimem.ptx
+    # TODO: refactor
+    cd ../../kernels
+    nvcc -ptx -std=c++17 -arch=sm_80 fold.cu -o fold.ptx
 
 check: prepare-tests
     #!/usr/bin/env bash

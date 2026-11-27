@@ -9,7 +9,7 @@ fn values(count: usize) -> Vec<f32> {
 
 #[test]
 fn test_cuda_staged_copy_moves_values_through_pinned_host_memory() {
-    let Some(_lock) = maybe_lock_device() else {
+    let Some(_lock) = maybe_lock_emulated_device() else {
         return;
     };
     if available_device_count().is_none_or(|count| count < 1) {
@@ -25,7 +25,7 @@ fn test_cuda_staged_copy_moves_values_through_pinned_host_memory() {
 
 #[test]
 fn test_cuda_to_device_copies_between_gpus() {
-    let Some(_lock) = maybe_lock_device() else {
+    let Some(_lock) = maybe_lock_emulated_device() else {
         return;
     };
     if available_device_count().is_none_or(|count| count < 2) {

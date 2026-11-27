@@ -1,7 +1,7 @@
 //! Run an NCCL device-API all-to-all through GIN puts and signals on emulated GPUs, compiled from `kernels/gin.cu`.
 //!
 //! The emulator performs GIN puts the way NCCL's host proxy backend does, so the ranks may sit on different nodes.
-//! Pass the number of nodes and the GPUs per node as arguments; the default is 2 nodes of 2 GPUs.
+//! Pass the number of nodes and the GPUs per node as arguments, or set `SINGE_EMULATOR` to a topology such as `gpu:2x2` to run on virtual GPUs instead; the default is 2 nodes of 2 GPUs.
 
 use std::env;
 
@@ -39,19 +39,21 @@ fn value(from: usize, to: usize, index: usize) -> f32 {
 }
 
 fn run() -> anyhow::Result<()> {
-    let mut arguments = env::args().skip(1);
-    let nodes: usize = arguments.next().map_or(Ok(2), |count| count.parse())?;
-    let devices_per_node: usize = arguments.next().map_or(Ok(2), |count| count.parse())?;
-    let topology = Topology {
-        nodes,
-        devices_per_node,
-    };
-    let ranks = topology.device_count();
-    singe_cuda_emulator::install(EmulatorOptions {
-        topology,
-        ..Default::default()
-    })?;
-    let devices: Vec<Device> = (0..i32::try_from(ranks)?).map(Device::new).collect();
+    if !singe_cuda_emulator::install_from_env()? {
+        let mut arguments = env::args().skip(1);
+        let nodes: usize = arguments.next().map_or(Ok(2), |count| count.parse())?;
+        let devices_per_node: usize = arguments.next().map_or(Ok(2), |count| count.parse())?;
+        singe_cuda_emulator::install(EmulatorOptions {
+            topology: Topology {
+                nodes,
+                devices_per_node,
+            },
+            ..Default::default()
+        })?;
+    }
+
+    let devices: Vec<Device> = (0..Device::count()?).map(Device::new).collect();
+    let ranks = devices.len();
     let group = LocalCommunicatorGroup::create(&devices)?;
 
     let mut sends = group.map_ranks(|rank| {
@@ -150,9 +152,7 @@ fn run() -> anyhow::Result<()> {
         );
     }
 
-    println!(
-        "gin all-to-all of {COUNT} floats per pair succeeded on {ranks} emulated GPUs, {devices_per_node} per node"
-    );
+    println!("gin all-to-all of {COUNT} floats per pair succeeded on {ranks} GPUs");
 
     drop(sends);
     drop(receives);

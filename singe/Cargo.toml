@@ -72,6 +72,7 @@ serde_json.workspace = true
 [dev-dependencies]
 anyhow.workspace = true
 prost.workspace = true
+singe-cuda-emulator.workspace = true
 singe-testing.workspace = true
 
 [[bench]]

@@ -1,6 +1,6 @@
 //! Run a PTX kernel through `singe-cuda` on emulated GPUs, with no GPU or CUDA installed.
 //!
-//! Pass the number of GPUs as the first argument; the default is 2.
+//! Pass the number of GPUs as the first argument, or set `SINGE_EMULATOR` to `gpu:` and a count to run on virtual GPUs instead; the default is 2.
 
 use std::env;
 
@@ -60,14 +60,18 @@ fn main() -> anyhow::Result<()> {
 }
 
 fn run() -> anyhow::Result<()> {
-    let device_count: usize = env::args().nth(1).map_or(Ok(2), |count| count.parse())?;
-    singe_cuda_emulator::install(EmulatorOptions {
-        topology: Topology::node(device_count),
-        ..Default::default()
-    })?;
-    let count = u32::try_from(COUNT)?;
+    if !singe_cuda_emulator::install_from_env()? {
+        let count: usize = env::args().nth(1).map_or(Ok(2), |count| count.parse())?;
+        singe_cuda_emulator::install(EmulatorOptions {
+            topology: Topology::node(count),
+            ..Default::default()
+        })?;
+    }
 
-    for id in 0..Device::count()? {
+    let count = u32::try_from(COUNT)?;
+    let device_count = Device::count()?;
+
+    for id in 0..device_count {
         let device = Device::new(id);
         device.set_current()?;
         let context = Context::create()?;
@@ -109,6 +113,6 @@ fn run() -> anyhow::Result<()> {
         anyhow::ensure!(wrong.is_none(), "device {id} has a wrong sum at {wrong:?}");
     }
 
-    println!("add of {COUNT} floats succeeded on {device_count} emulated GPUs");
+    println!("add of {COUNT} floats succeeded on {device_count} GPUs");
     Ok(())
 }

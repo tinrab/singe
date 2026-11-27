@@ -1,6 +1,6 @@
 //! Run NCCL's host one-sided operations on emulated GPUs: each rank puts its values into the next rank's window with a signal, and signals the previous rank without data.
 //!
-//! Pass the number of GPUs as the first argument; the default is 4.
+//! Pass the number of GPUs as the first argument, or set `SINGE_EMULATOR` to `gpu:` and a count to run on virtual GPUs instead; the default is 4.
 
 use std::env;
 
@@ -23,12 +23,16 @@ fn main() -> anyhow::Result<()> {
 }
 
 fn run() -> anyhow::Result<()> {
-    let ranks: usize = env::args().nth(1).map_or(Ok(4), |count| count.parse())?;
-    singe_cuda_emulator::install(EmulatorOptions {
-        topology: Topology::node(ranks),
-        ..Default::default()
-    })?;
-    let devices: Vec<Device> = (0..i32::try_from(ranks)?).map(Device::new).collect();
+    if !singe_cuda_emulator::install_from_env()? {
+        let count: usize = env::args().nth(1).map_or(Ok(4), |count| count.parse())?;
+        singe_cuda_emulator::install(EmulatorOptions {
+            topology: Topology::node(count),
+            ..Default::default()
+        })?;
+    }
+
+    let devices: Vec<Device> = (0..Device::count()?).map(Device::new).collect();
+    let ranks = devices.len();
     let group = LocalCommunicatorGroup::create(&devices)?;
 
     // The first `COUNT` values are what a rank sends, and the next `COUNT` receive what the previous rank sends.
@@ -117,7 +121,7 @@ fn run() -> anyhow::Result<()> {
         );
     }
 
-    println!("one-sided ring of {COUNT} floats per rank succeeded on {ranks} emulated GPUs");
+    println!("one-sided ring of {COUNT} floats per rank succeeded on {ranks} GPUs");
 
     drop(buffers);
     Ok(group.destroy()?)

@@ -1,7 +1,7 @@
 //! Run NCCL device-API kernels on emulated GPUs: an all-reduce through symmetric memory and LSA barriers, compiled from `kernels/lsa.cu`.
 //! Before the all-reduce, each rank reads the next rank's window through the pointer `ncclGetLsaDevicePointer` returns.
 //!
-//! Pass the number of GPUs as the first argument; the default is 4.
+//! Pass the number of GPUs as the first argument, or set `SINGE_EMULATOR` to `gpu:` and a count to run on virtual GPUs instead; the default is 4.
 
 use std::env;
 
@@ -35,12 +35,16 @@ fn main() -> anyhow::Result<()> {
 }
 
 fn run() -> anyhow::Result<()> {
-    let ranks: usize = env::args().nth(1).map_or(Ok(4), |count| count.parse())?;
-    singe_cuda_emulator::install(EmulatorOptions {
-        topology: Topology::node(ranks),
-        ..Default::default()
-    })?;
-    let devices: Vec<Device> = (0..i32::try_from(ranks)?).map(Device::new).collect();
+    if !singe_cuda_emulator::install_from_env()? {
+        let count: usize = env::args().nth(1).map_or(Ok(4), |count| count.parse())?;
+        singe_cuda_emulator::install(EmulatorOptions {
+            topology: Topology::node(count),
+            ..Default::default()
+        })?;
+    }
+
+    let devices: Vec<Device> = (0..Device::count()?).map(Device::new).collect();
+    let ranks = devices.len();
     let group = LocalCommunicatorGroup::create(&devices)?;
 
     let mut buffers = group.map_ranks(|rank| {
@@ -173,7 +177,7 @@ fn run() -> anyhow::Result<()> {
     }
 
     println!(
-        "lsa all-reduce of {COUNT} floats and {ROUNDS} barrier rounds succeeded on {ranks} emulated GPUs"
+        "lsa all-reduce of {COUNT} floats and {ROUNDS} barrier rounds succeeded on {ranks} GPUs"
     );
 
     drop(buffers);

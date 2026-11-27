@@ -1,16 +1,9 @@
-use std::{
-    collections::HashMap,
-    ffi::c_int,
-    sync::{Mutex, OnceLock},
-};
+use std::{collections::HashMap, ffi::c_int, sync::Mutex};
 
 use singe_nccl_sys::ncclResult_t;
-use singe_ptx::emulator::{Agent, ExecutionError, HostMemory};
+use singe_ptx::emulator::{ExecutionError, HostMemory};
 
-use crate::{
-    machine::Machine,
-    nccl::{cuda, invalid, lock},
-};
+use crate::nccl::{Outcome, invalid, lock};
 
 /// Bytes of `ncclGinProxyGpuCtx_t`, which NCCL defines only in its device headers.
 const CONTEXT_BYTES: u64 = 80;
@@ -84,12 +77,43 @@ impl Registry {
     }
 }
 
-/// The proxy's state, shared between the host API and the agent on the emulator's worker.
+/// The proxy's state, shared between the host API and the backend's proxy.
 ///
-/// No thread holds it while waiting for the worker, since the agent locks it between scheduler steps.
+/// No thread holds it while waiting for the PTX emulator's worker, since the PTX backend's agent locks it between scheduler steps.
 static REGISTRY: Mutex<Option<Registry>> = Mutex::new(None);
 
-static AGENT: OnceLock<Agent> = OnceLock::new();
+/// The memory the proxy reads descriptors from and performs them in, through the backend that owns it.
+pub(crate) trait ProxyMemory {
+    fn read(&mut self, address: u64, len: usize) -> Result<Vec<u8>, ExecutionError>;
+
+    fn write(&mut self, address: u64, bytes: &[u8]) -> Result<(), ExecutionError>;
+
+    fn copy(&mut self, source: u64, destination: u64, len: usize) -> Result<(), ExecutionError>;
+}
+
+impl ProxyMemory for HostMemory<'_> {
+    fn read(&mut self, address: u64, len: usize) -> Result<Vec<u8>, ExecutionError> {
+        Ok(Self::read(self, address, len)?.to_vec())
+    }
+
+    fn write(&mut self, address: u64, bytes: &[u8]) -> Result<(), ExecutionError> {
+        Self::write(self, address, bytes)
+    }
+
+    fn copy(&mut self, source: u64, destination: u64, len: usize) -> Result<(), ExecutionError> {
+        Self::copy(self, source, destination, len)
+    }
+}
+
+fn read_u32(memory: &mut impl ProxyMemory, address: u64) -> Result<u32, ExecutionError> {
+    let bytes = memory.read(address, 4)?;
+    Ok(u32::from_le_bytes(bytes.as_chunks::<4>().0[0]))
+}
+
+fn read_u64(memory: &mut impl ProxyMemory, address: u64) -> Result<u64, ExecutionError> {
+    let bytes = memory.read(address, 8)?;
+    Ok(u64::from_le_bytes(bytes.as_chunks::<8>().0[0]))
+}
 
 fn with_registry<T>(body: impl FnOnce(&mut Registry) -> T) -> T {
     let mut registry = lock(&REGISTRY);
@@ -132,7 +156,7 @@ impl Layout {
     }
 
     /// Returns the bytes of the whole block: the context array, each context's state, and the signal shadows.
-    fn bytes(&self) -> u64 {
+    pub(crate) fn bytes(&self) -> u64 {
         let contexts = self.contexts as u64;
         self.array_bytes()
             + contexts * self.context_bytes()
@@ -150,23 +174,25 @@ pub(crate) fn write_at(bytes: &mut [u8], offset: usize, value: &[u8]) {
     bytes[offset..offset + value.len()].copy_from_slice(value);
 }
 
-/// Allocates a rank's GIN state on `device`, writes its context array, and proxies its queues from now on.
+/// Lays out a rank's GIN state in the block at `base`, hands the block's bytes to `write`, and proxies its queues from now on.
 ///
+/// The block holds `layout.bytes()` bytes: the context array, then zeros.
 /// `owner` is the device communicator's resource window, which [`uninstall`] takes.
+/// The backend must call [`poll`] repeatedly once this returns.
 pub(crate) fn install(
-    machine: &Machine,
     layout: &Layout,
-    device: usize,
+    base: u64,
     clique: usize,
     rank: usize,
     owner: u64,
+    write: impl FnOnce(Vec<u8>) -> Outcome,
 ) -> Result<Placement, ncclResult_t> {
-    let base = machine.allocate(device, layout.bytes()).map_err(cuda)?;
     let ranks = layout.ranks as u64;
     let rank_count = c_int::try_from(layout.ranks).map_err(invalid)?;
-    let mut array = vec![0; layout.contexts * CONTEXT_BYTES as usize];
+    let mut block = vec![0; usize::try_from(layout.bytes()).map_err(invalid)?];
     let mut contexts = Vec::with_capacity(layout.contexts);
-    let (entries, _) = array.as_chunks_mut::<{ CONTEXT_BYTES as usize }>();
+    let (entries, _) = block[..layout.contexts * CONTEXT_BYTES as usize]
+        .as_chunks_mut::<{ CONTEXT_BYTES as usize }>();
     for (index, entry) in entries.iter_mut().enumerate() {
         let queues = base + layout.array_bytes() + index as u64 * layout.context_bytes();
         let producers = queues + ranks * u64::from(layout.queue_size) * DESCRIPTOR_BYTES;
@@ -210,14 +236,11 @@ pub(crate) fn install(
         });
     }
 
-    machine
-        .host(move |memory| memory.write(base, &array))
-        .map_err(cuda)?;
+    write(block)?;
     with_registry(|registry| {
         registry.contexts.extend(contexts);
         registry.blocks.insert(owner, base);
     });
-    AGENT.get_or_init(|| machine.emulator.add_agent(poll));
     Ok(Placement {
         handle: base,
         shadows: base + layout.array_bytes() + layout.contexts as u64 * layout.context_bytes(),
@@ -301,14 +324,14 @@ pub(crate) fn resolve(
     with_registry(|registry| registry.window_address(clique, handle, rank, offset, len))
 }
 
-fn add(memory: &mut HostMemory<'_>, address: u64, value: u64) -> Result<(), ExecutionError> {
-    let current: u64 = memory.read_value(address)?;
-    memory.write_value(address, current.wrapping_add(value))
+fn add(memory: &mut impl ProxyMemory, address: u64, value: u64) -> Result<(), ExecutionError> {
+    let current = read_u64(memory, address)?;
+    memory.write(address, &current.wrapping_add(value).to_le_bytes())
 }
 
 /// Performs one descriptor that rank `context.rank` posted for `peer`.
 fn perform(
-    memory: &mut HostMemory<'_>,
+    memory: &mut impl ProxyMemory,
     registry: &Registry,
     context: &Context,
     peer: usize,
@@ -406,17 +429,18 @@ fn perform(
     Ok(())
 }
 
-/// Performs every complete descriptor the ranks have posted, in order per peer queue, and advances the consumer indices.
-fn poll(memory: &mut HostMemory<'_>) -> Result<(), ExecutionError> {
+/// Performs every complete descriptor the ranks have posted, in order per peer queue, advances the consumer indices, and returns whether it performed any.
+pub(crate) fn poll(memory: &mut impl ProxyMemory) -> Result<bool, ExecutionError> {
     let mut guard = lock(&REGISTRY);
     let Some(registry) = guard.as_mut() else {
-        return Ok(());
+        return Ok(false);
     };
+    let mut has_performed = false;
     for index in 0..registry.contexts.len() {
         for peer in 0..registry.contexts[index].ranks {
             let context = &registry.contexts[index];
             let peer_offset = 4 * peer as u64;
-            let produced: u32 = memory.read_value(context.producers + peer_offset)?;
+            let produced = read_u32(memory, context.producers + peer_offset)?;
             let mut consumed = context.consumed[peer];
             while consumed != produced {
                 let slot = context.queues
@@ -424,15 +448,19 @@ fn poll(memory: &mut HostMemory<'_>) -> Result<(), ExecutionError> {
                         + u64::from(consumed & (context.queue_size - 1)))
                         * DESCRIPTOR_BYTES;
                 let Some(descriptor) =
-                    Descriptor::decode(memory.read(slot, DESCRIPTOR_BYTES as usize)?)
+                    Descriptor::decode(&memory.read(slot, DESCRIPTOR_BYTES as usize)?)
                 else {
                     break;
                 };
                 perform(memory, registry, context, peer, &descriptor)?;
                 memory.write(slot, &[0; DESCRIPTOR_BYTES as usize])?;
                 consumed = consumed.wrapping_add(1);
-                memory.write_value(context.last_visible_get + peer_offset, consumed)?;
-                memory.write_value(context.consumers + peer_offset, consumed)?;
+                memory.write(
+                    context.last_visible_get + peer_offset,
+                    &consumed.to_le_bytes(),
+                )?;
+                memory.write(context.consumers + peer_offset, &consumed.to_le_bytes())?;
+                has_performed = true;
             }
 
             registry.contexts[index].consumed[peer] = consumed;
@@ -440,5 +468,5 @@ fn poll(memory: &mut HostMemory<'_>) -> Result<(), ExecutionError> {
     }
 
     drop(guard);
-    Ok(())
+    Ok(has_performed)
 }

@@ -2,7 +2,10 @@ mod context;
 mod peer;
 mod validation;
 
-use singe_cuda::{stream::StreamFlags, testing::is_unavailable as is_cuda_unavailable};
+use singe_cuda::{
+    stream::StreamFlags,
+    testing::{DeviceLock, is_unavailable as is_cuda_unavailable},
+};
 
 use crate::{
     backend::cuda::{self, context::CudaExecutionContext, test_support::assert_device_mismatch},
@@ -23,6 +26,11 @@ fn assert_unsupported_device_details<T>(result: Result<T>, expected: &str) {
             ..
         }) if details == expected
     ));
+}
+
+fn maybe_lock_emulated_device() -> Option<DeviceLock> {
+    singe_cuda_emulator::install_from_env().expect("the backend in `SINGE_EMULATOR` installs");
+    maybe_lock_device()
 }
 
 fn available_device_count() -> Option<i32> {

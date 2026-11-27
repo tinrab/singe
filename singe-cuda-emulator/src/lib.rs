@@ -1,7 +1,11 @@
-//! Emulated CUDA and NCCL on the CPU.
+//! Emulated CUDA and NCCL on the CPU, or on virtual GPUs carved out of one real GPU.
 //!
-//! Programs built on `singe-cuda` and `singe-nccl` run unchanged on emulated GPUs, with no GPU, CUDA, or NCCL installed.
-//! Call [`install`] before the first CUDA or NCCL call.
+//! Programs built on `singe-cuda` and `singe-nccl` run unchanged on several GPUs that are not there.
+//! Call one of the installers before the first CUDA or NCCL call:
+//!
+//! - [`install`] emulates GPUs that run PTX on the CPU, with no GPU, CUDA, or NCCL installed.
+//! - [`install_on_gpu`] splits one real GPU's SMs into virtual GPUs, where kernels, copies, and the NVIDIA libraries run natively and only device identity and NCCL are served by this crate.
+//! - [`install_from_env`] installs whichever of the two the `SINGE_EMULATOR` environment variable names.
 //!
 //! # Example
 //!
@@ -19,34 +23,90 @@
 //! ```
 
 mod driver;
+mod gpu;
 mod machine;
 mod memory;
 mod nccl;
 mod runtime;
 
 use std::{
-    io,
+    env, io,
     sync::{Mutex, PoisonError},
 };
 
-use singe_cuda_sys::LoadError;
-use singe_ptx::emulator::{Emulator, EmulatorOptions, ExecutionError};
+use singe_cuda_sys::{LoadError, driver::CUresult};
+use singe_ptx::emulator::{Emulator, EmulatorOptions, ExecutionError, Topology};
 
 use crate::machine::{Machine, State};
 
-/// Why [`install`] failed.
+/// Why [`install`], [`install_on_gpu`], or [`install_from_env`] failed.
 #[derive(Debug, thiserror::Error)]
 pub enum InstallError {
     /// A CUDA or NCCL function ran before the emulator was installed, so the real library is already in use.
     #[error("a CUDA or NCCL library is already in use")]
     AlreadyLoaded(#[from] LoadError),
-    /// The emulator is already installed with another topology.
-    #[error("emulator is already installed with another topology")]
+    /// An emulator is already installed with other options, or the other backend is.
+    #[error("emulator is already installed with other options")]
     Installed,
     /// The emulator would not start.
     #[error("failed to start the emulator")]
     Start(#[from] io::Error),
+    /// The real CUDA driver or runtime behind the virtual GPUs would not load.
+    #[error("the real CUDA libraries are unavailable")]
+    Unavailable(#[source] LoadError),
+    /// The real CUDA driver or runtime lacks a function the virtual GPUs need.
+    #[error("the real CUDA libraries have no `{0}`")]
+    Missing(&'static str),
+    /// A real CUDA call made while creating the virtual GPUs failed.
+    #[error("`{call}` failed with {status:?} while creating the virtual GPUs")]
+    Cuda {
+        /// The CUDA function that failed.
+        call: &'static str,
+        /// The status it returned.
+        status: CUresult,
+    },
+    /// The real GPU cannot be split into as many partitions as the topology has devices.
+    #[error(
+        "the GPU splits into at most {available} partitions, fewer than the {requested} devices asked for"
+    )]
+    Partitions {
+        /// The number of virtual devices asked for.
+        requested: usize,
+        /// The most partitions the GPU allows.
+        available: usize,
+    },
+    /// `SINGE_EMULATOR` holds no topology, such as `4`, `2x2`, `gpu:4`, or `gpu:2x2`.
+    #[error(
+        "the `SINGE_EMULATOR` variable must hold a device count or nodes and devices per node, such as `4` or `2x2`, after an optional `gpu:`, not `{0}`"
+    )]
+    Variable(String),
 }
+
+/// How [`install_on_gpu`] carves virtual GPUs out of a real one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GpuOptions {
+    /// The virtual devices and how they are grouped into nodes.
+    pub topology: Topology,
+    /// The CUDA ordinal of the real GPU that runs every virtual device.
+    pub physical_device: i32,
+    /// The memory each virtual device reports and may allocate through the CUDA functions.
+    ///
+    /// When `None`, the real GPU's free memory, less a reserve for the libraries' own allocations, is split evenly.
+    pub device_bytes: Option<usize>,
+}
+
+impl Default for GpuOptions {
+    fn default() -> Self {
+        Self {
+            topology: Topology::node(2),
+            physical_device: 0,
+            device_bytes: None,
+        }
+    }
+}
+
+/// Serializes the installers, so two threads cannot install different machines.
+static INSTALLING: Mutex<()> = Mutex::new(());
 
 /// Starts an emulated machine with `options` and serves CUDA and NCCL from it for the rest of the process.
 ///
@@ -56,10 +116,13 @@ pub enum InstallError {
 ///
 /// # Errors
 ///
-/// Returns an error if a CUDA or NCCL function already ran, the emulator is installed with another topology, or the emulator would not start.
+/// Returns an error if a CUDA or NCCL function already ran, the emulator is installed with another topology, the virtual GPUs are installed, or the emulator would not start.
 pub fn install(mut options: EmulatorOptions) -> Result<(), InstallError> {
-    static INSTALLING: Mutex<()> = Mutex::new(());
     let _guard = INSTALLING.lock().unwrap_or_else(PoisonError::into_inner);
+    if gpu::installed().is_some() {
+        return Err(InstallError::Installed);
+    }
+
     if let Some(machine) = machine::installed() {
         return if machine.topology == options.topology {
             Ok(())
@@ -85,6 +148,71 @@ pub fn install(mut options: EmulatorOptions) -> Result<(), InstallError> {
         device_bytes,
         state: Mutex::new(State::new(count)),
     })
+}
+
+/// Carves virtual GPUs out of a real one with `options` and serves CUDA and NCCL through them for the rest of the process.
+///
+/// Each virtual device is a green context on its own partition of the real GPU's SMs, so kernels of different virtual devices run side by side.
+/// Every virtual device shares the real GPU's address space, so peer access within a node always succeeds.
+/// Functions that name a device, a context, or a memory location are virtualized; every other function goes to the real driver or runtime unchanged.
+/// Installing again with the same options does nothing.
+///
+/// Unless `CUDA_MODULE_LOADING` is already set, this sets it to `EAGER` before the real driver starts.
+/// Under lazy loading, a kernel loads when it is first launched, and on one real GPU that load waits for running kernels of every virtual device, so device-API kernels that wait for each other would never finish.
+/// Call this before the program starts other threads, since it changes the environment.
+///
+/// # Errors
+///
+/// Returns an error if a CUDA or NCCL function already ran, an emulator is installed with other options, the real CUDA libraries are unavailable, a CUDA call made while creating the virtual GPUs fails, or the GPU cannot be split into as many partitions as the topology has devices.
+pub fn install_on_gpu(options: GpuOptions) -> Result<(), InstallError> {
+    let _guard = INSTALLING.lock().unwrap_or_else(PoisonError::into_inner);
+    if machine::installed().is_some() {
+        return Err(InstallError::Installed);
+    }
+    gpu::install(options)
+}
+
+/// Installs what the `SINGE_EMULATOR` environment variable asks for, and returns whether it asked for anything.
+///
+/// The variable holds a topology: a device count, such as `4`, for one node, or nodes and devices per node, such as `2x2`.
+/// A bare topology installs PTX-emulated devices; one after `gpu:`, such as `gpu:4`, installs virtual GPUs on GPU 0.
+/// When the variable is unset, nothing is installed and CUDA calls reach the real libraries.
+///
+/// # Errors
+///
+/// Returns an error if the variable holds anything else, or if the installer fails.
+pub fn install_from_env() -> Result<bool, InstallError> {
+    let Ok(value) = env::var("SINGE_EMULATOR") else {
+        return Ok(false);
+    };
+    let (is_gpu, topology) = value
+        .strip_prefix("gpu:")
+        .map_or((false, value.as_str()), |topology| (true, topology));
+    let topology = parse_topology(topology).ok_or_else(|| InstallError::Variable(value.clone()))?;
+    if is_gpu {
+        install_on_gpu(GpuOptions {
+            topology,
+            ..GpuOptions::default()
+        })?;
+    } else {
+        install(EmulatorOptions {
+            topology,
+            ..Default::default()
+        })?;
+    }
+    Ok(true)
+}
+
+/// Parses `4` as one node of 4 devices and `2x4` as 2 nodes of 4 devices.
+fn parse_topology(text: &str) -> Option<Topology> {
+    let topology = match text.split_once('x') {
+        Some((nodes, devices_per_node)) => Topology {
+            nodes: nodes.parse().ok()?,
+            devices_per_node: devices_per_node.parse().ok()?,
+        },
+        None => Topology::node(text.parse().ok()?),
+    };
+    (topology.device_count() > 0).then_some(topology)
 }
 
 /// Returns the installed emulator, for host work such as reading device memory in a check.

@@ -1,6 +1,6 @@
 [package]
 name = "singe-cuda-emulator"
-description = "Emulated CUDA and NCCL on the CPU."
+description = "Emulated CUDA and NCCL on the CPU, or on virtual GPUs carved out of one real GPU."
 version = "0.2.0"
 edition.workspace = true
 rust-version.workspace = true
@@ -10,12 +10,20 @@ license-file.workspace = true
 readme = "README.md"
 keywords = ["cuda", "nccl", "emulator", "ptx"]
 categories = ["emulators", "development-tools::testing"]
-include.workspace = true
+include = [
+    "src/**/*.rs",
+    "kernels/fold.ptx",
+    "/Cargo.toml",
+    "/README.md",
+    "/LICENSE*",
+    "/dist/katex_header.html",
+]
 
 [dependencies]
 singe-ptx.workspace = true
 singe-cuda-sys = { workspace = true, features = ["driver_13_4", "runtime_13_4"] }
 singe-nccl-sys = { workspace = true, features = ["nccl_2_32"] }
+singe-loader.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]

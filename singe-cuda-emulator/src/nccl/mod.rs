@@ -1,7 +1,9 @@
-mod collective;
-mod gin;
+pub(crate) mod backend;
+pub(crate) mod collective;
+pub(crate) mod gin;
 mod one_sided;
-mod reduce;
+mod ptx;
+pub(crate) mod reduce;
 mod symmetric;
 
 use std::{
@@ -13,7 +15,6 @@ use std::{
         Arc, Mutex,
         atomic::{AtomicU64, Ordering},
     },
-    task::Poll,
 };
 
 use singe_cuda_sys::{driver::size_t, runtime::cudaStream_t};
@@ -21,13 +22,12 @@ use singe_nccl_sys::{
     ncclCollConfig_t, ncclComm_t, ncclConfig_t, ncclDataType_t, ncclRedOp_t, ncclResult_t,
     ncclScalarResidence_t, ncclUniqueId,
 };
-use singe_ptx::emulator::{ExecutionError, HostMemory};
 
 use crate::{
-    last_fault,
-    machine::{Machine, index, machine, provide_symbols, store},
+    machine::{index, provide_symbols, store},
     nccl::{
-        collective::{Clique, Contribution, Key, Kind, Part, Split, lock, poll_parts},
+        backend::backend,
+        collective::{Clique, Contribution, Key, Kind, Part, Split, lock},
         reduce::{DataType, Reduction, Scalar},
         symmetric::Symmetric,
     },
@@ -36,7 +36,7 @@ use crate::{
 /// The NCCL version the emulator reports, 2.32.3.
 const VERSION: c_int = 23203;
 
-type Outcome = Result<(), ncclResult_t>;
+pub(crate) type Outcome = Result<(), ncclResult_t>;
 
 struct Communicator {
     clique: Arc<Clique>,
@@ -90,20 +90,16 @@ fn outcome(body: impl FnOnce() -> Outcome) -> ncclResult_t {
     }
 }
 
-fn emulated() -> Result<&'static Machine, ncclResult_t> {
-    machine().map_err(|_| ncclResult_t::ncclSystemError)
-}
-
-fn invalid<T>(_: T) -> ncclResult_t {
+pub(crate) fn invalid<T>(_: T) -> ncclResult_t {
     ncclResult_t::ncclInvalidArgument
 }
 
-fn cuda<T>(_: T) -> ncclResult_t {
+pub(crate) fn cuda<T>(_: T) -> ncclResult_t {
     ncclResult_t::ncclUnhandledCudaError
 }
 
 /// Returns the key that identifies a clique to the GIN proxy and to window handles.
-fn clique_key(clique: &Arc<Clique>) -> usize {
+pub(crate) fn clique_key(clique: &Arc<Clique>) -> usize {
     Arc::as_ptr(clique).addr()
 }
 
@@ -230,11 +226,11 @@ unsafe extern "C" fn error_string(result: ncclResult_t) -> *const c_char {
 }
 
 unsafe extern "C" fn last_error(comm: ncclComm_t) -> *const c_char {
-    let fault = caller(comm).map_or_else(
-        |_| last_fault(),
-        |caller| emulated().ok()?.device(caller.device).ok()?.fault(),
+    let failure = caller(comm).map_or_else(
+        |_| backend().ok()?.last_failure(),
+        |caller| backend().ok()?.failure(caller.device),
     );
-    let message = fault.map_or_else(String::new, |fault| fault.to_string());
+    let message = failure.unwrap_or_default();
     let message = CString::new(message.replace('\0', "")).unwrap_or_default();
     LAST_ERROR.with_borrow_mut(|last| {
         *last = message;
@@ -253,7 +249,7 @@ fn add_communicator(
     device: usize,
     pending: Option<(Arc<Split>, usize)>,
 ) -> Result<usize, ncclResult_t> {
-    let handle = emulated()?.state().handle();
+    let handle = backend()?.handle();
     with_nccl(|nccl| {
         nccl.communicators.insert(
             handle,
@@ -277,14 +273,14 @@ fn add_communicator(
 }
 
 fn init(comm: *mut ncclComm_t, ranks: c_int, id: ncclUniqueId, rank: c_int) -> Outcome {
-    let machine = emulated()?;
+    let backend = backend()?;
     let ranks = usize::try_from(ranks).map_err(invalid)?;
     let rank = usize::try_from(rank).map_err(invalid)?;
     if ranks == 0 || rank >= ranks {
         return Err(ncclResult_t::ncclInvalidArgument);
     }
 
-    let device = machine.runtime_device().map_err(cuda)?;
+    let device = backend.current_device()?;
     let clique = with_nccl(|nccl| {
         let clique = nccl
             .cliques
@@ -326,7 +322,7 @@ unsafe extern "C" fn init_all(
     devices: *const c_int,
 ) -> ncclResult_t {
     outcome(|| {
-        let machine = emulated()?;
+        let backend = backend()?;
         let count = usize::try_from(count).map_err(invalid)?;
         if comms.is_null() || count == 0 {
             return Err(ncclResult_t::ncclInvalidArgument);
@@ -340,7 +336,10 @@ unsafe extern "C" fn init_all(
                 // SAFETY: the caller passes `count` device ordinals.
                 index(unsafe { *devices.add(rank) }).map_err(invalid)?
             };
-            machine.device(device).map_err(invalid)?;
+            if device >= backend.device_count() {
+                return Err(ncclResult_t::ncclInvalidArgument);
+            }
+
             let handle = join(Arc::clone(&clique), rank, device)?;
             // SAFETY: the caller passes `count` output slots.
             unsafe { comms.add(rank).write(ptr::without_provenance_mut(handle)) };
@@ -435,12 +434,7 @@ unsafe extern "C" fn deregister_buffer(comm: ncclComm_t, _handle: *mut c_void) -
 unsafe extern "C" fn async_error(comm: ncclComm_t, error: *mut ncclResult_t) -> ncclResult_t {
     outcome(|| {
         let device = caller(comm)?.device;
-        let is_faulted = emulated()?
-            .device(device)
-            .map_err(invalid)?
-            .fault()
-            .is_some();
-        let value = if is_faulted {
+        let value = if backend()?.failure(device).is_some() {
             ncclResult_t::ncclInvalidUsage
         } else {
             ncclResult_t::ncclSuccess
@@ -503,27 +497,12 @@ unsafe extern "C" fn group_end() -> ncclResult_t {
             }
         }
 
+        let backend = backend()?;
         for (stream, device, parts) in streams {
-            submit_parts(stream, device, parts)?;
+            backend.issue(stream, device, parts)?;
         }
         Ok(())
     })
-}
-
-/// Queues `task` on `stream` of `device`.
-fn submit(
-    stream: cudaStream_t,
-    device: usize,
-    task: impl FnMut(&mut HostMemory<'_>) -> Poll<Result<(), ExecutionError>> + Send + 'static,
-) -> Outcome {
-    let stream = emulated()?.stream(stream, device).map_err(invalid)?;
-    drop(stream.host_task(task).map_err(cuda)?);
-    Ok(())
-}
-
-/// Queues `parts` on a stream as one host task that finishes when all of them ran.
-fn submit_parts(stream: cudaStream_t, device: usize, mut parts: Vec<Part>) -> Outcome {
-    submit(stream, device, move |memory| poll_parts(&mut parts, memory))
 }
 
 /// Issues one rank's part of an operation, now or when the enclosing group ends.
@@ -584,7 +563,7 @@ fn issue(
             Some(part)
         }
     });
-    ungrouped.map_or(Ok(()), |part| submit_parts(stream, device, vec![part]))
+    ungrouped.map_or(Ok(()), |part| backend()?.issue(stream, device, vec![part]))
 }
 
 /// Resolves a reduction, including the scaled sums a communicator created.

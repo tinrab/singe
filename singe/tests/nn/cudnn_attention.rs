@@ -421,8 +421,8 @@ fn test_paged_attention_through_cudnn_matches_generated_kernels() {
                         case.query_offsets.len() == 2,
                         "{label}: cuDNN runs steps of one sequence only"
                     );
-                    assert_rows_close(&actual[0], &expected[0], &case, OUTPUT_TOLERANCE, &label);
-                    assert_rows_close(&actual[1], &expected[1], &case, LSE_TOLERANCE, &label);
+                    assert_rows_close(&actual[0], &expected[0], case, OUTPUT_TOLERANCE, &label);
+                    assert_rows_close(&actual[1], &expected[1], case, LSE_TOLERANCE, &label);
                 }
             }
         }

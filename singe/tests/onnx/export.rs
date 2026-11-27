@@ -1,6 +1,6 @@
 #![cfg(feature = "onnx")]
 
-use std::collections::HashMap;
+use std::{collections::HashMap, env, fs, path::PathBuf};
 
 use prost::Message;
 use singe::{
@@ -272,12 +272,12 @@ fn host(tensor: &Tensor) -> Vec<f64> {
 }
 
 fn record_operation_export(name: &str, bytes: &[u8], inputs: &[Tensor], outputs: &[Tensor]) {
-    let Some(directory) = std::env::var_os("SINGE_ONNX_EXPORT_DIR") else {
+    let Some(directory) = env::var_os("SINGE_ONNX_EXPORT_DIR") else {
         return;
     };
-    let directory = std::path::PathBuf::from(directory).join("operations");
-    std::fs::create_dir_all(&directory).unwrap();
-    std::fs::write(directory.join(format!("{name}.onnx")), bytes).unwrap();
+    let directory = PathBuf::from(directory).join("operations");
+    fs::create_dir_all(&directory).unwrap();
+    fs::write(directory.join(format!("{name}.onnx")), bytes).unwrap();
     let describe = |tensor: &Tensor| {
         serde_json::json!({
             "dtype": tensor.data_type().to_string(),
@@ -289,7 +289,7 @@ fn record_operation_export(name: &str, bytes: &[u8], inputs: &[Tensor], outputs:
         "inputs": inputs.iter().map(describe).collect::<Vec<_>>(),
         "outputs": outputs.iter().map(describe).collect::<Vec<_>>(),
     });
-    std::fs::write(
+    fs::write(
         directory.join(format!("{name}.json")),
         serde_json::to_vec_pretty(&case).unwrap(),
     )
@@ -356,7 +356,7 @@ fn test_operations_export_as_onnx_operators_and_roundtrip() {
                 p.logical_not()?,
             ])
         }),
-        ("bitwise", vec![whole.clone(), shifts.clone()], |x| {
+        ("bitwise", vec![whole.clone(), shifts], |x| {
             Ok(vec![
                 x[0].bitwise_and(&x[1])?,
                 x[0].bitwise_or(&x[1])?,
@@ -440,12 +440,7 @@ fn test_operations_export_as_onnx_operators_and_roundtrip() {
         ),
         (
             "rotary",
-            vec![
-                heads.clone(),
-                cos.clone(),
-                sin.clone(),
-                sines(&[2, 3, 4], 1.0),
-            ],
+            vec![heads.clone(), cos, sin, sines(&[2, 3, 4], 1.0)],
             |x| {
                 Ok(vec![
                     x[0].rotary_embedding(&x[1], &x[2])?,
@@ -458,7 +453,7 @@ fn test_operations_export_as_onnx_operators_and_roundtrip() {
         (
             "attention",
             vec![
-                heads.clone(),
+                heads,
                 sines(&[1, 1, 5, 4], 0.8),
                 sines(&[1, 1, 5, 4], -1.2),
                 sines(&[1, 1, 3, 5], 0.5),
@@ -574,7 +569,7 @@ fn test_operations_export_as_onnx_operators_and_roundtrip() {
         ("promotion", vec![a.clone(), whole], |x| {
             Ok(vec![x[0].add(&x[1])?])
         }),
-        ("selections", vec![a.clone(), b.clone()], |x| {
+        ("selections", vec![a, b.clone()], |x| {
             let selected = x[0].masked_select(&x[0].greater(&x[1])?)?;
             Ok(vec![
                 selected.clone(),

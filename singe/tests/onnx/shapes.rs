@@ -367,7 +367,7 @@ fn test_programs_export_models_with_symbolic_dimensions_at_any_chosen_size() {
                 .map(|index| f32::from(i16::try_from(index % 17 - 8).unwrap()) / 8.0)
                 .collect::<Vec<_>>();
             let input = Tensor::from_vec(device, shape, values).unwrap();
-            let bindings = HashMap::from([("x".to_owned(), input.clone())]);
+            let bindings = HashMap::from([("x".to_owned(), input)]);
             let expected = model.run_ordered(&bindings).unwrap();
             let program = CudaExport::new(architecture)
                 .without_libraries()
