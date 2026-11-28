@@ -5,11 +5,10 @@ use std::{ptr, sync::Arc, time::Duration};
 use half::{bf16, f16};
 use singe_codegen::{
     abi::Bindings,
-    ir::{Access, AxisKind, Combiner, ElementType, Kernel, OperandRole, Size},
-    schedule::{Schedule, space::operand_lengths},
+    ir::{ElementType, Kernel, OperandRole},
+    schedule::space::operand_lengths,
 };
 use singe_cuda::{
-    device::Device as NativeCudaDevice,
     graph::{ExecutableGraph, GraphInstantiateFlags},
     module::{KernelFunction, LaunchConfig},
     stream::StreamCaptureMode,
@@ -18,7 +17,7 @@ use singe_cuda::{
 use crate::{
     backend::cuda::{
         CudaEvent, CudaStream, EventTiming,
-        codegen::{KernelArtifact, KernelDescription, emit_kernel},
+        codegen::KernelArtifact,
         runtime::{CudaRuntime, runtime_for_device},
         tensor_region::CudaTensorSource,
     },
@@ -27,34 +26,22 @@ use crate::{
     error::{Error, Result},
     shape::Shape,
     tensor::Tensor,
-    utility::{to_i64, to_u64, to_usize},
+    utility::{to_i64, to_usize},
 };
 
-/// The time one kernel took over several launches.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CacheState {
-    Warm,
-    Cold,
-}
+/// The shortest a timed batch of launches lasts, well above the resolution of a CUDA event pair.
+const BATCH: Duration = Duration::from_micros(50);
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Timing {
-    pub median: Duration,
-    pub minimum: Duration,
-    /// The distance between the first and third quartiles.
-    pub spread: Duration,
-}
+/// A compiled kernel, its launch shape, and its argument layout, or `None` for a kernel with no blocks.
+type Prepared = Option<(KernelFunction, LaunchConfig, KernelArtifact)>;
 
-impl Timing {
-    pub(crate) fn of(mut samples: Vec<Duration>) -> Self {
-        samples.sort_unstable();
-        let at = |fraction: usize| samples[(samples.len() - 1) * fraction / 4];
-        Self {
-            median: at(2),
-            minimum: samples[0],
-            spread: at(3).saturating_sub(at(1)),
-        }
-    }
+/// Returns the median of `samples`, which hold one time per round.
+pub(crate) fn median(mut samples: Vec<Duration>) -> Duration {
+    samples.sort_unstable();
+    samples
+        .get(samples.len().saturating_sub(1) / 2)
+        .copied()
+        .unwrap_or_default()
 }
 
 /// Buffers for every launch of one kernel, filled once so every schedule of it sees the same data.
@@ -66,8 +53,6 @@ pub struct KernelBench {
     /// The byte length of each output buffer.
     output_lengths: Vec<usize>,
     outputs: Vec<Tensor>,
-    /// A kernel that reads a buffer twice the L2 cache's size, its input, and its small output.
-    flush: (KernelArtifact, Tensor, Tensor),
 }
 
 impl KernelBench {
@@ -95,13 +80,6 @@ impl KernelBench {
             .iter()
             .map(|&length| bytes_tensor(device, &vec![0; length]))
             .collect::<Result<Vec<_>>>()?;
-        let ordinal = device
-            .cuda_id()
-            .ok_or_else(|| Error::invalid_argument("kernel tuning device"))?;
-        let l2 = to_usize(
-            NativeCudaDevice::new(ordinal).properties()?.l2_cache_size,
-            "l2 cache size",
-        )?;
         Ok(Self {
             device,
             runtime: runtime_for_device(device)?,
@@ -109,7 +87,6 @@ impl KernelBench {
             inputs,
             output_lengths,
             outputs,
-            flush: flush_kernel(device, (2 * l2).max(1 << 20))?,
         })
     }
 
@@ -137,108 +114,73 @@ impl KernelBench {
             .collect()
     }
 
-    /// Times each of `kernels` over `rounds` rounds, timing each once per round in turn so drifting clocks affect them alike.
+    /// Returns `kernels` captured for timing, each as a CUDA graph of back-to-back launches.
     ///
-    /// A CUDA event pair resolves about 2 µs on the development GPU, and stream launches cannot start closer than about 2 µs apart, so each sample replays a CUDA graph of back-to-back launches lasting at least 50 µs and divides by its length, as a compiled graph runs its kernels.
-    /// Batched launches find their data in the L2 cache, as a graph's kernels mostly find what the kernel before them wrote; with `CacheState::Cold`, every launch in a batch follows a kernel that reads twice the L2 cache's size, and the sample subtracts a graph of those reads alone.
-    /// That subtraction leaves the reads' own variation, so cold samples of kernels much shorter than the reads are noisy.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error if a kernel cannot compile, be captured, or launch.
-    pub fn time(
-        &self,
-        kernels: &[KernelArtifact],
-        rounds: usize,
-        cache: CacheState,
-    ) -> Result<Vec<Timing>> {
-        Ok(self
-            .time_rounds(kernels, rounds, cache)?
-            .into_iter()
-            .map(Timing::of)
-            .collect())
-    }
-
-    /// Returns each kernel's time per launch in each round, in the order of `kernels`.
+    /// A CUDA event pair resolves microseconds, and stream launches cannot start closer than that, so each graph lasts at least `BATCH`, as a compiled graph runs its kernels.
+    /// Batched launches find their data in the L2 cache, as a graph's kernels mostly find what the kernel before them wrote, and as choice points are timed.
     ///
     /// # Errors
     ///
     /// Returns an error if a kernel cannot compile, be captured, or launch.
-    pub fn time_rounds(
-        &self,
-        kernels: &[KernelArtifact],
-        rounds: usize,
-        cache: CacheState,
-    ) -> Result<Vec<Vec<Duration>>> {
+    pub fn batches(&self, kernels: &[KernelArtifact]) -> Result<Batches<'_>> {
         let launches = kernels
             .iter()
             .map(|kernel| self.prepared(kernel))
             .collect::<Result<Vec<_>>>()?;
-        let flush = self.prepared(&self.flush.0)?;
         // The buffers come from eager work, which the bench's stream follows before its first capture.
         self.runtime.order_after_eager(self.stream.raw())?;
         self.stream.synchronize()?;
-        let start = CudaEvent::create(self.device, EventTiming::Recorded)?;
-        let end = CudaEvent::create(self.device, EventTiming::Recorded)?;
+        let timer = self.timer()?;
         let buffers = self.buffers()?;
-        let flush_buffers = self.flush_buffers();
-        let graph = |launch: Option<&Prepared>, count: usize| {
-            self.captured(count, || {
-                if cache == CacheState::Cold || launch.is_none() {
-                    self.enqueue(&flush, &flush_buffers)?;
-                }
-                launch.map_or(Ok(()), |launch| self.enqueue(launch, &buffers))
-            })
-        };
-        let replay = |graph: &ExecutableGraph| -> Result<Duration> {
-            let hold = self.stream.hold()?;
-            start.record(&self.stream)?;
-            // SAFETY: the graph's launches address the bench's buffers, which outlive it, and the replay is synchronized before the next one or any read.
-            unsafe {
-                graph.launch_async(self.stream.raw())?;
-            }
-
-            end.record(&self.stream)?;
-            hold.release();
-            end.synchronize()?;
-            if hold.overran() {
-                return Err(Error::unsupported_operation(
-                    "a kernel replay that waits for a stream held until it is enqueued",
-                ));
-            }
-
-            end.elapsed_since(&start)
-        };
         // Each kernel's batch length comes from a graph of ten, whose first replay also warms its module and the clocks.
         let mut graphs = Vec::with_capacity(launches.len());
         for launch in &launches {
-            let probe = graph(Some(launch), 10)?;
-            replay(&probe)?;
-            let per_launch = (replay(&probe)?.as_nanos() / 10).max(1);
+            let probe = self.captured(10, || self.enqueue(launch, &buffers))?;
+            self.replay(&timer, &probe)?;
+            let per_launch = (self.replay(&timer, &probe)?.as_nanos() / 10).max(1);
             let count = BATCH.as_nanos().div_ceil(per_launch).clamp(1, 2000);
             let count = usize::try_from(count).unwrap_or(1);
-            let flushes = if cache == CacheState::Cold {
-                Some(graph(None, count)?)
-            } else {
-                None
-            };
-            let timed = graph(Some(launch), count)?;
-            replay(&timed)?;
-            graphs.push((timed, flushes, count));
+            let timed = self.captured(count, || self.enqueue(launch, &buffers))?;
+            self.replay(&timer, &timed)?;
+            graphs.push((timed, count));
+        }
+        Ok(Batches {
+            bench: self,
+            graphs,
+        })
+    }
+
+    /// Returns a start and an end event for timing replays on the bench's stream.
+    fn timer(&self) -> Result<(CudaEvent, CudaEvent)> {
+        Ok((
+            CudaEvent::create(self.device, EventTiming::Recorded)?,
+            CudaEvent::create(self.device, EventTiming::Recorded)?,
+        ))
+    }
+
+    /// Returns how long one replay of `graph` takes.
+    fn replay(
+        &self,
+        (start, end): &(CudaEvent, CudaEvent),
+        graph: &ExecutableGraph,
+    ) -> Result<Duration> {
+        let hold = self.stream.hold()?;
+        start.record(&self.stream)?;
+        // SAFETY: the graph's launches address the bench's buffers, which `Batches` borrows the bench to keep, and the replay is synchronized before the next one or any read.
+        unsafe {
+            graph.launch_async(self.stream.raw())?;
         }
 
-        let mut samples = vec![Vec::with_capacity(rounds); launches.len()];
-        for _ in 0..rounds.max(1) {
-            for ((timed, flushes, count), samples) in graphs.iter().zip(&mut samples) {
-                let mut elapsed = replay(timed)?;
-                if let Some(flushes) = flushes {
-                    elapsed = elapsed.saturating_sub(replay(flushes)?);
-                }
-
-                samples.push(elapsed / u32::try_from(*count).unwrap_or(u32::MAX));
-            }
+        end.record(&self.stream)?;
+        hold.release();
+        end.synchronize()?;
+        if hold.overran() {
+            return Err(Error::unsupported_operation(
+                "a kernel replay that waits for a stream held until it is enqueued",
+            ));
         }
-        Ok(samples)
+
+        end.elapsed_since(start)
     }
 
     /// Returns a CUDA graph of `count` runs of `body`, which enqueues work on the bench's stream.
@@ -284,15 +226,6 @@ impl KernelBench {
         ))
     }
 
-    fn flush_buffers(&self) -> (Vec<*mut u8>, Vec<*mut u8>) {
-        let address = |tensor: &Tensor| {
-            tensor
-                .tensor_region()
-                .map_or(ptr::null_mut(), |region| region.region().as_ptr())
-        };
-        (vec![address(&self.flush.1)], vec![address(&self.flush.2)])
-    }
-
     fn enqueue(&self, launch: &Prepared, buffers: &(Vec<*mut u8>, Vec<*mut u8>)) -> Result<()> {
         let Some((function, config, generated)) = launch else {
             return Ok(());
@@ -309,63 +242,43 @@ impl KernelBench {
     }
 }
 
-/// The shortest a timed batch of launches lasts, well above the about 2 µs a CUDA event pair resolves.
-const BATCH: Duration = Duration::from_micros(50);
+/// Kernels captured on a bench, which they borrow, since their graphs address its buffers.
+pub struct Batches<'a> {
+    bench: &'a KernelBench,
+    graphs: Vec<(ExecutableGraph, usize)>,
+}
 
-/// A compiled kernel, its launch shape, and its argument layout, or `None` for a kernel with no blocks.
-type Prepared = Option<(KernelFunction, LaunchConfig, KernelArtifact)>;
+impl Batches<'_> {
+    /// Returns each kernel's time per launch in each of `rounds` rounds, in the order they were captured, timing each once per round in turn so drifting clocks affect them alike.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if a replay fails.
+    pub fn time_rounds(&self, rounds: usize) -> Result<Vec<Vec<Duration>>> {
+        let timer = self.bench.timer()?;
+        let mut samples = vec![Vec::with_capacity(rounds); self.graphs.len()];
+        for _ in 0..rounds.max(1) {
+            for ((graph, count), samples) in self.graphs.iter().zip(&mut samples) {
+                samples.push(
+                    self.bench.replay(&timer, graph)? / u32::try_from(*count).unwrap_or(u32::MAX),
+                );
+            }
+        }
+        Ok(samples)
+    }
 
-/// Returns a kernel that sums each 1024 words of a `bytes`-byte buffer into one word, that buffer, and the sums.
-///
-/// Reading leaves the L2 cache holding clean lines, so the kernel timed after it pays only for its own misses, not for writing back the flush's data.
-fn flush_kernel(device: Device, bytes: usize) -> Result<(KernelArtifact, Tensor, Tensor)> {
-    const ROW: u64 = 1024;
-    let mut kernel = Kernel::new("singe_l2_flush");
-    let input = kernel.add_operand(ElementType::U32, OperandRole::Input);
-    let out = kernel.add_operand(ElementType::U32, OperandRole::Output);
-    let rows = kernel.add_size(Size::Argument);
-    let width = kernel.add_size(Size::Static(ROW));
-    let one = kernel.add_size(Size::Static(1));
-    let row = kernel.add_axis(rows, AxisKind::Parallel);
-    let column = kernel.add_axis(width, AxisKind::Reduction);
-    let value = kernel.load(Access {
-        operand: input,
-        base: None,
-        indirect: Vec::new(),
-        strides: vec![(row, width), (column, one)],
-    });
-    let sum = kernel.reduce(Combiner::Sum, vec![column], value);
-    kernel.store(
-        Access {
-            operand: out,
-            base: None,
-            indirect: Vec::new(),
-            strides: vec![(row, one)],
-        },
-        sum,
-    );
-    let words = to_u64(bytes / 4, "flush length")?;
-    let row_count = words.div_ceil(ROW);
-    let bindings = Bindings {
-        sizes: vec![row_count],
-        scalars: Vec::new(),
-    };
-    let generated = emit_kernel(
-        &kernel,
-        Schedule::Rows {
-            threads: 256,
-            vector: 4,
-            tiles: [1, 1],
-        },
-        &bindings,
-        &KernelDescription::default(),
-    )?;
-    let length = |words: u64| to_usize(words * 4, "flush length");
-    Ok((
-        generated,
-        bytes_tensor(device, &vec![1; length(row_count * ROW)?])?,
-        bytes_tensor(device, &vec![0; length(row_count)?])?,
-    ))
+    /// Keeps the kernels at `kept`, in that order.
+    #[must_use]
+    pub fn select(self, kept: &[usize]) -> Self {
+        let mut graphs = self.graphs.into_iter().map(Some).collect::<Vec<_>>();
+        Self {
+            bench: self.bench,
+            graphs: kept
+                .iter()
+                .filter_map(|&at| graphs.get_mut(at)?.take())
+                .collect(),
+        }
+    }
 }
 
 fn bytes_tensor(device: Device, bytes: &[u8]) -> Result<Tensor> {

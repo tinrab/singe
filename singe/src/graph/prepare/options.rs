@@ -104,11 +104,6 @@ impl GraphPrepareOptions {
     #[cfg(feature = "cuda")]
     #[must_use]
     pub fn with_cuda_options(mut self, cuda: GraphCudaOptions) -> Self {
-        // A record may run sibling matmuls as one, which compiling does before any lowering reads records.
-        if cuda.merges_projections() {
-            self.compile = self.compile.with_merged_projections(true);
-        }
-
         self.cuda = cuda;
         self
     }

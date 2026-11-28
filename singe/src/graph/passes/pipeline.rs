@@ -8,10 +8,8 @@ use crate::{
             contiguous::CopyElision,
             decompose_operations, decompose_scaled_dot_product_attention, elide_contiguous_copies,
             fold_grouped_query_attention, fold_small_constants, infer_value_metadata,
-            materialize_contiguous_operands,
-            merge::ProjectionMerge,
-            merge_sibling_projections, prune_dead_nodes_with_map, recognize_attention,
-            recognize_operations, remove_redundant_ops_with_map,
+            materialize_contiguous_operands, merge_sibling_projections, prune_dead_nodes_with_map,
+            recognize_attention, recognize_operations, remove_redundant_ops_with_map,
             validation::{
                 validate_initializers, validate_node_contracts, validate_outputs,
                 validate_value_metadata,
@@ -43,27 +41,6 @@ impl GraphPassPipeline {
     ) -> Self {
         self.cuda_providers = providers;
         self
-    }
-
-    // Returns a pipeline that also runs sibling matmuls as one when their weights must be copied to join, not only when they are joined already.
-    pub(crate) fn with_merged_projections(self, merged: bool) -> Self {
-        if !merged {
-            return self;
-        }
-
-        let cuda_providers = self.cuda_providers;
-        let passes = self
-            .passes
-            .into_iter()
-            .map(|pass| match pass {
-                GraphPassKind::MergeSiblingProjections(_) => {
-                    GraphPassKind::MergeSiblingProjections(ProjectionMerge::All)
-                }
-                pass => pass,
-            })
-            .collect::<Vec<_>>();
-
-        Self::new(passes).with_cuda_providers(cuda_providers)
     }
 
     /// Returns a pipeline that prunes dead nodes before and after rewrite passes when requested.
@@ -99,9 +76,9 @@ impl GraphPassPipeline {
                         remapped_nodes,
                     ));
                 }
-                GraphPassKind::MergeSiblingProjections(merge) => {
+                GraphPassKind::MergeSiblingProjections => {
                     let checked_nodes = graph.node_count();
-                    let (merged, remapped_nodes) = merge_sibling_projections(&graph, merge)?;
+                    let (merged, remapped_nodes) = merge_sibling_projections(&graph)?;
                     graph = merged;
                     results.push(GraphPassResult::new(pass, checked_nodes, remapped_nodes));
                 }
@@ -212,7 +189,7 @@ impl Default for GraphPassPipeline {
             GraphPassKind::ValidateValueMetadata,
             GraphPassKind::ValidateNodeContracts,
             GraphPassKind::ValidateOutputs,
-            GraphPassKind::MergeSiblingProjections(ProjectionMerge::Joined),
+            GraphPassKind::MergeSiblingProjections,
             GraphPassKind::DecomposeOperations,
             GraphPassKind::FoldSmallConstants,
             GraphPassKind::RemoveRedundantOps,
@@ -245,8 +222,8 @@ pub enum GraphPassKind {
     FoldGroupedQueryAttention,
     /// Writes the operations compiled graphs have no kernel for as their decompositions.
     DecomposeOperations,
-    // Writes matmuls of one left side by different weights as one matmul by their weights joined: weights already joined in one tensor, and when `copies`, any others, copied together.
-    MergeSiblingProjections(ProjectionMerge),
+    // Writes matmuls of one left side by weights already joined in one tensor as one matmul by the joined weight.
+    MergeSiblingProjections,
     /// Removes explicit contiguous copies whose readers read strided operands with the same generated kernels.
     ElideContiguousCopies,
     /// Copies the strided operands of operations whose kernels read contiguous operands.
@@ -303,7 +280,7 @@ impl GraphPassKind {
             Self::DecomposeAttention => "decompose_scaled_dot_product_attention",
             Self::FoldGroupedQueryAttention => "fold_grouped_query_attention",
             Self::DecomposeOperations => "decompose_operations",
-            Self::MergeSiblingProjections(_) => "merge_sibling_projections",
+            Self::MergeSiblingProjections => "merge_sibling_projections",
             Self::ElideContiguousCopies => "elide_contiguous_copies",
             Self::MaterializeContiguousOperands => "materialize_contiguous_operands",
             Self::InferValueMetadata => "infer_value_metadata",
@@ -327,9 +304,9 @@ impl GraphPassKind {
                 let (graph, remapped_nodes) = prune_dead_nodes_with_map(graph)?;
                 (graph.node_count(), remapped_nodes)
             }
-            Self::MergeSiblingProjections(merge) => {
+            Self::MergeSiblingProjections => {
                 let checked_nodes = graph.node_count();
-                let (_, remapped_nodes) = merge_sibling_projections(graph, merge)?;
+                let (_, remapped_nodes) = merge_sibling_projections(graph)?;
                 (checked_nodes, remapped_nodes)
             }
             Self::FoldSmallConstants => (fold_small_constants(graph)?.node_count(), Vec::new()),

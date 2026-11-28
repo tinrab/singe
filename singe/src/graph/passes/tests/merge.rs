@@ -4,7 +4,7 @@ use crate::{
     backend::registry::Operation,
     data_type::DataType,
     device::Device,
-    graph::{Graph, GraphCompileOptions, GraphPrepareOptions, GraphProgram, capture::constant},
+    graph::{Graph, GraphPrepareOptions, GraphProgram, capture::constant},
     shape::Shape,
     tensor::Tensor,
 };
@@ -26,10 +26,8 @@ fn tensor(dimensions: &[i64], seed: u32) -> Tensor {
     .unwrap()
 }
 
-fn matmuls(graph: &Graph, merged: bool) -> usize {
-    let compiled = graph
-        .compile_with_options(GraphCompileOptions::new().with_merged_projections(merged))
-        .unwrap();
+fn matmuls(graph: &Graph) -> usize {
+    let compiled = graph.compile().unwrap();
     compiled
         .ir()
         .operations()
@@ -38,12 +36,9 @@ fn matmuls(graph: &Graph, merged: bool) -> usize {
         .count()
 }
 
-fn run(graph: &Graph, inputs: &HashMap<String, Tensor>, merged: bool) -> Vec<Vec<f32>> {
+fn run(graph: &Graph, inputs: &HashMap<String, Tensor>) -> Vec<Vec<f32>> {
     let mut prepared = graph
-        .prepare(
-            GraphPrepareOptions::new(Device::Cpu)
-                .with_compile_options(GraphCompileOptions::new().with_merged_projections(merged)),
-        )
+        .prepare(GraphPrepareOptions::new(Device::Cpu))
         .unwrap();
     prepared
         .run(inputs)
@@ -63,6 +58,13 @@ fn assert_close(actual: &[Vec<f32>], expected: &[Vec<f32>]) {
     }
 }
 
+fn host(tensors: &[Tensor]) -> Vec<Vec<f32>> {
+    tensors
+        .iter()
+        .map(|tensor| tensor.cast(DataType::F32).unwrap().to_vec::<f32>().unwrap())
+        .collect()
+}
+
 // Linear layers over one input read their weights as `input.matmul(weight.transpose(0, 1))`.
 fn projections(input: &Tensor, weights: &[&Tensor]) -> Vec<Tensor> {
     weights
@@ -71,15 +73,28 @@ fn projections(input: &Tensor, weights: &[&Tensor]) -> Vec<Tensor> {
         .collect()
 }
 
+// Weights of `rows` rows each and `width` columns, as adjacent row views of one tensor, as `ModelState::join_projection_rows` binds them.
+fn joined(rows: &[i64], width: i64, seed: u32) -> Vec<Tensor> {
+    let all = tensor(&[rows.iter().sum(), width], seed);
+    let mut start = 0;
+    rows.iter()
+        .map(|&count| {
+            let part = all.narrow(0, start, count).unwrap();
+            start += count;
+            part
+        })
+        .collect()
+}
+
 #[test]
 fn test_sibling_projections_merge_and_compute_what_they_did() {
     let inputs = vec![("x", tensor(&[2, 3, 8], 1))];
-    let (first, second, third) = (tensor(&[4, 8], 2), tensor(&[6, 8], 3), tensor(&[5, 8], 4));
+    let parts = joined(&[4, 6, 5], 8, 2);
     let (graph, _) = Graph::capture(inputs.clone(), |inputs| {
         let weights = [
-            constant("first", &first)?,
-            constant("second", &second)?,
-            constant("third", &third)?,
+            constant("first", &parts[0])?,
+            constant("second", &parts[1])?,
+            constant("third", &parts[2])?,
         ];
         let [a, b, c] = projections(&inputs[0], &[&weights[0], &weights[1], &weights[2]])
             .try_into()
@@ -88,23 +103,24 @@ fn test_sibling_projections_merge_and_compute_what_they_did() {
         Ok(vec![a.clone(), b, c, a.relu()?])
     })
     .unwrap();
-    assert_eq!(matmuls(&graph, false), 3);
-    assert_eq!(matmuls(&graph, true), 1);
+    assert_eq!(matmuls(&graph), 1);
 
+    let mut expected = projections(&inputs[0].1, &[&parts[0], &parts[1], &parts[2]]);
+    expected.push(expected[0].relu().unwrap());
     let named = HashMap::from([("x".to_owned(), inputs[0].1.clone())]);
-    assert_close(&run(&graph, &named, true), &run(&graph, &named, false));
+    assert_close(&run(&graph, &named), &host(&expected));
 }
 
-// What differs in type or depth, or reads another left side, is not a sibling.
+// What differs in type or depth, reads another left side, or is not joined, is not a sibling.
 #[test]
-fn test_only_matmuls_of_one_left_side_type_and_depth_merge() {
+fn test_only_joined_matmuls_of_one_left_side_type_and_depth_merge() {
     let inputs = vec![
         ("x", tensor(&[3, 8], 1)),
         ("y", tensor(&[3, 8], 2)),
         ("deep", tensor(&[3, 6], 3)),
     ];
-    let (same, half, other, deep) = (
-        tensor(&[4, 8], 4),
+    let parts = joined(&[4, 4], 8, 4);
+    let (half, apart, deep) = (
         tensor(&[4, 8], 5).cast(DataType::F16).unwrap(),
         tensor(&[4, 8], 6),
         tensor(&[4, 6], 7),
@@ -112,70 +128,61 @@ fn test_only_matmuls_of_one_left_side_type_and_depth_merge() {
     let (graph, _) = Graph::capture(inputs, |inputs| {
         let weight = |name: &str, tensor: &Tensor| constant(name, tensor)?.transpose(0, 1);
         Ok(vec![
-            inputs[0].matmul(&weight("same", &same)?)?,
+            inputs[0].matmul(&weight("same", &parts[0])?)?,
             inputs[0]
                 .cast(DataType::F16)?
                 .matmul(&weight("half", &half)?)?,
-            inputs[1].matmul(&weight("other", &other)?)?,
+            inputs[0].matmul(&weight("apart", &apart)?)?,
+            inputs[1].matmul(&weight("other", &parts[1])?)?,
             inputs[2].matmul(&weight("deep_weight", &deep)?)?,
         ])
     })
     .unwrap();
-    assert_eq!(matmuls(&graph, true), 4);
+    assert_eq!(matmuls(&graph), 5);
 }
 
-// Preparing with other weights rebuilds what they were joined into, so changed weights are never stale.
+// Preparing with other weights binds what they are, so a merge never reads stale ones.
 #[test]
 fn test_merged_projections_follow_weights_that_change() {
     let left = tensor(&[3, 8], 1);
-    let (first_weight, second_weight) = (tensor(&[4, 8], 2), tensor(&[6, 8], 3));
+    let parts = joined(&[4, 6], 8, 2);
     let inputs = vec![
         ("x", left.clone()),
-        ("first", first_weight.clone()),
-        ("second", second_weight.clone()),
+        ("first", parts[0].clone()),
+        ("second", parts[1].clone()),
     ];
     let (mut source, _) = Graph::capture(inputs, |inputs| {
         Ok(projections(&inputs[0], &[&inputs[1], &inputs[2]]))
     })
     .unwrap();
     source
-        .add_static_initializer("first", first_weight.clone())
+        .add_static_initializer("first", parts[0].clone())
         .unwrap();
     source
-        .add_static_initializer("second", second_weight.clone())
+        .add_static_initializer("second", parts[1].clone())
         .unwrap();
-    assert_eq!(matmuls(&source, true), 1);
+    assert_eq!(matmuls(&source), 1);
 
     let program = GraphProgram::create(&source).unwrap();
-    let options = GraphPrepareOptions::new(Device::Cpu)
-        .with_compile_options(GraphCompileOptions::new().with_merged_projections(true));
-    let bind = |first: Tensor, second: Tensor| {
+    let bind = |parts: &[Tensor]| {
         program
             .bind_state(&HashMap::from([
-                ("first".to_owned(), first),
-                ("second".to_owned(), second),
+                ("first".to_owned(), parts[0].clone()),
+                ("second".to_owned(), parts[1].clone()),
             ]))
             .unwrap()
     };
-    let (new_first, new_second) = (tensor(&[4, 8], 12), tensor(&[6, 8], 13));
+    let changed = joined(&[4, 6], 8, 12);
     let mut prepared = program
-        .prepare(&bind(first_weight, second_weight), options)
+        .prepare(&bind(&parts), GraphPrepareOptions::new(Device::Cpu))
         .unwrap();
-    prepared
-        .rebind_state(&bind(new_first.clone(), new_second.clone()))
-        .unwrap();
+    prepared.rebind_state(&bind(&changed)).unwrap();
     let outputs = prepared
         .run(&HashMap::from([("x".to_owned(), left.clone())]))
         .unwrap();
-    let host = |tensors: &[Tensor]| {
-        tensors
-            .iter()
-            .map(|output| output.to_vec::<f32>().unwrap())
-            .collect::<Vec<_>>()
-    };
     assert_close(
         &host(&outputs),
-        &host(&projections(&left, &[&new_first, &new_second])),
+        &host(&projections(&left, &[&changed[0], &changed[1]])),
     );
 
     // A run cannot replace static state, merged or not.
@@ -189,30 +196,27 @@ fn test_merged_projections_follow_weights_that_change() {
     );
 }
 
-// A weight a run may replace stays apart, since a joined copy would go on using the old one.
+// A weight a run may replace stays apart, since a joined view would go on reading the old one.
 #[test]
 fn test_weights_a_run_may_replace_do_not_merge() {
     let left = tensor(&[3, 8], 1);
-    let (first, second) = (tensor(&[4, 8], 2), tensor(&[6, 8], 3));
+    let parts = joined(&[4, 6], 8, 2);
     let inputs = vec![
         ("x", left.clone()),
-        ("first", first.clone()),
-        ("second", second.clone()),
+        ("first", parts[0].clone()),
+        ("second", parts[1].clone()),
     ];
     let (mut source, _) = Graph::capture(inputs, |inputs| {
         Ok(projections(&inputs[0], &[&inputs[1], &inputs[2]]))
     })
     .unwrap();
-    source.add_initializer("first", first).unwrap();
-    source.add_initializer("second", second.clone()).unwrap();
-    assert_eq!(matmuls(&source, true), 2);
+    source.add_initializer("first", parts[0].clone()).unwrap();
+    source.add_initializer("second", parts[1].clone()).unwrap();
+    assert_eq!(matmuls(&source), 2);
 
     let replaced = tensor(&[4, 8], 22);
     let mut prepared = source
-        .prepare(
-            GraphPrepareOptions::new(Device::Cpu)
-                .with_compile_options(GraphCompileOptions::new().with_merged_projections(true)),
-        )
+        .prepare(GraphPrepareOptions::new(Device::Cpu))
         .unwrap();
     let outputs = prepared
         .run(&HashMap::from([
@@ -221,9 +225,7 @@ fn test_weights_a_run_may_replace_do_not_merge() {
         ]))
         .unwrap();
     assert_close(
-        &[outputs[0].to_vec::<f32>().unwrap()],
-        &[projections(&left, &[&replaced, &second])[0]
-            .to_vec::<f32>()
-            .unwrap()],
+        &host(&outputs[..1]),
+        &host(&projections(&left, &[&replaced])),
     );
 }

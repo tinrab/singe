@@ -217,7 +217,7 @@ impl Builder<'_> {
         let activation = epilogue.activation.map(|(_, activation)| activation);
         let forced = self.planner.context().forced_library(self.ir, id)?;
         if let Some(forced) = &forced {
-            forced.records.note_used(&forced.key);
+            forced.records.note_used();
         }
 
         // The first library the checks allow runs it, with nothing to fall back to, so what a library then refuses fails the program at `model_create`.

@@ -77,7 +77,6 @@ fn main() -> Result<()> {
             device,
             &GraphTuneOptions {
                 choice_budget: Duration::from_secs(10),
-                plan_budget: Duration::from_secs(10),
                 ..GraphTuneOptions::default()
             },
         )?;

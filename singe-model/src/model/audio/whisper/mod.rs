@@ -28,7 +28,7 @@ use crate::{
     decoder_cache::cached_decoder,
     error::Result,
     format::Loader,
-    head::{HeadLoader, LoopLimits, LoopStepSet, SpeechToText, Transcription},
+    head::{CapturedStep, HeadLoader, LoopLimits, LoopStepSet, SpeechToText, Transcription},
     model::{ModelEntry, audio::speech::SpeechModel},
     processor::text::TextTokenizer,
     schema::Schema,
@@ -410,7 +410,7 @@ impl SpeechToText for Whisper {
     /// The steps choose tokens with `generation`'s sampling and the snapshot's stop and suppressed tokens.
     fn loop_steps(
         &self,
-        _limits: &LoopLimits,
+        limits: &LoopLimits,
         generation: &GenerationOptions,
     ) -> Result<LoopStepSet> {
         let generation = GenerationOptions {
@@ -424,8 +424,14 @@ impl SpeechToText for Whisper {
             DataType::F32,
             Shape::create([self.samples()])?,
         )?;
-        let (encode, _) = self.encode_step_graph(&decoder, &samples)?;
-        LoopStepSet::create(&decoder, Some(encode), &generation, None)
+        let (graph, inputs) = self.encode_step_graph(&decoder, &samples)?;
+        LoopStepSet::create(
+            &decoder,
+            Some(CapturedStep { graph, inputs }),
+            &generation,
+            None,
+            &limits.prompt,
+        )
     }
 
     /// Transcribes one clip in `language`, a Whisper language code, or in English without one.

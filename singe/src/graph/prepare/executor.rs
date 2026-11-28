@@ -530,33 +530,6 @@ impl GraphExecutor {
         Ok(text)
     }
 
-    // Identifies what the active plan runs: its providers, its fusion groups, and the tuning choices it read, which decide its kernels.
-    #[cfg(feature = "cuda")]
-    pub(crate) fn plan_identity(&self) -> Result<String> {
-        let PreparedBackend::Cuda { graph, .. } = &self.active.backend else {
-            return Err(Error::unsupported_operation("plan identity off cuda"));
-        };
-        let mut text = String::new();
-        for operation in graph.report().operations() {
-            emit!(
-                text,
-                "{} {:?} {:?}",
-                operation.operation_id().index(),
-                operation
-                    .realized_decision()
-                    .and_then(GraphCompileProviderDecision::provider),
-                operation.output_materialization()
-            );
-        }
-
-        write!(text, "{}", graph.report().fusion_plan())
-            .expect("formatting into a string cannot fail");
-        if let Some(records) = &self.options.cuda.tuning_records {
-            emit!(text, "{:?}", records.used_choices());
-        }
-        Ok(text)
-    }
-
     /// Returns a readable graph dump without backend compiler imports.
     ///
     /// # Errors

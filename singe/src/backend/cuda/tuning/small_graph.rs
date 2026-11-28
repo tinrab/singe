@@ -1,10 +1,15 @@
-use std::collections::{HashMap, HashSet};
+use std::{
+    cell::OnceCell,
+    collections::{HashMap, HashSet},
+};
 
 use crate::{
     backend::{
         cuda::{
+            LoweringPolicy,
             graph_binding::{InPlaceWritePlan, ScatterTarget},
             tuning::{
+                records::TuningRecordSet,
                 reference::{Evaluated, Expected, agrees, evaluate, held_tensor},
                 report::{Attempt, CandidateFailure, FailureStage, SecondReference},
             },
@@ -16,8 +21,8 @@ use crate::{
     dispatch::call,
     error::{Error, Result},
     graph::{
-        Graph, GraphCompileOptions,
-        ir::{Graph as IrGraph, ValueId},
+        Graph, GraphCompileOptions, GraphCudaOptions, NumericalPolicy,
+        ir::{Graph as IrGraph, OperationNode, ValueId},
     },
     tensor::Tensor,
 };
@@ -41,6 +46,40 @@ pub struct SmallGraph {
     pub tolerance_scale: f64,
     // Other values for its floating inputs, which every candidate must also agree on, since one set of inputs can hide a kernel's error.
     pub second: Option<SecondInputs>,
+    // The graph with its constants on the host, which every candidate's export plans from, moved once, since moving a model's weights takes seconds.
+    host: OnceCell<Graph>,
+}
+
+impl SmallGraph {
+    // The graph with its constants on the host.
+    //
+    // # Errors
+    //
+    // Returns an error if a constant cannot be copied to the host.
+    pub fn host_graph(&self) -> Result<&Graph> {
+        if let Some(graph) = self.host.get() {
+            return Ok(graph);
+        }
+
+        let graph = self.graph.placed_on(Device::Cpu)?;
+        Ok(self.host.get_or_init(|| graph))
+    }
+
+    // Options that compile it under `policy` and `records`, writing its inputs where they are, as the whole graph does.
+    pub fn cuda_options(
+        &self,
+        policy: &LoweringPolicy,
+        records: TuningRecordSet,
+    ) -> GraphCudaOptions {
+        GraphCudaOptions::new()
+            .with_lowering_policy(policy.clone())
+            .with_tuning_records(records)
+            .with_inputs_in_place(
+                self.inputs
+                    .iter()
+                    .map(|(name, tensor)| (name.clone(), tensor.clone())),
+            )
+    }
 }
 
 // A second set of a small graph's inputs, of the same shapes, and what its outputs and written inputs should then hold.
@@ -52,7 +91,20 @@ pub struct SecondInputs {
 }
 
 // The coarsest floating point type among `values`, which rounds the most, or an integer type if they have no other.
+// An F32 result of an operation the numerical policy lets round its inputs to TF32 rounds as F16 does, whose mantissa TF32 keeps; under the default policy that is every F32 convolution, as in PyTorch.
 fn coarsest(ir: &IrGraph, values: impl IntoIterator<Item = ValueId>) -> Result<DataType> {
+    let policy = NumericalPolicy::current();
+    let rounds_to_tf32 = |value| {
+        let opcode = ir
+            .required_operation_for_value(value)
+            .ok()
+            .and_then(OperationNode::opcode);
+        match opcode {
+            Some(Operation::Conv2d | Operation::Conv3d) => policy.cudnn_precision.allows_tf32(),
+            Some(Operation::MatMul | Operation::GroupedMatMul) => policy.precision.allows_tf32(),
+            _ => false,
+        }
+    };
     let rank = |data_type| match data_type {
         DataType::Bf16 => 3,
         DataType::F16 => 2,
@@ -61,7 +113,10 @@ fn coarsest(ir: &IrGraph, values: impl IntoIterator<Item = ValueId>) -> Result<D
     };
     let mut coarsest = DataType::F64;
     for value in values {
-        let data_type = ir.required_value_data_type(value)?;
+        let mut data_type = ir.required_value_data_type(value)?;
+        if data_type == DataType::F32 && rounds_to_tf32(value) {
+            data_type = DataType::F16;
+        }
         if rank(data_type) > rank(coarsest) {
             coarsest = data_type;
         }
@@ -216,6 +271,7 @@ pub fn subgraph(
         rounding: coarsest(ir, touched)?,
         tolerance_scale: 1.0,
         second: None,
+        host: OnceCell::new(),
     };
     small.second = second_inputs(&small, device)?;
     Ok(small)
@@ -273,7 +329,11 @@ fn second_inputs(small: &SmallGraph, device: Device) -> Result<Option<SecondInpu
         .values()
         .map(|tensor| tensor.element_count() * tensor.data_type().size_bytes())
         .sum::<usize>();
-    let host = (bytes <= HOST_REFERENCE_BYTES)
+    // The host interprets half-precision rows and reductions point by point, recomputing a reduction for each element it feeds, which takes hours on a layer norm as wide as a model; such graphs are judged on the device.
+    let full_precision = ir.values().iter().all(|value| {
+        !value.data_type().is_float() || matches!(value.data_type(), DataType::F32 | DataType::F64)
+    });
+    let host = (bytes <= HOST_REFERENCE_BYTES && full_precision)
         .then(|| evaluate(&ir, &order, &inputs, Device::Cpu).ok())
         .flatten();
     let (evaluated, reference) = match host {
@@ -327,20 +387,22 @@ pub fn whole_graph(
         tolerance_scale: WHOLE_GRAPH_TOLERANCE,
         // A model's caches do not fit twice, and each choice point's candidates were judged on second inputs already.
         second: None,
+        host: OnceCell::new(),
     })
 }
 
 // Puts back what the small graph's written inputs held, so what a candidate leaves there is its own.
-pub fn restore_written(small: &SmallGraph) -> Attempt<()> {
-    let failed = |error: &Error| CandidateFailure::from_error(FailureStage::Run, error);
+//
+// # Errors
+//
+// Returns an error if a written input is missing or cannot be copied back.
+pub fn restore_written(small: &SmallGraph) -> Result<()> {
     for (name, before) in &small.written {
-        let target = small.inputs.get(name).ok_or_else(|| {
-            CandidateFailure::at(FailureStage::Run, format!("no written input {name}"))
-        })?;
-        let before = before
-            .to_device(target.device())
-            .map_err(|error| failed(&error))?;
-        target.assign(&before).map_err(|error| failed(&error))?;
+        let target = small
+            .inputs
+            .get(name)
+            .ok_or_else(|| Error::missing_input("written tuning input"))?;
+        target.assign(&before.to_device(target.device())?)?;
     }
     Ok(())
 }
@@ -360,27 +422,18 @@ fn second_agrees(small: &SmallGraph, run: impl FnOnce() -> Attempt<Vec<Tensor>>)
         target.assign(values).map_err(|error| failed(&error))?;
     }
 
-    restore_written(small)?;
-    let outcome = run().and_then(|outputs| computed_agrees_with(small, &second.expected, &outputs));
+    restore_written(small).map_err(|error| failed(&error))?;
+    let outcome = run().and_then(|outputs| computed_agrees(small, &second.expected, &outputs));
     for (target, first) in &firsts {
         target.assign(first).map_err(|error| failed(&error))?;
     }
 
-    restore_written(small)?;
+    restore_written(small).map_err(|error| failed(&error))?;
     outcome
 }
 
-// Whether what a candidate computed agrees with what it should: its outputs, then what it left in the written inputs.
-fn computed_agrees(small: &SmallGraph, outputs: &[Tensor]) -> Attempt<bool> {
-    computed_agrees_with(small, &small.expected, outputs)
-}
-
 // Whether `outputs` and what is left in the written inputs agree with `expected`.
-fn computed_agrees_with(
-    small: &SmallGraph,
-    expected: &[Expected],
-    outputs: &[Tensor],
-) -> Attempt<bool> {
+fn computed_agrees(small: &SmallGraph, expected: &[Expected], outputs: &[Tensor]) -> Attempt<bool> {
     let read_back = |error: &Error| CandidateFailure::from_error(FailureStage::ReadBack, error);
     let written = small
         .written
@@ -421,7 +474,7 @@ pub fn judged(
         return Ok(true);
     }
 
-    let agrees = computed_agrees(small, &outputs)?;
+    let agrees = computed_agrees(small, &small.expected, &outputs)?;
     drop(outputs);
     if !agrees {
         return Ok(false);

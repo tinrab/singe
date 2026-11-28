@@ -17,15 +17,9 @@ use singe::{
 use singe_onnx::{DimensionValue, Model, TensorDataType, TypeValue, ValueInfo};
 
 #[cfg(feature = "cuda_13_4")]
-use std::hash::BuildHasher;
-
-#[cfg(feature = "cuda_13_4")]
 use singe::{
-    backend::cuda::{
-        LoweringPolicy,
-        tuning::{GraphTuneOptions, Measurement, TuningRecordSet, tune_graph},
-    },
-    graph::{ComputePrecision, GraphCudaOptions},
+    backend::cuda::{LoweringPolicy, tuning::Measurement},
+    graph::{ComputePrecision, Graph, GraphCudaOptions},
 };
 
 use crate::{
@@ -33,15 +27,26 @@ use crate::{
     function::{Bucketed, Shapes, Step, StepRunner, TensorFunction, TensorSpec},
 };
 #[cfg(feature = "cuda_13_4")]
-use crate::{
-    function::step_inputs,
-    tune::{Tuning, read_records},
-};
+use crate::{function::step_inputs, tune::TuneConfig};
 
 #[derive(Debug)]
 pub struct Imported {
     pub step: Step,
     pub model: OnnxModel,
+}
+
+impl Imported {
+    /// Returns the step's graph and the inputs tuning and checking run it on: those in the `inputs` file, and generated ones for the rest.
+    #[cfg(feature = "cuda_13_4")]
+    pub fn graph_inputs(
+        &self,
+        inputs: Option<&Path>,
+        device: Device,
+    ) -> Result<(Graph, HashMap<String, Tensor>)> {
+        let graph = self.model.graph()?;
+        let inputs = step_inputs(&self.step.inputs, &graph.index_bounds()?, inputs, device)?;
+        Ok((graph, inputs))
+    }
 }
 
 type DeclaredAxes = Vec<Option<DimensionValue>>;
@@ -506,53 +511,29 @@ pub fn runner(
 }
 
 #[cfg(feature = "cuda_13_4")]
-pub fn tune_steps<S: BuildHasher>(
-    imported: &[Imported],
-    inputs: &[HashMap<String, Tensor, S>],
-    device: Device,
-    options: &GraphTuneOptions,
-) -> Result<TuningRecordSet> {
-    let mut merged: Option<TuningRecordSet> = None;
-    for (imported, inputs) in imported.iter().zip(inputs) {
-        let records = tune_graph(&imported.model.graph()?, inputs, device, options)?;
-        match &mut merged {
-            Some(merged) => merged.merge(records)?,
-            None => merged = Some(records),
-        }
-    }
-    merged.ok_or_else(|| Error::invalid("tuning a model of no steps"))
-}
-
-#[cfg(feature = "cuda_13_4")]
 pub fn open(
     path: &Path,
     shapes: &Shapes,
     device: Device,
-    tuning: Option<&Tuning>,
+    tuning: Option<&TuneConfig>,
 ) -> Result<Arc<dyn TensorFunction>> {
     let imported = import(path, shapes, device)?;
     // A file does not say which convolutions its model needs at full precision, as DETR's backbone does, so all of them run so, as in an exported program.
     let mut options =
         GraphPrepareOptions::new(device).with_convolution_precision(ComputePrecision::Full);
     if let Some(tuning) = tuning {
-        let records = if let Some(path) = &tuning.records {
-            read_records(path, None, Measurement::GraphReplay)?
-        } else {
-            let tune_options = tuning
-                .settings
-                .options(LoweringPolicy::default(), Measurement::GraphReplay);
-            let inputs = imported
-                .iter()
-                .map(|imported| {
-                    step_inputs(&imported.step.inputs, tuning.inputs.as_deref(), device)
-                })
-                .collect::<Result<Vec<_>>>()?;
-            let records = tune_steps(&imported, &inputs, device, &tune_options)?;
-            if let Some(save) = &tuning.save {
-                records.write(save)?;
-            }
-            records
-        };
+        let records = tuning.get_records(
+            Measurement::GraphReplay,
+            None,
+            device,
+            LoweringPolicy::default(),
+            || {
+                imported
+                    .iter()
+                    .map(|imported| imported.graph_inputs(tuning.inputs.as_deref(), device))
+                    .collect()
+            },
+        )?;
         options = options.with_cuda_options(GraphCudaOptions::new().with_tuning_records(records));
     }
     runner(imported, device, &options)

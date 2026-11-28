@@ -1,6 +1,8 @@
 //! Schedules for generated kernels chosen by measuring them.
 //!
 //! [`tune`] times a kernel's candidate schedules on buffers shaped for its launch, after checking each candidate's outputs against the default schedule's, and `tuning::tune_graph` keeps the winners in records that later compiling and exporting read.
+//! A schedule is not a choice point of `tuning`: a choice point times a small graph through the ordinary compile path, while a schedule is one kernel launched on its own buffers, with no graph around it to compile.
+//! Both judge a winner by `tuning::Comparison` over rounds that time every candidate in turn, and both time with the L2 cache warm, as a graph's kernels mostly run.
 //! A [`KernelRecorder`](crate::backend::cuda::KernelRecorder) collects the kernels planned under its context, so an offline tuner can search all of them, and [`PlannedKernel::emit`] returns the artifact each one compiles from.
 
 mod measure;
@@ -14,10 +16,7 @@ use crate::{
     error::Result,
 };
 
-pub use self::{
-    measure::{CacheState, KernelBench, Timing},
-    search::{Outcome, TuneOptions, TuningResult, tune},
-};
+pub use self::search::{Outcome, TuneOptions, TuningResult, tune};
 
 /// A kernel a process planned: its IR, the schedule its lowering chose, its launch values, and what its producer described.
 #[derive(Debug, Clone, PartialEq)]

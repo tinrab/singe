@@ -1,10 +1,13 @@
 use std::{
     fmt::{self, Display, Formatter},
+    result::Result as StdResult,
     str::FromStr,
 };
 
 pub use half::{bf16, f16};
 use num_enum::{IntoPrimitive, TryFromPrimitive};
+use safetensors::Dtype;
+use serde::{Deserialize, Deserializer, Serialize, Serializer, de::Error as _};
 
 use crate::error::{Error, Result};
 
@@ -198,6 +201,62 @@ impl DataType {
     }
 }
 
+impl TryFrom<Dtype> for DataType {
+    type Error = Error;
+
+    fn try_from(dtype: Dtype) -> Result<Self> {
+        Ok(match dtype {
+            Dtype::BOOL => Self::Bool,
+            Dtype::U8 => Self::U8,
+            Dtype::I8 => Self::I8,
+            Dtype::U16 => Self::U16,
+            Dtype::I16 => Self::I16,
+            Dtype::U32 => Self::U32,
+            Dtype::I32 => Self::I32,
+            Dtype::U64 => Self::U64,
+            Dtype::I64 => Self::I64,
+            Dtype::F16 => Self::F16,
+            Dtype::BF16 => Self::Bf16,
+            Dtype::F32 => Self::F32,
+            Dtype::F64 => Self::F64,
+            Dtype::F8_E4M3 => Self::F8E4M3,
+            Dtype::F8_E5M2 => Self::F8E5M2,
+            other => {
+                return Err(Error::unsupported_data_type(format!(
+                    "safetensors type {other:?}"
+                )));
+            }
+        })
+    }
+}
+
+impl TryFrom<DataType> for Dtype {
+    type Error = Error;
+
+    fn try_from(data_type: DataType) -> Result<Self> {
+        Ok(match data_type {
+            DataType::Bool => Self::BOOL,
+            DataType::U8 => Self::U8,
+            DataType::I8 => Self::I8,
+            DataType::U16 => Self::U16,
+            DataType::I16 => Self::I16,
+            DataType::U32 => Self::U32,
+            DataType::I32 => Self::I32,
+            DataType::U64 => Self::U64,
+            DataType::I64 => Self::I64,
+            DataType::F16 => Self::F16,
+            DataType::Bf16 => Self::BF16,
+            DataType::F32 => Self::F32,
+            DataType::F64 => Self::F64,
+            DataType::F8E4M3 => Self::F8_E4M3,
+            DataType::F8E5M2 => Self::F8_E5M2,
+            DataType::F4E2M1 => {
+                return Err(Error::unsupported_data_type("f4e2m1 in safetensors"));
+            }
+        })
+    }
+}
+
 impl FromStr for DataType {
     type Err = Error;
 
@@ -244,5 +303,19 @@ impl Display for DataType {
             Self::F8E5M2 => write!(f, "f8e5m2"),
             Self::F4E2M1 => write!(f, "f4e2m1"),
         }
+    }
+}
+
+impl Serialize for DataType {
+    fn serialize<S: Serializer>(&self, serializer: S) -> StdResult<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+
+impl<'de> Deserialize<'de> for DataType {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> StdResult<Self, D::Error> {
+        let name = String::deserialize(deserializer)?;
+        name.parse()
+            .map_err(|_| D::Error::custom(format!("unknown data type {name}")))
     }
 }

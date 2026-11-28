@@ -1,6 +1,6 @@
 use std::{collections::HashMap, fs, path::Path};
 
-use safetensors::{Dtype, SafeTensors};
+use safetensors::SafeTensors;
 use serde_json::Value;
 use singe::{DataType, Device, Shape, Tensor};
 
@@ -10,22 +10,6 @@ use crate::host;
 pub struct Reference {
     tensors: HashMap<String, Tensor>,
     metadata: Value,
-}
-
-fn data_type(dtype: Dtype) -> DataType {
-    match dtype {
-        Dtype::BOOL => DataType::Bool,
-        Dtype::U8 => DataType::U8,
-        Dtype::I8 => DataType::I8,
-        Dtype::I16 => DataType::I16,
-        Dtype::I32 => DataType::I32,
-        Dtype::I64 => DataType::I64,
-        Dtype::F16 => DataType::F16,
-        Dtype::BF16 => DataType::Bf16,
-        Dtype::F32 => DataType::F32,
-        Dtype::F64 => DataType::F64,
-        other => panic!("a reference tensor of {other:?}"),
-    }
 }
 
 impl Reference {
@@ -53,7 +37,7 @@ impl Reference {
                     .collect::<Vec<_>>();
                 let tensor = Tensor::from_bytes(
                     Device::Cpu,
-                    data_type(view.dtype()),
+                    DataType::try_from(view.dtype()).unwrap(),
                     Shape::create(dimensions).unwrap(),
                     view.data(),
                 )

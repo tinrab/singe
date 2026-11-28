@@ -19,7 +19,7 @@ use crate::{
     assembly::{PreNormEncoderBlock, PreNormEncoderConfig, pre_norm_encoder_block},
     decoder_cache::{DecoderCache, DecoderKey},
     error::{Error, Result},
-    head::{ImageTextToText, LoopLimits, LoopStepSet},
+    head::{CapturedStep, ImageTextToText, LoopLimits, LoopStepSet},
     model::text::qwen3_5::{
         Qwen35Block, Qwen35VisionConfig, Qwen35VisionLanguageConfig, processor::PatchedImage,
     },
@@ -470,8 +470,8 @@ impl ImageTextToText for Qwen35VisionLanguage {
             .image_patches
             .ok_or_else(|| SingeError::missing_input("the most patches of an image"))?;
         LoopStepSet::one_sequence(&self.decoder, limits, generation, |decoder| {
-            let (encode, _) = self.encode_step_graph(decoder, patches)?;
-            Ok(Some(encode))
+            let (graph, inputs) = self.encode_step_graph(decoder, patches)?;
+            Ok(Some(CapturedStep { graph, inputs }))
         })
     }
 

@@ -14,10 +14,7 @@ use std::{
 };
 
 use anyhow::{Context as _, Result, bail};
-use serde::{
-    Deserialize, Deserializer, Serialize,
-    de::{DeserializeOwned, Error as _},
-};
+use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::Value;
 use singe::{
     DataType, Device,
@@ -35,7 +32,7 @@ use singe_model::{
     function::{self, DimensionRange, Shapes, program},
     processor::base64::file_value,
     task::{self, Pipeline, Task},
-    tune::{TuneLevel, TuneSettings, Tuning},
+    tune::{TuneConfig, TuneLevel},
 };
 use singe_testing::{GpuWork, profiled};
 
@@ -111,7 +108,6 @@ struct Case {
     snapshot: String,
     task: String,
     // A case in half precision matches looser, by `compare::loose`.
-    #[serde(deserialize_with = "data_type")]
     data_type: DataType,
     inputs: Vec<Value>,
     #[serde(default)]
@@ -380,12 +376,11 @@ fn run_cuda<R: Runner>(
         libraries: Library::ALL.to_vec(),
         fusion: true,
         state_functions: false,
-        tuning: Some(Tuning {
-            settings: TuneSettings {
-                level: TuneLevel::Quick,
-                ..TuneSettings::default()
-            },
-            ..Tuning::default()
+        timed_runs: None,
+        tuning: Some(TuneConfig {
+            enabled: true,
+            level: Some(TuneLevel::Quick),
+            ..TuneConfig::default()
         }),
         build: Build::Library,
     };
@@ -436,15 +431,6 @@ fn run_onnx(case: &Case, snapshot: &Path, label: &str) -> Result<Outcome> {
         .join(label.replace('/', "-"));
     let (matched, details) = onnx::run(case, snapshot, &directory)?;
     Ok(verdict(label, matched, &details))
-}
-
-fn data_type<'de, D: Deserializer<'de>>(deserializer: D) -> Result<DataType, D::Error> {
-    match String::deserialize(deserializer)?.as_str() {
-        "f32" => Ok(DataType::F32),
-        "f16" => Ok(DataType::F16),
-        "bf16" => Ok(DataType::Bf16),
-        other => Err(D::Error::custom(format!("unknown data type {other}"))),
-    }
 }
 
 // The directory verifications live in, which cases name media files relative to.

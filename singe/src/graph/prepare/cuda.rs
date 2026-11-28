@@ -61,13 +61,6 @@ impl GraphCudaOptions {
         self
     }
 
-    // Reads what `tune_graph` chose; a record that no longer fits falls back, and the report says so.
-    pub(crate) fn merges_projections(&self) -> bool {
-        self.tuning_records
-            .as_ref()
-            .is_some_and(|records| records.merges_projections())
-    }
-
     #[must_use]
     pub fn with_tuning_records(mut self, records: TuningRecordSet) -> Self {
         self.tuning_records = Some(Arc::new(records));

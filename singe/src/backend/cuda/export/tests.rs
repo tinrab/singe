@@ -631,8 +631,7 @@ fn test_programs_keep_colliding_names_apart() {
     assert!(header.contains("class_;"), "{header}");
 }
 
-// A policy reaches the libraries a program calls and the flags it compiles with.
-// Kernels that overlap compute what they do in turn, and what makes that safe is seen to matter: the same program, told to let its successor start at once, reads too early only without its wait.
+// Kernels that overlap compute what they do in turn, and what makes that safe is seen to matter: the same program reads too early only without its wait.
 #[test]
 fn test_dependent_launch_is_safe_because_a_kernel_waits() {
     let Some((architecture, _lock)) = target() else {
@@ -641,19 +640,6 @@ fn test_dependent_launch_is_safe_because_a_kernel_waits() {
     if architecture.compute_capability() < (9, 0) {
         return;
     }
-    let mut records = TuningRecordSet::new(None);
-    records.insert(
-        dependent_launch_key(),
-        TunedRecord {
-            choice: TunedChoice::DependentLaunch,
-            default_ns: None,
-            best_ns: 0,
-            bytes: 0,
-        },
-    );
-    let export = CudaExport::new(architecture)
-        .without_libraries()
-        .with_tuning_records(records);
     // A large product a softmax and another product then read.
     let inputs = [
         ("x", values(&[1, 1024, 512], 1)),
@@ -668,6 +654,20 @@ fn test_dependent_launch_is_safe_because_a_kernel_waits() {
                 .matmul(&inputs[2])?,
         ])
     };
+    let (keyed, _) = Graph::capture(inputs.to_vec(), chain).unwrap();
+    let mut records = TuningRecordSet::new(None);
+    records.insert(
+        dependent_launch_key(&keyed),
+        TunedRecord {
+            choice: TunedChoice::DependentLaunch,
+            default_ns: None,
+            best_ns: 0,
+            bytes: 0,
+        },
+    );
+    let export = CudaExport::new(architecture)
+        .without_libraries()
+        .with_tuning_records(records);
     let program = check(&export, "dependent", &inputs, 1e-2, chain);
     assert!(program.dependent_launch);
     let files = program.render("model").unwrap();
@@ -711,23 +711,17 @@ fn test_dependent_launch_is_safe_because_a_kernel_waits() {
         (ordered(&inputs), floats(&eager[0])),
         (ordered(&other), floats(&other_expected[0])),
     ];
-    // How many of many runs compute something else, with each kernel signalling its successor as it starts.
+    // How many of many runs compute something else, as the emitter writes each kernel, which signals its successor right after its wait, or with that wait removed.
     let early_reads = |name: &str, keep_wait: bool| {
         let directory = programs_directory().join(name);
         program.write_to(&directory, "model").unwrap();
-        let path = directory.join("model.cu");
-        let trigger = "asm volatile(\"griddepcontrol.launch_dependents;\" ::: \"memory\");";
-        let wait = "asm volatile(\"griddepcontrol.wait;\" ::: \"memory\");";
-        let source = fs::read_to_string(&path).unwrap().replace(trigger, "");
-        let source = source.replace(
-            wait,
-            if keep_wait {
-                "asm volatile(\"griddepcontrol.wait;\" ::: \"memory\"); asm volatile(\"griddepcontrol.launch_dependents;\" ::: \"memory\");"
-            } else {
-                "asm volatile(\"griddepcontrol.launch_dependents;\" ::: \"memory\");"
-            },
-        );
-        fs::write(&path, source).unwrap();
+        if !keep_wait {
+            let path = directory.join("model.cu");
+            let wait = "asm volatile(\"griddepcontrol.wait;\" ::: \"memory\");";
+            let source = fs::read_to_string(&path).unwrap().replace(wait, "");
+            fs::write(&path, source).unwrap();
+        }
+
         let compiled = CompiledProgram::create_from_written(&program, directory).unwrap();
         let instance = compiled.instance().unwrap();
         (0..40)
@@ -752,6 +746,7 @@ fn test_dependent_launch_is_safe_because_a_kernel_waits() {
     assert!(without_wait > 0);
 }
 
+// A policy reaches the libraries a program calls and the flags it compiles with.
 #[test]
 fn test_programs_follow_the_numerical_policy() {
     let (graph, _) = Graph::capture(
@@ -761,7 +756,7 @@ fn test_programs_follow_the_numerical_policy() {
     .unwrap();
     let export = CudaExport::new("sm_120".parse().unwrap()).with_libraries([Library::Cublas]);
     let files = export.export(&graph).unwrap().render("model").unwrap();
-    assert!(files.source.contains("CUBLAS_PEDANTIC_MATH"));
+    assert!(files.source.contains("CUBLAS_DEFAULT_MATH"));
     assert!(!files.source.contains("CUBLAS_ATOMICS_NOT_ALLOWED"));
     assert!(compile_command(&files).contains("--fmad=false"));
     let files = {

@@ -19,7 +19,7 @@ use singe_model::{
     model::audio::silero_vad::SileroVad,
     processor::text::TextTokenizer,
     task::{self, Pipeline, Task, text::text_generation::TextGenerationPipeline},
-    tune::Tuning,
+    tune::TuneConfig,
 };
 use tokio::{net::TcpListener, signal, sync::watch, time::timeout};
 use tower_http::{
@@ -109,6 +109,10 @@ pub fn load_model(config: &ModelConfig) -> Result<ServedModel, ServerError> {
     let device = config
         .get_device()
         .map_err(|error| failed(error.to_string()))?;
+    let tuning = config
+        .tune
+        .get_enabled()
+        .map_err(|error| failed(error_chain(&error)))?;
     let model = match source {
         ModelSource::Snapshot(model) => model,
         ModelSource::Program(directory) => {
@@ -140,10 +144,6 @@ pub fn load_model(config: &ModelConfig) -> Result<ServedModel, ServerError> {
                 ranges: config.ranges.clone(),
                 inputs: config.inputs.clone(),
             };
-            let tuning = config
-                .tune
-                .get_tuning()
-                .map_err(|error| failed(error_chain(&error)))?;
             return load_external(config, name, device, None, move || {
                 open_onnx(&file, &shapes, device, tuning.as_ref())
             });
@@ -165,6 +165,13 @@ pub fn load_model(config: &ModelConfig) -> Result<ServedModel, ServerError> {
         config.data_type.resolve(&source).map_err(model_error)?,
     );
     let tokenizer = TextTokenizer::load(&source).ok().map(Arc::new);
+    if tuning.is_some() && (task != Task::TextGeneration || config.eager) {
+        let run = if config.eager { "eager " } else { "" };
+        return Err(failed(format!(
+            "tuning an {run}{} model, where tuning applies to the compiled steps of text generation",
+            task.id()
+        )));
+    }
 
     let engine = if task == Task::TextGeneration {
         let format = TextFormat::load(&source).map_err(model_error)?;
@@ -175,7 +182,7 @@ pub fn load_model(config: &ModelConfig) -> Result<ServedModel, ServerError> {
             }
         })?;
         let engine = TextEngine::spawn(&name, device, engine_options, move || {
-            Ok(TextGenerationPipeline::load(&source, options)?)
+            Ok(TextGenerationPipeline::load(&source, options)?.with_tuning(tuning))
         })?;
         Engine::Text {
             engine,
@@ -317,7 +324,7 @@ fn open_onnx(
     file: &Path,
     shapes: &Shapes,
     device: Device,
-    tuning: Option<&Tuning>,
+    tuning: Option<&TuneConfig>,
 ) -> singe_model::Result<Arc<dyn TensorFunction>> {
     onnx::open(file, shapes, device, tuning)
 }
@@ -327,7 +334,7 @@ fn open_onnx(
     _file: &Path,
     _shapes: &Shapes,
     _device: Device,
-    _tuning: Option<&Tuning>,
+    _tuning: Option<&TuneConfig>,
 ) -> singe_model::Result<Arc<dyn TensorFunction>> {
     Err(singe_model::Error::unsupported(
         "serving an ONNX file in a build without ONNX and CUDA",

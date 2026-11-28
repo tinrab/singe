@@ -19,9 +19,7 @@ onnx = ["singe-model/onnx"]
 
 [dependencies]
 axum.workspace = true
-bytesize = { workspace = true, features = ["serde"] }
 futures.workspace = true
-humantime.workspace = true
 image.workspace = true
 serde.workspace = true
 serde_json.workspace = true

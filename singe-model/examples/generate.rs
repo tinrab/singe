@@ -2,6 +2,7 @@
 //!
 //! Runs any model the registry loads as a causal language model on plain text prompts; `--chat` reads each prompt as a user turn through the snapshot's chat template, without thinking.
 //! `--max-new-tokens N`, `--type f16|f32` for other than BF16, `--eager`, `--sample`, `--report` for what the compiled steps prepared, and `--tokens` to print each sequence's generated token ids after the text.
+//! `--tune` compiles the steps with the records tuning each of them measures, with the settings `support::Arguments::tuning` reads, saved to `--save-tune-records PATH`; `--tune-records PATH` reads records instead of measuring.
 //! `--drafts N` decodes one prompt of a Qwen3.5 snapshot greedily with its multi-token prediction layer drafting `N` tokens before each step, and says how many the decoder kept.
 
 mod support;
@@ -78,7 +79,15 @@ impl Printer<'_> {
 }
 
 fn main() -> Result<()> {
-    let arguments = Arguments::parse(&["eager", "sample", "report", "tokens", "chat"])?;
+    let arguments = Arguments::parse(&[
+        "eager",
+        "sample",
+        "report",
+        "tokens",
+        "chat",
+        "tune",
+        "tune-self-comparisons",
+    ])?;
     let source = Source::open(arguments.snapshot())?;
     let texts = match arguments.values("prompt") {
         texts if texts.is_empty() => vec!["What is the most important resource in Factorio?"],
@@ -130,10 +139,11 @@ fn main() -> Result<()> {
         model::load::<Box<dyn CausalLm>>(&source, LoadOptions::new(arguments.device(), data_type))?;
     let load = started.elapsed();
     let started = Instant::now();
-    let mut decoder = model.decoder(
-        DecoderOptions::new(prompts.len(), capacity),
-        !arguments.flag("eager"),
-    )?;
+    let decoder_options = DecoderOptions::new(prompts.len(), capacity);
+    let mut decoder = match arguments.tuning()? {
+        Some(tuning) => model.tuned_decoder(decoder_options, &tuning)?,
+        None => model.decoder(decoder_options, !arguments.flag("eager"))?,
+    };
     eprintln!(
         "runtime: {runtime:?}; load: {load:?}; prepare: {:?}",
         started.elapsed()

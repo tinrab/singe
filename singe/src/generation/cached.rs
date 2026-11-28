@@ -152,6 +152,9 @@ pub struct DecoderStepGraph {
     pub graph: Graph,
     pub inputs: HashMap<String, Tensor>,
     pub output: Tensor,
+    // A choosing step's twin, on the same inputs, that returns the logits it chooses from.
+    // Rounding can swap a near tie between two tokens, so tuning measures the twin, judging its logits within their type's rounding, and checking a program tells such a swap in its choice from a wrong one by the twin's output.
+    pub scoring: Option<Box<Self>>,
     // Where the step's tokens fall in its paged cache, which `CudaExport::with_decoding` writes a generation loop from.
     pub layout: PageLayout,
 }
@@ -174,7 +177,15 @@ pub struct CachedDecoder<L: DecoderModel> {
 const PREVIOUS: &str = "previous";
 
 const FIRST_TOKENS: &str = "first_tokens";
+
 const STREAMS: &str = "streams";
+
+// What a captured step returns: its logits, or, when it chooses, the tokens it chose from them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Returns {
+    Logits,
+    Tokens,
+}
 
 fn previous_tokens(device: Device, sequences: usize) -> Result<Tensor> {
     let sequences = i64::try_from(sequences).map_err(|_| Error::out_of_range("sequences"))?;
@@ -309,30 +320,47 @@ impl<L: DecoderModel> CachedDecoder<L> {
 
     // The step that reads `chunk` extra tokens, as `step_graph` gives the step that reads none.
     pub fn chunk_step_graph(&self, chunk: usize) -> Result<DecoderStepGraph> {
-        self.capture_step(chunk, None)
+        self.capture_step(chunk, None, Returns::Logits, &[])
     }
 
-    // The step that reads `chunk` extra tokens and chooses each sequence's next token as `options` asks.
+    // The step that reads `chunk` extra tokens and chooses each sequence's next token as `options` asks, captured on the first sequence reading `prompt`, repeated to the step's length, or zeros when it is empty.
+    // Real text gives a choice with a margin, where repeated zeros can leave the top two logits close enough for rounding to swap them.
     // Besides the step's own inputs it reads `first_tokens`, `[S]` of `I64`, one where a sequence's next token is its first, and when it samples, `streams`, `[S, 2]` of `I64`, each sequence's random stream as a running batch keeps it; it returns the chosen tokens, `[S]` of `I64`, so a program of it chooses as a running batch does.
     pub fn choosing_step_graph(
         &self,
         chunk: usize,
         options: &GenerationOptions,
+        prompt: &[i64],
     ) -> Result<DecoderStepGraph> {
-        self.capture_step(chunk, Some(options))
+        self.capture_step(chunk, Some(options), Returns::Tokens, prompt)
     }
 
     fn capture_step(
         &self,
         chunk: usize,
         choice: Option<&GenerationOptions>,
+        returns: Returns,
+        prompt: &[i64],
     ) -> Result<DecoderStepGraph> {
+        let scoring = match (choice, returns) {
+            (Some(_), Returns::Tokens) => Some(Box::new(self.capture_step(
+                chunk,
+                choice,
+                Returns::Logits,
+                prompt,
+            )?)),
+            _ => None,
+        };
         let layer = self.model.layer();
         let data_type = self.model.state().floating_type()?;
         let caches = layer.caches(data_type, self.device, self.pages.cache_size()?)?;
         let mut pages = self.pages.clone();
         pages.reset();
-        let first = vec![0_i64; chunk + 1];
+        let first = if prompt.is_empty() {
+            vec![0_i64; chunk + 1]
+        } else {
+            prompt.iter().copied().cycle().take(chunk + 1).collect()
+        };
         let tokens = iter::once(first.as_slice())
             .chain(iter::repeat_n(
                 &[0_i64][..],
@@ -360,6 +388,8 @@ impl<L: DecoderModel> CachedDecoder<L> {
             }
         }
 
+        // The scoring twin reads the choosing step's inputs but returns the logits.
+        let chooses = choice.filter(|_| returns == Returns::Tokens);
         let (graph, outputs) = capture_step(
             self.model.state(),
             &self.tables,
@@ -367,7 +397,7 @@ impl<L: DecoderModel> CachedDecoder<L> {
             &caches,
             extra.clone(),
             |step, tables, caches, extra, state| {
-                step_forward(layer, choice, step, tables, caches, extra, state)
+                step_forward(layer, chooses, step, tables, caches, extra, state)
             },
         )?;
         let output = outputs
@@ -389,6 +419,7 @@ impl<L: DecoderModel> CachedDecoder<L> {
                 .chain(extra)
                 .collect(),
             output,
+            scoring,
         })
     }
 

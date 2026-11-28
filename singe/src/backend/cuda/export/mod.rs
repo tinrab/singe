@@ -251,14 +251,8 @@ impl CudaExport {
         // Planning never touches a device, so constants stay on the host.
         let graph = graph.placed_on(Device::Cpu)?;
         let policy = self.lowering_policy();
-        let merged = self
-            .records
-            .as_ref()
-            .is_some_and(|records| records.merges_projections());
         let compiled = graph.compile_with_options(
-            GraphCompileOptions::new()
-                .with_cuda_providers(policy.graph_providers())
-                .with_merged_projections(merged),
+            GraphCompileOptions::new().with_cuda_providers(policy.graph_providers()),
         )?;
         let ir = if policy.allows(CudaGraphProvider::CudnnBackend, Operation::Conv2d) {
             channels_last_convolution_chains(compiled.shared_ir())?
@@ -291,9 +285,9 @@ impl CudaExport {
         // A record decides, for targets that have the instructions.
         if self.target.compute_capability() >= (9, 0)
             && let Some(records) = planner.context().records()
-            && records.get(&dependent_launch_key()) == Some(TunedChoice::DependentLaunch)
+            && records.get(&dependent_launch_key(&ir)) == Some(TunedChoice::DependentLaunch)
         {
-            records.note_used(&dependent_launch_key());
+            records.note_used();
             program.dependent_launch = true;
         }
 

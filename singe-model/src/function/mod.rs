@@ -11,12 +11,14 @@ use std::{
     collections::{BTreeMap, BTreeSet, HashMap},
     fmt::{Debug, Display, Formatter, Result as FormatResult},
     fs,
+    hash::BuildHasher,
     path::Path,
     result::Result as StdResult,
 };
 
-use safetensors::{Dtype, SafeTensors};
-use serde::{Deserialize, Deserializer, Serialize, Serializer, de::Error as _};
+use rand::{RngExt, SeedableRng, rngs::StdRng};
+use safetensors::SafeTensors;
+use serde::{Deserialize, Serialize};
 use singe::{DataType, Device, Error as SingeError, Shape, Tensor};
 
 use crate::error::{Error, Result};
@@ -78,7 +80,6 @@ impl Shapes {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TensorSpec {
     pub name: String,
-    #[serde(serialize_with = "write_type", deserialize_with = "read_type")]
     pub data_type: DataType,
     pub shape: Vec<i64>,
     pub axes: Vec<Option<String>>,
@@ -110,20 +111,6 @@ impl Display for Step {
             .collect::<Vec<_>>();
         write!(f, "{}", dimensions.join(" "))
     }
-}
-
-#[expect(
-    clippy::trivially_copy_pass_by_ref,
-    reason = "serde passes the field by reference"
-)]
-fn write_type<S: Serializer>(data_type: &DataType, serializer: S) -> StdResult<S::Ok, S::Error> {
-    serializer.serialize_str(&data_type.to_string())
-}
-
-fn read_type<'de, D: Deserializer<'de>>(deserializer: D) -> StdResult<DataType, D::Error> {
-    String::deserialize(deserializer)?
-        .parse()
-        .map_err(D::Error::custom)
 }
 
 pub trait TensorFunction: Debug + Send + Sync {
@@ -416,39 +403,57 @@ impl ExportManifest {
     }
 }
 
-pub fn example_inputs(specs: &[TensorSpec], device: Device) -> Result<HashMap<String, Tensor>> {
+/// Returns inputs for running or tuning a step without data: floats uniform in -1 to 1, masks and booleans one, indices an indexing operation reads drawn below their entry in `bounds` from a fixed seed, so a gather reads rows across its table, positions counting along the last axis, and other integers zero.
+pub fn example_inputs<S: BuildHasher>(
+    specs: &[TensorSpec],
+    bounds: &HashMap<String, i64, S>,
+    device: Device,
+) -> Result<HashMap<String, Tensor>> {
     specs
         .iter()
         .map(|spec| {
             let shape = Shape::create(spec.shape.clone())?;
-            let tensor = if spec.data_type.is_float() {
-                Tensor::uniform(device, shape, -1.0, 1.0, spec.data_type, None)?
+            if spec.data_type.is_float() {
+                let tensor = Tensor::uniform(device, shape, -1.0, 1.0, spec.data_type, None)?;
+                return Ok((spec.name.clone(), tensor));
+            }
+
+            let count = shape.element_count();
+            let last = spec
+                .shape
+                .last()
+                .and_then(|&last| usize::try_from(last).ok())
+                .unwrap_or(1)
+                .max(1);
+            let bound = bounds.get(&spec.name).copied().filter(|&bound| bound > 0);
+            let values = if spec.data_type == DataType::Bool || spec.name.contains("mask") {
+                vec![1_i64; count]
+            } else if let Some(bound) = bound {
+                // Seeded, so every run of an export or a check reads the same indices.
+                let mut random = StdRng::seed_from_u64(0);
+                (0..count).map(|_| random.random_range(0..bound)).collect()
+            } else if spec.name.contains("position") {
+                (0..count)
+                    .map(|index| i64::try_from(index % last).unwrap_or(0))
+                    .collect()
             } else {
-                let size = spec.data_type.size_bytes();
-                let mut bytes = vec![0_u8; shape.element_count() * size];
-                if spec.data_type == DataType::Bool || spec.name.contains("mask") {
-                    let low = if cfg!(target_endian = "little") {
-                        0
-                    } else {
-                        size - 1
-                    };
-                    for element in bytes.chunks_mut(size) {
-                        element[low] = 1;
-                    }
-                }
-                Tensor::from_bytes(device, spec.data_type, shape, &bytes)?
+                vec![0; count]
             };
+            let tensor = Tensor::from_vec(Device::Cpu, shape, values)?
+                .cast(spec.data_type)?
+                .to_device(device)?;
             Ok((spec.name.clone(), tensor))
         })
         .collect()
 }
 
-pub fn step_inputs(
+pub fn step_inputs<S: BuildHasher>(
     specs: &[TensorSpec],
+    bounds: &HashMap<String, i64, S>,
     inputs: Option<&Path>,
     device: Device,
 ) -> Result<HashMap<String, Tensor>> {
-    let mut generated = example_inputs(specs, device)?;
+    let mut generated = example_inputs(specs, bounds, device)?;
     let Some(path) = inputs else {
         return Ok(generated);
     };
@@ -472,26 +477,8 @@ pub fn read_inputs(path: &Path, device: Device) -> Result<HashMap<String, Tensor
     file.tensors()
         .into_iter()
         .map(|(name, view)| {
-            let data_type = match view.dtype() {
-                Dtype::BOOL => DataType::Bool,
-                Dtype::U8 => DataType::U8,
-                Dtype::I8 => DataType::I8,
-                Dtype::U16 => DataType::U16,
-                Dtype::I16 => DataType::I16,
-                Dtype::U32 => DataType::U32,
-                Dtype::I32 => DataType::I32,
-                Dtype::U64 => DataType::U64,
-                Dtype::I64 => DataType::I64,
-                Dtype::F16 => DataType::F16,
-                Dtype::BF16 => DataType::Bf16,
-                Dtype::F32 => DataType::F32,
-                Dtype::F64 => DataType::F64,
-                other => {
-                    return Err(Error::unsupported(format!(
-                        "input {name} of safetensors type {other:?}"
-                    )));
-                }
-            };
+            let data_type = DataType::try_from(view.dtype())
+                .map_err(|error| Error::unsupported(format!("input {name}: {error}")))?;
             let shape = view
                 .shape()
                 .iter()

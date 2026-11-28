@@ -1,4 +1,4 @@
-//! Profiles a text-generation snapshot's decoding step on the GPU through CUPTI, and prints each kernel's share of the GPU's time, the largest first: `--snapshot DIR`, `--steps N`, `--type f16|f32` in place of BF16, `--eager` for the step the model runs without compiling, `--tune` to compile it with the records tuning that step gives, `--library NAME` for each library it may call, every one if none is named, both for Llama, Qwen3, and Qwen3.5, and `--prompt N` to profile a prompt of `N` tokens from an empty cache in place of a one-token step.
+//! Profiles a text-generation snapshot's decoding step on the GPU through CUPTI, and prints each kernel's share of the GPU's time, the largest first: `--snapshot DIR`, `--steps N`, `--type f16|f32` in place of BF16, `--eager` for the step the model runs without compiling, `--tune` and the other tuning flags `generate` takes to compile it with the records tuning that step gives, `--library NAME` for each library it may call, every one if none is named, both for Llama, Qwen3, and Qwen3.5, and `--prompt N` to profile a prompt of `N` tokens from an empty cache in place of a one-token step.
 
 mod support;
 
@@ -7,11 +7,7 @@ use std::{cmp::Reverse, time::Duration};
 use anyhow::{Result, bail};
 use singe::{
     DataType,
-    backend::cuda::{
-        LoweringPolicy,
-        export::Library,
-        tuning::{GraphTuneOptions, tune_graph},
-    },
+    backend::cuda::{LoweringPolicy, export::Library, tuning::Measurement},
     generation::{CachedDecoder, Decoder, DecoderOptions},
     graph::GraphCudaOptions,
     nn::{DecoderModel, Model},
@@ -24,6 +20,7 @@ use singe_model::{
         self,
         text::{llama, qwen3, qwen3_5},
     },
+    tune::TuneConfig,
 };
 
 use singe_testing::{decode_step, profiled, wait};
@@ -48,7 +45,7 @@ fn compiled<L: DecoderModel>(
     model: &Model<L>,
     tokens: usize,
     libraries: &[Library],
-    tune: bool,
+    tuning: Option<&TuneConfig>,
 ) -> Result<Box<dyn Decoder>> {
     let options = DecoderOptions::new(1, 512);
     let mut decoder = CachedDecoder::create(model, options)?;
@@ -61,14 +58,15 @@ fn compiled<L: DecoderModel>(
         .unwrap_or(0);
     let policy = LoweringPolicy::default().with_libraries(libraries.iter().copied());
     let mut cuda = GraphCudaOptions::new().with_lowering_policy(policy.clone());
-    if tune {
+    if let Some(tuning) = tuning {
         let step = decoder.chunk_step_graph(chunk)?;
-        let device = model.state().device()?;
-        let options = GraphTuneOptions {
+        let records = tuning.get_records(
+            Measurement::GraphReplay,
+            None,
+            model.state().device()?,
             policy,
-            ..GraphTuneOptions::default()
-        };
-        let records = tune_graph(&step.graph, &step.inputs, device, &options)?;
+            || Ok(vec![(step.graph, step.inputs)]),
+        )?;
         eprintln!("tuned {} choices", records.len());
         cuda = cuda.with_tuning_records(records);
     }
@@ -78,16 +76,17 @@ fn compiled<L: DecoderModel>(
 }
 
 fn main() -> Result<()> {
-    let arguments = Arguments::parse(&["eager", "tune"])?;
+    let arguments = Arguments::parse(&["eager", "tune", "tune-self-comparisons"])?;
     let steps = arguments.parsed::<u32>("steps")?.unwrap_or(100);
     let data_type = arguments.data_type(DataType::Bf16)?;
     let prompt_length = arguments.parsed::<usize>("prompt")?;
     let tokens = prompt_length.unwrap_or(1);
     let source = Source::open(arguments.snapshot())?;
     let options = LoadOptions::new(arguments.device(), data_type);
-    let mut decoder = if arguments.flag("tune") || arguments.value("library").is_some() {
+    let tuning = arguments.tuning()?;
+    let mut decoder = if tuning.is_some() || arguments.value("library").is_some() {
         let libraries = arguments.libraries()?;
-        let tune = arguments.flag("tune");
+        let tune = tuning.as_ref();
         match model::find(&source)?.name {
             "qwen3" => compiled(
                 &qwen3::load(&mut Loader::new(&source, options))?,

@@ -1,6 +1,9 @@
 //! Searches a kernel's schedules for the fastest one whose outputs match the default schedule's.
 
-use std::time::{Duration, Instant};
+use std::{
+    iter,
+    time::{Duration, Instant},
+};
 
 use half::{bf16, f16};
 use singe_codegen::{
@@ -12,7 +15,7 @@ use singe_codegen::{
 use crate::{
     backend::cuda::{
         codegen::{KernelArtifact, KernelDescription, emit_kernel},
-        kernel_tuning::measure::{CacheState, KernelBench, Timing},
+        kernel_tuning::measure::{KernelBench, median},
         runtime::runtime_for_device,
         tuning::{CandidateFailure, Comparison, FailureStage},
     },
@@ -23,7 +26,7 @@ use crate::{
 /// How a search runs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TuneOptions {
-    /// Whether Tile IR schedules are candidates; `tileiras` takes about 0.2 s per kernel, so searches at graph compile time leave them out.
+    /// Whether Tile IR schedules are candidates, each of which `tileiras` compiles alone.
     pub tile: bool,
     /// How many interleaved rounds each candidate is timed over.
     pub rounds: usize,
@@ -41,14 +44,18 @@ impl Default for TuneOptions {
     }
 }
 
+/// The fewest rounds a comparison is judged on, since `Comparison` reads quartiles across rounds.
+const MIN_ROUNDS: usize = 5;
+
 /// What a search found for one candidate schedule.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Outcome {
-    Timed(Timing),
+    /// Its median time per launch over the rounds it was timed.
+    Timed(Duration),
     /// The emitter rejected the schedule, or its kernel failed to compile or launch.
     Failed(CandidateFailure),
     /// Its outputs differ from the default schedule's beyond the outputs' tolerance.
-    Mismatched,
+    Disagreed,
     /// The budget ran out before it was timed.
     Skipped,
 }
@@ -63,13 +70,13 @@ pub struct TuningResult {
 }
 
 impl TuningResult {
-    /// Returns the timing of `schedule`, when the search timed it.
+    /// Returns the median time of `schedule`, when the search timed it.
     #[must_use]
-    pub fn timing(&self, schedule: Schedule) -> Option<Timing> {
+    pub fn median(&self, schedule: Schedule) -> Option<Duration> {
         self.candidates
             .iter()
             .find_map(|(candidate, outcome)| match outcome {
-                Outcome::Timed(timing) if *candidate == schedule => Some(*timing),
+                Outcome::Timed(median) if *candidate == schedule => Some(*median),
                 _ => None,
             })
     }
@@ -109,14 +116,15 @@ pub fn tune(
         .collect::<Vec<_>>();
     // CUDA C++ candidates compile together; a candidate that fails says why below, when it compiles alone.
     let _ = runtime.prepare_kernels(emitted.iter().flatten());
-    let outputs = kernel
+    let output_elements = kernel
         .operands
         .iter()
         .filter(|operand| operand.role == OperandRole::Output)
         .map(|operand| operand.element)
         .collect::<Vec<_>>();
     for (index, generated) in emitted.into_iter().enumerate().skip(1) {
-        if started.elapsed() > options.budget {
+        // Checking stops at half the budget, which leaves the rest for timing what matched.
+        if started.elapsed() > options.budget / 2 {
             break;
         }
 
@@ -133,8 +141,8 @@ pub fn tune(
                 outcomes[index] =
                     Outcome::Failed(CandidateFailure::from_error(FailureStage::Run, &error));
             }
-            Ok(values) if !matches(&outputs, &values, &reference) => {
-                outcomes[index] = Outcome::Mismatched;
+            Ok(values) if !agrees(&output_elements, &values, &reference) => {
+                outcomes[index] = Outcome::Disagreed;
             }
             Ok(_) => timed.push((index, generated)),
         }
@@ -144,17 +152,29 @@ pub fn tune(
         .iter()
         .map(|(_, generated)| generated.clone())
         .collect::<Vec<KernelArtifact>>();
-    let rounds = bench.time_rounds(&kernels, options.rounds, CacheState::Warm)?;
-    let timings = rounds.iter().cloned().map(Timing::of).collect::<Vec<_>>();
-    for ((index, _), timing) in timed.iter().zip(&timings) {
-        outcomes[*index] = Outcome::Timed(*timing);
+    let batches = bench.batches(&kernels)?;
+    // Timing every matched candidate over every round can take minutes on a large kernel, so one round first says what a round costs, and the rounds after it fit what is left of the budget.
+    let probed = Instant::now();
+    let probe = batches.time_rounds(1)?;
+    let left = options.budget.saturating_sub(started.elapsed());
+    let (kept, rounds) = rounds_that_fit(&probe, probed.elapsed(), left, options.rounds);
+    let timed = kept.iter().map(|&at| timed[at].clone()).collect::<Vec<_>>();
+    // The default alone has nothing to be compared with, so its probe round stands.
+    let rounds = if kept.len() > 1 {
+        batches.select(&kept).time_rounds(rounds)?
+    } else {
+        probe.into_iter().take(1).collect()
+    };
+    let medians = rounds.iter().cloned().map(median).collect::<Vec<_>>();
+    for ((index, _), median) in timed.iter().zip(&medians) {
+        outcomes[*index] = Outcome::Timed(*median);
     }
 
     let best = timed
         .iter()
-        .zip(&timings)
+        .zip(&medians)
         .zip(&rounds)
-        .min_by_key(|((_, timing), _)| timing.median)
+        .min_by_key(|((_, median), _)| **median)
         .filter(|(_, candidate)| {
             Comparison::of(&rounds[0], candidate).is_some_and(|comparison| comparison.wins())
         })
@@ -166,8 +186,35 @@ pub fn tune(
     })
 }
 
-/// Returns whether every output in `values` matches `reference` within its element type's tolerance: exact for integers and `bool`, and relative to the larger of one and the reference's magnitude for floats.
-fn matches(elements: &[ElementType], values: &[Vec<u8>], reference: &[Vec<u8>]) -> bool {
+/// Returns which kernels to time again, by their index in `probe`, and over how many rounds, so the timing fits in `left`.
+/// `probe` holds one round of every kernel, the default first, which took `spent`.
+/// Every kernel gets up to `rounds` when each can have `MIN_ROUNDS`; otherwise the default and the probe's fastest get `MIN_ROUNDS`.
+fn rounds_that_fit(
+    probe: &[Vec<Duration>],
+    spent: Duration,
+    left: Duration,
+    rounds: usize,
+) -> (Vec<usize>, usize) {
+    let fewest = rounds.clamp(1, MIN_ROUNDS);
+    let kernels = probe.len().max(1);
+    let per_kernel = (spent.as_nanos() / u128::try_from(kernels).unwrap_or(u128::MAX)).max(1);
+    let affordable = usize::try_from(left.as_nanos() / per_kernel).unwrap_or(usize::MAX);
+    let each = affordable / kernels;
+    if each >= fewest {
+        return ((0..probe.len()).collect(), rounds.min(each));
+    }
+
+    let mut fastest = (1..probe.len()).collect::<Vec<_>>();
+    fastest.sort_by_key(|&at| probe[at].iter().min().copied().unwrap_or(Duration::MAX));
+    let kept = iter::once(0)
+        .chain(fastest)
+        .take((affordable / fewest).max(1))
+        .collect();
+    (kept, fewest)
+}
+
+/// Returns whether every output in `values` agrees with `reference` within its element type's tolerance: exact for integers and `bool`, and relative to the larger of one and the reference's magnitude for floats.
+fn agrees(elements: &[ElementType], values: &[Vec<u8>], reference: &[Vec<u8>]) -> bool {
     elements
         .iter()
         .zip(values.iter().zip(reference))

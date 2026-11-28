@@ -1,5 +1,5 @@
 use std::{
-    collections::{BTreeMap, BTreeSet},
+    collections::BTreeMap,
     fmt::Debug,
     fs,
     path::Path,
@@ -8,7 +8,9 @@ use std::{
 
 use serde::{Deserialize, Serialize};
 use singe_codegen::{emit::EMITTER_VERSION, schedule::Schedule};
-use singe_cuda::{device::Device as NativeCudaDevice, driver, nvrtc};
+use singe_cuda::{
+    architecture::GpuArchitecture, device::Device as NativeCudaDevice, driver, nvrtc,
+};
 use singe_cudnn::backend::execution::EngineChoice;
 
 use crate::{
@@ -17,7 +19,7 @@ use crate::{
             codegen::tile_compiler_version,
             kernel_plan::KernelParameters,
             runtime::{CublasLtMatmulAlgorithmFingerprint, runtime_for_device},
-            tuning::{keys::merged_projections_key, report::TuningReport},
+            tuning::report::TuningReport,
         },
         registry::CudaGraphProvider,
     },
@@ -101,10 +103,24 @@ pub enum TunedChoice {
     Cudnn(EngineChoice),
     // A program's kernels overlap those they follow, which is one choice for a whole program, since timing one kernel cannot show a dependency.
     DependentLaunch,
-    // Sibling matmuls run as one, which is also one choice for a whole graph, since it can break a fusion worth more than it saves.
-    MergedProjections,
     // A query's norm and rotation run in its attention's kernel, which takes them from the module that writes the cache.
     FusedAttention,
+}
+
+impl TunedChoice {
+    // What kind of choice this is, as a reader of a records file counts them.
+    #[must_use]
+    pub const fn kind(&self) -> &'static str {
+        match self {
+            Self::Way(_) => "way",
+            Self::Parameters(_) => "kernel parameters",
+            Self::Schedule(_) => "schedule",
+            Self::CublasLt(_) => "cuBLASLt algorithm",
+            Self::Cudnn(_) => "cuDNN engine",
+            Self::DependentLaunch => "dependent launch",
+            Self::FusedAttention => "fused attention",
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -122,13 +138,6 @@ pub struct RecordCoverage {
     pub used: usize,
 }
 
-// What a compile or export has read so far.
-#[derive(Debug, Default)]
-struct ReadLog {
-    coverage: RecordCoverage,
-    used: BTreeSet<String>,
-}
-
 #[derive(Debug, Serialize, Deserialize)]
 struct RecordsFile {
     environment: Option<TuningEnvironment>,
@@ -142,7 +151,7 @@ pub struct TuningRecordSet {
     environment: Option<TuningEnvironment>,
     entries: BTreeMap<String, TunedRecord>,
     report: Option<TuningReport>,
-    reads: Arc<Mutex<ReadLog>>,
+    reads: Arc<Mutex<RecordCoverage>>,
 }
 
 // A clone counts its own reads, since each compile or export reports what it read.
@@ -262,7 +271,8 @@ impl TuningRecordSet {
             (Some(report), Some(other)) => {
                 report.choices.extend(other.choices);
                 report.checks.extend(other.checks);
-                report.searches.extend(other.searches);
+                report.self_comparisons.extend(other.self_comparisons);
+                report.spent.add(&other.spent);
             }
             (report, other) => {
                 if report.is_none() {
@@ -275,13 +285,21 @@ impl TuningRecordSet {
 
     // Whether these records hold where `measurement` is how work runs, on `architecture` when that is known, as records with no environment always do.
     #[must_use]
-    pub fn holds_for(&self, architecture: Option<&str>, measurement: Measurement) -> bool {
+    pub fn holds_for(
+        &self,
+        architecture: Option<GpuArchitecture>,
+        measurement: Measurement,
+    ) -> bool {
         self.mismatch(architecture, measurement).is_none()
     }
 
     // What differs between where these records were made and where they are read, if anything does.
     #[must_use]
-    pub fn mismatch(&self, architecture: Option<&str>, measurement: Measurement) -> Option<String> {
+    pub fn mismatch(
+        &self,
+        architecture: Option<GpuArchitecture>,
+        measurement: Measurement,
+    ) -> Option<String> {
         let environment = self.environment.as_ref()?;
         let differs = |what: &str, made: &dyn Debug, here: &dyn Debug| {
             Some(format!("{what} {made:?}, where this has {here:?}"))
@@ -306,7 +324,7 @@ impl TuningRecordSet {
             return differs("with cuDNN", &environment.cudnn, &cudnn_version());
         }
 
-        match architecture {
+        match architecture.map(|architecture| architecture.to_string()) {
             Some(architecture) if environment.architecture != architecture => {
                 differs("for", &environment.architecture, &architecture)
             }
@@ -326,11 +344,6 @@ impl TuningRecordSet {
         self.entries.get(key).map(|record| record.choice.clone())
     }
 
-    // Whether a record runs sibling matmuls as one.
-    pub(crate) fn merges_projections(&self) -> bool {
-        self.get(&merged_projections_key()) == Some(TunedChoice::MergedProjections)
-    }
-
     // Whether a record chooses `way`, which lets planning make that way possible.
     pub(crate) fn chooses(&self, way: TunedWay) -> bool {
         self.entries
@@ -338,25 +351,10 @@ impl TuningRecordSet {
             .any(|record| record.choice == TunedChoice::Way(way))
     }
 
-    pub(crate) fn note_used(&self, key: &str) {
-        if let Ok(mut reads) = self.reads.locked("tuning records") {
-            reads.coverage.used += 1;
-            reads.used.insert(key.to_owned());
+    pub(crate) fn note_used(&self) {
+        if let Ok(mut coverage) = self.reads.locked("tuning records") {
+            coverage.used += 1;
         }
-    }
-
-    // The choices reads of these records have used, which with the same graph decide what a plan runs.
-    pub(crate) fn used_choices(&self) -> Vec<(String, TunedChoice)> {
-        self.reads.locked("tuning records").map_or_else(
-            |_| Vec::new(),
-            |reads| {
-                reads
-                    .used
-                    .iter()
-                    .filter_map(|key| Some((key.clone(), self.get(key)?)))
-                    .collect()
-            },
-        )
     }
 
     // What the tuning step tried, when these records came from one.
@@ -374,6 +372,6 @@ impl TuningRecordSet {
     pub fn coverage(&self) -> RecordCoverage {
         self.reads
             .locked("tuning records")
-            .map_or_else(|_| RecordCoverage::default(), |reads| reads.coverage)
+            .map_or_else(|_| RecordCoverage::default(), |coverage| *coverage)
     }
 }

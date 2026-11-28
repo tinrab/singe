@@ -20,7 +20,7 @@ use crate::{
                 comparison::Comparison,
                 library::LibraryRecorder,
                 plan::{MeasureError, Measured, PlanRunner, nanoseconds},
-                records::{Measurement, TunedChoice, TuningEnvironment, TuningRecordSet},
+                records::{Measurement, TunedChoice, TuningRecordSet},
                 report::{Attempt, CandidateFailure, FailureStage, SelfComparison, TimeSpent},
                 small_graph::{Judging, SmallGraph, judged, restore_written},
                 tune::GraphTuneOptions,
@@ -30,7 +30,7 @@ use crate::{
     },
     device::Device,
     error::Error,
-    graph::{GraphCudaOptions, GraphExecutor, GraphPrepareOptions},
+    graph::{GraphExecutor, GraphPrepareOptions},
     tensor::Tensor,
 };
 
@@ -59,28 +59,20 @@ fn measured_median(samples: Vec<Duration>) -> Attempt<Duration> {
     median(samples).ok_or_else(|| CandidateFailure::at(FailureStage::Run, "no times"))
 }
 
-fn refuse(bytes: u64, refuse_over: Option<u64>) -> Attempt<(), MeasureError> {
-    match refuse_over {
+fn check_memory_limit(bytes: u64, memory_limit: Option<u64>) -> Attempt<(), MeasureError> {
+    match memory_limit {
         Some(limit) if bytes > limit => Err(MeasureError::OverMemory(bytes)),
         _ => Ok(()),
     }
 }
 
-fn prepare_replay(
+fn prepare_executor(
     small: &SmallGraph,
     records: &TuningRecordSet,
     device: Device,
     options: &GraphTuneOptions,
 ) -> Attempt<GraphExecutor, MeasureError> {
-    let cuda = GraphCudaOptions::new()
-        .with_lowering_policy(options.policy.clone())
-        .with_tuning_records(records.clone())
-        .with_inputs_in_place(
-            small
-                .inputs
-                .iter()
-                .map(|(name, tensor)| (name.clone(), tensor.clone())),
-        );
+    let cuda = small.cuda_options(&options.policy, records.clone());
     small
         .graph
         .prepare(GraphPrepareOptions::new(device).with_cuda_options(cuda))
@@ -121,16 +113,12 @@ pub fn listed_library_choices(
     provider: CudaGraphProvider,
 ) -> Vec<TunedChoice> {
     let recorder = LibraryRecorder::default();
-    let cuda = GraphCudaOptions::new()
-        .with_lowering_policy(options.policy.clone())
-        .with_tuning_records(records.clone().measured_as(Measurement::GraphReplay))
-        .with_library_recorder(recorder.clone())
-        .with_inputs_in_place(
-            small
-                .inputs
-                .iter()
-                .map(|(name, tensor)| (name.clone(), tensor.clone())),
-        );
+    let cuda = small
+        .cuda_options(
+            &options.policy,
+            records.clone().measured_as(Measurement::GraphReplay),
+        )
+        .with_library_recorder(recorder.clone());
     if small
         .graph
         .prepare(GraphPrepareOptions::new(device).with_cuda_options(cuda))
@@ -228,26 +216,19 @@ pub struct Measurer<'a> {
 }
 
 impl<'a> Measurer<'a> {
-    pub const fn new(device: Device, options: &'a GraphTuneOptions) -> Self {
+    pub fn new(device: Device, options: &'a GraphTuneOptions) -> Self {
         Self {
             device,
             options,
             built: Vec::new(),
             held: BUILT_PROGRAMS,
             library_table: false,
-            spent: TimeSpent {
-                total_ns: 0,
-                export_ns: 0,
-                build_ns: 0,
-                create_ns: 0,
-                run_ns: 0,
-                check_ns: 0,
-            },
+            spent: TimeSpent::default(),
         }
     }
 
     // A measurer for choice points, whose candidates share a small graph and differ in little.
-    pub const fn for_choice_points(device: Device, options: &'a GraphTuneOptions) -> Self {
+    pub fn for_choice_points(device: Device, options: &'a GraphTuneOptions) -> Self {
         let mut measurer = Self::new(device, options);
         measurer.held = usize::MAX;
         measurer.library_table = true;
@@ -258,14 +239,8 @@ impl<'a> Measurer<'a> {
         &self.spent
     }
 
-    const fn is_program(records: &TuningRecordSet) -> bool {
-        matches!(
-            records.environment(),
-            Some(TuningEnvironment {
-                measurement: Measurement::Program,
-                ..
-            })
-        )
+    fn is_program(&self) -> bool {
+        self.options.measurement == Measurement::Program
     }
 
     fn exported(
@@ -296,7 +271,7 @@ impl<'a> Measurer<'a> {
     // Builds at once what the candidates of a choice point need, so no build runs beside a timing, and forgets what the last one built.
     pub fn build_ahead(&mut self, small: &SmallGraph, candidates: &[TuningRecordSet]) {
         self.built.clear();
-        if !candidates.first().is_some_and(Self::is_program) {
+        if !self.is_program() || candidates.is_empty() {
             return;
         }
 
@@ -321,12 +296,15 @@ impl<'a> Measurer<'a> {
             pending.push((program, files, candidate_directory(self.options)));
         }
 
+        let directories = pending
+            .iter()
+            .map(|(_, _, directory)| directory.clone())
+            .collect::<Vec<_>>();
         let started = Instant::now();
         let built = CompiledProgram::create_many(pending, self.options.build_jobs);
         self.spent.build_ns += nanoseconds(started.elapsed());
-        for (source, built) in sources.into_iter().zip(built) {
-            let built =
-                built.map_err(|error| CandidateFailure::from_error(FailureStage::Build, &error));
+        for ((source, built), directory) in sources.into_iter().zip(built).zip(directories) {
+            let built = built.map_err(|error| failed_build(&directory, &error));
             self.built.push((source, built));
         }
     }
@@ -355,30 +333,31 @@ impl<'a> Measurer<'a> {
         &mut self,
         small: &'s SmallGraph,
         records: &TuningRecordSet,
-        refuse_over: Option<u64>,
+        memory_limit: Option<u64>,
         judging: Judging,
     ) -> Attempt<Prepared<'s>, MeasureError> {
-        restore_written(small)?;
-        if Self::is_program(records) {
+        restore_written(small)
+            .map_err(|error| CandidateFailure::from_error(FailureStage::Run, &error))?;
+        if self.is_program() {
             let (program, files) = self.exported(small, records)?;
             let bytes = program_bytes(&program);
-            refuse(bytes, refuse_over)?;
+            check_memory_limit(bytes, memory_limit)?;
             let compiled = self.compiled(&program, &files)?;
             return self.prepare_program(small, &program, &files, &compiled, bytes, judging);
         }
-        self.prepare_replay(small, records, refuse_over, judging)
+        self.prepare_replay(small, records, memory_limit, judging)
     }
 
     fn prepare_replay<'s>(
         &mut self,
         small: &'s SmallGraph,
         records: &TuningRecordSet,
-        refuse_over: Option<u64>,
+        memory_limit: Option<u64>,
         judging: Judging,
     ) -> Attempt<Prepared<'s>, MeasureError> {
         let failed = |error: &Error| CandidateFailure::from_error(FailureStage::Run, error);
         let started = Instant::now();
-        let mut executor = prepare_replay(small, records, self.device, self.options)?;
+        let mut executor = prepare_executor(small, records, self.device, self.options)?;
         let memory = executor
             .memory_stats()
             .map_err(|error| CandidateFailure::from_error(FailureStage::Prepare, &error))?;
@@ -386,7 +365,7 @@ impl<'a> Measurer<'a> {
             memory.active_workspace_bytes() + memory.active_replay_allocation_bytes(),
         )
         .unwrap_or(u64::MAX);
-        refuse(bytes, refuse_over)?;
+        check_memory_limit(bytes, memory_limit)?;
         let stream = CudaStream::create(self.device).map_err(|error| failed(&error))?;
         let start = CudaEvent::create(self.device, EventTiming::Recorded)
             .map_err(|error| failed(&error))?;
@@ -472,7 +451,7 @@ impl<'a> Measurer<'a> {
     }
 
     // Runs `small` under `records` the way they will be read, and judges what it computes.
-    // A plan over `refuse_over` bytes is not timed, and one whose first time passes `abandon_above` has only that time.
+    // A plan over `memory_limit` bytes is not timed.
     //
     // # Errors
     //
@@ -481,24 +460,16 @@ impl<'a> Measurer<'a> {
         &mut self,
         small: &SmallGraph,
         records: &TuningRecordSet,
-        refuse_over: Option<u64>,
-        abandon_above: Option<Duration>,
+        memory_limit: Option<u64>,
     ) -> Attempt<Measured, MeasureError> {
-        let mut prepared = self.prepare(small, records, refuse_over, Judging::Compare)?;
+        let mut prepared = self.prepare(small, records, memory_limit, Judging::Compare)?;
         let started = Instant::now();
-        let mut samples = prepared.timed(1)?;
-        let first = measured_median(samples.clone())?;
-        let abandoned = abandon_above.is_some_and(|limit| first > limit);
-        if !abandoned {
-            samples.extend(prepared.timed(self.options.runs.saturating_sub(1))?);
-        }
-
+        let samples = prepared.timed(self.options.runs.max(1))?;
         self.spent.run_ns += nanoseconds(started.elapsed());
         Ok(Measured {
             agrees: prepared.agrees,
             median: measured_median(samples)?,
             bytes: prepared.bytes,
-            abandoned,
         })
     }
 
@@ -542,7 +513,7 @@ impl<'a> Measurer<'a> {
         first: &TuningRecordSet,
         second: &TuningRecordSet,
     ) -> Attempt<Option<Comparison>, MeasureError> {
-        self.free_for_program(first)?;
+        self.free_for_program()?;
         let mut first = self.prepare(small, first, None, Judging::Skip)?;
         let Ok(mut second) = self.prepare(small, second, None, Judging::Skip) else {
             return Ok(None);
@@ -588,7 +559,7 @@ impl<'a> Measurer<'a> {
             };
             for is_candidate in order {
                 let records = if is_candidate { candidate } else { baseline };
-                self.free_for_program(records)?;
+                self.free_for_program()?;
                 let mut prepared = self.prepare(small, records, None, Judging::Skip)?;
                 let started = Instant::now();
                 let time = measured_median(prepared.timed(runs)?)?;
@@ -607,8 +578,8 @@ impl<'a> Measurer<'a> {
     }
 
     // A program allocates from the driver, which cannot see what the process's allocator keeps cached.
-    fn free_for_program(&self, records: &TuningRecordSet) -> Attempt<()> {
-        if Self::is_program(records) {
+    fn free_for_program(&self) -> Attempt<()> {
+        if self.is_program() {
             clear_cache(self.device)
                 .map_err(|error| CandidateFailure::from_error(FailureStage::Run, &error))?;
         }
@@ -627,8 +598,8 @@ impl<'a> Measurer<'a> {
         records: &TuningRecordSet,
     ) -> Attempt<SelfComparison, MeasureError> {
         let in_rounds = self.compare(small, records, records)?;
-        let earlier = self.measure(small, records, None, None)?.median;
-        let later = self.measure(small, records, None, None)?.median;
+        let earlier = self.measure(small, records, None)?.median;
+        let later = self.measure(small, records, None)?.median;
         Ok(SelfComparison {
             key: key.to_owned(),
             in_rounds,
@@ -658,11 +629,14 @@ pub fn export_program(
         .architecture
         .parse()
         .map_err(|error| CandidateFailure::from_error(FailureStage::Export, &error))?;
+    let graph = small
+        .host_graph()
+        .map_err(|error| CandidateFailure::from_error(FailureStage::Export, &error))?;
     CudaExport::new(architecture)
         .with_lowering_policy(options.policy.clone())
         .with_tuning_records(records.clone())
         .with_library_table(library_table)
-        .export(&small.graph)
+        .export(graph)
         .map_err(|error| CandidateFailure::from_error(FailureStage::Export, &error))
 }
 
@@ -709,34 +683,29 @@ fn candidate_directory(options: &GraphTuneOptions) -> PathBuf {
 }
 
 fn build_program(program: &CudaProgram, options: &GraphTuneOptions) -> Attempt<CompiledProgram> {
-    CompiledProgram::create_in(program, candidate_directory(options))
-        .map_err(|error| CandidateFailure::from_error(FailureStage::Build, &error))
+    let directory = candidate_directory(options);
+    CompiledProgram::create_in(program, directory.clone())
+        .map_err(|error| failed_build(&directory, &error))
+}
+
+// A build that failed leaves nothing anyone reads, since its failure keeps the compiler's output, so its directory goes at once.
+fn failed_build(directory: &Path, error: &(dyn StdError + 'static)) -> CandidateFailure {
+    let _ = fs::remove_dir_all(directory);
+    CandidateFailure::from_error(FailureStage::Build, error)
 }
 
 // Runs whole plans on a graph, as their records will be read.
 pub struct WholeGraphRunner<'a> {
     whole: &'a SmallGraph,
     measurer: Measurer<'a>,
-    options: &'a GraphTuneOptions,
-    device: Device,
-    // What a plan with merged projections holds in joined weights, which no measurement of its run sees.
-    merged_bytes: u64,
 }
 
 impl<'a> WholeGraphRunner<'a> {
-    pub const fn new(whole: &'a SmallGraph, device: Device, options: &'a GraphTuneOptions) -> Self {
+    pub fn new(whole: &'a SmallGraph, device: Device, options: &'a GraphTuneOptions) -> Self {
         Self {
             whole,
             measurer: Measurer::new(device, options),
-            options,
-            device,
-            merged_bytes: 0,
         }
-    }
-
-    pub const fn with_merged_bytes(mut self, merged_bytes: u64) -> Self {
-        self.merged_bytes = merged_bytes;
-        self
     }
 
     pub const fn spent(&self) -> &TimeSpent {
@@ -755,51 +724,16 @@ impl<'a> WholeGraphRunner<'a> {
     ) -> Attempt<SelfComparison> {
         self.measurer
             .self_comparison(key, self.whole, records)
-            .map_err(whole_plan_failure)
-    }
-}
-
-// A whole plan runs with no limit and no table, so neither of those can stop it.
-fn whole_plan_failure(error: MeasureError) -> CandidateFailure {
-    match error {
-        MeasureError::Failed(failure) => failure,
-        MeasureError::OverMemory(bytes) => CandidateFailure::at(
-            FailureStage::Run,
-            format!("refused {bytes} bytes with no limit"),
-        ),
-        MeasureError::Refused => CandidateFailure::at(FailureStage::Run, "refused with no table"),
+            .map_err(CandidateFailure::from)
     }
 }
 
 impl PlanRunner for WholeGraphRunner<'_> {
-    fn fingerprint(&mut self, records: &TuningRecordSet) -> Attempt<String> {
-        if Measurer::is_program(records) {
-            let program = export_program(self.whole, records, self.options, false)?;
-            let files = program
-                .render("model")
-                .map_err(|error| CandidateFailure::from_error(FailureStage::Export, &error))?;
-            return Ok(files.header + &files.source);
-        }
-        prepare_replay(self.whole, records, self.device, self.options)
-            .map_err(whole_plan_failure)?
-            .plan_identity()
-            .map_err(|error| CandidateFailure::from_error(FailureStage::Prepare, &error))
-    }
-
-    fn run(
-        &mut self,
-        records: &TuningRecordSet,
-        abandon_above: Option<Duration>,
-    ) -> Attempt<Measured> {
-        self.measurer.free_for_program(records)?;
-        let mut measured = self
-            .measurer
-            .measure(self.whole, records, None, abandon_above)
-            .map_err(whole_plan_failure)?;
-        if records.merges_projections() {
-            measured.bytes += self.merged_bytes;
-        }
-        Ok(measured)
+    fn run(&mut self, records: &TuningRecordSet) -> Attempt<Measured> {
+        self.measurer.free_for_program()?;
+        self.measurer
+            .measure(self.whole, records, None)
+            .map_err(CandidateFailure::from)
     }
 
     fn compare(
@@ -809,6 +743,6 @@ impl PlanRunner for WholeGraphRunner<'_> {
     ) -> Attempt<Comparison> {
         self.measurer
             .compare(self.whole, baseline, candidate)
-            .map_err(whole_plan_failure)
+            .map_err(CandidateFailure::from)
     }
 }

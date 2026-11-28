@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use safetensors::{Dtype, SafeTensors};
+use safetensors::SafeTensors;
 use serde_json::{Value, json};
 use singe::{
     DataType, Device, OnnxModel, OnnxOptions, Result, Shape, Tensor,
@@ -60,13 +60,8 @@ fn model(name: &str) -> Model<Sequential> {
     for (name, value) in source.tensors() {
         let shape =
             Shape::create(value.shape().iter().map(|&dim| i64::try_from(dim).unwrap())).unwrap();
-        let dtype = match value.dtype() {
-            Dtype::F32 => DataType::F32,
-            Dtype::F16 => DataType::F16,
-            Dtype::BF16 => DataType::Bf16,
-            dtype => panic!("unexpected checkpoint dtype {dtype:?}"),
-        };
-        let value = Tensor::from_bytes(Device::Cpu, dtype, shape, value.data()).unwrap();
+        let data_type = DataType::try_from(value.dtype()).unwrap();
+        let value = Tensor::from_bytes(Device::Cpu, data_type, shape, value.data()).unwrap();
         keys.insert(name.clone(), builder.parameter(name, value).unwrap());
     }
     let key = |name: &str| keys[name].clone();

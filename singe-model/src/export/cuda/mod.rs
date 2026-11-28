@@ -4,34 +4,39 @@
 pub mod file;
 mod tokenizer;
 
-use std::path::Path;
+use std::{collections::HashMap, env, path::Path, process};
 
 use serde_json::{Map, Value};
 use singe::{
     DataType, Device, Error as SingeError, Shape, Tensor,
-    backend::cuda::export::{CudaExport, Decoding, GpuArchitecture, Library},
-    generation::GenerationOptions,
+    backend::cuda::{
+        export::{CudaExport, Decoding, GpuArchitecture, Library, compiled::CompiledProgram},
+        tuning::TuningRecordSet,
+    },
+    generation::{DecoderStepGraph, GenerationOptions},
     graph::Graph,
-    nn::{Layer, Model, TokenBatch},
+    nn::{Layer, Model, TensorGroup, TokenBatch},
     tensor::SamplingOptions,
 };
 
 pub use self::tokenizer::{PromptTemplate, loop_tokenizer};
 use crate::{
     error::{Error, Result},
-    export::image_size,
+    export::{Compared, compare, compare_choices, image_size, matched_lines},
     head::{
-        Autoencoder, CausalLm, ImageEncoder, ImageTextToText, LoopLimits, LoopStepSet, MaskedLm,
-        QuestionAnswerer, SentenceEmbedder, SequenceClassifier, SpeechToText, TextEncoder,
-        TokenClassifier,
+        Autoencoder, CapturedStep, CausalLm, ImageEncoder, ImageTextToText, LoopLimits,
+        LoopStepSet, MaskedLm, QuestionAnswerer, SentenceEmbedder, SequenceClassifier,
+        SpeechToText, TextEncoder, TokenClassifier,
     },
     model,
     processor::{
         chat::{ChatTemplate, Content, Message, Part},
         image::ImagePreprocessor,
+        text::TextTokenizer,
     },
     source::{LoadOptions, Source},
     task::Task,
+    tune::TuneConfig,
 };
 
 /// The settings of an export: the target and libraries, the type of the weights, and the sizes its programs fix.
@@ -58,6 +63,14 @@ pub struct ExportOptions {
     pub image_size: i64,
     /// The most patches of an image a vision-language model's encode step reads, which exporting a model with an encode step, such as Qwen3.5, needs.
     pub image_patches: Option<i64>,
+    /// Whether generated kernels merge neighbouring operations, as they do by default.
+    pub fusion: bool,
+    /// Whether a program of one step gets functions that read and replace each state tensor.
+    pub state_functions: bool,
+    /// Tunes the programs' choices on the local GPU, or reads records that did, with each step's captured inputs; `None` takes the lowering's own choices.
+    pub tuning: Option<TuneConfig>,
+    /// Builds each program and runs each step that kept its output on the inputs it was captured on, comparing what it gives with what Singe computed.
+    pub check: bool,
 }
 
 impl ExportOptions {
@@ -76,11 +89,18 @@ impl ExportOptions {
             sequence_length: 128,
             image_size: 256,
             image_patches: None,
+            fusion: true,
+            state_functions: false,
+            tuning: None,
+            check: false,
         }
     }
 
     fn export(&self) -> CudaExport {
-        CudaExport::new(self.architecture).with_libraries(self.libraries.clone())
+        CudaExport::new(self.architecture)
+            .with_libraries(self.libraries.clone())
+            .with_fusion(self.fusion)
+            .with_state_functions(self.state_functions)
     }
 
     const fn load(&self) -> LoadOptions {
@@ -90,20 +110,21 @@ impl ExportOptions {
         }
     }
 
-    const fn limits(&self) -> LoopLimits {
+    fn limits(&self, source: &Source) -> LoopLimits {
         LoopLimits {
             capacity: self.capacity,
             prompt_rows: self.prompt_rows,
             rows: self.rows,
             audio_seconds: self.audio_seconds,
             image_patches: self.image_patches,
+            prompt: check_prompt(source),
         }
     }
 }
 
-/// What an export wrote, and the files that run it, each of which `model.json` or its own manifest says how to build.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Exported {
+/// What kind of program an export wrote, and the files that run it, each of which `model.json` or its own manifest says how to build.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ExportKind {
     /// `model_generate`, a generation loop over a program set.
     Generator,
     /// `model_run`, which maps input files to output files.
@@ -112,11 +133,163 @@ pub enum Exported {
     Autoencoder,
 }
 
-/// Writes `source`'s programs for `task` to `directory`, and returns what it wrote.
+/// What an export wrote, the records it read or measured, and what checking its steps found.
+#[derive(Debug)]
+pub struct Exported {
+    /// Which entry points the programs have.
+    pub kind: ExportKind,
+    /// The records the programs were exported with, when tuned.
+    pub records: Option<TuningRecordSet>,
+    /// What checking each step against Singe found, one line per output.
+    pub checks: Vec<String>,
+}
+
+/// A program an export writes under `prefix`, with how its loop decodes when it has one.
+struct Program {
+    prefix: &'static str,
+    steps: Vec<Step>,
+    decoding: Option<Decoding>,
+}
+
+impl Program {
+    fn single(prefix: &'static str, step: Step) -> Self {
+        Self {
+            prefix,
+            steps: vec![step],
+            decoding: None,
+        }
+    }
+
+    /// Writes this program under its prefix in `directory`, and when `check` asks, builds it elsewhere and compares what each step gives on its captured inputs with what Singe computed.
+    fn write(self, export: CudaExport, directory: &Path, check: bool) -> Result<Vec<Compared>> {
+        let scratch = || {
+            env::temp_dir().join(format!(
+                "singe-export-check-{}-{}",
+                process::id(),
+                self.prefix
+            ))
+        };
+        let compiled = match (self.decoding, self.steps.as_slice()) {
+            (None, [step]) => {
+                let program = export.export(&step.graph)?;
+                program.write_to(directory, self.prefix)?;
+                check
+                    .then(|| CompiledProgram::create_in(&program, scratch()))
+                    .transpose()?
+            }
+            (decoding, steps) => {
+                let export = match decoding {
+                    Some(decoding) => export.with_decoding(decoding),
+                    None => export,
+                };
+                let named = steps
+                    .iter()
+                    .map(|step| (step.name, &step.graph))
+                    .collect::<Vec<_>>();
+                let set = export.export_steps(&named)?;
+                set.write_to(directory, self.prefix)?;
+                check
+                    .then(|| CompiledProgram::create_set_in(&set, scratch()))
+                    .transpose()?
+            }
+        };
+        let Some(compiled) = compiled else {
+            return Ok(Vec::new());
+        };
+
+        let mut comparisons = Vec::new();
+        for step in &self.steps {
+            let Some(expected) = &step.output else {
+                continue;
+            };
+            let interface = compiled
+                .steps()
+                .iter()
+                .find(|interface| interface.name == step.name)
+                .ok_or_else(|| {
+                    Error::invalid(format!("a program without the step {}", step.name))
+                })?;
+            let operands = interface
+                .inputs
+                .iter()
+                .map(|value| {
+                    step.inputs.get(&value.graph_name).cloned().ok_or_else(|| {
+                        Error::invalid(format!("no captured input {}", value.graph_name))
+                    })
+                })
+                .collect::<Result<Vec<_>>>()?;
+            // Each step runs on a new instance, whose caches start empty, as they did when the step was captured.
+            let outputs = compiled.instance()?.run_step(step.name, &operands, 1)?;
+            let [output] = outputs.as_slice() else {
+                return Err(Error::invalid(format!(
+                    "step {} of {} outputs, where its capture kept one",
+                    step.name,
+                    outputs.len()
+                )));
+            };
+            let label = if step.name.is_empty() {
+                self.prefix
+            } else {
+                step.name
+            };
+            comparisons.push(match &step.scoring {
+                Some(scoring) => compare_choices(label, expected, output, &scoring.output)?,
+                None => compare(label, expected, output)?,
+            });
+        }
+        Ok(comparisons)
+    }
+}
+
+/// A step of a program: its graph, the inputs it was captured on, and the output it gave, when the capture kept it.
+struct Step {
+    name: &'static str,
+    graph: Graph,
+    inputs: HashMap<String, Tensor>,
+    output: Option<Tensor>,
+    /// A choosing step's twin that returns its logits, which tuning measures in its place and checking judges a different choice by.
+    scoring: Option<DecoderStepGraph>,
+}
+
+impl Step {
+    fn decoder(name: &'static str, step: DecoderStepGraph) -> Self {
+        Self {
+            name,
+            graph: step.graph,
+            inputs: step.inputs,
+            output: Some(step.output),
+            scoring: step.scoring.map(|scoring| *scoring),
+        }
+    }
+
+    /// A generation loop's encode step, whose output stays in the caches it writes, so checking skips it.
+    fn encode(step: CapturedStep) -> Self {
+        Self {
+            name: "encode",
+            graph: step.graph,
+            inputs: step.inputs,
+            output: None,
+            scoring: None,
+        }
+    }
+
+    /// A program's one step.
+    fn single(graph: Graph, inputs: HashMap<String, Tensor>, output: Tensor) -> Self {
+        Self {
+            name: "",
+            graph,
+            inputs,
+            output: Some(output),
+            scoring: None,
+        }
+    }
+}
+
+/// Writes `source`'s programs for `task` to `directory`, tuned when `options` asks, and returns what it wrote.
 ///
 /// # Errors
 ///
-/// Returns an error if exporting does not support `task`, if the model does not load for `task`, if an image encoder's processor keeps the aspect ratio, if the chat template drops the user's text, or if writing the programs fails.
+/// Returns an error if exporting does not support `task`, if the model does not load for `task`, if an image encoder's processor keeps the aspect ratio, if the chat template drops the user's text, if tuning or writing the programs fails, or if a checked step differs from Singe.
 pub fn export(
     source: &Source,
     task: Task,
@@ -124,52 +297,104 @@ pub fn export(
     options: &ExportOptions,
 ) -> Result<Exported> {
     let directory = directory.as_ref();
+    let (kind, programs) = programs(source, task, options)?;
+    let records = options
+        .tuning
+        .as_ref()
+        .map(|tuning| {
+            tuning.get_program_records(
+                options.architecture,
+                options.device,
+                options.export().lowering_policy(),
+                directory,
+                || {
+                    Ok(programs
+                        .iter()
+                        .flat_map(|program| &program.steps)
+                        .map(|step| {
+                            step.scoring
+                                .as_ref()
+                                .map_or((&step.graph, &step.inputs), |scoring| {
+                                    (&scoring.graph, &scoring.inputs)
+                                })
+                        })
+                        .map(|(graph, inputs)| (graph.clone(), inputs.clone()))
+                        .collect())
+                },
+            )
+        })
+        .transpose()?;
+    let mut comparisons = Vec::new();
+    for program in programs {
+        let mut export = options.export();
+        if let Some(records) = &records {
+            export = export.with_tuning_records(records.clone());
+        }
+
+        comparisons.extend(program.write(export, directory, options.check)?);
+    }
+
+    Ok(Exported {
+        kind,
+        records,
+        checks: matched_lines(comparisons)?,
+    })
+}
+
+/// Loads `source` for `task` and captures the programs its export writes.
+fn programs(
+    source: &Source,
+    task: Task,
+    options: &ExportOptions,
+) -> Result<(ExportKind, Vec<Program>)> {
     let load = options.load();
+    let loop_program = |steps, template| -> Result<(ExportKind, Vec<Program>)> {
+        Ok((
+            ExportKind::Generator,
+            vec![generator(steps, source, template)?],
+        ))
+    };
     match task {
         Task::TextGeneration => {
             let model: Box<dyn CausalLm> = model::load(source, load)?;
-            let steps = model.loop_steps(&options.limits(), &choices(source, options)?)?;
-            let template = prompt_template(source, None)?;
-            write_generator(&steps, source, template, directory, options)?;
-            Ok(Exported::Generator)
+            let steps = model.loop_steps(&options.limits(source), &choices(source, options)?)?;
+            loop_program(steps, prompt_template(source, None)?)
         }
         Task::AutomaticSpeechRecognition => {
             let model: Box<dyn SpeechToText> = model::load(source, load)?;
-            let steps = model.loop_steps(&options.limits(), &choices(source, options)?)?;
-            write_generator(&steps, source, None, directory, options)?;
-            Ok(Exported::Generator)
+            let steps = model.loop_steps(&options.limits(source), &choices(source, options)?)?;
+            loop_program(steps, None)
         }
         Task::ImageTextToText => {
             let model: Box<dyn ImageTextToText> = model::load(source, load)?;
-            let steps = model.loop_steps(&options.limits(), &choices(source, options)?)?;
+            let steps = model.loop_steps(&options.limits(source), &choices(source, options)?)?;
             // A prompt asks about the image, whose rows stand where the template's image token does.
             let template = prompt_template(source, Some(model.image_token()))?;
-            write_generator(&steps, source, template, directory, options)?;
-            Ok(Exported::Generator)
+            loop_program(steps, template)
         }
         Task::FeatureExtraction => {
             let model: TextEncoder = model::load(source, load)?;
-            token_runner(&model, directory, options)
+            token_runner(&model, options)
         }
         Task::TextClassification | Task::TextRanking | Task::ZeroShotClassification => {
             let model: SequenceClassifier = model::load(source, load)?;
-            token_runner(model.get_model()?, directory, options)
+            token_runner(model.get_model()?, options)
         }
         Task::TokenClassification => {
             let model: TokenClassifier = model::load(source, load)?;
-            token_runner(model.get_model()?, directory, options)
+            token_runner(model.get_model()?, options)
         }
         Task::QuestionAnswering => {
             let model: QuestionAnswerer = model::load(source, load)?;
-            token_runner(model.get_model()?, directory, options)
+            token_runner(model.get_model()?, options)
         }
         Task::FillMask => {
             let model: MaskedLm = model::load(source, load)?;
-            token_runner(model.get_model()?, directory, options)
+            token_runner(model.get_model()?, options)
         }
         Task::SentenceSimilarity => {
             let model = SentenceEmbedder::load(source, load)?;
-            token_runner(model.get_model()?, directory, options)
+            token_runner(model.get_model()?, options)
         }
         Task::ImageFeatureExtraction => {
             let model: ImageEncoder = model::load(source, load)?;
@@ -179,16 +404,33 @@ pub fn export(
                 options.data_type,
                 Shape::create([1, 3, size.height, size.width])?,
             )?;
-            let (graph, _) = model.capture_graph("images", images)?;
-            runner(&graph, directory, options)?;
-            Ok(Exported::Runner)
+            let (graph, output) = model.capture_graph("images", images.clone())?;
+            Ok((
+                ExportKind::Runner,
+                vec![Program::single(
+                    "model",
+                    Step::single(
+                        graph,
+                        HashMap::from([("images".to_owned(), images)]),
+                        output,
+                    ),
+                )],
+            ))
         }
-        Task::ImageToImage => {
-            autoencoder(source, directory, options)?;
-            Ok(Exported::Autoencoder)
-        }
+        Task::ImageToImage => Ok((ExportKind::Autoencoder, autoencoder(source, options)?)),
         other => Err(Error::unsupported(format!("exporting task {}", other.id()))),
     }
+}
+
+/// A prompt whose next token a model predicts with a margin, which a generation loop's steps are captured on.
+const CHECK_PROMPT: &str =
+    "The capital of France is Paris. The capital of Germany is Berlin. The capital of Italy is";
+
+/// Returns the tokens of `CHECK_PROMPT` in the source's tokenizer, or none when it has no tokenizer, and the steps read zeros.
+fn check_prompt(source: &Source) -> Vec<i64> {
+    TextTokenizer::load(source)
+        .and_then(|tokenizer| tokenizer.encode(CHECK_PROMPT, false))
+        .unwrap_or_default()
 }
 
 /// Returns what a generating model's steps choose and when its loop stops: the source's stop tokens, and the sampling `options` asks for.
@@ -230,36 +472,28 @@ fn prompt_template(source: &Source, image: Option<i64>) -> Result<Option<PromptT
     }))
 }
 
-fn write_generator(
-    steps: &LoopStepSet,
+fn generator(
+    steps: LoopStepSet,
     source: &Source,
     template: Option<PromptTemplate>,
-    directory: &Path,
-    options: &ExportOptions,
-) -> Result<()> {
-    let graphs = steps
+) -> Result<Program> {
+    let decoding = Decoding {
+        layout: steps.step.layout,
+        stop_tokens: steps.generation.stop_tokens.clone(),
+        tokenizer: loop_tokenizer(source, template)?,
+    };
+    let steps = steps
         .encode
-        .as_ref()
-        .map(|encode| ("encode", encode))
+        .map(Step::encode)
         .into_iter()
-        .chain([("decode", &steps.step.graph)])
-        .chain(
-            steps
-                .prompt
-                .as_ref()
-                .map(|prompt| ("prompt", &prompt.graph)),
-        )
-        .collect::<Vec<_>>();
-    options
-        .export()
-        .with_decoding(Decoding {
-            layout: steps.step.layout,
-            stop_tokens: steps.generation.stop_tokens.clone(),
-            tokenizer: loop_tokenizer(source, template)?,
-        })
-        .export_steps(&graphs)?
-        .write_to(directory, "model")?;
-    Ok(())
+        .chain([Step::decoder("decode", steps.step)])
+        .chain(steps.prompt.map(|prompt| Step::decoder("prompt", prompt)))
+        .collect();
+    Ok(Program {
+        prefix: "model",
+        steps,
+        decoding: Some(decoding),
+    })
 }
 
 /// Returns a batch of one sequence of `options.sequence_length` tokens, which a text encoder's program reads.
@@ -275,8 +509,8 @@ fn token_batch(options: &ExportOptions) -> Result<TokenBatch> {
     )?)
 }
 
-/// Writes an autoencoder's halves, each a program with its runner: `encoder` from images, and `decoder` from the latents it gives.
-fn autoencoder(source: &Source, directory: &Path, options: &ExportOptions) -> Result<()> {
+/// Captures an autoencoder's halves, each a program with its runner: `encoder` from images, and `decoder` from the latents it gives.
+fn autoencoder(source: &Source, options: &ExportOptions) -> Result<Vec<Program>> {
     let model: Autoencoder = model::load(source, options.load())?;
     let size = options.image_size;
     let images = Tensor::zeroed_on(
@@ -285,34 +519,34 @@ fn autoencoder(source: &Source, directory: &Path, options: &ExportOptions) -> Re
         Shape::create([1, 3, size, size])?,
     )?;
     let latents = model.encode(&images)?;
-    for (prefix, half, input) in [
+    [
         ("encoder", model.encoder(), images),
         ("decoder", model.decoder(), latents),
-    ] {
-        let (graph, _) = half.capture_graph("input", input)?;
-        options
-            .export()
-            .export(&graph)?
-            .write_to(directory, prefix)?;
-    }
-    Ok(())
+    ]
+    .into_iter()
+    .map(|(prefix, half, input)| {
+        let (graph, output) = half.capture_graph("input", input.clone())?;
+        Ok(Program::single(
+            prefix,
+            Step::single(graph, HashMap::from([("input".to_owned(), input)]), output),
+        ))
+    })
+    .collect()
 }
 
-/// Writes a program of `model` and its runner, over a batch of one sequence of `options.sequence_length` tokens, as an encoder's heads read it.
+/// Captures a program of `model`, over a batch of one sequence of `options.sequence_length` tokens, as an encoder's heads read it.
 fn token_runner<L: Layer<TokenBatch>>(
     model: &Model<L>,
-    directory: &Path,
     options: &ExportOptions,
-) -> Result<Exported> {
-    let (graph, _) = model.capture_group(&token_batch(options)?)?;
-    runner(&graph, directory, options)?;
-    Ok(Exported::Runner)
-}
-
-/// Writes `graph` as one program, `model`, with its runner.
-fn runner(graph: &Graph, directory: &Path, options: &ExportOptions) -> Result<()> {
-    Ok(options
-        .export()
-        .export(graph)?
-        .write_to(directory, "model")?)
+) -> Result<(ExportKind, Vec<Program>)> {
+    let batch = token_batch(options)?;
+    let (graph, output) = model.capture_group(&batch)?;
+    let inputs = batch.named_tensors().into_iter().collect();
+    Ok((
+        ExportKind::Runner,
+        vec![Program::single(
+            "model",
+            Step::single(graph, inputs, output),
+        )],
+    ))
 }

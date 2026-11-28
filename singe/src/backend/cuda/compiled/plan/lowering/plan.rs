@@ -138,7 +138,7 @@ impl LoweringPlan {
                 }) {
                     node_candidates.retain(|candidate| kept(candidate.provider()));
                     ways.insert(id, way);
-                    records.note_used(key);
+                    records.note_used();
                 } else {
                     return Err(Error::invalid_argument(format!(
                         "tuning records chose {way:?} for `{key}`, which the policy does not allow there; tune again, or plan without records"

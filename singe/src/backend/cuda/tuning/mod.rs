@@ -2,7 +2,13 @@
 //
 // A choice point is a set of nodes and the mutually exclusive ways to run them, and a record states its winner outright, keyed by everything the winner depends on.
 // The tuner forces one candidate at a time through the ordinary compile path, so what it times is what a graph runs.
-// Every candidate is compared against what the graph evaluates to, and the whole plan is checked and searched before records are returned.
+// `tune_graph` runs in stages:
+// - it compiles the graph once (`Analysis`) and evaluates it, which is what every candidate is compared against;
+// - it times each choice point on a small graph cut around it (`small_graph`, `measure::Measurer`), fusion groups first, with `plan::decide_in_two` and `plan::confirm`;
+// - it decides the choices only a whole graph can judge, each tuned for itself first;
+// - it checks the whole plan (`plan::check_plan`), which drops what fails, disagrees, does not fit, or makes the graph slower;
+// - it searches the schedules of the generated kernels the plan leaves (`kernel_tuning`), keeps them if they win together, and checks the plan again.
+// The measurement, graph replay or program, comes from `GraphTuneOptions` alone, and records hold only where they were measured.
 
 mod comparison;
 mod keys;
@@ -18,8 +24,7 @@ mod tune;
 pub use self::{
     comparison::Comparison,
     keys::{
-        dependent_launch_key, fused_attention_key, group_key, library_key, merged_projections_key,
-        schedule_key, way_key,
+        dependent_launch_key, fused_attention_key, group_key, library_key, schedule_key, way_key,
     },
     library::{ForcedLibrary, LibraryRecorder, build_forced},
     records::{
@@ -28,8 +33,8 @@ pub use self::{
     },
     report::{
         CandidateFailure, CandidateOutcome, CandidateReport, ChoiceReport, ComparisonReport,
-        DropReason, DroppedChoice, FailureStage, OutcomeCounts, PlanCheckReport, PlanSearchReport,
-        SecondReference, SelfComparison, TimeSpent, TuningReport,
+        DropReason, DroppedChoice, FailureStage, OutcomeCounts, PlanCheckReport, SecondReference,
+        SelfComparison, TimeSpent, TuningReport,
     },
     tune::{GraphTuneOptions, tune_graph},
 };

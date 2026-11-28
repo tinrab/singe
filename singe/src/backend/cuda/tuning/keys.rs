@@ -11,22 +11,38 @@ use crate::{
     },
 };
 
-// The record that says how a whole program launches its kernels.
-#[must_use]
-pub fn dependent_launch_key() -> String {
-    "dependent_launch".to_owned()
+// What tells a model's steps apart in the records of choices for a whole graph: its run-time inputs' names, types and sizes, which differ between a prompt step and a decoding step, and between sizes of one step.
+// Passes keep run-time inputs as they are, so a logical graph and what it compiles to give the same step.
+fn step_key(graph: &Graph) -> String {
+    let mut inputs = graph
+        .values()
+        .iter()
+        .filter_map(|value| {
+            let binding = value.binding();
+            let name = binding.input_name()?;
+            (!binding.is_initializer_backed_input() && !binding.is_static_input()).then(|| {
+                format!(
+                    "{name}:{:?}{:?}",
+                    value.data_type(),
+                    value.shape().dimensions()
+                )
+            })
+        })
+        .collect::<Vec<_>>();
+    inputs.sort_unstable();
+    inputs.join(";")
 }
 
-// The record that says whether a whole graph runs sibling matmuls as one.
+// The record that says how a whole program launches its kernels.
 #[must_use]
-pub fn merged_projections_key() -> String {
-    "merged_projections".to_owned()
+pub fn dependent_launch_key(graph: &Graph) -> String {
+    format!("dependent_launch|{}", step_key(graph))
 }
 
 // The record that says whether a whole graph's attention runs with its query's rotation.
 #[must_use]
-pub fn fused_attention_key() -> String {
-    "fused_attention".to_owned()
+pub fn fused_attention_key(graph: &Graph) -> String {
+    format!("fused_attention|{}", step_key(graph))
 }
 
 // A value's type and the elements its layout addresses, since a kernel's choices depend on both, and a stride that addresses nothing does not.

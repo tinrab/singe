@@ -26,9 +26,9 @@ enum Command {
     Serve(Box<ServeArguments>),
     /// Writes a model as a CUDA C++ program, autotuned with `--tune`, or a snapshot as an ONNX file.
     Export(Box<ExportArguments>),
-    /// Describes what a model would serve, without loading its weights.
+    /// Describes what a model would serve, without loading its weights, or what a tuning records file holds.
     Inspect {
-        /// A model directory, a Hugging Face repository the local cache holds, an export directory, or an ONNX file.
+        /// A model directory, a Hugging Face repository the local cache holds, an export directory, an ONNX file, or a tuning records file.
         model: String,
     },
     /// Lists every task and the endpoints that serve it.

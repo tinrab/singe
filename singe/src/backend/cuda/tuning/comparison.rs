@@ -99,12 +99,12 @@ impl Comparison {
         f64::from(self.median_ppm) > f64::from(ONE_PPM) * needed
             && self.lower_quartile_ppm > ONE_PPM
     }
+}
 
-    // How far the median round sits from no difference, as a fraction.
-    #[must_use]
-    pub fn difference(&self) -> f64 {
-        f64::from(self.median_ppm) / f64::from(ONE_PPM) - 1.0
-    }
+// How far a ratio in millionths sits from no difference, as a fraction.
+#[must_use]
+pub fn change(ppm: u32) -> f64 {
+    f64::from(ppm) / f64::from(ONE_PPM) - 1.0
 }
 
 fn ppm(ratio: f64) -> u32 {

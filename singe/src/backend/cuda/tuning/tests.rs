@@ -13,13 +13,12 @@ use crate::{
                 GraphTuneOptions, Measurement, TunedChoice, TunedWay, TuningEnvironment,
                 TuningRecordSet, group_key, library_key,
                 measure::{Measurer, WholeGraphRunner, export_program, listed_library_choices},
-                merged_projections_key,
                 plan::{
                     Alternative, Candidate, ChoicePoint, MeasureError, Measured, PlanLimits,
-                    PlanRunner, check_plan, plan_records,
+                    PlanRunner, check_plan,
                 },
                 reference::{Expected, agrees, evaluate},
-                report::{CandidateOutcome, DropReason, SecondReference},
+                report::{DropReason, SecondReference},
                 small_graph::{SmallGraph, subgraph, whole_graph},
                 tune::{forced_records, held_record},
                 tune_graph, way_key,
@@ -32,9 +31,7 @@ use crate::{
     error::Error,
     graph::{
         Graph, GraphCompileOptions, GraphCudaOptions, GraphPrepareOptions,
-        capture::constant,
         ir::{Graph as IrGraph, ValueId},
-        merged_projection_bytes,
     },
     index::TensorIndex,
     shape::Shape,
@@ -50,9 +47,8 @@ fn measure(
     device: Device,
     options: &GraphTuneOptions,
     refuse_over: Option<u64>,
-    abandon_above: Option<Duration>,
 ) -> Result<Measured, MeasureError> {
-    Measurer::new(device, options).measure(small, records, refuse_over, abandon_above)
+    Measurer::new(device, options).measure(small, records, refuse_over)
 }
 
 fn tensor(dimensions: &[i64], data_type: DataType, seed: u32) -> Tensor {
@@ -112,7 +108,6 @@ fn options(policy: LoweringPolicy) -> GraphTuneOptions {
         choice_budget: Duration::from_secs(3),
         runs: 3,
         schedules: false,
-        plan_budget: Duration::ZERO,
         plan_speed: false,
         ..GraphTuneOptions::default()
     }
@@ -448,7 +443,7 @@ fn test_a_small_graph_keeps_a_cache_write_in_place_and_compares_it() {
     };
     let records = forced_records(&candidate, &environment);
     assert!(
-        measure(&small, &records, DEVICE, &options, None, None)
+        measure(&small, &records, DEVICE, &options, None)
             .unwrap()
             .agrees
     );
@@ -467,14 +462,14 @@ fn test_a_small_graph_keeps_a_cache_write_in_place_and_compares_it() {
         .assign(&before.add_scalar(1.0).unwrap())
         .unwrap();
     assert!(
-        measure(&small, &records, DEVICE, &options, None, None)
+        measure(&small, &records, DEVICE, &options, None)
             .unwrap()
             .agrees
     );
     // A candidate that left the cache otherwise would not agree.
     small.expected[1] = small.expected[1].shifted(1.0).unwrap();
     assert!(
-        !measure(&small, &records, DEVICE, &options, None, None)
+        !measure(&small, &records, DEVICE, &options, None)
             .unwrap()
             .agrees
     );
@@ -581,7 +576,6 @@ fn test_a_tuned_plan_holds_as_a_whole_and_explains_itself() {
                 build_directory: PathBuf::from(env!("CARGO_MANIFEST_DIR"))
                     .join("../target/programs/tuning"),
                 choice_budget: Duration::from_secs(4),
-                plan_budget: Duration::from_secs(3),
                 ..options(LoweringPolicy::default())
             },
         )
@@ -603,8 +597,6 @@ fn test_a_tuned_plan_holds_as_a_whole_and_explains_itself() {
         assert!(check.default_failure.is_none(), "{summary}");
         assert!(!check.default_disagreed, "{summary}");
         assert!(check.dropped.is_empty(), "{summary}");
-        assert!(report.searches[0].plans_run >= 1, "{summary}");
-        assert!(summary.contains("plan search"), "{summary}");
     }
 }
 
@@ -666,16 +658,6 @@ fn test_a_plan_the_whole_graph_disagrees_with_loses_its_records() {
             &mut runner,
         );
         assert_eq!(plan, vec![Some(0)], "{report:?}");
-        // The runner reports what the plan reads, which changes when the plan does.
-        let records = plan_records(&points, &plan, Some(&environment));
-        let print = runner.fingerprint(&records).unwrap();
-        assert_ne!(
-            print,
-            runner
-                .fingerprint(&TuningRecordSet::new(Some(environment.clone())))
-                .unwrap()
-        );
-        assert_eq!(print, runner.fingerprint(&records).unwrap());
     }
     whole.expected[0] = whole.expected[0].shifted(1000.0).unwrap();
     let mut runner = WholeGraphRunner::new(&whole, DEVICE, &options);
@@ -752,21 +734,20 @@ fn check_library_choices(
     );
     assert!(listed.len() >= 2, "{provider:?} listed {listed:?}");
 
+    let program_options = GraphTuneOptions {
+        measurement: Measurement::Program,
+        ..options.clone()
+    };
     let mut runner = WholeGraphRunner::new(&whole, DEVICE, &options);
-    let mut plans = Vec::new();
-    let mut programs = Vec::new();
+    let mut program_runner = WholeGraphRunner::new(&whole, DEVICE, &program_options);
     for choice in &listed[..2] {
         let replay = forced(Measurement::GraphReplay, Some(choice.clone()));
-        plans.push(runner.fingerprint(&replay).unwrap());
-        runner.run(&replay, None).unwrap();
+        runner.run(&replay).unwrap();
         run_with(graph, inputs, replay);
-
-        let program = forced(Measurement::Program, Some(choice.clone()));
-        programs.push(runner.fingerprint(&program).unwrap());
-        runner.run(&program, None).unwrap();
+        program_runner
+            .run(&forced(Measurement::Program, Some(choice.clone())))
+            .unwrap();
     }
-    assert_ne!(plans[0], plans[1], "{provider:?}: {listed:?}");
-    assert_ne!(programs[0], programs[1], "{provider:?}: {listed:?}");
 
     let refused = match &listed[0] {
         TunedChoice::CublasLt(config) => {
@@ -778,7 +759,7 @@ fn check_library_choices(
     };
     // A configuration the library refuses fails, in a compiled graph and in a program alike, rather than leaving the library to choose.
     let replay = forced(Measurement::GraphReplay, Some(refused.clone()));
-    assert!(runner.run(&replay, None).is_err(), "{provider:?}");
+    assert!(runner.run(&replay).is_err(), "{provider:?}");
     let error = graph
         .prepare(
             GraphPrepareOptions::new(DEVICE)
@@ -792,7 +773,7 @@ fn check_library_choices(
         "{provider:?} {error}"
     );
     let refused = forced(Measurement::Program, Some(refused));
-    assert!(runner.run(&refused, None).is_err(), "{provider:?}");
+    assert!(program_runner.run(&refused).is_err(), "{provider:?}");
 
     // Configurations of one library at one choice point share a build, reading a table where what ships has literals.
     let export = |records: &TuningRecordSet, library_table| {
@@ -832,19 +813,17 @@ fn check_library_choices(
         error.to_string().contains("refused") || error.to_string().contains("AlgoCheck"),
         "{provider:?} {error}"
     );
-    let mut measurer = Measurer::for_choice_points(DEVICE, &options);
+    let mut measurer = Measurer::for_choice_points(DEVICE, &program_options);
     measurer.build_ahead(
         &whole,
         &[table_of(&listed[0]), table_of(&listed[1]), refused.clone()],
     );
     for choice in &listed[..2] {
-        let timed = measurer
-            .measure(&whole, &table_of(choice), None, None)
-            .unwrap();
+        let timed = measurer.measure(&whole, &table_of(choice), None).unwrap();
         assert!(timed.agrees, "{provider:?} {choice:?}");
     }
     assert_eq!(
-        measurer.measure(&whole, &refused, None, None),
+        measurer.measure(&whole, &refused, None),
         Err(MeasureError::Refused),
         "{provider:?}"
     );
@@ -933,111 +912,6 @@ fn test_library_configurations_are_choices_and_a_refused_one_falls_back() {
     }
 }
 
-// Sibling matmuls running as one is a choice for a whole graph, which the plan check holds to the same values, in graphs and in programs.
-#[test]
-fn test_merged_projections_are_a_choice_for_a_whole_graph() {
-    let Some(_lock) = maybe_lock_device() else {
-        return;
-    };
-    let Some(left) = skip_if_stub(Ok(tensor(&[2, 8, 64], DataType::Bf16, 1))) else {
-        return;
-    };
-    let weights = [
-        tensor(&[32, 64], DataType::Bf16, 2),
-        tensor(&[16, 64], DataType::Bf16, 3),
-    ];
-    let inputs = vec![("left", left)];
-    let (graph, _) = Graph::capture(inputs.clone(), |inputs| {
-        Ok(vec![
-            inputs[0].matmul(&constant("first", &weights[0])?.transpose(0, 1)?)?,
-            inputs[0].matmul(&constant("second", &weights[1])?.transpose(0, 1)?)?,
-        ])
-    })
-    .unwrap();
-    let named_inputs = named(&inputs);
-    for measurement in [Measurement::GraphReplay, Measurement::Program] {
-        let environment = TuningEnvironment::current(DEVICE, measurement).unwrap();
-        let mut records = TuningRecordSet::new(Some(environment));
-        records.insert(
-            merged_projections_key(),
-            held_record(&TunedChoice::MergedProjections),
-        );
-        let options = GraphTuneOptions {
-            measurement,
-            build_directory: PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-                .join("../target/programs/tuning"),
-            ..options(LoweringPolicy::default())
-        };
-        let compiled = graph
-            .compile_with_options(
-                GraphCompileOptions::new()
-                    .with_cuda_providers(LoweringPolicy::default().graph_providers()),
-            )
-            .unwrap();
-        let ir = compiled.shared_ir();
-        let order = compiled.value_order().to_vec();
-        let evaluated = evaluate(&ir, &order, &named_inputs, DEVICE).unwrap();
-        let whole = whole_graph(&graph, &ir, &order, &evaluated, &named_inputs).unwrap();
-        let merged_bytes = merged_projection_bytes(&graph).unwrap();
-        let mut runner =
-            WholeGraphRunner::new(&whole, DEVICE, &options).with_merged_bytes(merged_bytes);
-        let measured = runner.run(&records, None).unwrap();
-        assert!(measured.agrees, "{measurement:?}");
-        assert!(measured.bytes >= merged_bytes, "{measurement:?}");
-
-        // Joined weights count wherever a whole plan is judged, so a limit under them loses the merge.
-        let points = [ChoicePoint {
-            key: merged_projections_key(),
-            default_ns: None,
-            default_bytes: None,
-            alternatives: vec![Alternative {
-                candidate: Candidate {
-                    choices: vec![(merged_projections_key(), TunedChoice::MergedProjections)],
-                },
-                median_ns: 1,
-                bytes: measured.bytes,
-            }],
-            chosen: Some(0),
-        }];
-        let (plan, report) = check_plan(
-            &points,
-            vec![Some(0)],
-            records.environment(),
-            PlanLimits {
-                memory: Some(measured.bytes - 1),
-                speed: false,
-            },
-            &mut runner,
-        );
-        assert_eq!(plan, vec![None], "{measurement:?}");
-        assert_eq!(report.dropped[0].reason, DropReason::OverMemory);
-        assert!(!report.default_over_limit, "{measurement:?}");
-
-        let tuned = tune_graph(&graph, &named_inputs, DEVICE, &options).unwrap();
-        let report = tuned.report().unwrap();
-        assert_eq!(report.problems().count(), 0, "{report}");
-        // The merged matmul of 48 outputs is tuned for itself, under its own key, before the plans compare.
-        assert!(
-            report
-                .choices
-                .iter()
-                .any(|choice| choice.key.contains("way|") && choice.key.contains("48")),
-            "{report}"
-        );
-        assert!(
-            report
-                .choices
-                .iter()
-                .any(|choice| choice.key == merged_projections_key()
-                    && choice.candidates.iter().all(|candidate| matches!(
-                        candidate.outcome,
-                        CandidateOutcome::Timed { .. }
-                    ))),
-            "{report}"
-        );
-    }
-}
-
 // One set of inputs can hide a kernel's error, so every candidate is also judged on a second set, of other signs and magnitudes, and a value wrong only there is a disagreement.
 #[test]
 fn test_a_candidate_is_judged_on_a_second_set_of_inputs() {
@@ -1066,14 +940,14 @@ fn test_a_candidate_is_judged_on_a_second_set_of_inputs() {
         &environment,
     );
     let options = options(LoweringPolicy::default());
-    let measured = measure(&small, &records, DEVICE, &options, None, None).unwrap();
+    let measured = measure(&small, &records, DEVICE, &options, None).unwrap();
     assert!(measured.agrees);
     // The first inputs are back in place, so what is timed reads them.
     assert_eq!(small.inputs[&name].to_vec::<f32>().unwrap(), first);
     // A value wrong only on the second inputs, which the first alone would never show.
     let second = small.second.as_mut().unwrap();
     second.expected[0] = second.expected[0].shifted(1000.0).unwrap();
-    let measured = measure(&small, &records, DEVICE, &options, None, None).unwrap();
+    let measured = measure(&small, &records, DEVICE, &options, None).unwrap();
     assert!(!measured.agrees);
 }
 

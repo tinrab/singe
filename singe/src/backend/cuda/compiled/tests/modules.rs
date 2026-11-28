@@ -612,7 +612,6 @@ fn test_a_tuned_module_compiles_and_exports_from_its_records() {
             choice_budget: Duration::from_millis(500),
             runs: 2,
             schedules: false,
-            plan_budget: Duration::ZERO,
             plan_speed: false,
             ..GraphTuneOptions::default()
         },

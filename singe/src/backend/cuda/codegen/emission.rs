@@ -67,7 +67,7 @@ pub fn plan_kernel(
         if !(program && recorded.thread().is_none())
             && let Ok(generated) = emit_kernel(kernel, recorded, bindings, description)
         {
-            records.note_used(&key);
+            records.note_used();
             return Ok(targeted(generated));
         }
 

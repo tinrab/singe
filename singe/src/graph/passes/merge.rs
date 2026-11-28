@@ -1,10 +1,8 @@
 // Several matmuls of one left side by different weights can run as one matmul by their weights joined, as vLLM's `qkv` and `gate_up` do, which shares the load of that left side.
 //
-// Weights that are already adjacent rows of one tensor, as `ModelState::join_projection_rows` stores them, merge always: the joined matmul reads them in place, as eager layers do.
-// Other weights merge only when a record asks for it, since that merge copies them and can break a fusion worth more, which only timing a whole plan shows.
-// The copies are built where the graph is compiled, from the values it is compiled with, so preparing with other state rebuilds them, and they are never stale.
+// Only weights that are already adjacent rows of one tensor merge, as `ModelState::join_projection_rows` stores them: the joined matmul reads them in place, as eager layers do.
 
-use std::collections::HashMap;
+use std::{collections::HashMap, sync::Arc};
 
 use crate::{
     backend::registry::Operation,
@@ -21,6 +19,7 @@ use crate::{
     },
     layout::Layout,
     nn::joined_rows,
+    storage::Storage,
     tensor::Tensor,
 };
 
@@ -31,71 +30,15 @@ struct Sibling {
     outputs: i64,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum ProjectionMerge {
-    Joined,
-    All,
-}
-
-// Matmuls that may run as one.
+// Matmuls of one left side whose weights are adjacent rows of `joined`, which run as one.
 struct SiblingGroup {
     left: ValueId,
-    // Whether the right side is the weight transposed, as a linear layer reads it.
-    transposed: bool,
     siblings: Vec<Sibling>,
-    joined: Option<Tensor>,
-}
-
-impl SiblingGroup {
-    // The weights as one tensor in place, when they are adjacent rows of one storage; only weights read transposed join by rows.
-    fn join(&mut self) {
-        if !self.transposed {
-            return;
-        }
-
-        self.joined = joined_rows(
-            &self
-                .siblings
-                .iter()
-                .map(|sibling| &sibling.weight)
-                .collect::<Vec<_>>(),
-        );
-    }
-
-    fn merged_weight(&self) -> Result<Tensor> {
-        if let Some(joined) = &self.joined {
-            return Ok(joined.clone());
-        }
-
-        let weights = self
-            .siblings
-            .iter()
-            .map(|sibling| sibling.weight.clone())
-            .collect::<Vec<_>>();
-        Tensor::concat(&weights, i64::from(!self.transposed))
-    }
-
-    // The bytes merging copies, which are zero for weights already joined.
-    #[cfg(feature = "cuda")]
-    fn bytes(&self) -> u64 {
-        if self.joined.is_some() {
-            return 0;
-        }
-
-        self.siblings
-            .iter()
-            .map(|sibling| {
-                u64::try_from(
-                    sibling.weight.element_count() * sibling.weight.data_type().size_bytes(),
-                )
-                .unwrap_or(u64::MAX)
-            })
-            .sum()
-    }
+    joined: Tensor,
 }
 
 // The value of a graph's constant or of state only preparing can change.
-// Other state stays apart, since a run may replace it or write it, and a joined copy would not see that.
+// Other state stays apart, since a run may replace it or write it, and a joined weight would not see that.
 fn known_value(graph: &Graph, node: &NodeRef<'_>) -> Option<Tensor> {
     if let Some(tensor) = node.constant_tensor(0) {
         return Some(tensor.clone());
@@ -111,13 +54,9 @@ fn known_value(graph: &Graph, node: &NodeRef<'_>) -> Option<Tensor> {
     graph.initializers.get(name).cloned()
 }
 
-// The weight of a matmul's right side, and whether it is read transposed.
-fn weight_of(graph: &Graph, right: ValueId) -> Result<Option<(Tensor, bool)>> {
+// The weight a matmul's right side reads transposed, as a linear layer does, which is the only reading whose weights join by rows.
+fn transposed_weight(graph: &Graph, right: ValueId) -> Result<Option<Tensor>> {
     let node = graph.required_node(right)?;
-    if let Some(weight) = known_value(graph, &node) {
-        return Ok((weight.shape().rank() == 2).then_some((weight, false)));
-    }
-
     if node.operation() != Some(Operation::Transpose) {
         return Ok(None);
     }
@@ -126,14 +65,13 @@ fn weight_of(graph: &Graph, right: ValueId) -> Result<Option<(Tensor, bool)>> {
         return Ok(None);
     };
     let input = graph.required_node(*input)?;
-    Ok(known_value(graph, &input)
-        .filter(|weight| weight.shape().rank() == 2)
-        .map(|weight| (weight, true)))
+    Ok(known_value(graph, &input).filter(|weight| weight.shape().rank() == 2))
 }
 
-// The groups to merge: those whose weights are joined already, and when `copies`, the rest too.
-fn sibling_groups(graph: &Graph, merge: ProjectionMerge) -> Result<Vec<SiblingGroup>> {
-    let mut groups = HashMap::<(ValueId, DataType, bool, i64), SiblingGroup>::new();
+// The groups whose weights are joined already.
+// Matmuls group by the tensor their weights view, so another matmul of the same left side, such as a router beside `gate_up`, leaves a group whole.
+fn sibling_groups(graph: &Graph) -> Result<Vec<SiblingGroup>> {
+    let mut groups = HashMap::<(ValueId, DataType, i64, *const Storage), Vec<Sibling>>::new();
     for id in graph.node_ids() {
         let node = graph.required_node(id)?;
         if node.operation() != Some(Operation::MatMul) {
@@ -143,17 +81,12 @@ fn sibling_groups(graph: &Graph, merge: ProjectionMerge) -> Result<Vec<SiblingGr
         let &[left, right] = node.inputs() else {
             continue;
         };
-        let Some((weight, transposed)) = weight_of(graph, right)? else {
+        let Some(weight) = transposed_weight(graph, right)? else {
             continue;
         };
         let left_node = graph.required_node(left)?;
-        let &[rows, columns] = weight.shape().dimensions() else {
+        let &[outputs, depth] = weight.shape().dimensions() else {
             continue;
-        };
-        let (depth, outputs) = if transposed {
-            (columns, rows)
-        } else {
-            (rows, columns)
         };
         // A left side of one dimension gives a result with no axis of outputs to slice.
         if left_node.output_layout().shape().rank() < 2
@@ -163,15 +96,10 @@ fn sibling_groups(graph: &Graph, merge: ProjectionMerge) -> Result<Vec<SiblingGr
             continue;
         }
 
+        let storage = Arc::as_ptr(weight.storage());
         groups
-            .entry((left, weight.data_type(), transposed, depth))
-            .or_insert_with(|| SiblingGroup {
-                left,
-                transposed,
-                siblings: Vec::new(),
-                joined: None,
-            })
-            .siblings
+            .entry((left, weight.data_type(), depth, storage))
+            .or_default()
             .push(Sibling {
                 id,
                 weight,
@@ -180,38 +108,29 @@ fn sibling_groups(graph: &Graph, merge: ProjectionMerge) -> Result<Vec<SiblingGr
     }
 
     let mut groups = groups
-        .into_values()
-        .filter(|group| group.siblings.len() > 1)
-        .map(|mut group| {
-            group.join();
-            group
+        .into_iter()
+        .filter(|(_, siblings)| siblings.len() > 1)
+        .filter_map(|((left, ..), siblings)| {
+            let weights = siblings
+                .iter()
+                .map(|sibling| &sibling.weight)
+                .collect::<Vec<_>>();
+            let joined = joined_rows(&weights)?;
+            Some(SiblingGroup {
+                left,
+                siblings,
+                joined,
+            })
         })
-        .filter(|group| merge == ProjectionMerge::All || group.joined.is_some())
         .collect::<Vec<_>>();
     // Which matmul comes first decides the order of what this adds, which must not depend on a map's.
     groups.sort_by_key(|group| group.siblings[0].id);
     Ok(groups)
 }
 
-// The bytes of weights a record's merge would copy, which are zero if it has nothing to merge beyond the joined weights every compile merges.
-//
-// # Errors
-//
-// Returns an error if the graph is malformed.
-#[cfg(feature = "cuda")]
-pub fn merged_projection_bytes(graph: &Graph) -> Result<u64> {
-    Ok(sibling_groups(graph, ProjectionMerge::All)?
-        .iter()
-        .map(SiblingGroup::bytes)
-        .sum())
-}
-
-// Returns `graph` with each group of sibling matmuls written as one matmul, and its results as views of that: groups whose weights are joined already, and when `copies`, the rest too.
-pub fn merge_sibling_projections(
-    graph: &Graph,
-    merge: ProjectionMerge,
-) -> Result<(Graph, Vec<(ValueId, ValueId)>)> {
-    let groups = sibling_groups(graph, merge)?;
+// Returns `graph` with each group of sibling matmuls whose weights are joined written as one matmul, and its results as views of that.
+pub fn merge_sibling_projections(graph: &Graph) -> Result<(Graph, Vec<(ValueId, ValueId)>)> {
+    let groups = sibling_groups(graph)?;
     if groups.is_empty() {
         return Ok((graph.clone(), Vec::new()));
     }
@@ -288,11 +207,9 @@ fn merged_matmul(
     id_map: &HashMap<ValueId, ValueId>,
     nodes: &mut Vec<Node>,
 ) -> Result<ValueId> {
-    let weight = group.merged_weight()?;
-    let (data_type, layout) = (weight.data_type(), Layout::from_tensor(&weight));
-    let merged = push(nodes, Node::constant_node(weight));
+    let (data_type, layout) = (group.joined.data_type(), Layout::from_tensor(&group.joined));
+    let merged = push(nodes, Node::constant_node(group.joined.clone()));
     let left = graph.required_node(group.left)?;
-    let transposed = group.transposed;
     let placement = Placement {
         device: first.output_device(),
         source_location: first.source_location(),
@@ -310,14 +227,7 @@ fn merged_matmul(
         ],
         &placement,
         nodes,
-        |inputs| {
-            let right = if transposed {
-                inputs[1].transpose(0, 1)?
-            } else {
-                inputs[1].clone()
-            };
-            Ok(vec![inputs[0].matmul(&right)?])
-        },
+        |inputs| Ok(vec![inputs[0].matmul(&inputs[1].transpose(0, 1)?)?]),
     )?;
     Ok(product)
 }

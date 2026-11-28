@@ -19,6 +19,7 @@ use crate::{
     },
     source::{LoadOptions, Source},
     task::{Pipeline, outputs::GeneratedSequence, run_alone},
+    tune::TuneConfig,
 };
 
 #[derive(Debug)]
@@ -29,6 +30,7 @@ pub struct TextGenerationPipeline {
     stop_tokens: Vec<i64>,
     defaults: GenerationDefaults,
     context_length: Option<usize>,
+    tuning: Option<TuneConfig>,
     decoders: DecoderCache<DecoderKey, Box<dyn Decoder>>,
 }
 
@@ -100,9 +102,23 @@ impl TextGenerationParameters {
 }
 
 impl TextGenerationPipeline {
-    /// Returns a decoder over the model of `options`' rows and capacity, compiled if `compile` is set, for a caller that runs its own generation loop.
+    /// Compiles each decoder's steps with the records `tuning` names, or those tuning them measures, which each new size of decoder measures again unless `tuning` names records; `None` leaves them untuned.
+    /// Records saved through `tuning` hold what the latest size measured.
+    #[must_use]
+    pub fn with_tuning(mut self, tuning: Option<TuneConfig>) -> Self {
+        self.tuning = tuning;
+        self
+    }
+
+    /// Returns a decoder over the model of `options`' rows and capacity, compiled if `compile` is set, and tuned as [`Self::with_tuning`] asks, for a caller that runs its own generation loop.
     pub fn decoder(&self, options: DecoderOptions, compile: bool) -> Result<Box<dyn Decoder>> {
-        self.model.decoder(options, compile)
+        match (&self.tuning, compile) {
+            #[cfg(feature = "cuda_13_4")]
+            (Some(tuning), true) => self.model.tuned_decoder(options, tuning),
+            #[cfg(not(feature = "cuda_13_4"))]
+            (Some(_), true) => Err(Error::unsupported("tuning without CUDA")),
+            _ => self.model.decoder(options, compile),
+        }
     }
 
     #[must_use]
@@ -172,6 +188,7 @@ impl Pipeline for TextGenerationPipeline {
                 .optional_json("generation_config.json")?
                 .unwrap_or_default(),
             context_length: source.context_length()?,
+            tuning: None,
             decoders: DecoderCache::default(),
         })
     }
@@ -215,7 +232,7 @@ impl Pipeline for TextGenerationPipeline {
         let tokens = self.decoders.run(
             (prompts.len(), capacity, parameters.compile),
             || {
-                self.model.decoder(
+                self.decoder(
                     DecoderOptions::new(prompts.len(), capacity),
                     parameters.compile,
                 )

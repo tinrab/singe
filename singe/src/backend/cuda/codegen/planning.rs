@@ -71,14 +71,9 @@ impl PlanningContext {
     //
     // Returns an error naming what differs.
     pub(crate) fn check_records(&self) -> Result<()> {
-        let measurement = match self.destination {
-            KernelDestination::Singe => Measurement::GraphReplay,
-            KernelDestination::Program => Measurement::Program,
-        };
-        let target = self.target.map(|target| target.to_string());
         self.records
             .as_deref()
-            .and_then(|records| records.mismatch(target.as_deref(), measurement))
+            .and_then(|records| records.mismatch(self.target, self.measurement()))
             .map_or_else(
                 || Ok(()),
                 |what| {
@@ -91,14 +86,17 @@ impl PlanningContext {
 
     // Whether the records were measured on this context's target, the way what it plans runs.
     pub(crate) fn records_hold(&self) -> bool {
-        let measurement = match self.destination {
-            KernelDestination::Singe => Measurement::GraphReplay,
-            KernelDestination::Program => Measurement::Program,
-        };
-        let target = self.target.map(|target| target.to_string());
         self.records
             .as_deref()
-            .is_none_or(|records| records.holds_for(target.as_deref(), measurement))
+            .is_none_or(|records| records.holds_for(self.target, self.measurement()))
+    }
+
+    // How the code this context plans runs, which is how records for it must have been measured.
+    const fn measurement(&self) -> Measurement {
+        match self.destination {
+            KernelDestination::Singe => Measurement::GraphReplay,
+            KernelDestination::Program => Measurement::Program,
+        }
     }
 }
 

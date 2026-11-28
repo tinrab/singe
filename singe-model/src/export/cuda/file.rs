@@ -1,8 +1,9 @@
 use std::{
     collections::HashMap,
-    env, fs,
+    env, fmt, fs,
     path::{self, Path},
     process,
+    time::Duration,
 };
 
 use singe::{
@@ -10,10 +11,11 @@ use singe::{
     backend::cuda::{
         export::{
             CudaExport, GpuArchitecture, Library, ProgramValue,
-            compiled::{build_written_runner, program_target},
+            compiled::{CompiledProgram, build_written_runner},
         },
-        tuning::{Measurement, TuningRecordSet},
+        tuning::TuningRecordSet,
     },
+    graph::Graph,
     onnx::WeightPlacement,
 };
 
@@ -25,12 +27,12 @@ use crate::{
     },
     function::{
         ExportManifest, Shapes, Step, TensorFunction, TensorSpec,
-        onnx::{Imported, import, tune_steps},
-        program, step_inputs,
+        onnx::{Imported, import},
+        program,
     },
     source::Source,
     task::Task,
-    tune::{Tuning, read_records},
+    tune::TuneConfig,
 };
 
 #[derive(Debug, Clone)]
@@ -41,7 +43,8 @@ pub struct FileExport {
     pub libraries: Vec<Library>,
     pub fusion: bool,
     pub state_functions: bool,
-    pub tuning: Option<Tuning>,
+    pub tuning: Option<TuneConfig>,
+    pub timed_runs: Option<usize>,
     pub build: Build,
 }
 
@@ -58,6 +61,46 @@ pub struct FileExported {
     pub manifest: ExportManifest,
     pub records: Option<TuningRecordSet>,
     pub checks: Vec<String>,
+    pub timing: Option<ProgramTiming>,
+}
+
+/// How long runs of a built program took, from `model_run` to `model_finish` on the host clock.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ProgramTiming {
+    pub runs: usize,
+    pub median: Duration,
+    pub tenth: Duration,
+    pub ninetieth: Duration,
+}
+
+impl ProgramTiming {
+    fn of(mut times: Vec<Duration>) -> Result<Self> {
+        times.sort_unstable();
+        let at = |fraction: usize| times.get(times.len() * fraction / 10).copied();
+        let (Some(median), Some(tenth), Some(ninetieth)) = (at(5), at(1), at(9)) else {
+            return Err(Error::invalid("timing a program over no runs"));
+        };
+        Ok(Self {
+            runs: times.len(),
+            median,
+            tenth,
+            ninetieth,
+        })
+    }
+}
+
+impl fmt::Display for ProgramTiming {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let milliseconds = |duration: Duration| duration.as_secs_f64() * 1e3;
+        write!(
+            f,
+            "timed {} runs: median {:.3} ms, 10th percentile {:.3} ms, 90th percentile {:.3} ms",
+            self.runs,
+            milliseconds(self.median),
+            milliseconds(self.tenth),
+            milliseconds(self.ninetieth),
+        )
+    }
 }
 
 pub fn export_file(path: &Path, output: &Path, options: &FileExport) -> Result<FileExported> {
@@ -123,32 +166,35 @@ fn export_imported(
     let imported = import(path, &options.shapes, options.device)?;
     let mut export = CudaExport::new(options.architecture)
         .with_fusion(options.fusion)
-        .with_state_functions(options.state_functions);
-    export = if options.libraries.is_empty() {
-        export.without_libraries()
-    } else {
-        export.with_libraries(options.libraries.clone())
-    };
-
+        .with_state_functions(options.state_functions)
+        .with_libraries(options.libraries.clone());
     let tune_inputs = options
         .tuning
         .as_ref()
         .and_then(|tuning| tuning.inputs.as_deref());
-    let inputs = imported
+    let step_graphs = imported
         .iter()
-        .map(|imported| step_inputs(&imported.step.inputs, tune_inputs, options.device))
+        .map(|imported| imported.graph_inputs(tune_inputs, options.device))
         .collect::<Result<Vec<_>>>()?;
     let records = options
         .tuning
         .as_ref()
-        .map(|tuning| records(&imported, &inputs, &export, tuning, options, output))
+        .map(|tuning| {
+            tuning.get_program_records(
+                options.architecture,
+                options.device,
+                export.lowering_policy(),
+                output,
+                || Ok(step_graphs.clone()),
+            )
+        })
         .transpose()?;
     if let Some(records) = &records {
         export = export.with_tuning_records(records.clone());
     }
 
     fs::create_dir_all(output).map_err(Error::io(output))?;
-    let steps = write_program(&imported, &export, output)?;
+    let steps = write_program(&imported, &step_graphs, &export, output)?;
     let manifest = ExportManifest {
         source,
         task: task.map(|task| task.id().to_owned()),
@@ -163,6 +209,10 @@ fn export_imported(
     };
     manifest.write(output)?;
 
+    let timing = options
+        .timed_runs
+        .filter(|_| options.build != Build::Write)
+        .map(|runs| time_program(output, &step_graphs, runs));
     let checks = match options.build {
         Build::Write => Vec::new(),
         Build::Library | Build::Check => {
@@ -173,7 +223,7 @@ fn export_imported(
 
             if options.build == Build::Check {
                 let mut comparisons = Vec::new();
-                for (imported, inputs) in imported.iter().zip(&inputs) {
+                for (imported, (_, inputs)) in imported.iter().zip(&step_graphs) {
                     comparisons.extend(check(imported, inputs, &*function)?);
                 }
                 matched_lines(comparisons)?
@@ -186,18 +236,51 @@ fn export_imported(
         manifest,
         records,
         checks,
+        timing: timing.transpose()?,
     })
 }
 
-fn write_program(imported: &[Imported], export: &CudaExport, output: &Path) -> Result<Vec<Step>> {
+// Runs before the timed ones: the first launches each step, the second captures the CUDA graph the others replay, and the rest let the GPU's clocks settle.
+const UNTIMED_RUNS: usize = 20;
+
+fn time_program(
+    output: &Path,
+    step_graphs: &[(Graph, HashMap<String, Tensor>)],
+    runs: usize,
+) -> Result<ProgramTiming> {
+    let program = CompiledProgram::open(output.to_owned())?;
+    let ([step], [(_, inputs)]) = (program.steps(), step_graphs) else {
+        return Err(Error::unsupported("timing a program of several steps"));
+    };
+    let operands = step
+        .inputs
+        .iter()
+        .map(|value| {
+            inputs
+                .get(&value.graph_name)
+                .cloned()
+                .ok_or_else(|| Error::invalid(format!("no input {} to time", value.graph_name)))
+        })
+        .collect::<Result<Vec<_>>>()?;
+    let instance = program.instance()?;
+    instance.timed_runs(&operands, UNTIMED_RUNS)?;
+    ProgramTiming::of(instance.timed_runs(&operands, runs)?)
+}
+
+fn write_program(
+    imported: &[Imported],
+    step_graphs: &[(Graph, HashMap<String, Tensor>)],
+    export: &CudaExport,
+    output: &Path,
+) -> Result<Vec<Step>> {
     let mut steps = imported
         .iter()
         .map(|imported| imported.step.clone())
         .collect::<Vec<_>>();
-    let graphs = imported
+    let graphs = step_graphs
         .iter()
-        .map(|imported| imported.model.graph())
-        .collect::<singe::Result<Vec<_>>>()?;
+        .map(|(graph, _)| graph)
+        .collect::<Vec<_>>();
     if let [graph] = graphs.as_slice() {
         let program = export.export(graph)?;
         order(&mut steps[0], &program.inputs, &program.outputs)?;
@@ -208,7 +291,7 @@ fn write_program(imported: &[Imported], export: &CudaExport, output: &Path) -> R
     let named = steps
         .iter()
         .zip(&graphs)
-        .map(|(step, graph)| (step.name.as_str(), graph))
+        .map(|(step, graph)| (step.name.as_str(), *graph))
         .collect::<Vec<_>>();
     let set = export.export_steps(&named)?;
     for step in &mut steps {
@@ -252,43 +335,6 @@ fn order(step: &mut Step, inputs: &[ProgramValue], outputs: &[ProgramValue]) -> 
     step.inputs = ordered(&step.inputs, inputs)?;
     step.outputs = ordered(&step.outputs, outputs)?;
     Ok(())
-}
-
-fn records(
-    imported: &[Imported],
-    inputs: &[HashMap<String, Tensor>],
-    export: &CudaExport,
-    tuning: &Tuning,
-    options: &FileExport,
-    output: &Path,
-) -> Result<TuningRecordSet> {
-    let architecture = options.architecture.to_string();
-    let records = if let Some(path) = &tuning.records {
-        read_records(path, Some(&architecture), Measurement::Program)?
-    } else {
-        let local = program_target(options.device)
-            .ok_or_else(|| Error::invalid("tuning without a GPU and nvcc to measure on"))?;
-        if local.to_string() != architecture {
-            return Err(Error::invalid(format!(
-                "tuning for {architecture} on a {local} GPU, which measures only its own architecture"
-            )));
-        }
-
-        let tune_options = tuning
-            .settings
-            .options(export.lowering_policy(), Measurement::Program);
-        tune_steps(imported, inputs, options.device, &tune_options)?
-    };
-    let save = tuning
-        .save
-        .clone()
-        .unwrap_or_else(|| output.join("tuning.json"));
-    if let Some(directory) = save.parent() {
-        fs::create_dir_all(directory).map_err(Error::io(directory))?;
-    }
-
-    records.write(&save)?;
-    Ok(records)
 }
 
 fn check(

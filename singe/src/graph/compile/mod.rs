@@ -26,8 +26,6 @@ pub struct GraphCompileOptions {
     prune_dead_nodes: bool,
     // The providers a graph meant for CUDA may use, wherever it is placed, so its passes write what they cannot run as decompositions.
     cuda_providers: Option<CudaGraphProviderSet>,
-    // Whether sibling matmuls run as one when their weights must be copied to join; compiling always merges those already joined.
-    merged_projections: bool,
 }
 
 /// Graph plus a validated execution order.
@@ -63,15 +61,7 @@ impl GraphCompileOptions {
         Self {
             prune_dead_nodes: true,
             cuda_providers: None,
-            merged_projections: false,
         }
-    }
-
-    // Runs sibling matmuls as one even when their weights must be copied to join, when `merged`.
-    #[must_use]
-    pub const fn with_merged_projections(mut self, merged: bool) -> Self {
-        self.merged_projections = merged;
-        self
     }
 
     /// Returns whether compilation should drop nodes unreachable from graph outputs.
@@ -217,7 +207,6 @@ impl Graph {
         let pipeline = passes
             .clone()
             .with_cuda_providers(options.cuda_providers)
-            .with_merged_projections(options.merged_projections)
             .with_dead_node_pruning(options.prune_dead_nodes());
         let (graph, results) = pipeline.normalize(&source)?;
         let decomposed = results

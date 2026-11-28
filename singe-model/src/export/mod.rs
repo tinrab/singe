@@ -9,7 +9,7 @@ pub mod rewrite;
 
 #[cfg(any(feature = "onnx", feature = "cuda_13_4"))]
 use singe::shape::spatial::{Spatial2d, Spatial2dI64};
-#[cfg(feature = "onnx")]
+#[cfg(any(feature = "onnx", feature = "cuda_13_4"))]
 use singe::{DataType, Tensor};
 
 #[cfg(any(feature = "onnx", feature = "cuda_13_4"))]
@@ -18,16 +18,31 @@ use crate::{
     processor::image::{ImagePreprocessor, Resize},
 };
 
-#[cfg(feature = "onnx")]
+#[cfg(any(feature = "onnx", feature = "cuda_13_4"))]
 #[derive(Debug)]
 struct Compared {
     line: String,
     matched: bool,
 }
 
-#[cfg(feature = "onnx")]
+// Floating outputs match within a tolerance for their type; integer outputs, such as the tokens a step chose, match only exactly.
+#[cfg(any(feature = "onnx", feature = "cuda_13_4"))]
 fn compare(label: &str, want: &Tensor, have: &Tensor) -> Result<Compared> {
     let data_type = want.data_type();
+    if !data_type.is_float() {
+        let want = want.cast(DataType::I64)?.to_vec::<i64>()?;
+        let have = have.cast(DataType::I64)?.to_vec::<i64>()?;
+        let differing = want
+            .iter()
+            .zip(&have)
+            .filter(|(want, have)| want != have)
+            .count();
+        return Ok(Compared {
+            line: format!("{label}: {differing} of {} values differ", want.len()),
+            matched: want.len() == have.len() && differing == 0,
+        });
+    }
+
     let want = want.cast(DataType::F32)?.to_vec::<f32>()?;
     let have = have.cast(DataType::F32)?.to_vec::<f32>()?;
     let scale = want
@@ -54,7 +69,61 @@ fn compare(label: &str, want: &Tensor, have: &Tensor) -> Result<Compared> {
     })
 }
 
-#[cfg(feature = "onnx")]
+// Chosen tokens match where they agree, or where Singe's logits put the program's choice within its type's tolerance of Singe's, as rounding swaps near ties.
+#[cfg(feature = "cuda_13_4")]
+fn compare_choices(label: &str, want: &Tensor, have: &Tensor, logits: &Tensor) -> Result<Compared> {
+    let tolerance = match logits.data_type() {
+        DataType::F32 => 1e-2,
+        _ => 5e-2,
+    };
+    let want = want.cast(DataType::I64)?.to_vec::<i64>()?;
+    let have = have.cast(DataType::I64)?.to_vec::<i64>()?;
+    let logits = logits.cast(DataType::F32)?.to_vec::<f32>()?;
+    if want.len() != have.len() || want.is_empty() || logits.len() % want.len() != 0 {
+        return Ok(Compared {
+            line: format!(
+                "{label}: {} chosen tokens, where Singe chose {}",
+                have.len(),
+                want.len()
+            ),
+            matched: false,
+        });
+    }
+
+    let rows = logits.chunks(logits.len() / want.len());
+    let mut differing = 0_usize;
+    let mut near = 0_usize;
+    for ((&want, &have), row) in want.iter().zip(&have).zip(rows) {
+        if want == have {
+            continue;
+        }
+
+        differing += 1;
+        let logit = |token: i64| {
+            usize::try_from(token)
+                .ok()
+                .and_then(|index| row.get(index))
+                .copied()
+        };
+        let scale = row
+            .iter()
+            .fold(0.0_f32, |scale, value| scale.max(value.abs()));
+        if let (Some(chosen), Some(other)) = (logit(want), logit(have))
+            && chosen - other <= tolerance * scale.max(1.0)
+        {
+            near += 1;
+        }
+    }
+    Ok(Compared {
+        line: format!(
+            "{label}: {differing} of {} values differ, {near} of them near ties in Singe's logits",
+            want.len()
+        ),
+        matched: differing == near,
+    })
+}
+
+#[cfg(any(feature = "onnx", feature = "cuda_13_4"))]
 fn matched_lines(comparisons: Vec<Compared>) -> Result<Vec<String>> {
     let failures = comparisons
         .iter()

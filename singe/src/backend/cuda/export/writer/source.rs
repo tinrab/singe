@@ -59,7 +59,7 @@ fn library_setup(library: Library, numerics: NumericalPolicy) -> LibrarySetup {
     match library {
         Library::Cublas => {
             let math = if numerics.precision() == ComputePrecision::Full {
-                "CUBLAS_PEDANTIC_MATH"
+                "CUBLAS_DEFAULT_MATH"
             } else {
                 "CUBLAS_TF32_TENSOR_OP_MATH"
             };

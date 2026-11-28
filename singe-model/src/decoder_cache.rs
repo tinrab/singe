@@ -6,11 +6,22 @@ use std::{
     sync::{Mutex, PoisonError},
 };
 
+#[cfg(feature = "cuda_13_4")]
+use std::iter;
+
 use singe::{
     Result as SingeResult,
     generation::{CachedDecoder, Decoder, DecoderOptions},
     nn::{DecoderModel, Model},
 };
+#[cfg(feature = "cuda_13_4")]
+use singe::{
+    backend::cuda::{LoweringPolicy, tuning::Measurement},
+    graph::GraphCudaOptions,
+};
+
+#[cfg(feature = "cuda_13_4")]
+use crate::{error::Result, tune::TuneConfig};
 
 /// Decoders a model or pipeline keeps across its runs, by `K`, since preparing a compiled decoder costs far more than a run of it.
 /// [`DecoderCache::run`] resets a kept decoder before it reuses it.
@@ -88,5 +99,32 @@ pub(crate) fn cached_decoder<L: DecoderModel>(
         decoder.compile()?;
     }
 
+    Ok(decoder)
+}
+
+/// Returns a compiled decoder whose steps run the records `tuning` names, or those tuning each step it compiles measures: the one-token step and a step per prompt chunk, as each replays.
+#[cfg(feature = "cuda_13_4")]
+pub(crate) fn tuned_decoder<L: DecoderModel>(
+    model: &Model<L>,
+    options: DecoderOptions,
+    tuning: &TuneConfig,
+) -> Result<CachedDecoder<L>> {
+    let mut decoder = CachedDecoder::create(model, options)?;
+    let records = tuning.get_records(
+        Measurement::GraphReplay,
+        None,
+        model.state().device()?,
+        LoweringPolicy::default(),
+        || {
+            Ok(iter::once(0)
+                .chain(options.chunk_sizes())
+                .map(|chunk| {
+                    let step = decoder.chunk_step_graph(chunk)?;
+                    Ok((step.graph, step.inputs))
+                })
+                .collect::<SingeResult<Vec<_>>>()?)
+        },
+    )?;
+    decoder.compile_with(GraphCudaOptions::new().with_tuning_records(records))?;
     Ok(decoder)
 }

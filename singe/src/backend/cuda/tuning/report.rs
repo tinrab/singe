@@ -3,7 +3,7 @@ use std::{collections::BTreeMap, error::Error as StdError, fmt, time::Duration};
 use serde::{Deserialize, Serialize};
 use singe_core::ErrorChain;
 
-use crate::backend::cuda::tuning::comparison::Comparison;
+use crate::backend::cuda::tuning::comparison::{Comparison, change};
 
 // Where a candidate stopped.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -93,6 +93,27 @@ pub struct ChoiceReport {
     pub between_winners: Vec<ComparisonReport>,
 }
 
+impl ChoiceReport {
+    pub(crate) const fn new(key: String, candidates: Vec<CandidateReport>) -> Self {
+        Self {
+            key,
+            candidates,
+            failure: None,
+            second_reference: None,
+            comparisons: Vec::new(),
+            between_winners: Vec::new(),
+        }
+    }
+
+    // A choice point that has no candidates, because of `failure`.
+    pub(crate) fn failed(key: String, failure: CandidateFailure) -> Self {
+        Self {
+            failure: Some(failure),
+            ..Self::new(key, Vec::new())
+        }
+    }
+}
+
 // What timing one candidate against the first in rounds showed, or why that could not finish.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ComparisonReport {
@@ -101,12 +122,31 @@ pub struct ComparisonReport {
     pub failure: Option<CandidateFailure>,
 }
 
+impl ComparisonReport {
+    pub(crate) fn of(choice: String, compared: Attempt<Comparison>) -> Self {
+        let (comparison, failure) = match compared {
+            Ok(comparison) => (Some(comparison), None),
+            Err(failure) => (None, Some(failure)),
+        };
+        Self {
+            choice,
+            comparison,
+            failure,
+        }
+    }
+
+    // Whether the comparison finished and the candidate won it.
+    pub(crate) fn wins(&self) -> bool {
+        self.comparison.is_some_and(|comparison| comparison.wins())
+    }
+}
+
 // What timing a plan against itself showed, which is how far timing alone moves a comparison.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SelfComparison {
     pub key: String,
     pub in_rounds: Comparison,
-    // The second of two timings in turn over the first, in millionths, as candidates were once judged.
+    // The second of two separate timings over the first, in millionths.
     pub in_turn_ppm: u32,
 }
 
@@ -119,15 +159,19 @@ pub struct TimeSpent {
     pub create_ns: u64,
     pub run_ns: u64,
     pub check_ns: u64,
+    // Searching generated kernels' schedules, each timed alone, which the stages above leave out.
+    pub schedules_ns: u64,
 }
 
 impl TimeSpent {
     pub(crate) const fn add(&mut self, other: &Self) {
+        self.total_ns += other.total_ns;
         self.export_ns += other.export_ns;
         self.build_ns += other.build_ns;
         self.create_ns += other.create_ns;
         self.run_ns += other.run_ns;
         self.check_ns += other.check_ns;
+        self.schedules_ns += other.schedules_ns;
     }
 }
 
@@ -157,22 +201,9 @@ pub struct PlanCheckReport {
     pub default_failure: Option<CandidateFailure>,
     pub default_disagreed: bool,
     pub default_over_limit: bool,
+    // The plan timed in rounds against the path with no records, which drift between the two timings above does not move.
+    pub against_default: Option<Comparison>,
     pub dropped: Vec<DroppedChoice>,
-}
-
-// How the search of whole plans went.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct PlanSearchReport {
-    pub plans_run: usize,
-    pub duplicates: usize,
-    pub failed: usize,
-    pub disagreed: usize,
-    pub over_memory: usize,
-    pub abandoned: usize,
-    pub accepted: usize,
-    pub start_ns: Option<u64>,
-    pub end_ns: Option<u64>,
-    pub first_failure: Option<CandidateFailure>,
 }
 
 // What a tuning step tried, and why what lost lost.
@@ -181,7 +212,6 @@ pub struct PlanSearchReport {
 pub struct TuningReport {
     pub choices: Vec<ChoiceReport>,
     pub checks: Vec<PlanCheckReport>,
-    pub searches: Vec<PlanSearchReport>,
     // Only when `GraphTuneOptions::self_comparisons` asked.
     pub self_comparisons: Vec<SelfComparison>,
     pub spent: TimeSpent,
@@ -209,6 +239,13 @@ impl OutcomeCounts {
             .entry(failure.stage)
             .or_insert_with(|| (0, failure.message.clone()))
             .0 += 1;
+    }
+
+    fn note_comparison_failure(&mut self, compared: &ComparisonReport) {
+        if let Some(failure) = &compared.failure {
+            self.failed += 1;
+            self.note_failure(failure);
+        }
     }
 }
 
@@ -238,32 +275,14 @@ impl TuningReport {
 
             for compared in &choice.comparisons {
                 counts.compared += 1;
-                if compared
-                    .comparison
-                    .is_some_and(|comparison| comparison.wins())
-                {
-                    counts.won += 1;
-                }
-
-                if let Some(failure) = &compared.failure {
-                    counts.failed += 1;
-                    counts.note_failure(failure);
-                }
+                counts.won += usize::from(compared.wins());
+                counts.note_comparison_failure(compared);
             }
 
             for compared in &choice.between_winners {
                 counts.between_winners += 1;
-                if compared
-                    .comparison
-                    .is_some_and(|comparison| comparison.wins())
-                {
-                    counts.replaced += 1;
-                }
-
-                if let Some(failure) = &compared.failure {
-                    counts.failed += 1;
-                    counts.note_failure(failure);
-                }
+                counts.replaced += usize::from(compared.wins());
+                counts.note_comparison_failure(compared);
             }
         }
         counts
@@ -289,6 +308,43 @@ impl TuningReport {
                     )
                 })
         })
+    }
+
+    fn write_self_comparisons(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let widest = |ratio: fn(&SelfComparison) -> f64| {
+            self.self_comparisons
+                .iter()
+                .map(|compared| ratio(compared).abs())
+                .fold(0.0, f64::max)
+                * 100.0
+        };
+        let won = |comparison: fn(&SelfComparison) -> Comparison| {
+            self.self_comparisons
+                .iter()
+                .filter(|compared| comparison(compared).wins())
+                .count()
+        };
+        writeln!(
+            f,
+            "self comparisons: {}, {} won, {} with sides swapped; widest median round {:.2}%, widest in turn {:.2}%",
+            self.self_comparisons.len(),
+            won(|compared| compared.in_rounds),
+            won(|compared| compared.in_rounds.inverted()),
+            widest(|compared| change(compared.in_rounds.median_ppm)),
+            widest(|compared| change(compared.in_turn_ppm)),
+        )?;
+        for compared in &self.self_comparisons {
+            writeln!(
+                f,
+                "  {}: median round {:+.2}%, quartiles {:+.2}% to {:+.2}%, in turn {:+.2}%",
+                compared.key,
+                percent(compared.in_rounds.median_ppm),
+                percent(compared.in_rounds.lower_quartile_ppm),
+                percent(compared.in_rounds.upper_quartile_ppm),
+                percent(compared.in_turn_ppm),
+            )?;
+        }
+        Ok(())
     }
 }
 
@@ -327,89 +383,90 @@ impl fmt::Display for TuningReport {
             referenced(Some(SecondReference::Device)),
             referenced(None),
         )?;
-
         for check in &self.checks {
-            writeln!(
-                f,
-                "plan check: default {:?} ns, {:?} bytes; plan {:?} ns, {:?} bytes; {} dropped",
-                check.default_ns,
-                check.default_bytes,
-                check.plan_ns,
-                check.plan_bytes,
-                check.dropped.len(),
-            )?;
-            if let Some(failure) = &check.default_failure {
-                writeln!(f, "  default failed: {failure:?}")?;
-            }
-
-            if check.default_disagreed {
-                writeln!(f, "  default disagrees with the evaluated graph")?;
-            }
-
-            if check.default_over_limit {
-                writeln!(f, "  default exceeds the memory limit")?;
-            }
-            for dropped in &check.dropped {
-                writeln!(f, "  dropped {}: {:?}", dropped.key, dropped.reason)?;
-            }
-        }
-
-        for search in &self.searches {
-            writeln!(
-                f,
-                "plan search: {} run, {} duplicates, {} failed, {} disagreed, {} over memory, {} abandoned, {} accepted, {:?} ns to {:?} ns",
-                search.plans_run,
-                search.duplicates,
-                search.failed,
-                search.disagreed,
-                search.over_memory,
-                search.abandoned,
-                search.accepted,
-                search.start_ns,
-                search.end_ns,
-            )?;
-            if let Some(failure) = &search.first_failure {
-                writeln!(f, "  first failure: {failure:?}")?;
-            }
+            write!(f, "{check}")?;
         }
 
         if !self.self_comparisons.is_empty() {
-            let widest = |ratio: fn(&SelfComparison) -> f64| {
-                self.self_comparisons
-                    .iter()
-                    .map(|compared| ratio(compared).abs())
-                    .fold(0.0, f64::max)
-                    * 100.0
-            };
+            self.write_self_comparisons(f)?;
+        }
+        write!(f, "{}", self.spent)
+    }
+}
+
+impl fmt::Display for PlanCheckReport {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        writeln!(
+            f,
+            "plan check: default {}; plan {}; {} dropped",
+            measured(self.default_ns, self.default_bytes),
+            measured(self.plan_ns, self.plan_bytes),
+            self.dropped.len(),
+        )?;
+        if let Some(compared) = &self.against_default {
             writeln!(
                 f,
-                "self comparisons: {}, {} won, {} with sides swapped; widest median round {:.2}%, widest in turn {:.2}%",
-                self.self_comparisons.len(),
-                self.self_comparisons
-                    .iter()
-                    .filter(|compared| compared.in_rounds.wins())
-                    .count(),
-                self.self_comparisons
-                    .iter()
-                    .filter(|compared| compared.in_rounds.inverted().wins())
-                    .count(),
-                widest(|compared| compared.in_rounds.difference()),
-                widest(|compared| f64::from(compared.in_turn_ppm) / 1e6 - 1.0),
+                "  plan in rounds against default: median {:+.2}%, quartiles {:+.2}% to {:+.2}%",
+                percent(compared.median_ppm),
+                percent(compared.lower_quartile_ppm),
+                percent(compared.upper_quartile_ppm),
             )?;
         }
 
-        let seconds = |nanoseconds: u64| Duration::from_nanos(nanoseconds).as_secs_f64();
-        let spent = &self.spent;
-        writeln!(
-            f,
-            "spent {:.1}s: export {:.1}s, build {:.1}s, create {:.1}s, run {:.1}s, check {:.1}s",
-            seconds(spent.total_ns),
-            seconds(spent.export_ns),
-            seconds(spent.build_ns),
-            seconds(spent.create_ns),
-            seconds(spent.run_ns),
-            seconds(spent.check_ns),
-        )?;
+        if let Some(failure) = &self.default_failure {
+            writeln!(f, "  default failed: {failure:?}")?;
+        }
+
+        if self.default_disagreed {
+            writeln!(f, "  default disagrees with the evaluated graph")?;
+        }
+
+        if self.default_over_limit {
+            writeln!(f, "  default exceeds the memory limit")?;
+        }
+
+        for dropped in &self.dropped {
+            writeln!(f, "  dropped {}: {:?}", dropped.key, dropped.reason)?;
+        }
         Ok(())
     }
+}
+
+impl fmt::Display for TimeSpent {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let seconds = |nanoseconds: u64| Duration::from_nanos(nanoseconds).as_secs_f64();
+        writeln!(
+            f,
+            "spent {:.1}s: export {:.1}s, build {:.1}s, create {:.1}s, run {:.1}s, check {:.1}s, schedules {:.1}s",
+            seconds(self.total_ns),
+            seconds(self.export_ns),
+            seconds(self.build_ns),
+            seconds(self.create_ns),
+            seconds(self.run_ns),
+            seconds(self.check_ns),
+            seconds(self.schedules_ns),
+        )
+    }
+}
+
+fn percent(ppm: u32) -> f64 {
+    change(ppm) * 100.0
+}
+
+// A time in milliseconds, or that nothing was timed.
+pub fn milliseconds(nanoseconds: Option<u64>) -> String {
+    nanoseconds.map_or_else(
+        || "not timed".to_owned(),
+        |nanoseconds| {
+            format!(
+                "{:.3} ms",
+                Duration::from_nanos(nanoseconds).as_secs_f64() * 1e3
+            )
+        },
+    )
+}
+
+fn measured(nanoseconds: Option<u64>, bytes: Option<u64>) -> String {
+    let time = milliseconds(nanoseconds);
+    bytes.map_or_else(|| time.clone(), |bytes| format!("{time}, {bytes} bytes"))
 }

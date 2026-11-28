@@ -155,13 +155,13 @@ impl KernelSource {
 
     // The entry point's definition as a program's dependent launch runs it, from `sm_90`.
     // It waits for what ran before it, which must be its first act, since those grids may still be writing what it reads.
-    // Once it has done all it will do, it lets what depends on it start, and a block that returns early does the same by finishing.
+    // It then lets what depends on it start launching at once, which is safe because that grid's own wait holds until this grid has finished and its writes are visible.
     #[must_use]
     pub fn render_dependent_definition(&self, linkage: EntryLinkage) -> String {
         self.definition(
             linkage,
             &format!(
-                "    asm volatile(\"griddepcontrol.wait;\" ::: \"memory\");\n{}    asm volatile(\"griddepcontrol.launch_dependents;\" ::: \"memory\");\n",
+                "    asm volatile(\"griddepcontrol.wait;\" ::: \"memory\");\n    asm volatile(\"griddepcontrol.launch_dependents;\" ::: \"memory\");\n{}",
                 self.entry.body
             ),
         )

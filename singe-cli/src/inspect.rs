@@ -1,8 +1,15 @@
 // `singe inspect` and `singe tasks`: what a model would serve, and which endpoints serve each task.
 
+#[cfg(feature = "cuda_13_4")]
+use std::collections::BTreeMap;
 use std::{error::Error, path::Path};
 
 use anyhow::{Result, bail};
+#[cfg(feature = "cuda_13_4")]
+use singe::{
+    Device,
+    backend::cuda::{export::compiled::program_target, tuning::TuningRecordSet},
+};
 use singe_model::{
     Source,
     function::{
@@ -30,6 +37,15 @@ pub fn inspect(name: &str) -> Result<()> {
 
     if path.join("model.onnx").is_file() {
         return onnx(&path.join("model.onnx"));
+    }
+
+    #[cfg(feature = "cuda_13_4")]
+    if path.is_file()
+        && path
+            .extension()
+            .is_some_and(|extension| extension.eq_ignore_ascii_case("json"))
+    {
+        return records(path);
     }
 
     if path.join("model.json").is_file() {
@@ -88,6 +104,13 @@ fn program(directory: &Path) -> Result<()> {
     }
 
     println!("tuned: {}", manifest.tuned);
+    if directory.join("tuning.json").is_file() {
+        println!(
+            "tuning records: {}, which `singe inspect` describes",
+            directory.join("tuning.json").display()
+        );
+    }
+
     if let Some(step) = manifest.steps.first() {
         let (padded, exact) = step
             .dimensions
@@ -131,6 +154,59 @@ fn describe(spec: &TensorSpec) -> String {
         })
         .collect::<Vec<_>>();
     format!("{} {} [{}]", spec.name, spec.data_type, axes.join(", "))
+}
+
+// Describes a tuning records file: where it was measured, whether it holds here, what it chose, and the report of the tuning that made it.
+#[cfg(feature = "cuda_13_4")]
+fn records(path: &Path) -> Result<()> {
+    let records = TuningRecordSet::read(path)?;
+    match records.environment() {
+        Some(environment) => {
+            println!(
+                "measured: as {:?} on {} ({}), driver {}, NVRTC {}, cuBLAS {}, cuDNN {}, emitter {}",
+                environment.measurement,
+                environment.device,
+                environment.architecture,
+                environment.driver,
+                environment.nvrtc,
+                environment.cublas,
+                environment.cudnn,
+                environment.emitter,
+            );
+            let here = program_target(Device::Cuda(0));
+            match records.mismatch(here, environment.measurement) {
+                Some(mismatch) => println!("here: does not hold, since it was made {mismatch}"),
+                None if here.is_none() => {
+                    println!(
+                        "here: holds for these libraries; no GPU and nvcc to compare the architecture with"
+                    );
+                }
+                None => println!("here: holds"),
+            }
+        }
+        None => println!("measured: nowhere recorded, so it holds anywhere"),
+    }
+
+    let mut kinds = BTreeMap::<&str, (usize, usize)>::new();
+    for (_, record) in records.entries() {
+        let (count, faster) = kinds.entry(record.choice.kind()).or_default();
+        *count += 1;
+        *faster += usize::from(
+            record
+                .default_ns
+                .is_some_and(|default| record.best_ns < default),
+        );
+    }
+
+    println!("records: {}", records.len());
+    for (kind, (count, faster)) in kinds {
+        println!("  {kind}: {count}, {faster} timed faster than their default");
+    }
+
+    if let Some(report) = records.report() {
+        print!("report:\n{report}");
+    }
+    Ok(())
 }
 
 fn onnx(path: &Path) -> Result<()> {

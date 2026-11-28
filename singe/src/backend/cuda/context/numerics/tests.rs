@@ -21,7 +21,7 @@ fn test_cublas_modes_restore_after_errors_and_unwinding() {
     let check = |context: &CublasContext| {
         assert_eq!(
             context.math_mode().unwrap(),
-            MathMode::PEDANTIC | MathMode::DISALLOW_REDUCED_PRECISION_REDUCTION
+            MathMode::DEFAULT | MathMode::DISALLOW_REDUCED_PRECISION_REDUCTION
         );
         assert_eq!(context.atomics_mode().unwrap(), AtomicsMode::NotAllowed);
     };

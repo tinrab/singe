@@ -1,26 +1,19 @@
 use std::{
     cmp::Reverse,
-    collections::HashSet,
     time::{Duration, Instant},
 };
 
 use crate::backend::cuda::tuning::{
     comparison::Comparison,
-    records::{TunedChoice, TunedRecord, TunedWay, TuningEnvironment, TuningRecordSet},
+    records::{TunedChoice, TunedRecord, TuningEnvironment, TuningRecordSet},
     report::{
-        CandidateFailure, CandidateOutcome, CandidateReport, ChoiceReport, ComparisonReport,
-        DropReason, DroppedChoice, FailureStage, PlanCheckReport, PlanSearchReport,
+        Attempt, CandidateFailure, CandidateOutcome, CandidateReport, ChoiceReport,
+        ComparisonReport, DropReason, DroppedChoice, FailureStage, PlanCheckReport,
     },
 };
 
-// What must be this much faster in one timing before two plans are worth timing in rounds, which `Comparison` then decides.
-const WORTH_COMPARING: f64 = 0.97;
-
 // How many of a choice point's fastest candidates are timed in rounds, since the fastest of many alike is only the luckiest.
 const FINALISTS: usize = 8;
-
-// How many mutations in a row may find nothing new before the search stops, having seen what it can reach.
-const FRUITLESS_MUTATIONS: usize = 64;
 
 // One candidate of a choice point, as the records that force it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -29,15 +22,7 @@ pub struct Candidate {
 }
 
 impl Candidate {
-    // The way this candidate runs its nodes, if it says.
-    fn way(&self) -> Option<TunedWay> {
-        self.choices.iter().find_map(|(_, choice)| match choice {
-            TunedChoice::Way(way) => Some(*way),
-            _ => None,
-        })
-    }
-
-    fn describe(&self) -> String {
+    pub fn describe(&self) -> String {
         if self.choices.is_empty() {
             return "default".to_owned();
         }
@@ -55,8 +40,6 @@ pub struct Measured {
     pub agrees: bool,
     pub median: Duration,
     pub bytes: u64,
-    // Its timing stopped early, once it had already lost.
-    pub abandoned: bool,
 }
 
 // What running one candidate can come to, short of being judged.
@@ -74,7 +57,22 @@ impl From<CandidateFailure> for MeasureError {
     }
 }
 
-// A candidate that ran and agreed, which search may move to.
+// Why a candidate that could not be judged failed, for a report to say.
+impl From<MeasureError> for CandidateFailure {
+    fn from(error: MeasureError) -> Self {
+        match error {
+            MeasureError::Failed(failure) => failure,
+            MeasureError::OverMemory(bytes) => {
+                Self::at(FailureStage::Run, format!("refused {bytes} bytes"))
+            }
+            MeasureError::Refused => {
+                Self::at(FailureStage::Run, "a library refused its configuration")
+            }
+        }
+    }
+}
+
+// A candidate that ran and agreed.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Alternative {
     pub candidate: Candidate,
@@ -101,23 +99,13 @@ pub fn nanoseconds(time: Duration) -> u64 {
     u64::try_from(time.as_nanos()).unwrap_or(u64::MAX)
 }
 
-// Whether `time` is measurably faster than `other`.
-fn faster(time: Duration, other: Duration) -> bool {
-    time.as_secs_f64() < other.as_secs_f64() * WORTH_COMPARING
-}
-
-// Whether `time` is measurably slower than `other`.
-fn slower(time: Duration, other: Duration) -> bool {
-    faster(other, time)
-}
-
 // Times `candidates` of one choice point, the first being what runs with no record, and returns what they came to.
 // The fastest is only provisional until `confirm` times it against the first, and every candidate is free to win when the first failed or disagreed, since no record would then run something broken.
 pub fn decide(
     key: String,
     candidates: &[Candidate],
     budget: Duration,
-    measure: impl FnMut(&Candidate) -> Result<Measured, MeasureError>,
+    measure: impl FnMut(&Candidate) -> Attempt<Measured, MeasureError>,
 ) -> (ChoicePoint, ChoiceReport) {
     decide_in_two(key, candidates, candidates.len(), budget, measure)
 }
@@ -128,7 +116,7 @@ pub fn decide_in_two(
     candidates: &[Candidate],
     second: usize,
     budget: Duration,
-    mut measure: impl FnMut(&Candidate) -> Result<Measured, MeasureError>,
+    mut measure: impl FnMut(&Candidate) -> Attempt<Measured, MeasureError>,
 ) -> (ChoicePoint, ChoiceReport) {
     let mut started = Instant::now();
     let mut point = ChoicePoint {
@@ -183,39 +171,7 @@ pub fn decide_in_two(
         .min_by_key(|(_, alternative)| alternative.median_ns)
         .map(|(index, _)| index);
     point.chosen = fastest;
-    let report = ChoiceReport {
-        key,
-        candidates: reports,
-        failure: None,
-        comparisons: Vec::new(),
-        between_winners: Vec::new(),
-        second_reference: None,
-    };
-    (point, report)
-}
-
-// What came of a comparison, for a report to say.
-fn compared_or_failed(
-    compared: Result<Comparison, MeasureError>,
-) -> (Option<Comparison>, Option<CandidateFailure>) {
-    match compared {
-        Ok(comparison) => (Some(comparison), None),
-        Err(MeasureError::Failed(failure)) => (None, Some(failure)),
-        Err(MeasureError::OverMemory(bytes)) => (
-            None,
-            Some(CandidateFailure::at(
-                FailureStage::Run,
-                format!("refused {bytes} bytes"),
-            )),
-        ),
-        Err(MeasureError::Refused) => (
-            None,
-            Some(CandidateFailure::at(
-                FailureStage::Run,
-                "a library refused its configuration",
-            )),
-        ),
-    }
+    (point, ChoiceReport::new(key, reports))
 }
 
 // Settles what `decide` found: the first stands unless one of the fastest wins when both are timed in rounds, which `compare` does, given what stands and then the candidate.
@@ -223,7 +179,7 @@ fn compared_or_failed(
 pub fn confirm(
     point: &mut ChoicePoint,
     report: &mut ChoiceReport,
-    mut compare: impl FnMut(&Candidate, &Candidate) -> Result<Comparison, MeasureError>,
+    mut compare: impl FnMut(&Candidate, &Candidate) -> Attempt<Comparison, MeasureError>,
 ) {
     let Some(default_ns) = point.default_ns else {
         return;
@@ -240,13 +196,13 @@ pub fn confirm(
     let mut best = None;
     for index in finalists {
         let candidate = &point.alternatives[index].candidate;
-        let (comparison, failure) = compared_or_failed(compare(&first, candidate));
-        report.comparisons.push(ComparisonReport {
-            choice: candidate.describe(),
-            comparison,
-            failure,
-        });
-        if !comparison.is_some_and(|comparison| comparison.wins()) {
+        let compared = ComparisonReport::of(
+            candidate.describe(),
+            compare(&first, candidate).map_err(CandidateFailure::from),
+        );
+        let wins = compared.wins();
+        report.comparisons.push(compared);
+        if !wins {
             continue;
         }
 
@@ -255,21 +211,21 @@ pub fn confirm(
             continue;
         };
         let standing = &point.alternatives[standing].candidate;
-        let (comparison, failure) = compared_or_failed(compare(standing, candidate));
-        report.between_winners.push(ComparisonReport {
-            choice: format!("{} over {}", candidate.describe(), standing.describe()),
-            comparison,
-            failure,
-        });
-        if comparison.is_some_and(|comparison| comparison.wins()) {
+        let compared = ComparisonReport::of(
+            format!("{} over {}", candidate.describe(), standing.describe()),
+            compare(standing, candidate).map_err(CandidateFailure::from),
+        );
+        if compared.wins() {
             best = Some(index);
         }
+
+        report.between_winners.push(compared);
     }
 
     point.chosen = Some(best.unwrap_or(0));
 }
 
-fn outcome_of(measured: &Result<Measured, MeasureError>) -> CandidateOutcome {
+fn outcome_of(measured: &Attempt<Measured, MeasureError>) -> CandidateOutcome {
     match measured {
         Err(MeasureError::Failed(failure)) => CandidateOutcome::Failed(failure.clone()),
         Err(MeasureError::OverMemory(bytes)) => CandidateOutcome::OverMemory { bytes: *bytes },
@@ -284,23 +240,12 @@ fn outcome_of(measured: &Result<Measured, MeasureError>) -> CandidateOutcome {
 
 // What runs whole plans and says what they did, which is all that the logic here needs of a device.
 pub trait PlanRunner {
-    // Identifies what these records make the graph run, so a plan is timed once.
-    //
-    // # Errors
-    //
-    // Returns why the plan could not be written or compiled.
-    fn fingerprint(&mut self, records: &TuningRecordSet) -> Result<String, CandidateFailure>;
-
-    // Runs the graph under `records`, stopping its timing early if its first time passes `abandon_above`.
+    // Runs the graph under `records`.
     //
     // # Errors
     //
     // Returns why the plan could not be built or run.
-    fn run(
-        &mut self,
-        records: &TuningRecordSet,
-        abandon_above: Option<Duration>,
-    ) -> Result<Measured, CandidateFailure>;
+    fn run(&mut self, records: &TuningRecordSet) -> Attempt<Measured>;
 
     // Times `candidate` against `baseline` in rounds.
     //
@@ -311,7 +256,7 @@ pub trait PlanRunner {
         &mut self,
         baseline: &TuningRecordSet,
         candidate: &TuningRecordSet,
-    ) -> Result<Comparison, CandidateFailure>;
+    ) -> Attempt<Comparison>;
 }
 
 // The records a plan makes.
@@ -358,9 +303,9 @@ struct Checker<'a, R: PlanRunner> {
 }
 
 impl<R: PlanRunner> Checker<'_, R> {
-    fn run(&mut self, plan: &[Option<usize>]) -> Result<Measured, CandidateFailure> {
+    fn run(&mut self, plan: &[Option<usize>]) -> Attempt<Measured> {
         let records = plan_records(self.points, plan, self.environment);
-        self.runner.run(&records, None)
+        self.runner.run(&records)
     }
 
     fn drop_choice(&mut self, index: usize, reason: DropReason) {
@@ -401,7 +346,7 @@ impl<R: PlanRunner> Checker<'_, R> {
     }
 
     // Drops what adds the most bytes over the path with no records, until what is left fits.
-    fn fit(&mut self, kept: &[usize], limit: u64) -> Result<Measured, CandidateFailure> {
+    fn fit(&mut self, kept: &[usize], limit: u64) -> Attempt<Measured> {
         let mut adding = kept.to_vec();
         adding.sort_by_key(|&index| {
             let point = &self.points[index];
@@ -422,17 +367,11 @@ impl<R: PlanRunner> Checker<'_, R> {
         Ok(measured)
     }
 
-    // Whether the plan is slower than the path with no records when both are timed in rounds, since one timing can be noise.
-    fn is_slower(&mut self, plan_time: Duration, default_time: Duration) -> bool {
-        if !slower(plan_time, default_time) {
-            return false;
-        }
-
+    // The plan timed in rounds against the path with no records, since one timing of each can be noise.
+    fn against_default(&mut self) -> Option<Comparison> {
         let empty = plan_records(self.points, &vec![None; self.plan.len()], self.environment);
         let plan = plan_records(self.points, &self.plan, self.environment);
-        self.runner
-            .compare(&empty, &plan)
-            .map_or(true, |comparison| comparison.loses())
+        self.runner.compare(&empty, &plan).ok()
     }
 }
 
@@ -500,10 +439,17 @@ pub fn check_plan<R: PlanRunner>(
     let lose_everything = broken.or_else(|| {
         let plan_time = measured.as_ref().ok()?.median;
         let default = default.as_ref().filter(|default| default.agrees)?;
-        (limits.speed
-            && checker.plan.iter().any(Option::is_some)
-            && checker.is_slower(plan_time, default.median))
-        .then_some(DropReason::Slower)
+        if !limits.speed || !checker.plan.iter().any(Option::is_some) {
+            return None;
+        }
+
+        report.against_default = checker.against_default();
+        // Without rounds to read, one timing of each is judged by the same rule.
+        let loses = report
+            .against_default
+            .or_else(|| Comparison::of(&[default.median], &[plan_time]))
+            .is_some_and(|comparison| comparison.loses());
+        loses.then_some(DropReason::Slower)
     });
     if let Some(reason) = lose_everything {
         for index in 0..checker.plan.len() {
@@ -522,178 +468,4 @@ pub fn check_plan<R: PlanRunner>(
 
     report.dropped = checker.dropped;
     (checker.plan, report)
-}
-
-// A small generator, so one seed gives one search everywhere.
-struct SplitMix(u64);
-
-impl SplitMix {
-    fn next(&mut self) -> u64 {
-        self.0 = self.0.wrapping_add(0x9e37_79b9_7f4a_7c15);
-        let mut z = self.0;
-        z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
-        z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
-        z ^ (z >> 31)
-    }
-
-    fn below(&mut self, bound: usize) -> usize {
-        let bound = u64::try_from(bound).unwrap_or(u64::MAX).max(1);
-        usize::try_from(self.next() % bound).unwrap_or(0)
-    }
-}
-
-// How a search of whole plans runs.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct PlanSearchOptions {
-    pub budget: Duration,
-    pub seed: u64,
-    // How many choice points a mutation moves.
-    pub mutations: usize,
-    pub memory_limit: Option<u64>,
-}
-
-// Plans moving every choice point that can to one way of running, tried first because independent moves rarely find a coherent plan on a repeated graph.
-fn correlated_plans(points: &[ChoicePoint], start: &[Option<usize>]) -> Vec<Plan> {
-    let mut ways = Vec::new();
-    for point in points {
-        for alternative in &point.alternatives {
-            if let Some(way) = alternative.candidate.way()
-                && !ways.contains(&way)
-            {
-                ways.push(way);
-            }
-        }
-    }
-    ways.iter()
-        .map(|&way| {
-            points
-                .iter()
-                .zip(start)
-                .map(|(point, &chosen)| {
-                    point
-                        .alternatives
-                        .iter()
-                        .position(|alternative| alternative.candidate.way() == Some(way))
-                        .or(chosen)
-                })
-                .collect()
-        })
-        .collect()
-}
-
-fn mutated(
-    points: &[ChoicePoint],
-    plan: &[Option<usize>],
-    random: &mut SplitMix,
-    mutations: usize,
-) -> Plan {
-    let movable = points
-        .iter()
-        .enumerate()
-        .filter(|(_, point)| point.alternatives.len() > 1)
-        .map(|(index, _)| index)
-        .collect::<Vec<_>>();
-    let mut next = plan.to_vec();
-    if movable.is_empty() {
-        return next;
-    }
-
-    for _ in 0..mutations.max(1) {
-        let index = movable[random.below(movable.len())];
-        next[index] = Some(random.below(points[index].alternatives.len()));
-    }
-    next
-}
-
-// Searches whole plans from `start`, moving only among alternatives that agreed alone, and returns the best that agreed as a whole.
-pub fn search_plans<R: PlanRunner>(
-    points: &[ChoicePoint],
-    start: Plan,
-    environment: Option<&TuningEnvironment>,
-    options: PlanSearchOptions,
-    runner: &mut R,
-) -> (Plan, PlanSearchReport) {
-    let mut report = PlanSearchReport::default();
-    let started = Instant::now();
-    let mut best = start;
-    let mut best_records = plan_records(points, &best, environment);
-    if options.budget.is_zero() {
-        return (best, report);
-    }
-
-    let mut seen = HashSet::new();
-    let mut best_time = match runner.fingerprint(&best_records) {
-        Ok(fingerprint) => {
-            seen.insert(fingerprint);
-            match runner.run(&best_records, None) {
-                Ok(measured) if measured.agrees => measured.median,
-                _ => return (best, report),
-            }
-        }
-        Err(failure) => {
-            report.first_failure = Some(failure);
-            return (best, report);
-        }
-    };
-    report.plans_run = 1;
-    report.start_ns = Some(nanoseconds(best_time));
-    let mut random = SplitMix(options.seed);
-    let mut queued = correlated_plans(points, &best);
-    queued.reverse();
-    let mut fruitless = 0;
-    while started.elapsed() < options.budget && fruitless < FRUITLESS_MUTATIONS {
-        let mutation = queued.is_empty();
-        let next = queued
-            .pop()
-            .unwrap_or_else(|| mutated(points, &best, &mut random, options.mutations));
-        let records = plan_records(points, &next, environment);
-        let fingerprint = match runner.fingerprint(&records) {
-            Ok(fingerprint) => fingerprint,
-            Err(failure) => {
-                report.failed += 1;
-                report.first_failure.get_or_insert(failure);
-                fruitless += usize::from(mutation);
-                continue;
-            }
-        };
-        if !seen.insert(fingerprint) {
-            report.duplicates += 1;
-            fruitless += usize::from(mutation);
-            continue;
-        }
-
-        fruitless = 0;
-        report.plans_run += 1;
-        let abandon_above = Some(best_time.mul_f64(2.0));
-        match runner.run(&records, abandon_above) {
-            Err(failure) => {
-                report.failed += 1;
-                report.first_failure.get_or_insert(failure);
-            }
-            Ok(measured) if !measured.agrees => report.disagreed += 1,
-            Ok(measured)
-                if options
-                    .memory_limit
-                    .is_some_and(|limit| measured.bytes > limit) =>
-            {
-                report.over_memory += 1;
-            }
-            Ok(measured) if measured.abandoned => report.abandoned += 1,
-            Ok(measured) => {
-                if measured.median < best_time
-                    && runner
-                        .compare(&best_records, &records)
-                        .is_ok_and(|comparison| comparison.wins())
-                {
-                    best = next;
-                    best_records = records;
-                    best_time = measured.median;
-                    report.accepted += 1;
-                }
-            }
-        }
-    }
-
-    report.end_ns = Some(nanoseconds(best_time));
-    (best, report)
 }

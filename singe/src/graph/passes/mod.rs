@@ -10,8 +10,6 @@ mod shape;
 mod simplify;
 mod validation;
 
-#[cfg(feature = "cuda")]
-pub use self::merge::merged_projection_bytes;
 use self::{
     attention::{decompose_scaled_dot_product_attention, fold_grouped_query_attention},
     contiguous::{elide_contiguous_copies, materialize_contiguous_operands},

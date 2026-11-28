@@ -246,7 +246,7 @@ pub fn plan_fusion<S: BuildHasher, T: BuildHasher>(
     for group in plan.groups() {
         let key = group_key(ir, &group.members)?;
         if records.get(&key) == Some(TunedChoice::Way(TunedWay::Separate)) {
-            records.note_used(&key);
+            records.note_used();
             planner.separate.extend(group.members.iter().copied());
         }
     }

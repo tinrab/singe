@@ -4,7 +4,7 @@ use std::path::PathBuf;
 
 use anyhow::{Result, bail};
 use clap::Args;
-use singe_model::function::DimensionRange;
+use singe_model::{function::DimensionRange, tune::TuneConfig};
 use singe_server::{
     config::{ModelConfig, ServerConfig},
     server,
@@ -137,6 +137,11 @@ impl ModelArguments {
 
                 config.cache_tokens = self.cache_tokens;
                 config.seed = self.seed;
+                // Tuning inputs are for files, and the snapshot models beside them tune on a fixed prompt.
+                config.tune = TuneConfig {
+                    inputs: None,
+                    ..self.tune.config()
+                };
             }
             ModelKind::Program => config.processor.clone_from(&self.processor),
             ModelKind::Onnx => {
@@ -161,9 +166,15 @@ impl ModelArguments {
 }
 
 pub fn serve(arguments: ServeArguments) -> Result<()> {
+    // A tuning report is logged at debug, so `--tune-report` raises tuning's level.
+    let filter = if arguments.model.tune.tune_report {
+        "info,singe_model::tune=debug"
+    } else {
+        "info"
+    };
     tracing_subscriber::fmt()
         .with_env_filter(
-            EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")),
+            EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new(filter)),
         )
         .init();
     let mut config = match &arguments.config {
@@ -189,17 +200,27 @@ pub fn serve(arguments: ServeArguments) -> Result<()> {
     }
 
     let model = &arguments.model;
-    if model.tune.tune_inputs.is_some() {
-        bail!("--tune-inputs applies to singe export");
+    if arguments.files.is_empty()
+        && (!model.dims.is_empty()
+            || !model.ranges.is_empty()
+            || !model.inputs.is_empty()
+            || model.tune.tune_inputs.is_some())
+    {
+        bail!("--dim, --range, --input, and --tune-inputs apply to --file models");
     }
 
     if arguments.files.is_empty()
-        && (model.tune.tune
-            || !model.dims.is_empty()
-            || !model.ranges.is_empty()
-            || !model.inputs.is_empty())
+        && arguments.models.is_empty()
+        && (model.tune.tune || model.tune.tune_records.is_some())
     {
-        bail!("--dim, --range, --input, and --tune apply to --file models");
+        bail!("--tune and --tune-records apply to --file and --model models");
+    }
+
+    if model.tune.save_tune_records.is_some() && arguments.files.len() + arguments.models.len() > 1
+    {
+        bail!(
+            "--save-tune-records with more than one --file or --model model, each of which would write the file"
+        );
     }
 
     if arguments.programs.is_empty() && arguments.files.is_empty() && model.processor.is_some() {

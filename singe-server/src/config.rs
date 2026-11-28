@@ -4,17 +4,11 @@ use std::{
     collections::BTreeMap,
     fs, io,
     path::{Path, PathBuf},
-    time::Duration,
 };
 
-use bytesize::ByteSize;
-use serde::{Deserialize, Deserializer, Serialize, Serializer, de::Error as _};
+use serde::{Deserialize, Serialize};
 use singe::{DataType, Device};
-use singe_model::{
-    Source,
-    function::DimensionRange,
-    tune::{TuneLevel, TuneSettings, Tuning},
-};
+use singe_model::{Source, function::DimensionRange, tune::TuneConfig};
 use toml::de::Error as TomlError;
 
 /// A server's settings and models, as its TOML file has them; every field has a default.
@@ -205,7 +199,12 @@ impl ModelConfig {
             ("dims", !self.dims.is_empty() && !file, "file"),
             ("ranges", !self.ranges.is_empty() && !file, "file"),
             ("inputs", !self.inputs.is_empty() && !file, "file"),
-            ("tune", self.tune != TuneConfig::default() && !file, "file"),
+            (
+                "tune",
+                self.tune != TuneConfig::default() && !file && !snapshot,
+                "file and snapshot",
+            ),
+            ("tune.inputs", self.tune.inputs.is_some() && !file, "file"),
             (
                 "data_type",
                 self.data_type != DataTypeChoice::Auto && !snapshot,
@@ -250,92 +249,6 @@ pub enum ModelSource<'a> {
     Snapshot(&'a str),
     Program(&'a Path),
     Onnx(&'a Path),
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[serde(default, deny_unknown_fields)]
-pub struct TuneConfig {
-    pub enabled: bool,
-    pub level: Option<TuneLevel>,
-    #[serde(serialize_with = "write_duration", deserialize_with = "read_duration")]
-    pub budget: Option<Duration>,
-    pub runs: Option<usize>,
-    pub schedules: Option<bool>,
-    #[serde(serialize_with = "write_duration", deserialize_with = "read_duration")]
-    pub plan_budget: Option<Duration>,
-    pub seed: Option<u64>,
-    pub memory_limit: Option<ByteSize>,
-    pub jobs: Option<usize>,
-    pub records: Option<PathBuf>,
-    pub save_records: Option<PathBuf>,
-}
-
-impl TuneConfig {
-    /// Returns whether any setting applies only to measuring, which reading `records` skips.
-    #[must_use]
-    pub const fn has_measuring_settings(&self) -> bool {
-        self.level.is_some()
-            || self.budget.is_some()
-            || self.runs.is_some()
-            || self.schedules.is_some()
-            || self.plan_budget.is_some()
-            || self.seed.is_some()
-            || self.memory_limit.is_some()
-            || self.jobs.is_some()
-            || self.save_records.is_some()
-    }
-
-    /// Returns the tuning these settings ask for, or `None` when `enabled` is off.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error if settings are given with `enabled` off, or if `records` is given with settings for measuring.
-    pub fn get_tuning(&self) -> Result<Option<Tuning>, ConfigError> {
-        if !self.enabled {
-            if self.has_measuring_settings() || self.records.is_some() {
-                return Err(ConfigError::TuneDisabled);
-            }
-
-            return Ok(None);
-        }
-
-        if self.records.is_some() && self.has_measuring_settings() {
-            return Err(ConfigError::TuneRecordsMeasured);
-        }
-
-        let settings = TuneSettings {
-            level: self.level.unwrap_or_default(),
-            budget: self.budget,
-            runs: self.runs,
-            schedules: self.schedules,
-            plan_budget: self.plan_budget,
-            seed: self.seed,
-            memory_limit: self.memory_limit.as_ref().map(ByteSize::as_u64),
-            jobs: self.jobs,
-        };
-        Ok(Some(Tuning {
-            settings,
-            records: self.records.clone(),
-            save: self.save_records.clone(),
-            inputs: None,
-        }))
-    }
-}
-
-#[expect(clippy::ref_option, reason = "serde passes the field by reference")]
-fn write_duration<S: Serializer>(
-    duration: &Option<Duration>,
-    serializer: S,
-) -> Result<S::Ok, S::Error> {
-    duration
-        .map(|duration| humantime::format_duration(duration).to_string())
-        .serialize(serializer)
-}
-
-fn read_duration<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<Duration>, D::Error> {
-    Option::<String>::deserialize(deserializer)?
-        .map(|text| humantime::parse_duration(&text).map_err(D::Error::custom))
-        .transpose()
 }
 
 fn default_device() -> String {
@@ -398,12 +311,6 @@ pub enum ConfigError {
         option: &'static str,
         models: &'static str,
     },
-    /// Tuning settings with tuning off.
-    #[error("tuning settings without tune.enabled = true")]
-    TuneDisabled,
-    /// Tuning records beside settings for measuring, which reading records skips.
-    #[error("tuning records with settings for measuring, which reading records skips")]
-    TuneRecordsMeasured,
 }
 
 /// The type weights load in: the snapshot's own, or one named.

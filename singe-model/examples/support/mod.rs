@@ -11,10 +11,12 @@ use std::{
 };
 
 use anyhow::{Context as _, Result, anyhow, bail};
+use bytesize::ByteSize;
 use singe::{
     DataType, Device,
     backend::cuda::{export::Library, synchronize},
 };
+use singe_model::tune::{TuneConfig, TuneLevel};
 use singe_testing::snapshot_if_set;
 
 /// The arguments every example takes: `--snapshot DIR`, or `--model NAME` with `SINGE_SNAPSHOT_<NAME>` set, and `--cpu`, and the rest by name, each with a value but the flags an example names.
@@ -135,6 +137,51 @@ impl Arguments {
                     .with_context(|| format!("parse --library {library}"))
             })
             .collect()
+    }
+
+    /// Reads the tuning flags `singe serve` takes for compiled steps, so `--eager` refuses them: `--tune`, `--tune-records PATH`, `--save-tune-records PATH`, `--tune-level quick|default`, `--tune-budget`, `--tune-runs`, `--tune-schedules true|false`, `--tune-schedule-budget`, `--tune-memory-limit`, and `--tune-self-comparisons`.
+    pub fn tuning(&self) -> Result<Option<TuneConfig>> {
+        let duration = |name: &str| {
+            self.value(name)
+                .map(|value| {
+                    humantime::parse_duration(value)
+                        .with_context(|| format!("parse --{name} {value}"))
+                })
+                .transpose()
+        };
+        let config = TuneConfig {
+            enabled: self.flag("tune"),
+            records: self.value("tune-records").map(Into::into),
+            save_records: self.value("save-tune-records").map(Into::into),
+            level: match self.value("tune-level") {
+                None => None,
+                Some("default") => Some(TuneLevel::Default),
+                Some("quick") => Some(TuneLevel::Quick),
+                Some(other) => bail!("--tune-level takes quick or default, not {other}"),
+            },
+            budget: duration("tune-budget")?,
+            runs: self.parsed("tune-runs")?,
+            schedules: self.parsed("tune-schedules")?,
+            schedule_budget: duration("tune-schedule-budget")?,
+            memory_limit: self
+                .value("tune-memory-limit")
+                .map(|value| {
+                    value
+                        .parse::<ByteSize>()
+                        .map_err(|error| anyhow!("parse --tune-memory-limit {value}: {error}"))
+                })
+                .transpose()?,
+            self_comparisons: self.flag("tune-self-comparisons"),
+            ..TuneConfig::default()
+        };
+        let tuning = config.get_enabled()?;
+        if tuning.is_some() && self.flag("eager") {
+            bail!(
+                "tuning an eager model, where tuning applies to the compiled steps of text generation"
+            );
+        }
+
+        Ok(tuning)
     }
 
     /// Returns the weights' type `--type f32|f16|bf16` names, or `default` without one.

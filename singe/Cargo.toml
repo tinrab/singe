@@ -37,6 +37,7 @@ cuda = [
     "dep:sha2",
     "dep:hex",
     "dep:directories",
+    "dep:tracing",
     "singe-cublas/lt",
 ]
 cuda_13_4 = ["cuda"]
@@ -52,6 +53,7 @@ singe-cudnn = { workspace = true, optional = true }
 singe-cutensor = { workspace = true, optional = true }
 singe-kernel.workspace = true
 singe-codegen = { workspace = true, features = ["serde"] }
+tracing = { workspace = true, optional = true }
 cutile-ir = { workspace = true, optional = true }
 singe-onnx = { workspace = true, optional = true }
 thiserror.workspace = true

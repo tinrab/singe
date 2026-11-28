@@ -25,7 +25,7 @@ use crate::{
     },
     error::Result,
     format::Loader,
-    head::{HeadLoader, LoopLimits, LoopStepSet, SpeechToText, Transcription},
+    head::{CapturedStep, HeadLoader, LoopLimits, LoopStepSet, SpeechToText, Transcription},
     model::{ModelEntry, audio::speech::SpeechModel},
     processor::text::TextTokenizer,
     schema::Schema,
@@ -555,8 +555,14 @@ impl SpeechToText for Qwen3Asr {
         // The encode step writes a row for every position of its chunks after the prompt's start, which the cache must hold beside the transcription.
         let capacity = limits.capacity.max(rows + 64);
         let decoder = CachedDecoder::create(self.decoder(), DecoderOptions::new(1, capacity))?;
-        let (encode, _) = self.encode_step_graph(&decoder, chunks)?;
-        LoopStepSet::create(&decoder, Some(encode), generation, Some(limits.prompt_rows))
+        let (graph, inputs) = self.encode_step_graph(&decoder, chunks)?;
+        LoopStepSet::create(
+            &decoder,
+            Some(CapturedStep { graph, inputs }),
+            generation,
+            Some(limits.prompt_rows),
+            &limits.prompt,
+        )
     }
 
     fn respond(

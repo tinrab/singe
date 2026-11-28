@@ -49,7 +49,7 @@ pub fn check_rewrite(path: &Path, directory: &Path, shapes: &Shapes) -> Result<V
         .filter(|info| !info.has_initializer)
         .map(|info| spec(info, Vec::new()))
         .collect::<Vec<_>>();
-    let inputs = example_inputs(&specs, Device::Cpu)?;
+    let inputs = example_inputs(&specs, &model.graph()?.index_bounds()?, Device::Cpu)?;
     let want = model.run(&inputs)?;
     let have = rewritten.run(&inputs)?;
     let comparisons = model

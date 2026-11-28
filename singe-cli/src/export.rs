@@ -2,7 +2,7 @@
 
 use std::{
     collections::BTreeMap,
-    fs,
+    fs, io,
     path::{Path, PathBuf},
     time::Duration,
 };
@@ -12,9 +12,12 @@ use bytesize::ByteSize;
 use clap::{Args, ValueEnum};
 use singe::{
     DataType, Device,
-    backend::cuda::export::{
-        GpuArchitecture, Library,
-        compiled::{build_written_loop, build_written_runner, program_target},
+    backend::cuda::{
+        export::{
+            GpuArchitecture, Library,
+            compiled::{build_written_loop, build_written_runner, program_target},
+        },
+        tuning::TuningRecordSet,
     },
     graph::ProgramInputBinding,
     onnx::WeightPlacement,
@@ -24,7 +27,7 @@ use singe_model::{
     Source,
     export::{
         cuda::{
-            self as cuda_export, Exported,
+            self as cuda_export, ExportKind,
             file::{Build, FileExport, FileExported, export_file, export_snapshot},
         },
         onnx as onnx_export,
@@ -32,9 +35,9 @@ use singe_model::{
     },
     function::{DimensionRange, Shapes},
     task::Task,
-    tune::{TuneLevel, Tuning},
+    tune::{TuneConfig, TuneLevel},
 };
-use singe_server::config::TuneConfig;
+use tracing_subscriber::EnvFilter;
 
 #[derive(Clone, Copy, PartialEq, Eq, ValueEnum)]
 enum Target {
@@ -59,7 +62,6 @@ enum ExportType {
 pub enum Level {
     Quick,
     Default,
-    Thorough,
 }
 
 impl From<Level> for TuneLevel {
@@ -67,7 +69,6 @@ impl From<Level> for TuneLevel {
         match level {
             Level::Quick => Self::Quick,
             Level::Default => Self::Default,
-            Level::Thorough => Self::Thorough,
         }
     }
 }
@@ -113,9 +114,6 @@ pub struct ExportArguments {
     /// Adds functions that read and replace each state tensor.
     #[arg(long)]
     state_functions: bool,
-    /// Prints each choice point's candidates, times, and winner.
-    #[arg(long, requires = "tune")]
-    tune_report: bool,
     #[command(flatten)]
     output: OutputArguments,
     #[command(flatten)]
@@ -138,6 +136,9 @@ struct OutputArguments {
     /// Builds the program and runs it on the tuning inputs, comparing its outputs with Singe's; with `--target onnx --file`, compares the written file with the original.
     #[arg(long)]
     check: bool,
+    /// Builds a single-step program and times this many runs of it on the tuning inputs, from `model_run` to `model_finish`, after runs that capture its CUDA graph.
+    #[arg(long, value_name = "RUNS")]
+    time: Option<usize>,
 }
 
 #[derive(Args)]
@@ -187,11 +188,11 @@ impl GenerationArguments {
 
 #[derive(Args)]
 pub struct TuneArguments {
-    /// Times the lowering's choices on the local GPU and keeps the fastest; without it, a program or a served file takes the lowering's own choices.
+    /// Times the lowering's choices on the local GPU and keeps the fastest; without it or `--tune-records`, the lowering's own choices run.
     #[arg(long)]
     pub tune: bool,
-    /// Reuses tuning records instead of measuring.
-    #[arg(long, requires = "tune")]
+    /// Reads tuning records instead of measuring.
+    #[arg(long, conflicts_with = "tune")]
     pub tune_records: Option<PathBuf>,
     /// Where measured records go; for `export`, `OUTPUT/tuning.json` by default.
     #[arg(long, requires = "tune")]
@@ -202,63 +203,55 @@ pub struct TuneArguments {
     /// Timed runs per candidate.
     #[arg(long, requires = "tune")]
     pub tune_runs: Option<usize>,
-    /// Also searches generated kernels' schedules.
-    #[arg(long, requires = "tune", overrides_with = "no_tune_schedules")]
-    pub tune_schedules: bool,
-    /// Keeps generated kernels' schedules as the lowering chose them.
-    #[arg(long, requires = "tune", overrides_with = "tune_schedules")]
-    pub no_tune_schedules: bool,
-    /// Time to search whole plans after the choice points, such as 2m; 0s skips it.
+    /// Searches generated kernels' schedules, or with `--tune-schedules=false` keeps the lowering's; the level decides without it.
+    #[arg(
+        long,
+        requires = "tune",
+        num_args = 0..=1,
+        require_equals = true,
+        default_missing_value = "true"
+    )]
+    pub tune_schedules: Option<bool>,
+    /// Time to search schedules across every step and size a run tunes, the first steps first and within each the kernels addressing the most bytes, such as 5m; 2m by default.
     #[arg(long, requires = "tune", value_parser = humantime::parse_duration)]
-    pub tune_plan_budget: Option<Duration>,
-    /// Seeds the plan search.
-    #[arg(long, requires = "tune")]
-    pub tune_seed: Option<u64>,
-    /// The most memory a candidate may use, such as 4GiB.
+    pub tune_schedule_budget: Option<Duration>,
+    /// The most memory a whole plan may allocate for itself, such as 4GiB.
     #[arg(long, requires = "tune")]
     pub tune_memory_limit: Option<ByteSize>,
-    /// Candidates compiled at once.
+    /// Candidates compiled at once, for `export`, whose candidates are programs.
     #[arg(long, requires = "tune")]
     pub tune_jobs: Option<usize>,
-    /// A safetensors file of the inputs tuning, and `--check` with it, run on.
-    #[arg(long, requires = "tune")]
+    /// A safetensors file of the inputs a file's tuning, and `--check` with it, run on.
+    #[arg(long)]
     pub tune_inputs: Option<PathBuf>,
-    /// `quick` is 1s and 5 runs without schedules; `thorough` 30s, 50 runs, and a 60s plan budget.
+    /// `quick` times each choice point for up to 1s over 5 runs, without schedules.
+    /// `default` times each for up to 10s over 25 runs, then searches generated kernels' schedules for up to 2 minutes, largest first.
     #[arg(long, requires = "tune", value_enum)]
     pub tune_level: Option<Level>,
+    /// Also times each choice point, and the whole plan, against itself, which shows how far timing alone moves a comparison.
+    #[arg(long, requires = "tune")]
+    pub tune_self_comparisons: bool,
+    /// Prints what tuning tried and why each loser lost, once a model is tuned.
+    #[arg(long, requires = "tune")]
+    pub tune_report: bool,
 }
 
 impl TuneArguments {
-    const fn schedules(&self) -> Option<bool> {
-        match (self.tune_schedules, self.no_tune_schedules) {
-            (true, _) => Some(true),
-            (_, true) => Some(false),
-            _ => None,
-        }
-    }
-
     pub fn config(&self) -> TuneConfig {
         TuneConfig {
             enabled: self.tune,
             level: self.tune_level.map(TuneLevel::from),
             budget: self.tune_budget,
             runs: self.tune_runs,
-            schedules: self.schedules(),
-            plan_budget: self.tune_plan_budget,
-            seed: self.tune_seed,
+            schedules: self.tune_schedules,
+            schedule_budget: self.tune_schedule_budget,
             memory_limit: self.tune_memory_limit,
             jobs: self.tune_jobs,
+            self_comparisons: self.tune_self_comparisons,
             records: self.tune_records.clone(),
             save_records: self.save_tune_records.clone(),
-        }
-    }
-
-    fn get_tuning(&self) -> Result<Option<Tuning>> {
-        let tuning = self.config().get_tuning()?;
-        Ok(tuning.map(|tuning| Tuning {
             inputs: self.tune_inputs.clone(),
-            ..tuning
-        }))
+        }
     }
 }
 
@@ -397,6 +390,13 @@ fn prepare_output(arguments: &ExportArguments) -> Result<()> {
 }
 
 pub fn export(arguments: &ExportArguments) -> Result<()> {
+    // Tuning's progress goes to stderr, apart from what an export prints.
+    tracing_subscriber::fmt()
+        .with_writer(io::stderr)
+        .with_env_filter(EnvFilter::try_from_default_env().unwrap_or_else(|_| {
+            EnvFilter::new("warn,singe::backend::cuda::tuning=info,singe_model::tune=info")
+        }))
+        .init();
     if arguments.file.is_some() && arguments.task.is_some() {
         bail!(
             "--task with --file, since a file's task is chosen where it is served, with serve --task"
@@ -414,7 +414,7 @@ pub fn export(arguments: &ExportArguments) -> Result<()> {
 }
 
 fn export_onnx(arguments: &ExportArguments) -> Result<()> {
-    if arguments.tune.tune {
+    if arguments.tune.config() != TuneConfig::default() {
         bail!(
             "tuning chooses CUDA kernels, which an ONNX file cannot name; drop the tuning options with --target onnx"
         );
@@ -426,9 +426,10 @@ fn export_onnx(arguments: &ExportArguments) -> Result<()> {
         || arguments.no_fusion
         || arguments.state_functions
         || arguments.libraries.is_some()
+        || arguments.output.time.is_some()
     {
         bail!(
-            "--build, --arch, --device, --no-fusion, --state-functions, and --libraries apply to --target cuda"
+            "--build, --time, --arch, --device, --no-fusion, --state-functions, and --libraries apply to --target cuda"
         );
     }
 
@@ -529,15 +530,32 @@ fn export_cuda(arguments: &ExportArguments) -> Result<()> {
         libraries: libraries(arguments.libraries.as_deref())?,
         fusion: !arguments.no_fusion,
         state_functions: arguments.state_functions,
-        tuning: arguments.tune.get_tuning()?,
+        tuning: arguments.tune.config().get_enabled()?,
+        timed_runs: arguments.output.time,
         build: if arguments.output.check {
             Build::Check
-        } else if arguments.output.build {
+        } else if arguments.output.build || arguments.output.time.is_some() {
             Build::Library
         } else {
             Build::Write
         },
     };
+    if program_target(device).is_some_and(|local| local != architecture) {
+        if options
+            .tuning
+            .as_ref()
+            .is_some_and(|tuning| tuning.records.is_none())
+        {
+            bail!(
+                "tuning for {architecture} on a GPU of another architecture, which measures only its own; give --tune-records"
+            );
+        }
+
+        if arguments.output.check {
+            bail!("--check runs the program on the local GPU, which cannot run {architecture}");
+        }
+    }
+
     let input = match (&arguments.file, &arguments.model) {
         (Some(file), _) => ExportInput::File(file),
         (None, Some(name)) => {
@@ -559,22 +577,6 @@ fn export_cuda(arguments: &ExportArguments) -> Result<()> {
     };
     if arguments.generation.is_any_given() {
         bail!("the generation options apply to generating models and autoencoders");
-    }
-
-    if program_target(device).is_some_and(|local| local != architecture) {
-        if options
-            .tuning
-            .as_ref()
-            .is_some_and(|tuning| tuning.records.is_none())
-        {
-            bail!(
-                "tuning measures on the local GPU, so --tune for {architecture} needs --tune-records"
-            );
-        }
-
-        if arguments.output.check {
-            bail!("--check runs the program on the local GPU, which cannot run {architecture}");
-        }
     }
 
     prepare_output(arguments)?;
@@ -608,15 +610,24 @@ fn report(arguments: &ExportArguments, exported: &FileExported) {
         arguments.output.directory.display(),
         steps.join(", ")
     );
-    if arguments.tune_report
-        && let Some(report) = exported
-            .records
-            .as_ref()
-            .and_then(|records| records.report())
+    print_findings(arguments, exported.records.as_ref(), &exported.checks);
+    if let Some(timing) = &exported.timing {
+        println!("{timing}");
+    }
+}
+
+fn print_findings(
+    arguments: &ExportArguments,
+    records: Option<&TuningRecordSet>,
+    checks: &[String],
+) {
+    if arguments.tune.tune_report
+        && let Some(report) = records.and_then(TuningRecordSet::report)
     {
         println!("{report}");
     }
-    for check in &exported.checks {
+
+    for check in checks {
         println!("check {check}");
     }
 }
@@ -627,15 +638,20 @@ fn export_loop(
     task: Task,
     file: FileExport,
 ) -> Result<()> {
-    if arguments.tune.tune
-        || file.build == Build::Check
-        || !arguments.dims.is_empty()
-        || !arguments.inputs.is_empty()
-        || !file.fusion
-        || file.state_functions
+    if file.timed_runs.is_some() || !arguments.dims.is_empty() || !arguments.inputs.is_empty() {
+        bail!(
+            "task {} exports a generation loop or an autoencoder, whose sizes the generation options fix in place of --dim and --input, and which --time does not apply to",
+            task.id()
+        );
+    }
+
+    if file
+        .tuning
+        .as_ref()
+        .is_some_and(|tuning| tuning.inputs.is_some())
     {
         bail!(
-            "task {} exports a generation loop or an autoencoder, which tuning, --check, --dim, --input, --no-fusion, and --state-functions do not apply to yet",
+            "task {} tunes each step on the inputs it was captured on, not --tune-inputs",
             task.id()
         );
     }
@@ -643,6 +659,10 @@ fn export_loop(
     let mut options = cuda_export::ExportOptions::new(file.architecture);
     options.device = file.device;
     options.libraries = file.libraries;
+    options.fusion = file.fusion;
+    options.state_functions = file.state_functions;
+    options.tuning = file.tuning;
+    options.check = file.build == Build::Check;
     if let Some(choice) = arguments.data_type {
         options.data_type = data_type(choice);
     }
@@ -683,14 +703,14 @@ fn export_loop(
     let output = &arguments.output.directory;
     let exported = cuda_export::export(source, task, output, &options)?;
     if file.build != Build::Write {
-        match exported {
-            Exported::Generator => {
+        match exported.kind {
+            ExportKind::Generator => {
                 build_written_loop(output)?;
             }
-            Exported::Runner => {
+            ExportKind::Runner => {
                 build_written_runner(output, "model")?;
             }
-            Exported::Autoencoder => {
+            ExportKind::Autoencoder => {
                 build_written_runner(output, "encoder")?;
                 build_written_runner(output, "decoder")?;
             }
@@ -698,9 +718,16 @@ fn export_loop(
     }
 
     println!(
-        "wrote an untuned {exported:?} program for {} to {}",
+        "wrote {} {:?} program for {} to {}",
+        if exported.records.is_some() {
+            "a tuned"
+        } else {
+            "an untuned"
+        },
+        exported.kind,
         task.id(),
         output.display()
     );
+    print_findings(arguments, exported.records.as_ref(), &exported.checks);
     Ok(())
 }

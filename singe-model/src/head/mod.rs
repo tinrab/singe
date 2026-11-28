@@ -50,7 +50,7 @@ pub use self::{
         EncoderBody, EncoderHead, EncoderHeadLayout, EncoderModel, EncoderSizes, encoder_heads,
         load_encoder_head, post_norm_body,
     },
-    generation_loop::{LoopLimits, LoopStepSet},
+    generation_loop::{CapturedStep, LoopLimits, LoopStepSet},
     image_encoder::{ImageEncoder, PooledLayer},
     image_generation::ImageGenerator,
     image_text_to_text::ImageTextToText,

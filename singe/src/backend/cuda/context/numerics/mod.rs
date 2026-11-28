@@ -27,8 +27,9 @@ impl<'a> CublasNumericalGuard<'a> {
             active: true,
         };
         let policy = NumericalPolicy::current();
+        // Default math keeps the F32 compute type, so F32 operands get no TF32, and lets half-precision operands use tensor cores, which pedantic math forbids.
         let math = match policy.precision {
-            ComputePrecision::Full => MathMode::PEDANTIC,
+            ComputePrecision::Full => MathMode::DEFAULT,
             ComputePrecision::AllowTf32 | ComputePrecision::Relaxed => MathMode::TF32_TENSOR_OP,
         } | MathMode::DISALLOW_REDUCED_PRECISION_REDUCTION;
         guard.context.set_math_mode(math)?;

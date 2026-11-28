@@ -3,25 +3,26 @@
 //! `--task ID --snapshot DIR` with the inputs as positional JSON values, or `--inputs JSON` for one value or an array; a positional value that is not JSON is read as a string.
 //! A string naming an existing file or directory is replaced by its contents, as [`file_value`](singe_model::processor::base64::file_value) reads them, so images, clips, and frames are given as paths; chat messages take `{"role", "content"}` with text or `[{"type": "image", "image": PATH}, {"type": "text", "text": …}]`.
 //! `--parameters JSON` sets the pipeline's parameters, `--type f32|f16|bf16` the weights' type, F32 by default, and `--cpu` runs on the host.
+//! For text generation, `--tune` compiles the decoder's steps with the records tuning measures, with the settings `support::Arguments::tuning` reads, saved to `--save-tune-records PATH`; `--tune-records PATH` reads records instead.
 //! For example: `--task text-generation --snapshot DIR "The capital of France is" --parameters '{"max_new_tokens": 24}'`.
 
 mod support;
 
 use std::path::Path;
 
-use anyhow::Result;
+use anyhow::{Result, bail};
 use serde_json::Value;
 use singe::DataType;
 use singe_model::{
     LoadOptions, Source,
     processor::base64::file_value,
-    task::{self, Task},
+    task::{self, AnyPipeline, Pipeline as _, Task, text::text_generation::TextGenerationPipeline},
 };
 
 use crate::support::Arguments;
 
 fn main() -> Result<()> {
-    let arguments = Arguments::parse(&[])?;
+    let arguments = Arguments::parse(&["tune", "tune-self-comparisons"])?;
     let task = Task::from_id(arguments.required("task")?)?;
     let data_type = arguments.data_type(DataType::F32)?;
     let inputs = match arguments.value("inputs") {
@@ -44,7 +45,18 @@ fn main() -> Result<()> {
     let inputs = files(inputs)?;
     let source = Source::open(arguments.snapshot())?;
     let options = LoadOptions::new(arguments.device(), data_type);
-    match task::load(task, &source, options)?.run_json(&inputs, &parameters)? {
+    let tuning = arguments.tuning()?;
+    let pipeline: Box<dyn AnyPipeline> = if task == Task::TextGeneration {
+        Box::new(TextGenerationPipeline::load(&source, options)?.with_tuning(tuning))
+    } else if tuning.is_some() {
+        bail!(
+            "tuning a {} model, where tuning applies to the compiled steps of text generation",
+            task.id()
+        );
+    } else {
+        task::load(task, &source, options)?
+    };
+    match pipeline.run_json(&inputs, &parameters)? {
         Value::Array(outputs) if inputs.is_array() => {
             for output in outputs {
                 println!("{output}");

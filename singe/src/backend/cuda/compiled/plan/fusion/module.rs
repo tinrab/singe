@@ -101,7 +101,7 @@ impl<S: BuildHasher, T: BuildHasher> Planner<'_, S, T> {
         records: Option<&TuningRecordSet>,
     ) -> Result<Vec<RecognizedModule>> {
         let fused_attention = records.is_some_and(|records| {
-            records.get(&fused_attention_key()) == Some(TunedChoice::FusedAttention)
+            records.get(&fused_attention_key(self.ir)) == Some(TunedChoice::FusedAttention)
         }) && self
             .lowering_plan
             .allows_module(ModuleKernel::RotaryAttention);
@@ -136,7 +136,7 @@ impl<S: BuildHasher, T: BuildHasher> Planner<'_, S, T> {
                     continue;
                 };
                 if let Some(records) = records {
-                    records.note_used(&fused_attention_key());
+                    records.note_used();
                 }
 
                 claimed.extend(module.members.iter().copied());
@@ -229,7 +229,7 @@ impl<S: BuildHasher, T: BuildHasher> Planner<'_, S, T> {
             if let Some(records) = records {
                 let key = group_key(self.ir, &self.in_order(&module.members))?;
                 if records.get(&key) == Some(TunedChoice::Way(TunedWay::Separate)) {
-                    records.note_used(&key);
+                    records.note_used();
                     continue;
                 }
             }

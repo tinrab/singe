@@ -103,7 +103,7 @@ pub fn build_forced<'a, C: ?Sized + 'a, T>(
             key: forced.key.clone(),
             source: Box::new(error),
         })?;
-        forced.records.note_used(&forced.key);
+        forced.records.note_used();
         return Ok(value);
     }
     build(None)

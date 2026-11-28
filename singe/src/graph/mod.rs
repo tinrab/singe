@@ -46,8 +46,6 @@ pub(crate) use self::shape_program::{
     DimensionConstraint, ResolvedAttributes, ShapeValue, ValueShapeConstraint,
 };
 
-#[cfg(feature = "cuda")]
-pub(crate) use self::passes::merged_projection_bytes;
 pub use self::{
     capture::{CaptureBindings, CaptureInfo, CaptureOptions},
     compile::{CompiledGraph, GraphCompileOptions},

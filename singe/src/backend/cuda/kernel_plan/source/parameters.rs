@@ -235,7 +235,7 @@ impl KernelPlanner {
         let records = self.context.records()?;
         match records.get(key) {
             Some(TunedChoice::Parameters(parameters)) => {
-                records.note_used(key);
+                records.note_used();
                 Some(parameters)
             }
             _ => None,

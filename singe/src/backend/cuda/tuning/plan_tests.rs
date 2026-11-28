@@ -1,11 +1,11 @@
-use std::{collections::HashMap, thread, time::Duration};
+use std::time::Duration;
 
 use crate::backend::{
     cuda::tuning::{
         comparison::Comparison,
         plan::{
             Alternative, Candidate, ChoicePoint, MeasureError, Measured, Plan, PlanLimits,
-            PlanRunner, PlanSearchOptions, check_plan, confirm, decide, search_plans,
+            PlanRunner, check_plan, confirm, decide,
         },
         records::{TunedChoice, TunedWay, TuningRecordSet},
         report::{CandidateFailure, CandidateOutcome, DropReason, FailureStage, TuningReport},
@@ -28,7 +28,6 @@ fn timed(median_ms: u64) -> Result<Measured, MeasureError> {
         agrees: true,
         median: Duration::from_millis(median_ms),
         bytes: 0,
-        abandoned: false,
     })
 }
 
@@ -101,7 +100,6 @@ fn test_a_first_candidate_that_fails_makes_no_other_the_reference() {
             agrees: false,
             median: Duration::from_millis(1),
             bytes: 0,
-            abandoned: false,
         }),
         timed(99),
     ]
@@ -161,36 +159,16 @@ fn chosen(points: &[ChoicePoint]) -> Plan {
 // A fake device: what a plan does is what `behave` says of its records.
 struct Fake<F> {
     behave: F,
-    runs: usize,
-    fingerprints: HashMap<String, usize>,
-    delay: Duration,
 }
 
 impl<F: FnMut(&TuningRecordSet) -> Result<Measured, CandidateFailure>> Fake<F> {
     fn new(behave: F) -> Self {
-        Self {
-            behave,
-            runs: 0,
-            fingerprints: HashMap::new(),
-            delay: Duration::ZERO,
-        }
+        Self { behave }
     }
 }
 
 impl<F: FnMut(&TuningRecordSet) -> Result<Measured, CandidateFailure>> PlanRunner for Fake<F> {
-    fn fingerprint(&mut self, records: &TuningRecordSet) -> Result<String, CandidateFailure> {
-        let print = format!("{:?}", records.entries().collect::<Vec<_>>());
-        *self.fingerprints.entry(print.clone()).or_default() += 1;
-        Ok(print)
-    }
-
-    fn run(
-        &mut self,
-        records: &TuningRecordSet,
-        _abandon_above: Option<Duration>,
-    ) -> Result<Measured, CandidateFailure> {
-        self.runs += 1;
-        thread::sleep(self.delay);
+    fn run(&mut self, records: &TuningRecordSet) -> Result<Measured, CandidateFailure> {
         (self.behave)(records)
     }
 
@@ -199,8 +177,8 @@ impl<F: FnMut(&TuningRecordSet) -> Result<Measured, CandidateFailure>> PlanRunne
         baseline: &TuningRecordSet,
         candidate: &TuningRecordSet,
     ) -> Result<Comparison, CandidateFailure> {
-        let baseline = self.run(baseline, None)?.median;
-        let candidate = self.run(candidate, None)?.median;
+        let baseline = self.run(baseline)?.median;
+        let candidate = self.run(candidate)?.median;
         Ok(Comparison::of(&[baseline], &[candidate]).unwrap())
     }
 }
@@ -214,7 +192,6 @@ fn plain(median_ms: u64, bytes: u64) -> Result<Measured, CandidateFailure> {
         agrees: true,
         median: Duration::from_millis(median_ms),
         bytes,
-        abandoned: false,
     })
 }
 
@@ -348,93 +325,4 @@ fn test_what_adds_the_most_memory_goes_first_until_a_plan_fits() {
     let (plan, report) = check_plan(&points, chosen(&points), None, limits(40), &mut fake);
     assert_eq!(plan, vec![None, None, None]);
     assert!(report.default_over_limit);
-}
-
-// Each choice point's second alternative is slower alone, yet the pair is fastest, which only a whole plan shows.
-fn interacting(records: &TuningRecordSet) -> Result<Measured, CandidateFailure> {
-    let first = has(records, "p0", TunedWay::Separate);
-    let second = has(records, "p1", TunedWay::Separate);
-    plain(
-        match (first, second) {
-            (false, false) => 100,
-            (true, true) => 40,
-            _ => 120,
-        },
-        0,
-    )
-}
-
-fn search_options(budget: Duration, seed: u64) -> PlanSearchOptions {
-    PlanSearchOptions {
-        budget,
-        seed,
-        mutations: 2,
-        memory_limit: None,
-    }
-}
-
-#[test]
-fn test_search_finds_a_pair_that_only_wins_together() {
-    let points = points(2, &[]);
-    let mut fake = Fake::new(interacting);
-    let (plan, report) = search_plans(
-        &points,
-        chosen(&points),
-        None,
-        search_options(Duration::from_secs(5), 7),
-        &mut fake,
-    );
-    assert_eq!(plan, vec![Some(1), Some(1)]);
-    assert!(report.accepted >= 1);
-    assert_eq!(report.start_ns, Some(100_000_000));
-    assert_eq!(report.end_ns, Some(40_000_000));
-    // It ran out of plans long before it ran out of time.
-    assert!(report.duplicates > 0);
-}
-
-#[test]
-fn test_search_never_accepts_a_plan_that_disagrees_or_does_not_fit() {
-    let points = points(2, &[]);
-    let mut fake =
-        Fake::new(|records: &TuningRecordSet| wrong_when_paired(records, PairedFailure::Disagrees));
-    let (plan, report) = search_plans(
-        &points,
-        chosen(&points),
-        None,
-        search_options(Duration::from_secs(5), 1),
-        &mut fake,
-    );
-    assert_eq!(plan, chosen(&points));
-    assert!(report.disagreed >= 1);
-    assert_eq!(report.accepted, 0);
-
-    let mut fake =
-        Fake::new(|records: &TuningRecordSet| wrong_when_paired(records, PairedFailure::TooLarge));
-    let mut options = search_options(Duration::from_secs(5), 1);
-    options.memory_limit = Some(10);
-    let (plan, report) = search_plans(&points, chosen(&points), None, options, &mut fake);
-    assert_eq!(plan, chosen(&points));
-    assert!(report.over_memory >= 1);
-    assert_eq!(report.accepted, 0);
-}
-
-#[derive(Clone, Copy)]
-enum PairedFailure {
-    Disagrees,
-    TooLarge,
-}
-
-// The pair of second alternatives is fastest, but disagrees, or allocates too much.
-fn wrong_when_paired(
-    records: &TuningRecordSet,
-    failure: PairedFailure,
-) -> Result<Measured, CandidateFailure> {
-    let paired = has(records, "p0", TunedWay::Separate) && has(records, "p1", TunedWay::Separate);
-    if !paired {
-        return plain(100, 0);
-    }
-    match failure {
-        PairedFailure::TooLarge => plain(1, 11),
-        PairedFailure::Disagrees => wrong(plain(1, 0)),
-    }
 }
