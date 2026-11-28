@@ -1,7 +1,9 @@
 use std::hash::{Hash, Hasher};
 
 use crate::{
-    backend::registry::{OperationAttributes, ResizeAttributes, SliceAttributes},
+    backend::registry::{
+        LayerNormalizationAttributes, OperationAttributes, ResizeAttributes, SliceAttributes,
+    },
     device::Device,
     error::{Error, Result},
     graph::DimensionExpr,
@@ -46,6 +48,8 @@ pub enum SymbolicAttributes {
         dimensions: Vec<DimensionExpr>,
         value: Tensor,
     },
+    // A normalization of as many trailing axes of its input as the attributes' normalized shape has, at their run-time extents.
+    Normalization(LayerNormalizationAttributes),
 }
 
 // Concrete attributes at one input shape: an operation's, or the host tensor a constant holds.
@@ -64,6 +68,7 @@ impl SymbolicAttributes {
             Self::Slice { start, length, .. } => vec![start, length],
             Self::Resize { size, .. } => vec![&size.height, &size.width],
             Self::Range { start, end } => vec![start, end],
+            Self::Normalization(_) => Vec::new(),
         }
     }
 
@@ -105,6 +110,7 @@ impl SymbolicAttributes {
                 dimensions: dimensions.iter().map(map).collect::<Result<_>>()?,
                 value: value.clone(),
             },
+            Self::Normalization(attributes) => Self::Normalization(attributes.clone()),
         })
     }
 
@@ -125,6 +131,14 @@ impl SymbolicAttributes {
                 (6_u8, value.data_type()).hash(hasher);
                 value.to_bytes()?.hash(hasher);
             }
+            Self::Normalization(attributes) => (
+                7_u8,
+                attributes.normalized_shape.len(),
+                attributes.has_weight,
+                attributes.has_bias,
+                attributes.eps.to_bits(),
+            )
+                .hash(hasher),
         }
 
         let expressions = self.expressions();
@@ -214,6 +228,21 @@ impl SymbolicAttributes {
                     .expand(Shape::create(all(dimensions)?)?)?
                     .contiguous()?,
             ),
+            Self::Normalization(attributes) => {
+                let dimensions = input
+                    .ok_or_else(|| Error::missing_input("symbolic attributes"))?
+                    .dimensions();
+                let first = dimensions
+                    .len()
+                    .checked_sub(attributes.normalized_shape.len())
+                    .ok_or_else(|| Error::dimension_out_of_bounds("normalized shape"))?;
+                ResolvedAttributes::Operation(OperationAttributes::LayerNormalization(
+                    LayerNormalizationAttributes {
+                        normalized_shape: dimensions[first..].to_vec(),
+                        ..attributes.clone()
+                    },
+                ))
+            }
         })
     }
 }

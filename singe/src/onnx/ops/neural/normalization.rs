@@ -1,8 +1,8 @@
 use singe_onnx::{Node, TensorDataType};
 
 use crate::{
-    backend::registry::Operation,
-    graph::{GraphOperationOutput, GraphOperationRequest},
+    backend::registry::{Operation, OperationAttributes},
+    graph::{GraphOperationOutput, GraphOperationRequest, SymbolicAttributes},
     onnx::{
         attributes::Attributes,
         error::{Error, Result},
@@ -102,6 +102,12 @@ pub fn lower_layer_normalization(
     } else {
         (None, None, None)
     };
+    let rank = input.shape.dimensions().len();
+    let mut is_fixed = true;
+    for axis in rank - normalized_shape.len()..rank {
+        is_fixed &= importer.metadata_dimension(input.node, axis)?.is_constant();
+    }
+
     let mut output =
         importer
             .graph()
@@ -115,6 +121,18 @@ pub fn lower_layer_normalization(
                 epsilon,
                 GraphOperationOutput::new(input.data_type, input.shape.clone(), device),
             ))?;
+    // Normalized axes whose extents change at run time take them from the input on each run.
+    if !is_fixed
+        && let OperationAttributes::LayerNormalization(attributes) =
+            importer.graph().required_node(output)?.attributes()
+    {
+        importer
+            .graph()
+            .shape_program
+            .attributes
+            .insert(output, SymbolicAttributes::Normalization(attributes));
+    }
+
     if !matches_normalized_shape {
         output = add_binary_intermediate(
             importer,

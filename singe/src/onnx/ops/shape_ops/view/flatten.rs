@@ -55,7 +55,7 @@ pub fn lower_flatten(importer: &mut Importer, node: &Node) -> Result<()> {
     let device = importer.options().device;
     let id = importer.graph().add_named_operation(
         node_name(node),
-        NodeKind::flatten(input.node, normalized_axis, -1),
+        NodeKind::reshape(input.node, shape.clone()),
         input.data_type,
         shape.clone(),
         device,

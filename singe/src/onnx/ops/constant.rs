@@ -1,6 +1,4 @@
-use singe_onnx::{
-    AttributeValue, Node, Tensor as OnnxTensor, TensorDataType as OnnxTensorDataType,
-};
+use singe_onnx::{AttributeValue, Node, Tensor as OnnxTensor};
 
 use crate::{
     data_type::DataType,
@@ -18,7 +16,7 @@ use crate::{
         utility::node_label,
     },
     shape::Shape,
-    tensor::{Tensor, TensorDataType},
+    tensor::Tensor,
 };
 
 pub fn lower_constant(importer: &mut Importer, node: &Node) -> Result<()> {
@@ -244,35 +242,11 @@ pub fn constant_of_shape_tensor(
             "expected scalar tensor",
         ));
     }
-    match value.data_type() {
-        DataType::F32 => fill_from_scalar::<f32>(importer, node, shape, &value),
-        DataType::I64 => fill_from_scalar::<i64>(importer, node, shape, &value),
-        data_type => Err(Error::UnsupportedType {
-            name: node_label(node),
-            data_type: OnnxTensorDataType::Undefined,
-            reason: format!("constantofshape scalar dtype {data_type} is not supported"),
-        }),
-    }
-}
-
-fn fill_from_scalar<T>(
-    importer: &Importer,
-    node: &Node,
-    shape: &Shape,
-    value: &Tensor,
-) -> Result<Tensor>
-where
-    T: TensorDataType,
-{
-    let [value]: [T; 1] = value
-        .to_vec::<T>()?
-        .try_into()
-        .map_err(|_| Error::UnsupportedShape {
-            name: node_label(node),
-            reason: format!(
-                "constantofshape {} scalar value has invalid element count",
-                T::data_type()
-            ),
-        })?;
-    Tensor::full(importer.options().device, shape.clone(), value).map_err(Into::into)
+    Tensor::from_bytes(
+        importer.options().device,
+        value.data_type(),
+        shape.clone(),
+        &value.to_bytes()?.repeat(shape.element_count()),
+    )
+    .map_err(Into::into)
 }

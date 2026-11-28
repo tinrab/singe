@@ -4,6 +4,7 @@ use crate::{
     data_type::DataType,
     graph::{DimensionExpr, SymbolicAttributes, capture, node::NodeKind},
     onnx::{
+        attributes::Attributes,
         error::{Error, Result},
         importer::{ImportedValue, Importer},
         ops::{
@@ -29,6 +30,62 @@ pub fn lower_slice(importer: &mut Importer, node: &Node) -> Result<()> {
     let params = slice_parameters(importer, node)?;
     let current = apply_slice_parameters(importer, node, input, &params)?;
     register_node_outputs(importer, node, vec![current])
+}
+
+pub fn lower_split(importer: &mut Importer, node: &Node) -> Result<()> {
+    expect_input_range(importer, node, 1, 2)?;
+    let attributes = Attributes::create(node)?;
+    let input = importer.required_input(node, 0)?;
+    let axis = normalize_dim(attributes.int("axis", 0)?, input.shape.rank())?;
+    let axis_index = onnx_dimension_to_usize(node, "split axis", axis)?;
+    if !importer
+        .metadata_dimension(input.node, axis_index)?
+        .is_constant()
+    {
+        return Err(refuse(importer, node, "a split along a run-time axis"));
+    }
+
+    let extent = input.shape.dimensions()[axis_index];
+    let sizes = match node.inputs.get(1) {
+        Some(name) if !name.is_empty() => shape_input_values(importer, node, 1, "split")?,
+        _ => {
+            let outputs = onnx_len_to_i64(node, "split outputs", node.outputs.len())?;
+            let parts = attributes.int("num_outputs", outputs)?.max(1);
+            let chunk = (extent + parts - 1) / parts;
+            (0..parts)
+                .map(|part| chunk.min(extent - part * chunk).max(0))
+                .collect()
+        }
+    };
+    if sizes.len() != node.outputs.len()
+        || sizes.iter().any(|&size| size < 0)
+        || sizes.iter().sum::<i64>() != extent
+    {
+        return Err(refuse(
+            importer,
+            node,
+            "split sizes that do not cover the axis once each",
+        ));
+    }
+
+    let mut start = 0;
+    let mut values = Vec::with_capacity(sizes.len());
+    for size in sizes {
+        let part = SliceParameter {
+            start: DimensionExpr::constant(start),
+            end: DimensionExpr::constant(start + size),
+            axis,
+            step: 1,
+        };
+        values.push(apply_slice_parameters(
+            importer,
+            node,
+            input.clone(),
+            &[part],
+        )?);
+        start += size;
+    }
+    register_node_outputs(importer, node, values)
 }
 
 fn has_run_time_end(importer: &Importer, node: &Node) -> Result<bool> {
@@ -98,7 +155,7 @@ fn optional_values(
 fn refuse(importer: &Importer, node: &Node, reason: &str) -> Error {
     Error::unsupported_operator(
         node.domain.as_deref(),
-        "Slice",
+        &node.operator_type,
         importer.opset_version(node.domain.as_deref()),
         reason,
     )

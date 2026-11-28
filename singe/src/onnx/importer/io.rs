@@ -48,6 +48,16 @@ impl Importer {
                 continue;
             }
 
+            // A one-element initializer that no input overrides imports as a constant, so passes can read the scales and epsilons that exporters store this way.
+            if tensor.shape().element_count() == 1 {
+                let node = self.graph.add_constant(tensor.clone());
+                self.register_value(
+                    &name,
+                    ImportedValue::new(node, tensor.data_type(), tensor.shape().clone()),
+                )?;
+                continue;
+            }
+
             let node = self.graph.add_input(
                 &name,
                 tensor.data_type(),

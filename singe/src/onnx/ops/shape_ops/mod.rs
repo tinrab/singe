@@ -14,10 +14,10 @@ pub use self::{
     pad::lower_pad,
     resize::lower_resize,
     selection::{lower_compress, lower_nonzero},
-    slice::lower_slice,
+    slice::{lower_slice, lower_split},
     view::{
-        lower_flatten, lower_gather, lower_scatter_elements, lower_squeeze, lower_transpose,
-        lower_unsqueeze,
+        lower_flatten, lower_gather, lower_gather_nd, lower_scatter_elements, lower_squeeze,
+        lower_transpose, lower_unsqueeze,
     },
 };
 use crate::onnx::{

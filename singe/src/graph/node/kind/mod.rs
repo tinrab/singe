@@ -1,19 +1,18 @@
 #[cfg(test)]
 use crate::device::Device;
-#[cfg(any(test, feature = "onnx"))]
-use crate::{
-    backend::registry::{
-        FlattenAttributes, OperationAttributeKind, PadAttributes, QuantizationAttributes,
-        SliceAttributes,
-    },
-    data_type::DataType,
-    shape::spatial::Padding,
-};
 use crate::{
     backend::registry::{Operation, OperationAttributes, TransposeAttributes},
     graph::{GraphOperationInputs, ir::ValueId},
     shape::Shape,
     tensor::Tensor,
+};
+#[cfg(any(test, feature = "onnx"))]
+use crate::{
+    backend::registry::{
+        OperationAttributeKind, PadAttributes, QuantizationAttributes, SliceAttributes,
+    },
+    data_type::DataType,
+    shape::spatial::Padding,
 };
 
 #[cfg(feature = "onnx")]
@@ -194,16 +193,6 @@ impl NodeKind {
             Operation::IndexSelect,
             OperationAttributes::IndexSelect(dim),
             vec![input, indices],
-        )
-    }
-
-    /// Builds a flatten node kind.
-    #[cfg(any(test, feature = "onnx"))]
-    pub(crate) fn flatten(input: ValueId, start_dim: i64, end_dim: i64) -> Self {
-        Self::operation_invocation(
-            Operation::Flatten,
-            OperationAttributes::Flatten(FlattenAttributes { start_dim, end_dim }),
-            vec![input],
         )
     }
 

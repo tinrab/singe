@@ -22,6 +22,7 @@ use crate::{
         CaptureInfo, GraphProgram, InputDimensionGuard, ProgramInputBinding, StateBindingKind,
         StateSnapshot, decompose_for_export,
         ir::{Graph, ValueId},
+        recognize_for_export,
     },
     onnx::{
         error::Result,
@@ -68,21 +69,32 @@ fn exported(program: &GraphProgram, state: &StateSnapshot) -> Result<Exported> {
         ));
     }
 
+    let dynamic = program.signature().inputs().iter().any(|input| {
+        input
+            .dimension_guards()
+            .iter()
+            .any(|guard| !is_fixed(guard))
+    });
+    // A program of fixed shapes exports at them, so its shape expressions resolve first, as compilation resolves them, and the operations other exporters spell out in primitives export as the fused operators.
+    let logical = if dynamic {
+        program.logical_graph().clone()
+    } else {
+        program.logical_graph().resolve_shape_program()?
+    };
+    let recognized = recognize_for_export(&logical, dynamic)?;
     // `Attention` has no sinks and aligns its causal mask to key lengths at the bottom right, so attention with either exports as what it computes.
     // Deformable attention has no ONNX operator and exports as its gathers, marked so Singe's importer reads them as the operation.
-    let (graph, decomposed) =
-        decompose_for_export(program.logical_graph(), |operation, attributes| {
-            match (operation, attributes) {
-                (
-                    Operation::ScaledDotProductAttention,
-                    OperationAttributes::ScaledDotProductAttention(attention),
-                ) => {
-                    attention.sinks
-                        || (attention.key_lengths && (attention.causal || attention.masked))
-                }
-                (operation, _) => operation == Operation::DeformableAttention,
+    let (graph, decomposed) = decompose_for_export(&recognized, |operation, attributes| {
+        match (operation, attributes) {
+            (
+                Operation::ScaledDotProductAttention,
+                OperationAttributes::ScaledDotProductAttention(attention),
+            ) => {
+                attention.sinks || (attention.key_lengths && (attention.causal || attention.masked))
             }
-        })?;
+            (operation, _) => operation == Operation::DeformableAttention,
+        }
+    })?;
     let ir = graph.to_ir()?;
     let source = &ir;
     // A graph that writes inputs returns their new values as trailing outputs, named `present.<input>` beside the input they update.
@@ -116,12 +128,7 @@ fn exported(program: &GraphProgram, state: &StateSnapshot) -> Result<Exported> {
             .collect(),
         visiting: HashSet::new(),
         serial: 0,
-        dynamic: program.signature().inputs().iter().any(|input| {
-            input
-                .dimension_guards()
-                .iter()
-                .any(|guard| !is_fixed(guard))
-        }),
+        dynamic,
         grown: Default::default(),
         traced: None,
         origin: None,
@@ -457,6 +464,8 @@ impl Exporter<'_> {
                 .initializer
                 .push(proto::tensor(name.clone(), tensor)?);
             name
+        } else if let Some(input) = copied_input(source, value)? {
+            self.emit(input)?
         } else {
             let operation = source.required_operation_for_value(value)?;
             let inputs = operation
@@ -504,4 +513,13 @@ impl Exporter<'_> {
         self.visiting.remove(&value);
         Ok(output)
     }
+}
+
+// The input of a copy, whose name the copy exports as, since ONNX values have no layout.
+fn copied_input(source: &Graph, value: ValueId) -> Result<Option<ValueId>> {
+    let operation = source.required_operation_for_value(value)?;
+    Ok(match (operation.opcode(), operation.inputs()) {
+        (Some(Operation::Contiguous | Operation::Copy), &[input]) => Some(input),
+        _ => None,
+    })
 }

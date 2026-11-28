@@ -104,8 +104,13 @@ pub fn dequantized_value(value: i64, scale: f32, zero_point: i64) -> Result<f32>
 }
 
 pub fn cast(input: &Tensor, data_type: DataType) -> Result<Tensor> {
+    // A cast to the same type returns its input only when that is contiguous, as the cast's graph node promises a contiguous result.
     if input.data_type() == data_type {
-        return Ok(input.clone());
+        return if input.is_contiguous() {
+            Ok(input.clone())
+        } else {
+            input.contiguous()
+        };
     }
 
     let plan = ElementwisePlan::create(&[input])?;

@@ -31,7 +31,8 @@ pub fn elementwise(
     let first = inputs
         .first()
         .ok_or_else(|| Error::missing_input("cuda elementwise"))?;
-    if operation == Operation::Cast && first.data_type() == output {
+    // A cast to the same type returns its input only when that is contiguous, as the cast's graph node promises a contiguous result.
+    if operation == Operation::Cast && first.data_type() == output && first.is_contiguous() {
         return Ok((*first).clone());
     }
     kernel_plan::execute(operation, attributes, inputs)

@@ -51,6 +51,12 @@ impl Graph {
             .filter(|(name, _)| input_names.contains(*name))
             .map(|(name, kind)| (name.clone(), *kind))
             .collect();
+        let mut shape_program = source.shape_program.clone();
+        shape_program.retain(|value| id_map.contains_key(&value));
+        graph.shape_program = shape_program
+            .remap(|value| Self::remapped_node(value, id_map), &|index| {
+                Self::remapped_node(ValueId::new(index), id_map).map(ValueId::index)
+            })?;
         graph.capture_info = source.capture_info;
         graph.input_writes.clone_from(&source.input_writes);
         graph.counted_outputs.clone_from(&source.counted_outputs);

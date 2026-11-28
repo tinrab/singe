@@ -126,6 +126,12 @@ def fixture(op, version, variant="", constant=False):
     elif op == "Gather":
         extra("indices", [2, 0], np.int64)
         attrs["axis"] = 1
+    elif op == "GatherND":
+        extra("indices", [[1, 2], [0, -1]], np.int64)
+    elif op == "Split":
+        attrs["axis"] = 1
+        outputs.append("z")
+        extra("split", [1, 2], np.int64)
     elif op == "ScatterElements":
         # Singe imports rank-one scatters, the form its exporter writes for strided scatters.
         runtime["x"] = x.reshape(-1)

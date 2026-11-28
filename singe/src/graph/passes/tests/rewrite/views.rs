@@ -1,5 +1,5 @@
 use crate::{
-    backend::registry::Operation as RegistryOperation,
+    backend::registry::{FlattenAttributes, Operation as RegistryOperation, OperationAttributes},
     graph::{node::NodeKind, test_support::*},
     layout::Layout,
 };
@@ -67,7 +67,14 @@ fn test_remove_redundant_ops_pass_removes_metadata_preserving_noops() {
     let flatten = graph
         .add_named_operation(
             None,
-            NodeKind::flatten(permute, 0, 0),
+            NodeKind::operation_invocation(
+                RegistryOperation::Flatten,
+                OperationAttributes::Flatten(FlattenAttributes {
+                    start_dim: 0,
+                    end_dim: 0,
+                }),
+                vec![permute],
+            ),
             output.data_type(),
             output.shape().clone(),
             output.device(),

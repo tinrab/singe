@@ -343,8 +343,17 @@ impl Exporter<'_> {
     }
 
     pub(crate) fn shape_vector(&mut self, dimensions: &[DimensionExpr]) -> Result<String> {
-        if dimensions.is_empty() {
-            return self.integers(vec![0], &[]);
+        let constants = dimensions
+            .iter()
+            .map(|expression| match expression.expression() {
+                DimensionExpression::Constant(value) => Some(*value),
+                _ => None,
+            })
+            .collect::<Option<Vec<_>>>();
+        if let Some(constants) = constants {
+            let length = i64::try_from(constants.len())
+                .map_err(|_| unsupported("shape vector length overflow"))?;
+            return self.integers(vec![length], &constants);
         }
 
         let axes = self.integers(vec![1], &[0])?;
@@ -377,7 +386,8 @@ impl Exporter<'_> {
             SymbolicAttributes::Reshape { .. }
             | SymbolicAttributes::Expand(_)
             | SymbolicAttributes::Slice { .. }
-            | SymbolicAttributes::Resize { .. } => Err(unsupported(
+            | SymbolicAttributes::Resize { .. }
+            | SymbolicAttributes::Normalization(_) => Err(unsupported(
                 "a constant with an operation's symbolic attributes",
             )),
         }

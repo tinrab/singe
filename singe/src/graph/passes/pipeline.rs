@@ -10,8 +10,8 @@ use crate::{
             fold_grouped_query_attention, fold_small_constants, infer_value_metadata,
             materialize_contiguous_operands,
             merge::ProjectionMerge,
-            merge_sibling_projections, prune_dead_nodes_with_map, recognize_row_operations,
-            remove_redundant_ops_with_map,
+            merge_sibling_projections, prune_dead_nodes_with_map, recognize_attention,
+            recognize_operations, remove_redundant_ops_with_map,
             validation::{
                 validate_initializers, validate_node_contracts, validate_outputs,
                 validate_value_metadata,
@@ -116,9 +116,15 @@ impl GraphPassPipeline {
                     graph = simplified;
                     results.push(GraphPassResult::new(pass, checked_nodes, remapped_nodes));
                 }
-                GraphPassKind::RecognizeRowOperations => {
+                GraphPassKind::RecognizeOperations => {
                     let checked_nodes = graph.node_count();
-                    let (recognized, remapped_nodes) = recognize_row_operations(&graph)?;
+                    let (recognized, remapped_nodes) = recognize_operations(&graph)?;
+                    graph = recognized;
+                    results.push(GraphPassResult::new(pass, checked_nodes, remapped_nodes));
+                }
+                GraphPassKind::RecognizeAttention => {
+                    let checked_nodes = graph.node_count();
+                    let (recognized, remapped_nodes) = recognize_attention(&graph)?;
                     graph = recognized;
                     results.push(GraphPassResult::new(pass, checked_nodes, remapped_nodes));
                 }
@@ -178,6 +184,27 @@ impl GraphPassPipeline {
     }
 }
 
+// Rewrites the primitive spellings of operations that other exporters write as the operations, and runs none of the passes that write operations for a backend, so an export writes them as ONNX's fused operators.
+#[cfg(feature = "onnx")]
+pub fn recognize_for_export(graph: &Graph, dynamic: bool) -> Result<Graph> {
+    let mut passes = vec![GraphPassKind::PruneDeadNodes];
+    // Folding and removing redundant operations decide on the traced sizes, which a graph with run-time axes holds only one of.
+    if !dynamic {
+        passes.extend([
+            GraphPassKind::FoldSmallConstants,
+            GraphPassKind::RemoveRedundantOps,
+        ]);
+    }
+
+    passes.extend([
+        GraphPassKind::RecognizeOperations,
+        GraphPassKind::RecognizeAttention,
+        GraphPassKind::PruneDeadNodes,
+    ]);
+    let pipeline = GraphPassPipeline::new(passes);
+    Ok(pipeline.normalize(graph)?.0)
+}
+
 impl Default for GraphPassPipeline {
     fn default() -> Self {
         Self::new(vec![
@@ -189,7 +216,8 @@ impl Default for GraphPassPipeline {
             GraphPassKind::DecomposeOperations,
             GraphPassKind::FoldSmallConstants,
             GraphPassKind::RemoveRedundantOps,
-            GraphPassKind::RecognizeRowOperations,
+            GraphPassKind::RecognizeOperations,
+            GraphPassKind::RecognizeAttention,
             GraphPassKind::DecomposeAttention,
             GraphPassKind::FoldGroupedQueryAttention,
             GraphPassKind::ElideContiguousCopies,
@@ -207,8 +235,10 @@ pub enum GraphPassKind {
     FoldSmallConstants,
     /// Removes metadata-preserving no-op operations.
     RemoveRedundantOps,
-    /// Rewrites primitive spellings of RMS norm, layer norm, softmax, and log-softmax as those operations.
-    RecognizeRowOperations,
+    /// Rewrites primitive spellings of RMS norm, layer norm, softmax, log-softmax, GELU, and `SiLU` as those operations.
+    RecognizeOperations,
+    /// Rewrites attention spelled out as matmuls around a scaled, optionally masked softmax as `scaled_dot_product_attention`.
+    RecognizeAttention,
     /// Writes `scaled_dot_product_attention` as its matmuls around a scaled, optionally masked softmax.
     DecomposeAttention,
     /// Folds grouped-query attention's repeated keys and values into the rows of its matmuls.
@@ -268,7 +298,8 @@ impl GraphPassKind {
             Self::PruneDeadNodes => "prune_dead_nodes",
             Self::FoldSmallConstants => "fold_small_constants",
             Self::RemoveRedundantOps => "remove_redundant_ops",
-            Self::RecognizeRowOperations => "recognize_row_operations",
+            Self::RecognizeOperations => "recognize_operations",
+            Self::RecognizeAttention => "recognize_attention",
             Self::DecomposeAttention => "decompose_scaled_dot_product_attention",
             Self::FoldGroupedQueryAttention => "fold_grouped_query_attention",
             Self::DecomposeOperations => "decompose_operations",
@@ -307,9 +338,14 @@ impl GraphPassKind {
                 let (_, remapped_nodes) = remove_redundant_ops_with_map(graph)?;
                 (checked_nodes, remapped_nodes)
             }
-            Self::RecognizeRowOperations => {
+            Self::RecognizeOperations => {
                 let checked_nodes = graph.node_count();
-                let (_, remapped_nodes) = recognize_row_operations(graph)?;
+                let (_, remapped_nodes) = recognize_operations(graph)?;
+                (checked_nodes, remapped_nodes)
+            }
+            Self::RecognizeAttention => {
+                let checked_nodes = graph.node_count();
+                let (_, remapped_nodes) = recognize_attention(graph)?;
                 (checked_nodes, remapped_nodes)
             }
             Self::DecomposeAttention => {

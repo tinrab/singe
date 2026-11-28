@@ -233,16 +233,24 @@ impl CaptureSession {
             .tensor_nodes
             .get(&output.id())
             .ok_or_else(|| Error::from(CaptureError::UnrecordedTensor))?;
-        let expected = match attributes {
-            SymbolicAttributes::Reshape { .. } => Some(Operation::Reshape),
-            SymbolicAttributes::Expand(_) => Some(Operation::Expand),
-            SymbolicAttributes::Slice { .. } => Some(Operation::Slice),
-            SymbolicAttributes::Resize { .. } => Some(Operation::Resize),
+        let expected: &[Operation] = match attributes {
+            SymbolicAttributes::Reshape { .. } => &[Operation::Reshape],
+            SymbolicAttributes::Expand(_) => &[Operation::Expand],
+            SymbolicAttributes::Slice { .. } => &[Operation::Slice],
+            SymbolicAttributes::Resize { .. } => &[Operation::Resize],
+            SymbolicAttributes::Normalization(_) => &[Operation::LayerNorm, Operation::RmsNorm],
             SymbolicAttributes::Range { .. }
             | SymbolicAttributes::Dimensions(_)
-            | SymbolicAttributes::Fill { .. } => None,
+            | SymbolicAttributes::Fill { .. } => &[],
         };
-        if self.graph.required_node(node)?.operation() != expected {
+        let is_expected = self
+            .graph
+            .required_node(node)?
+            .operation()
+            .map_or(expected.is_empty(), |operation| {
+                expected.contains(&operation)
+            });
+        if !is_expected {
             return Err(Error::invalid_argument(
                 "symbolic attributes of another operation",
             ));

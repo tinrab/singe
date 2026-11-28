@@ -39,7 +39,7 @@ mod symbolic;
 pub(crate) mod test_support;
 
 #[cfg(feature = "onnx")]
-pub(crate) use self::passes::decompose_for_export;
+pub(crate) use self::passes::{decompose_for_export, recognize_for_export};
 pub(crate) use self::shape_program::SymbolicAttributes;
 #[cfg(feature = "onnx")]
 pub(crate) use self::shape_program::{
