@@ -27,7 +27,7 @@ pub use self::{
         ElementGroup, FusedOperand, FusedStep, FusedStore, is_fusible, is_row_opcode,
         is_row_operation,
     },
-    matmul::{Epilogue, Lhs, Weight, contraction, matmul},
+    matmul::{DEQUANTIZED_MMA_ROWS, Epilogue, Lhs, Weight, contraction, matmul},
     quantization::quantization,
     reduction::{reduction, scan},
     rotary::{rotary_embedding, rotary_halves},

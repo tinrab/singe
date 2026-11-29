@@ -1,12 +1,14 @@
 //! The schedules worth measuring for one kernel, and the memory each operand of a launch spans.
 //!
-//! The candidates follow from the kernel's structure: element kernels vary threads and vector width, row kernels the strategy that covers a row (a thread, some lanes of a warp, or a block) with its threads, lanes, vector width, and parallel tile, and tile targets their tile size.
+//! The candidates follow from the kernel's structure: element kernels vary threads and vector width, row kernels the strategy that covers a row (a thread, some lanes of a warp, or a block) with its threads, lanes, vector width, and parallel tile, contractions of half-precision factors their `mma.sync` tile and splits, and tile targets their tile size.
 //! Every candidate launches for the given argument sizes; an emitter may still reject one, which the tuner skips.
 
 use crate::{
     ir::{AxisId, AxisKind, BinaryOp, Expr, Kernel, Literal, NodeId},
     schedule::{
-        MAX_TILE, Schedule, contraction::Contraction, parallel_tile::tiled_axes,
+        MAX_TILE, Schedule,
+        contraction::{Contraction, FusedContraction},
+        parallel_tile::tiled_axes,
         reduces_contiguously, reduction_vector, size_values, vector_width,
     },
 };
@@ -142,6 +144,7 @@ pub fn candidates(kernel: &Kernel, arguments: &[u64], tile: bool) -> Vec<Schedul
                 width: u32::try_from(span).unwrap_or(MAX_TILE),
             });
         }
+
         // Tensor-core tiles for plain contractions, from the 16-point tiles a short contraction fits to the 128-point tiles of large ones.
         if tile && Contraction::of(kernel).is_some() {
             for [m, n, k] in [
@@ -156,6 +159,27 @@ pub fn candidates(kernel: &Kernel, arguments: &[u64], tile: bool) -> Vec<Schedul
                 [128, 256, 32],
             ] {
                 schedules.push(Schedule::TileMatmul { m, n, k });
+            }
+        }
+
+        // `mma.sync` tiles for contractions of half-precision factors, from 16 rows to tiles that cover the rows, with the contraction split between blocks; which split pays depends on how many blocks the GPU holds.
+        if let Some(contraction) = FusedContraction::of(kernel) {
+            let rows = sizes[kernel.axes[contraction.rows.0].extent.0];
+            for m in [16, 32, 64, 128] {
+                if m > 16 && u64::from(m / 2) >= rows {
+                    continue;
+                }
+
+                for n in [32, 64, 128] {
+                    for splits in [1, 2, 4, 8] {
+                        schedules.push(Schedule::Mma {
+                            m,
+                            n,
+                            k: 64,
+                            splits,
+                        });
+                    }
+                }
             }
         }
     } else {

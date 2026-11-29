@@ -10,7 +10,7 @@ use thiserror::Error;
 
 use crate::{
     ir::{AxisId, AxisKind, Expr, Kernel, Size},
-    schedule::contraction::{Contraction, FusedContraction},
+    schedule::contraction::{Contraction, FusedContraction, MMA_SHARED_BYTES},
 };
 
 /// How threads cover a kernel's iteration domain.
@@ -69,12 +69,14 @@ pub enum Schedule {
         n: u32,
         k: u32,
     },
-    // One block of four warps per `m` by `n` tile of a fused contraction's rows and columns at each point of its other parallel axes, which computes `k` points of each factor at a time into shared memory and multiplies them with `mma.sync`.
-    // `m` and `n` are 32, 64, or 128, and `k` is 32 or 64.
+    // `splits` blocks of four or eight warps per `m` by `n` tile of a fused contraction's rows and columns at each point of its other parallel axes, each of which computes `k` points of each factor at a time into shared memory over its share of the contraction and multiplies them with `mma.sync`.
+    // With several splits, each block stores its sums in the kernel's scratch buffer, and the last block of a tile to finish adds them and writes the tile.
+    // `m` is 16, 32, 64, or 128, `n` is 32, 64, or 128, `k` is 32 or 64, and `splits` is 1, 2, 4, or 8.
     Mma {
         m: u32,
         n: u32,
         k: u32,
+        splits: u32,
     },
 }
 
@@ -105,6 +107,7 @@ pub enum ThreadSchedule {
         m: u32,
         n: u32,
         k: u32,
+        splits: u32,
     },
 }
 
@@ -148,7 +151,7 @@ impl From<ThreadSchedule> for Schedule {
                 tiles,
             },
             ThreadSchedule::Columns { threads, splits } => Self::Columns { threads, splits },
-            ThreadSchedule::Mma { m, n, k } => Self::Mma { m, n, k },
+            ThreadSchedule::Mma { m, n, k, splits } => Self::Mma { m, n, k, splits },
         }
     }
 }
@@ -205,9 +208,9 @@ pub enum ScheduleError {
     #[error("tensor-core schedules run plain contractions only")]
     NotContraction,
     #[error(
-        "mma.sync tiles are 32, 64, or 128 by 32, 64, or 128 by 32 or 64, got {m} by {n} by {k}"
+        "mma.sync tiles are 16, 32, 64, or 128 by 32, 64, or 128 by 32 or 64 within 96 KiB of shared memory, in 1, 2, 4, or 8 splits, got {m} by {n} by {k} in {splits}"
     )]
-    MmaTile { m: u32, n: u32, k: u32 },
+    MmaTile { m: u32, n: u32, k: u32, splits: u32 },
     #[error("mma.sync schedules run contractions of half-precision factors only")]
     NotFusedContraction,
 }
@@ -249,7 +252,9 @@ impl Schedule {
             Self::Columns { threads, splits } => {
                 ScheduleKind::Thread(ThreadSchedule::Columns { threads, splits })
             }
-            Self::Mma { m, n, k } => ScheduleKind::Thread(ThreadSchedule::Mma { m, n, k }),
+            Self::Mma { m, n, k, splits } => {
+                ScheduleKind::Thread(ThreadSchedule::Mma { m, n, k, splits })
+            }
             Self::Tiles { size } => ScheduleKind::Tile(TileSchedule::Tiles { size }),
             Self::TileRows { width } => ScheduleKind::Tile(TileSchedule::TileRows { width }),
             Self::TileMatmul { m, n, k } => {
@@ -382,14 +387,13 @@ impl Schedule {
             {
                 Err(ScheduleError::MatmulTile { m, n, k })
             }
-            Self::Mma { m, n, k }
-                if !matches!(m, 32 | 64 | 128)
+            Self::Mma { m, n, k, splits }
+                if !matches!(m, 16 | 32 | 64 | 128)
                     || !matches!(n, 32 | 64 | 128)
                     || !matches!(k, 32 | 64)
-                    // Two stages of both tiles, the weight's in either order, two bytes a value, fit 48 KiB of static shared memory.
-                    || 4 * (m * (k + 8) + (k * (n + 8)).max(n * (k + 8))) > 48 * 1024 =>
+                    || !matches!(splits, 1 | 2 | 4 | 8) =>
             {
-                Err(ScheduleError::MmaTile { m, n, k })
+                Err(ScheduleError::MmaTile { m, n, k, splits })
             }
             _ => Ok(()),
         }
@@ -432,14 +436,20 @@ impl Schedule {
             });
         }
 
-        if let Self::Mma { m, n, .. } = self {
+        if let Self::Mma { m, n, k, splits } = self {
             let contraction =
                 FusedContraction::of(kernel).ok_or(ScheduleError::NotFusedContraction)?;
+            if contraction.shared_bytes(kernel, m, n, k) > MMA_SHARED_BYTES {
+                return Err(ScheduleError::MmaTile { m, n, k, splits });
+            }
+
             let extent = |axis: AxisId| sizes[kernel.axes[axis.0].extent.0];
             let blocks = contraction
                 .batch
                 .iter()
-                .try_fold(1_u64, |blocks, &axis| blocks.checked_mul(extent(axis)))
+                .try_fold(u64::from(splits), |blocks, &axis| {
+                    blocks.checked_mul(extent(axis))
+                })
                 .and_then(|blocks| {
                     blocks.checked_mul(extent(contraction.rows).div_ceil(u64::from(m)))
                 })
@@ -452,7 +462,7 @@ impl Schedule {
                     .ok()
                     .filter(|&blocks| blocks <= i32::MAX.cast_unsigned())
                     .ok_or(ScheduleError::GridTooLarge)?,
-                threads: MMA_THREADS,
+                threads: 32 * mma_warps(m, n),
             });
         }
 
@@ -499,7 +509,7 @@ impl Schedule {
             }
             // A tile block is launched as one thread; the tile target sizes the block itself.
             Self::Tiles { .. } | Self::TileRows { .. } | Self::TileMatmul { .. } => (points, 1),
-            Self::Mma { .. } => (points, MMA_THREADS),
+            Self::Mma { m, n, .. } => (points, 32 * mma_warps(m, n)),
         };
         Ok(Launch {
             blocks: u32::try_from(blocks)
@@ -509,13 +519,43 @@ impl Schedule {
             threads,
         })
     }
+
+    /// Returns whether kernels under this schedule take a scratch buffer, after their other parameters.
+    #[must_use]
+    pub const fn takes_scratch(self) -> bool {
+        matches!(self, Self::Mma { splits, .. } if splits > 1)
+    }
+
+    /// Returns the dynamic shared memory a block of `kernel` takes under this schedule.
+    #[must_use]
+    pub fn shared_bytes(self, kernel: &Kernel) -> u64 {
+        match self {
+            Self::Mma { m, n, k, .. } => FusedContraction::of(kernel)
+                .map_or(0, |contraction| contraction.shared_bytes(kernel, m, n, k)),
+            _ => 0,
+        }
+    }
+
+    /// Returns the bytes of the scratch buffer a kernel under this schedule takes when it launches `blocks` blocks: for an `Mma` schedule in several splits, each block's sums, then an arrival count per tile.
+    #[must_use]
+    pub fn scratch_bytes(self, blocks: u32) -> Option<u64> {
+        match self {
+            Self::Mma { m, n, splits, .. } if splits > 1 => {
+                Some(u64::from(blocks) * u64::from(m * n) * 4 + u64::from(blocks / splits) * 4)
+            }
+            _ => None,
+        }
+    }
 }
 
 /// The most points a tile schedule's tile holds.
 pub const MAX_TILE: u32 = 4096;
 
-// The threads of an `Mma` block: four warps, two along its rows by two along its columns.
-pub const MMA_THREADS: u32 = 128;
+// The warps of an `Mma` block of `m` by `n`: eight for a 16-row tile at least 64 wide, so each still covers eight columns or more, and four otherwise.
+#[must_use]
+pub const fn mma_warps(m: u32, n: u32) -> u32 {
+    if m == 16 && n >= 64 { 8 } else { 4 }
+}
 
 /// Returns the tile schedule for `kernel` when its argument sizes take the values in `arguments`: tiles of up to 1024 points for kernels without reduction axes, and otherwise one tile row as wide as the reduction, rounded up to a power of two.
 ///

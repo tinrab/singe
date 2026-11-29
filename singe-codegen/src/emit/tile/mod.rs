@@ -102,7 +102,7 @@ pub fn emit(kernel: &Kernel, schedule: TileSchedule) -> Result<Module, EmitError
 /// Returns a writer of `kernel`'s entry function whose tiles hold `lanes` points, with the function's body region and parameter types.
 fn start(kernel: &Kernel, lanes: i64) -> (Writer<'_>, RegionId, Vec<Type>) {
     let mut module = Module::new(kernel.name.clone());
-    let parameter_types = parameters(kernel)
+    let parameter_types = parameters(kernel, false)
         .into_iter()
         .map(|parameter| match parameter {
             Parameter::Operand(operand) => {
@@ -111,6 +111,7 @@ fn start(kernel: &Kernel, lanes: i64) -> (Writer<'_>, RegionId, Vec<Type>) {
             Parameter::Scalar(_, element) => tile_type(compute_scalar(element), &[]),
             Parameter::Size(_) => tile_type(ScalarType::I64, &[]),
             Parameter::Status => pointer_type(ScalarType::I32, &[]),
+            Parameter::Scratch => unreachable!("tile schedules take no scratch buffer"),
         })
         .collect::<Vec<_>>();
     let (region, block, arguments) = build_single_block_region(&mut module, &parameter_types);

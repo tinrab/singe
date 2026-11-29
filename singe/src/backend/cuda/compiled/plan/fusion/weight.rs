@@ -232,10 +232,13 @@ fn weight_matmul<S: BuildHasher, T: BuildHasher>(
     }
 }
 
-/// The most rows a quantized matmul reads its weight compressed for without tuning, as llama.cpp's and transformers' GEMV paths take a decode step of up to 8 rows.
+/// The most rows a quantized matmul of single-precision factors reads its weight compressed for without tuning, as llama.cpp's and transformers' GEMV paths take a decode step of up to 8 rows.
 const FUSED_ROWS: i64 = 8;
 
-/// Whether matmul `id` of a dequantized weight runs fused, reading the weight compressed: a program's or tuning's choice, else a step of up to `FUSED_ROWS` rows, whose product costs less than dequantizing the whole weight first.
+/// The most rows a quantized matmul of half-precision factors reads its weight compressed for without tuning: up to 8 as dot products, then on tensor cores; above it, dequantizing the whole weight once for cuBLAS takes less time than decoding it in each block.
+const FUSED_MMA_ROWS: i64 = 32;
+
+/// Whether matmul `id` of a dequantized weight runs fused, reading the weight compressed: a program's or tuning's choice, else a step of up to `FUSED_ROWS` rows, or `FUSED_MMA_ROWS` in half precision, whose product costs less than dequantizing the whole weight first.
 fn fused(
     ir: &Graph,
     id: ValueId,
@@ -257,7 +260,12 @@ fn fused(
         }
         None => return Ok(false),
     };
-    if library_matmuls.is_none() && rows <= FUSED_ROWS {
+    let half = matches!(
+        ir.required_value_data_type(id)?,
+        DataType::F16 | DataType::Bf16
+    );
+    let limit = if half { FUSED_MMA_ROWS } else { FUSED_ROWS };
+    if library_matmuls.is_none() && rows <= limit {
         return Ok(true);
     }
 

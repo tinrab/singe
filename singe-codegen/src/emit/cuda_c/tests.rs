@@ -492,13 +492,24 @@ fn test_32_bit_indices_narrow_argument_sizes_and_write_32_bit_literals() {
     );
 
     // Spans of 2^31 elements or more keep 64-bit indices.
-    assert_eq!(IndexWidth::of(&kernel, &[4, 1024]), IndexWidth::U32);
-    assert_eq!(IndexWidth::of(&kernel, &[1 << 21, 1024]), IndexWidth::U64);
-    assert_eq!(IndexWidth::of(&kernel, &[1, 1 << 31]), IndexWidth::U64);
+    let rows = ThreadSchedule::Rows {
+        threads: 128,
+        vector: 1,
+        tiles: [1, 1],
+    };
+    assert_eq!(IndexWidth::of(&kernel, rows, &[4, 1024]), IndexWidth::U32);
+    assert_eq!(
+        IndexWidth::of(&kernel, rows, &[1 << 21, 1024]),
+        IndexWidth::U64
+    );
+    assert_eq!(
+        IndexWidth::of(&kernel, rows, &[1, 1 << 31]),
+        IndexWidth::U64
+    );
 }
 
 // The emitter's version and the FNV-1a hash of the text it writes for `emitted_corpus`; both change together.
-const RECORDED_EMISSION: (u32, u64) = (9, 520_183_809_769_659_205);
+const RECORDED_EMISSION: (u32, u64) = (10, 520_183_809_769_659_205);
 
 // Every kernel above under every candidate schedule and both index widths, so a change to any emitted text changes the corpus.
 fn emitted_corpus() -> String {

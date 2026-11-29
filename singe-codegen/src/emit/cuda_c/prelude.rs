@@ -49,19 +49,15 @@ template <typename T> __device__ __forceinline__ T singe_integer_power(T base, T
     }
     return static_cast<T>(result);
 }
+// Both formats widen exactly through a half: E5M2 is a half's high byte, and E4M3's bits below the sign, read as a half's, are its value 2^8 times smaller, subnormals included.
 template <int E, int M, bool Finite> __device__ __forceinline__ float singe_load_fp8(unsigned char bits) {
-    const unsigned int exponent = (bits >> M) & ((1U << E) - 1U);
-    const unsigned int mantissa = bits & ((1U << M) - 1U);
-    const int bias = (1 << (E - 1)) - 1;
-    float magnitude;
-    if (exponent == (1U << E) - 1U && (!Finite || mantissa == (1U << M) - 1U)) {
-        magnitude = (Finite || mantissa != 0U) ? __uint_as_float(0x7fc00000U) : __uint_as_float(0x7f800000U);
-    } else if (exponent == 0U) {
-        magnitude = ldexpf(static_cast<float>(mantissa), 1 - bias - M);
+    static_assert((E == 4 && M == 3 && Finite) || (E == 5 && M == 2 && !Finite), "a stored FP8 format");
+    if constexpr (E == 5) {
+        return load_half(static_cast<unsigned short>(bits << 8));
     } else {
-        magnitude = ldexpf(static_cast<float>(mantissa | (1U << M)), static_cast<int>(exponent) - bias - M);
+        const float magnitude = (bits & 0x7fU) == 0x7fU ? __uint_as_float(0x7fc00000U) : load_half(static_cast<unsigned short>((bits & 0x7fU) << 7)) * 256.0f;
+        return (bits & 0x80U) ? -magnitude : magnitude;
     }
-    return (bits & 0x80U) ? -magnitude : magnitude;
 }
 template <int E, int M, bool Finite> __device__ __forceinline__ unsigned char singe_store_fp8(float value) {
     const unsigned int sign = (__float_as_uint(value) >> 24) & 0x80U;

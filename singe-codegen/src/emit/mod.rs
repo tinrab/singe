@@ -12,12 +12,12 @@ use thiserror::Error;
 pub use self::source::{EntryLinkage, EntryPoint, KernelSource, SourceLanguage, SourceParameter};
 
 use crate::{
-    ir::{Kernel, VerifyError},
-    schedule::{ScheduleError, size_values, space::operand_lengths},
+    ir::{AxisKind, Kernel, VerifyError},
+    schedule::{ScheduleError, ThreadSchedule, size_values, space::operand_lengths},
 };
 
 /// Increments whenever an emitter's output for some kernel and schedule changes, so recorded timings stop matching.
-pub const EMITTER_VERSION: u32 = 9;
+pub const EMITTER_VERSION: u32 = 10;
 
 /// A reason an emitter cannot write a kernel.
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
@@ -39,18 +39,32 @@ pub enum IndexWidth {
 }
 
 impl IndexWidth {
-    /// Returns the narrowest width that holds every index and offset of `kernel` launched with argument sizes `arguments`.
+    /// Returns the narrowest width that holds every index and offset of `kernel` launched under `schedule` with argument sizes `arguments`.
     ///
     /// That is 32 bits when every operand's span and the product of every axis's extent stay below 2^31, and the kernel addresses no operand through index tensors, whose values only the kernel checks.
+    /// An `Mma` block indexes its output tiles and its contraction apart, so for it the parallel and the reduction axes' products bound the indices each.
     #[must_use]
-    pub fn of(kernel: &Kernel, arguments: &[u64]) -> Self {
+    pub fn of(kernel: &Kernel, schedule: ThreadSchedule, arguments: &[u64]) -> Self {
         const LIMIT: u64 = 1 << 31;
         let Ok(sizes) = size_values(kernel, arguments) else {
             return Self::U64;
         };
-        let domain = kernel.axes.iter().try_fold(1_u64, |product, axis| {
-            product.checked_mul(sizes[axis.extent.0])
-        });
+        let product = |kind: Option<AxisKind>| {
+            kernel
+                .axes
+                .iter()
+                .filter(|axis| kind.is_none_or(|kind| axis.kind == kind))
+                .try_fold(1_u64, |product, axis| {
+                    product.checked_mul(sizes[axis.extent.0])
+                })
+        };
+        let domain = if matches!(schedule, ThreadSchedule::Mma { .. }) {
+            product(Some(AxisKind::Parallel))
+                .zip(product(Some(AxisKind::Reduction)))
+                .map(|(parallel, reduction)| parallel.max(reduction))
+        } else {
+            product(None)
+        };
         let fits = domain.is_some_and(|domain| domain < LIMIT)
             && sizes.iter().all(|&size| size < LIMIT)
             && operand_lengths(kernel, arguments)

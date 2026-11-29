@@ -6,7 +6,7 @@ use crate::{
             fusion::{GroupKind, Planner},
             lowering::CudaGraphProvider,
         },
-        kernel_lowering::{is_fusible, is_row_operation},
+        kernel_lowering::{DEQUANTIZED_MMA_ROWS, is_fusible, is_row_operation},
         registry::{Operation, OperationAttributes},
     },
     error::Result,
@@ -382,6 +382,15 @@ impl<S: BuildHasher, T: BuildHasher> Planner<'_, S, T> {
             .filter(|id| !epilogue.contains(id))
             .collect::<Vec<_>>();
         if !prologue.is_empty() {
+            // A tensor-core block computes its left tile again for each tile of columns and waits on its loads every tile, where a kernel of its own computes the operand once.
+            if weight.is_some()
+                && let Some((_, leading)) = ir.required_value_shape(lhs)?.dimensions().split_last()
+                && u64::try_from(leading.iter().product::<i64>())
+                    .is_ok_and(|rows| rows >= DEQUANTIZED_MMA_ROWS)
+            {
+                return Ok(None);
+            }
+
             let set = prologue.iter().copied().collect::<BTreeSet<_>>();
             let outputs = prologue
                 .iter()

@@ -17,7 +17,7 @@ pub fn emit(kernel: &Kernel, schedule: ThreadSchedule, sizes: &[u64]) -> Result<
     Ok(KernelCode::Source(cuda_c::emit(
         kernel,
         schedule,
-        IndexWidth::of(kernel, sizes),
+        IndexWidth::of(kernel, schedule, sizes),
     )?))
 }
 

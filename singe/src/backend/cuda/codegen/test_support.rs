@@ -74,10 +74,20 @@ pub fn on_gpu(
     .unwrap();
     let function = runtime.kernel(&generated).unwrap();
     let stream = CudaStream::create(device).unwrap();
+    let scratch_buffers = generated
+        .abi
+        .scratch
+        .iter()
+        .map(|&bytes| {
+            let bytes = i64::try_from(bytes.max(1)).unwrap();
+            Tensor::zeroed_on(device, DataType::U8, Shape::create([bytes]).unwrap()).unwrap()
+        })
+        .collect::<Vec<_>>();
+    let scratch = scratch_buffers.iter().map(pointer).collect::<Vec<_>>();
     if !generated.is_empty() {
         let arguments = generated
             .abi
-            .arguments(&inputs, &outputs, &[], ptr::null_mut())
+            .arguments(&inputs, &outputs, &scratch, ptr::null_mut())
             .unwrap();
         // SAFETY: the kernel addresses only elements its accesses cover, which the interpreter checks fit these buffers, and the stream finishes before the tensors drop.
         unsafe {

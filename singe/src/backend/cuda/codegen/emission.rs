@@ -144,7 +144,7 @@ pub fn emit_kernel(
     let mut inputs = 0;
     let mut outputs = 0;
     let mut sizes = bindings.sizes.iter();
-    let arguments = parameters(kernel)
+    let arguments = parameters(kernel, schedule.takes_scratch())
         .into_iter()
         .map(|parameter| {
             Ok(match parameter {
@@ -171,6 +171,7 @@ pub fn emit_kernel(
                         .next()
                         .ok_or_else(|| Error::invalid_argument("kernel size binding"))?,
                 ),
+                Parameter::Scratch => KernelArgument::Scratch(0),
             })
         })
         .collect::<Result<Vec<_>>>()?;
@@ -179,12 +180,12 @@ pub fn emit_kernel(
         code,
         abi: KernelAbi {
             arguments,
-            scratch: Vec::new(),
+            scratch: schedule.scratch_bytes(launch.blocks).into_iter().collect(),
         },
         launch: KernelLaunch {
             blocks: u64::from(launch.blocks),
             threads: launch.threads,
-            shared_bytes: 0,
+            shared_bytes: to_u32(schedule.shared_bytes(kernel), "kernel shared memory")?,
             grid: [1, 1],
         },
         description: description.clone(),

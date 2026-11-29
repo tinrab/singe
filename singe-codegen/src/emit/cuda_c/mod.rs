@@ -129,6 +129,12 @@ impl Writer<'_> {
             self.source
                 .parameter("const unsigned long long", format!("{name}{}", size.0));
         }
+
+        if Schedule::from(self.schedule).takes_scratch() {
+            self.source
+                .parameter("unsigned char* __restrict__", "scratch");
+        }
+
         if self.width == IndexWidth::U32 {
             for size in self.kernel.argument_sizes() {
                 let n = size.0;
@@ -140,8 +146,8 @@ impl Writer<'_> {
     }
 
     fn body(&mut self) -> Result<(), EmitError> {
-        if let ThreadSchedule::Mma { m, n, k } = self.schedule {
-            return self.mma_body(m, n, k);
+        if let ThreadSchedule::Mma { m, n, k, splits } = self.schedule {
+            return self.mma_body(m, n, k, splits);
         }
 
         let ix = self.index;

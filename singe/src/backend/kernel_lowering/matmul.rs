@@ -364,7 +364,7 @@ pub fn contraction(
 
     let output = builder.output(element, output_column);
     builder.kernel.store(output, value);
-    let schedule = matmul_schedule(&builder);
+    let schedule = matmul_schedule(&builder, dequantized);
     Ok(builder.finish(ValueSpec::new(data_type, problem.output_shape), schedule))
 }
 
@@ -534,12 +534,25 @@ fn weight_value(
     }
 }
 
-/// Returns the default schedule of a matmul: for contractions of at least 256 points, a warp per output with the widest vectors and parallel tiles that share the weight across rows and the inputs across columns, which the decoder benchmark's linears ran fastest under, and otherwise the row default.
-// Smaller tiles read the weight more often, so they are worth it only below about one block per multiprocessor.
+/// The fewest blocks a default tensor-core tile gives the GPU: smaller tiles read the weight more often, so they are worth it only below about one block per multiprocessor.
 const MMA_BLOCKS: u64 = 32;
 
-fn matmul_schedule(builder: &DomainKernel) -> Schedule {
+/// The most shared memory the default tensor-core tile of a matmul takes; larger tiles leave fewer blocks on each multiprocessor, so only tuning chooses them.
+const MMA_DEFAULT_SHARED_BYTES: u64 = 48 * 1024;
+
+/// The fewest rows a product of a dequantized weight runs on tensor cores for; fewer rows read the weight as dot products, decoding each weight once a row.
+pub const DEQUANTIZED_MMA_ROWS: u64 = 9;
+
+/// The most blocks a tensor-core product of a dequantized weight splits its contraction to reach: a few blocks leave each multiprocessor waiting on one fill at a time, and splits give it several, at the cost of adding their sums.
+const MMA_SPLIT_BLOCKS: u64 = 128;
+
+/// The fewest tiles of the contraction each split of a tensor-core product keeps.
+const MMA_SPLIT_TILES: u64 = 4;
+
+/// Returns the default schedule of a matmul: tensor cores for products of half-precision factors that fill their tiles, and otherwise, for contractions of at least 256 points, a warp per output with the widest vectors and parallel tiles that share the weight across rows and the inputs across columns, which the decoder benchmark's linears ran fastest under, and otherwise the row default.
+fn matmul_schedule(builder: &DomainKernel, dequantized: bool) -> Schedule {
     // Products of half-precision factors with at least 16 rows and columns run on tensor cores, in the largest tiles that still give the GPU `MMA_BLOCKS` blocks, or the smallest tiles.
+    // A dequantized weight costs its decoding more than the product, so its tile spans every row, up to 128, and each block decodes its columns once.
     if let Some(contraction) = FusedContraction::of(&builder.kernel)
         && let Ok(sizes) = size_values(&builder.kernel, &builder.bindings.sizes)
     {
@@ -550,7 +563,51 @@ fn matmul_schedule(builder: &DomainKernel) -> Schedule {
             .iter()
             .map(|&axis| extent(axis))
             .product::<u64>();
-        if rows >= 16 && columns >= 16 {
+        let blocks = |(m, n): (u32, u32)| {
+            batch * rows.div_ceil(u64::from(m)) * columns.div_ceil(u64::from(n))
+        };
+        let depth_tiles = contraction
+            .reduced
+            .iter()
+            .map(|&axis| extent(axis))
+            .product::<u64>()
+            .div_ceil(64);
+        let fits = |(m, n): (u32, u32)| {
+            let schedule = Schedule::Mma {
+                m,
+                n,
+                k: 64,
+                splits: 1,
+            };
+            schedule
+                .launch(&builder.kernel, &builder.bindings.sizes)
+                .is_ok()
+                && schedule.shared_bytes(&builder.kernel) <= MMA_DEFAULT_SHARED_BYTES
+        };
+        let tile = if dequantized && rows >= DEQUANTIZED_MMA_ROWS && columns >= 32 {
+            // The tallest tiles up to every row, and of those the widest that still give `MMA_BLOCKS` blocks, or the narrowest; shorter tiles when none fits in shared memory.
+            let tallest = [16, 32, 64, 128]
+                .into_iter()
+                .find(|&m| u64::from(m) >= rows)
+                .unwrap_or(128);
+            [128, 64, 32, 16]
+                .into_iter()
+                .filter(|&m| m <= tallest)
+                .find_map(|m| {
+                    let fitting = [128, 64, 32]
+                        .into_iter()
+                        .filter(|&n| fits((m, n)))
+                        .collect::<Vec<_>>();
+                    fitting
+                        .iter()
+                        .copied()
+                        .find(|&n| blocks((m, n)) >= MMA_BLOCKS)
+                        .or_else(|| fitting.last().copied())
+                        .map(|n| (m, n))
+                })
+        } else if dequantized {
+            None
+        } else if rows >= 16 && columns >= 16 {
             let tiles = [
                 (128, 128),
                 (64, 128),
@@ -560,20 +617,35 @@ fn matmul_schedule(builder: &DomainKernel) -> Schedule {
                 (64, 32),
                 (32, 32),
             ];
-            let blocks = |(m, n): (u32, u32)| {
-                batch * rows.div_ceil(u64::from(m)) * columns.div_ceil(u64::from(n))
+            Some(
+                tiles
+                    .into_iter()
+                    .find(|&tile| blocks(tile) >= MMA_BLOCKS)
+                    .unwrap_or((32, 32)),
+            )
+        } else {
+            None
+        };
+        if let Some((m, n)) = tile
+            && fits((m, n))
+        {
+            let splits = if dequantized {
+                [8, 4, 2]
+                    .into_iter()
+                    .find(|&splits| {
+                        blocks((m, n)) * u64::from(splits) <= MMA_SPLIT_BLOCKS
+                            && depth_tiles >= MMA_SPLIT_TILES * u64::from(splits)
+                    })
+                    .unwrap_or(1)
+            } else {
+                1
             };
-            let (m, n) = tiles
-                .into_iter()
-                .find(|&tile| blocks(tile) >= MMA_BLOCKS)
-                .unwrap_or((32, 32));
-            let schedule = Schedule::Mma { m, n, k: 64 };
-            if schedule
-                .launch(&builder.kernel, &builder.bindings.sizes)
-                .is_ok()
-            {
-                return schedule;
-            }
+            return Schedule::Mma {
+                m,
+                n,
+                k: 64,
+                splits,
+            };
         }
     }
 

@@ -32,8 +32,8 @@ use crate::{
 /// The shortest a timed batch of launches lasts, well above the resolution of a CUDA event pair.
 const BATCH: Duration = Duration::from_micros(50);
 
-/// A compiled kernel, its launch shape, and its argument layout, or `None` for a kernel with no blocks.
-type Prepared = Option<(KernelFunction, LaunchConfig, KernelArtifact)>;
+/// A compiled kernel, its launch shape, its argument layout, and its zeroed scratch buffers, or `None` for a kernel with no blocks.
+type Prepared = Option<(KernelFunction, LaunchConfig, KernelArtifact, Vec<Tensor>)>;
 
 /// Returns the median of `samples`, which hold one time per round.
 pub(crate) fn median(mut samples: Vec<Duration>) -> Duration {
@@ -101,8 +101,9 @@ impl KernelBench {
             .iter()
             .map(|&length| bytes_tensor(self.device, &vec![0; length]))
             .collect::<Result<Vec<_>>>()?;
-        self.launch(generated)?;
+        let launched = self.launch(generated)?;
         self.stream.raw().synchronize()?;
+        drop(launched);
         self.outputs
             .iter()
             .zip(&self.output_lengths)
@@ -134,15 +135,15 @@ impl KernelBench {
         let buffers = self.buffers()?;
         // Each kernel's batch length comes from a graph of ten, whose first replay also warms its module and the clocks.
         let mut graphs = Vec::with_capacity(launches.len());
-        for launch in &launches {
-            let probe = self.captured(10, || self.enqueue(launch, &buffers))?;
+        for launch in launches {
+            let probe = self.captured(10, || self.enqueue(&launch, &buffers))?;
             self.replay(&timer, &probe)?;
             let per_launch = (self.replay(&timer, &probe)?.as_nanos() / 10).max(1);
             let count = BATCH.as_nanos().div_ceil(per_launch).clamp(1, 2000);
             let count = usize::try_from(count).unwrap_or(1);
-            let timed = self.captured(count, || self.enqueue(launch, &buffers))?;
+            let timed = self.captured(count, || self.enqueue(&launch, &buffers))?;
             self.replay(&timer, &timed)?;
-            graphs.push((timed, count));
+            graphs.push((timed, count, launch));
         }
         Ok(Batches {
             bench: self,
@@ -166,7 +167,7 @@ impl KernelBench {
     ) -> Result<Duration> {
         let hold = self.stream.hold()?;
         start.record(&self.stream)?;
-        // SAFETY: the graph's launches address the bench's buffers, which `Batches` borrows the bench to keep, and the replay is synchronized before the next one or any read.
+        // SAFETY: the graph's launches address the bench's buffers, which `Batches` borrows the bench to keep, and their kernel's scratch buffers, which it keeps beside the graph, and the replay is synchronized before the next one or any read.
         unsafe {
             graph.launch_async(self.stream.raw())?;
         }
@@ -193,10 +194,12 @@ impl KernelBench {
         Ok(graph?.instantiate(GraphInstantiateFlags::empty())?)
     }
 
-    fn launch(&self, generated: &KernelArtifact) -> Result<()> {
+    /// Launches `generated` on the bench's stream, and returns it prepared, to keep its scratch buffers until the launch finishes.
+    fn launch(&self, generated: &KernelArtifact) -> Result<Prepared> {
         let prepared = self.prepared(generated)?;
         self.runtime.order_after_eager(self.stream.raw())?;
-        self.enqueue(&prepared, &self.buffers()?)
+        self.enqueue(&prepared, &self.buffers()?)?;
+        Ok(prepared)
     }
 
     /// Returns `generated` compiled and ready to launch, or `None` for a kernel with no blocks.
@@ -204,10 +207,21 @@ impl KernelBench {
         if generated.is_empty() {
             return Ok(None);
         }
+
+        let scratch = generated
+            .abi
+            .scratch
+            .iter()
+            .map(|&bytes| {
+                let bytes = to_i64(bytes.max(1), "bench scratch bytes")?;
+                Tensor::zeroed_on(self.device, DataType::U8, &Shape::create([bytes])?)
+            })
+            .collect::<Result<Vec<_>>>()?;
         Ok(Some((
             self.runtime.kernel(generated)?,
             generated.launch_config()?,
             generated.clone(),
+            scratch,
         )))
     }
 
@@ -227,13 +241,18 @@ impl KernelBench {
     }
 
     fn enqueue(&self, launch: &Prepared, buffers: &(Vec<*mut u8>, Vec<*mut u8>)) -> Result<()> {
-        let Some((function, config, generated)) = launch else {
+        let Some((function, config, generated, scratch)) = launch else {
             return Ok(());
         };
+        let scratch = scratch
+            .iter()
+            .map(|tensor| Ok(tensor.tensor_region()?.region().as_ptr()))
+            .collect::<Result<Vec<_>>>()?;
         // A null status word skips every status report.
-        let arguments = generated
-            .abi
-            .arguments(&buffers.0, &buffers.1, &[], ptr::null_mut())?;
+        let arguments =
+            generated
+                .abi
+                .arguments(&buffers.0, &buffers.1, &scratch, ptr::null_mut())?;
         // SAFETY: the buffers span every element the kernel's accesses address, as `operand_lengths` computed them, and they outlive the launch, which the bench synchronizes before reading or dropping them.
         unsafe {
             function.launch_async(config, arguments, self.stream.raw())?;
@@ -245,7 +264,8 @@ impl KernelBench {
 /// Kernels captured on a bench, which they borrow, since their graphs address its buffers.
 pub struct Batches<'a> {
     bench: &'a KernelBench,
-    graphs: Vec<(ExecutableGraph, usize)>,
+    /// Each kernel's graph, its launches, and the kernel prepared, whose scratch buffers the graph addresses.
+    graphs: Vec<(ExecutableGraph, usize, Prepared)>,
 }
 
 impl Batches<'_> {
@@ -258,7 +278,7 @@ impl Batches<'_> {
         let timer = self.bench.timer()?;
         let mut samples = vec![Vec::with_capacity(rounds); self.graphs.len()];
         for _ in 0..rounds.max(1) {
-            for ((graph, count), samples) in self.graphs.iter().zip(&mut samples) {
+            for ((graph, count, _), samples) in self.graphs.iter().zip(&mut samples) {
                 samples.push(
                     self.bench.replay(&timer, graph)? / u32::try_from(*count).unwrap_or(u32::MAX),
                 );
