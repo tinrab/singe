@@ -1,4 +1,4 @@
-// TAESD, encoding an image to latents and decoding it back, through its pipeline and as exported CUDA C++ encoder and decoder runners, as `verify.py` reconstructs it with `diffusers`' `AutoencoderTiny`.
+//! TAESD, encoding an image to latents and decoding it back, through its pipeline and as exported CUDA C++ encoder and decoder runners, as `verify.py` reconstructs it with `diffusers`' `AutoencoderTiny`.
 
 use singe_model::task::vision::image_to_image::ImageToImagePipeline;
 

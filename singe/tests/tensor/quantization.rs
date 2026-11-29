@@ -2,6 +2,7 @@ use std::collections::HashMap;
 
 use singe::{
     DataType, Device, Shape, Tensor,
+    backend::registry::QuantizationAttributes,
     error::Error,
     graph::{Graph, capture},
 };
@@ -58,7 +59,16 @@ fn test_per_channel_parameters_apply_along_their_axis() {
         .unwrap();
     assert_eq!(quantized.to_vec::<i8>().unwrap(), [2, 12, 6, 14]);
     let restored = quantized
-        .dequantize_with(&scale, &zero_point, Some(1), None)
+        .dequantize_with(
+            &scale,
+            Some(&zero_point),
+            QuantizationAttributes {
+                axis: Some(1),
+                block_size: None,
+                data_type: None,
+                packed: None,
+            },
+        )
         .unwrap();
     assert_eq!(restored.to_vec::<f32>().unwrap(), [1., 2., 3., 4.]);
     let wrong = Tensor::from_vec(Device::Cpu, Shape::create([3]).unwrap(), vec![1_f32; 3]).unwrap();
@@ -98,7 +108,16 @@ fn test_block_scaled_parameters_apply_to_consecutive_positions_along_their_axis(
         .unwrap();
     assert_eq!(quantized.to_vec::<i8>().unwrap(), [2, 4, 4, 5, 4, 5, 5, 5]);
     let restored = quantized
-        .dequantize_with(&scale, &zero_point, Some(1), Some(2))
+        .dequantize_with(
+            &scale,
+            Some(&zero_point),
+            QuantizationAttributes {
+                axis: Some(1),
+                block_size: Some(2),
+                data_type: None,
+                packed: None,
+            },
+        )
         .unwrap();
     assert_eq!(
         restored.to_vec::<f32>().unwrap(),
@@ -162,10 +181,28 @@ fn test_cuda_quantization_reads_parameters_on_the_device_and_matches_cpu() {
                 .unwrap();
             assert_eq!(actual.to_bytes().unwrap(), expected.to_bytes().unwrap());
             let restored = expected
-                .dequantize_with(scale, zero_point, axis, block_size)
+                .dequantize_with(
+                    scale,
+                    Some(zero_point),
+                    QuantizationAttributes {
+                        axis,
+                        block_size,
+                        data_type: None,
+                        packed: None,
+                    },
+                )
                 .unwrap();
             let device_restored = actual
-                .dequantize_with(&device_scale, &device_zero_point, axis, block_size)
+                .dequantize_with(
+                    &device_scale,
+                    Some(&device_zero_point),
+                    QuantizationAttributes {
+                        axis,
+                        block_size,
+                        data_type: None,
+                        packed: None,
+                    },
+                )
                 .unwrap();
             assert_eq!(
                 device_restored.to_vec::<f32>().unwrap(),

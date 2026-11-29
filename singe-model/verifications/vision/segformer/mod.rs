@@ -1,4 +1,4 @@
-// SegFormer, segmenting images by label, as `verify.py` segments them with `transformers`' image-segmentation pipeline.
+//! SegFormer, segmenting images by label, as `verify.py` segments them with `transformers`' image-segmentation pipeline.
 
 use singe_model::task::vision::image_segmentation::ImageSegmentationPipeline;
 

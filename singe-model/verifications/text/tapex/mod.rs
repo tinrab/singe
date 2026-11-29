@@ -1,4 +1,4 @@
-// TAPEX, answering questions about a table, as `verify.py` answers them with `transformers`' BART tokenizer and `generate`.
+//! TAPEX, answering questions about a table, as `verify.py` answers them with `transformers`' BART tokenizer and `generate`.
 
 use singe_model::task::text::table_question_answering::TableQuestionAnsweringPipeline;
 

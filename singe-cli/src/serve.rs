@@ -1,4 +1,4 @@
-// `singe serve`: serves models over HTTP with `singe-server`, from the command line or a config file.
+//! `singe serve`: serves models over HTTP with `singe-server`, from the command line or a config file.
 
 use std::path::PathBuf;
 
@@ -19,7 +19,7 @@ use crate::{
 
 #[derive(Args)]
 pub struct ServeArguments {
-    /// Models to serve: each a directory or a cached Hugging Face repository, as `MODEL` or `NAME=MODEL`.
+    /// Models to serve: each a directory, a GGUF file, or a cached Hugging Face repository, with `:QUANT` to pick a repository's GGUF file such as `owner/name:Q4_K_M`, as `MODEL` or `NAME=MODEL`.
     models: Vec<String>,
     /// Exported programs to serve, each a `singe export --target cuda` directory, as `DIR` or `NAME=DIR`.
     #[arg(long = "program")]

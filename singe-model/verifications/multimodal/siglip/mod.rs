@@ -1,4 +1,4 @@
-// SigLIP and SigLIP 2 NaFlex, classifying images among candidate labels by sigmoid scores, as `verify.py` classifies it with `transformers`' zero-shot image classification pipeline.
+//! SigLIP and SigLIP 2 NaFlex, classifying images among candidate labels by sigmoid scores, as `verify.py` classifies it with `transformers`' zero-shot image classification pipeline.
 
 use singe_model::task::vision::zero_shot_image_classification::ZeroShotImageClassificationPipeline;
 

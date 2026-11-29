@@ -1,4 +1,4 @@
-// RoBERTa, through the tasks its snapshots here serve, as `verify.py` runs them in `transformers`: filling masks, among targets or not, and an inference model classifying zero-shot and text pairs.
+//! RoBERTa, through the tasks its snapshots here serve, as `verify.py` runs them in `transformers`: filling masks, among targets or not, and an inference model classifying zero-shot and text pairs.
 
 use singe_model::task::text::{
     fill_mask::FillMaskPipeline, text_classification::TextClassificationPipeline,

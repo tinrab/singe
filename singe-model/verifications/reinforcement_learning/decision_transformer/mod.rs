@@ -1,4 +1,4 @@
-// The Decision Transformer, predicting each step of a trajectory, as `verify.py` predicts them with `transformers`.
+//! The Decision Transformer, predicting each step of a trajectory, as `verify.py` predicts them with `transformers`.
 
 use singe_model::task::reinforcement_learning::reinforcement_learning::ReinforcementLearningPipeline;
 

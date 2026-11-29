@@ -1,4 +1,4 @@
-// LightGlue, matching two images' keypoints, as `verify.py` matches them with `transformers`' processor, model, and post-processing.
+//! LightGlue, matching two images' keypoints, as `verify.py` matches them with `transformers`' processor, model, and post-processing.
 
 use singe_model::task::vision::keypoint_matching::KeypointMatchingPipeline;
 

@@ -8,7 +8,7 @@ use singe::{
     DataType, Error as SingeError, Result as SingeResult,
     nn::{
         BitLinear, GatedMlp, GroupedQueryAttention, GroupedQueryLayers, HeadProjection, Linear,
-        Model,
+        LinearWeight, Model,
     },
 };
 
@@ -51,11 +51,15 @@ fn projection(
     let scale = schema.parameter(&format!("{name}.scale"), [1])?;
     let weight =
         schema.parameter_typed(&format!("{name}.weight"), [output / 4, input], DataType::U8)?;
-    Ok(Linear::new(weight, None).with_bit_linear(BitLinear {
-        norm,
-        scale,
-        packed: true,
-    }))
+    Ok(Linear::new(
+        LinearWeight::BitNet(Box::new(BitLinear {
+            weight,
+            norm,
+            scale,
+            packed: true,
+        })),
+        None,
+    ))
 }
 
 fn attention(

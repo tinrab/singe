@@ -37,6 +37,25 @@
           "end_token_ids": [0]
         }
       ]
+    },
+    {
+      "name": "gguf-q4_k_m",
+      "snapshot": "SMOLLM2_GGUF_Q4_K_M",
+      "task": "text-generation",
+      "data_type": "f32",
+      "inputs": ["The most important resource in Factorio is"],
+      "parameters": {
+        "max_new_tokens": 24
+      },
+      "expected": [
+        {
+          "generated_token_ids": [
+            260, 940, 30, 198, 198, 504, 940, 314, 6314, 281, 253, 5817, 1217, 25610, 1119, 30, 378,
+            940, 314, 6314, 281, 253, 2301, 1217
+          ],
+          "end_token_ids": [0]
+        }
+      ]
     }
   ]
 }

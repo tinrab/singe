@@ -8,7 +8,6 @@ use singe_codegen::{
 use crate::{
     backend::{
         kernel_lowering::{
-            STATUS_INVALID_QUANTIZATION_SCALE,
             domain::{DomainKernel, LoweredKernel},
             element_type,
             expression::{ElementValue, ExpressionBuilder},
@@ -64,12 +63,15 @@ impl<'a> Lhs<'a> {
 #[derive(Debug, Clone, Copy)]
 pub enum Weight<'a> {
     Plain(&'a Layout),
-    /// `(quantized - zero_point) × scale`, with an `I8` or `U8` quantized tensor, an `F32` scale, and an `I64` zero point, each laid out over the operand's shape, then rounded to `rounded` when the graph converts it before the product.
+    /// `(quantized - zero_point) × scale` rounded to `output`, then to `rounded` when the graph converts it before the product, with `I8`, `U8`, or FP8 values, a floating scale, and an optional integer or floating zero point.
+    /// The values are laid out over the operand's shape, and the parameters too, or with `block`, over the operand with its contraction axis divided by `block`, one per block of that many positions.
     /// With `packed`, each byte of `quantized` holds two 4-bit values along the contraction axis, which it spans half of.
     Dequantized {
         quantized: (DataType, &'a Layout),
-        scale: &'a Layout,
-        zero_point: &'a Layout,
+        scale: (DataType, &'a Layout),
+        zero_point: Option<(DataType, &'a Layout)>,
+        block: Option<i64>,
+        output: DataType,
         rounded: Option<DataType>,
         packed: Option<PackedFormat>,
     },
@@ -157,23 +159,36 @@ pub fn contraction(
         .iter()
         .map(|layout| expanded(layout, problem.lhs_rows, problem.inner))
         .collect::<Result<Vec<_>>>()?;
-    let weight_layouts = match *weight {
-        Weight::Plain(layout) => vec![layout],
+    let (weight_layouts, block) = match *weight {
+        Weight::Plain(layout) => (vec![layout], None),
         Weight::Dequantized {
             quantized,
             scale,
             zero_point,
+            block,
             ..
-        } => vec![quantized.1, scale, zero_point],
+        } => {
+            let mut layouts = vec![quantized.1, scale.1];
+            layouts.extend(zero_point.map(|(_, layout)| layout));
+            (layouts, block)
+        }
     };
+    if let Some(block) = block
+        && (block <= 0 || problem.inner % block != 0 || packed.is_some() && block % 2 != 0)
+    {
+        return Err(Error::invalid_argument(
+            "cuda generated matmul quantization block must divide the contraction",
+        ));
+    }
+
     let weight_layouts = weight_layouts
         .into_iter()
         .enumerate()
         .map(|(index, layout)| {
-            let inner = if packed.is_some() && index == 0 {
-                problem.inner / 2
-            } else {
-                problem.inner
+            let inner = match (index, packed, block) {
+                (0, Some(_), _) => problem.inner / 2,
+                (0, None, _) | (_, _, None) => problem.inner,
+                (_, _, Some(block)) => problem.inner / block,
             };
             expanded(&column(layout)?, inner, problem.rhs_cols)
         })
@@ -214,6 +229,24 @@ pub fn contraction(
     columns.push(product_columns(&Layout::contiguous(
         &dimensions[..=rank + 1],
     )?));
+    if let Some(block) = block {
+        // The contraction splits into its blocks and the positions inside one; the parameters move only between blocks.
+        let last = dimensions.len() - 1;
+        dimensions[last] /= block;
+        dimensions.push(block);
+        kinds.push(AxisKind::Reduction);
+        for (index, column) in columns.iter_mut().enumerate() {
+            let stride = column.pop().unwrap_or(0);
+            if index == weight_column && packed.is_some() {
+                column.extend([stride * (block / 2), stride]);
+            } else if index > weight_column && index < weight_column + weight_layouts.len() {
+                column.extend([stride, 0]);
+            } else {
+                column.extend([stride * block, stride]);
+            }
+        }
+    }
+
     if packed.is_some() {
         // The contraction splits into the packed bytes and the two nibbles of each; the bytes do not move along the nibble.
         let last = dimensions.len() - 1;
@@ -257,7 +290,7 @@ pub fn contraction(
     Ok(builder.finish(ValueSpec::new(data_type, problem.output_shape), schedule))
 }
 
-// Names a contraction by what it fuses.
+/// Names a contraction by what it fuses.
 fn contraction_name(lhs: &Lhs<'_>, weight: &Weight<'_>, epilogue: Option<&Epilogue<'_>>) -> String {
     let names = |steps: &[FusedStep<'_>]| {
         steps.iter().fold(String::new(), |name, step| {
@@ -280,7 +313,7 @@ fn contraction_name(lhs: &Lhs<'_>, weight: &Weight<'_>, epilogue: Option<&Epilog
     )
 }
 
-// Loads the left operand, computing its steps, and returns its value in `element`'s compute type.
+/// Loads the left operand, computing its steps, and returns its value in `element`'s compute type.
 fn left_value(builder: &mut DomainKernel, lhs: &Lhs<'_>, element: ElementType) -> Result<NodeId> {
     if lhs.steps.is_empty() {
         let access = builder.input(element, 0);
@@ -312,7 +345,7 @@ fn left_value(builder: &mut DomainKernel, lhs: &Lhs<'_>, element: ElementType) -
     Ok(builder.convert(rounded, element.compute()))
 }
 
-// Computes `epilogue` of `product`, whose operands are the columns from `first` on.
+/// Computes `epilogue` of `product`, whose operands are the columns from `first` on.
 fn product_epilogue(
     builder: &mut DomainKernel,
     epilogue: &Epilogue<'_>,
@@ -364,11 +397,14 @@ fn weight_value(
         }
         Weight::Dequantized {
             quantized,
+            scale,
+            zero_point,
+            output,
             rounded,
             packed,
             ..
         } => {
-            if !matches!(quantized.0, DataType::I8 | DataType::U8) {
+            if !spec::can_dequantize(quantized.0, packed.is_some(), zero_point.is_some()) {
                 return Err(Error::unsupported_data_type("cuda dequantize input"));
             }
 
@@ -379,23 +415,20 @@ fn weight_value(
                 Some(format) => unpacked(builder, value, quantized.0, format)?,
                 None => builder.convert(value, ElementType::F32),
             };
-            let access = builder.input(ElementType::F32, first + 1);
+            let access = builder.input(element_type(scale.0)?, first + 1);
             let scale = builder.kernel.load(access);
-            let access = builder.input(ElementType::I64, first + 2);
-            let zero_point = builder.kernel.load(access);
-            // A scale is valid when it is positive and finite, as the dequantize kernel checks.
-            let zero = builder.constant(ElementType::F32, 0.0);
-            let infinity = builder.constant(ElementType::F32, f64::INFINITY);
-            let positive = builder.kernel.binary(BinaryOp::Greater, scale, zero);
-            let finite = builder.kernel.binary(BinaryOp::Less, scale, infinity);
-            let valid = builder.kernel.binary(BinaryOp::And, positive, finite);
-            let scale = builder
-                .kernel
-                .require(scale, valid, STATUS_INVALID_QUANTIZATION_SCALE);
-            let zero_point = builder.kernel.cast(ElementType::F32, zero_point);
-            let centered = builder.kernel.binary(BinaryOp::Sub, value, zero_point);
+            let scale = builder.convert(scale, ElementType::F32);
+            let centered = match zero_point {
+                Some((zero_type, _)) => {
+                    let access = builder.input(element_type(zero_type)?, first + 2);
+                    let zero_point = builder.kernel.load(access);
+                    let zero_point = builder.convert(zero_point, ElementType::F32);
+                    builder.kernel.binary(BinaryOp::Sub, value, zero_point)
+                }
+                None => value,
+            };
             let mut weight = builder.kernel.binary(BinaryOp::Mul, centered, scale);
-            if let Some(rounded) = rounded {
+            for rounded in [Some(output), rounded].into_iter().flatten() {
                 let storage = element_type(rounded)?;
                 let narrowed = builder.kernel.cast(storage, weight);
                 weight = builder.convert(narrowed, storage.compute());

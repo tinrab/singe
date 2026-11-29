@@ -1,6 +1,7 @@
-//! The model formats Singe reads: its own, and Hugging Face's `transformers` and `diffusers` snapshots, whose names and configs importers turn into Singe's.
+//! The model formats Singe reads: its own, Hugging Face's `transformers` and `diffusers` snapshots, whose names and configs importers turn into Singe's, and GGUF files, read as the `transformers` snapshots they were converted from.
 
 pub mod diffusers;
+pub mod gguf;
 mod native;
 mod rule;
 pub mod transformers;
@@ -20,12 +21,13 @@ pub use self::rule::{Matched, RuleSet, join};
 use crate::{
     error::{Error, Result},
     head::Head,
+    quantization::StoredQuantization,
     source::{Format, LoadOptions, Source},
 };
 
 /// Returns the safetensors files a snapshot stores its checkpoint in under `stem`: the shards `{stem}.safetensors.index.json` names, or else `{stem}.safetensors`.
 /// When only `{stem}.fp16.safetensors` exists, returns that file.
-fn safetensors_files(directory: &Path, stem: &str) -> Result<Vec<PathBuf>> {
+pub(crate) fn safetensors_files(directory: &Path, stem: &str) -> Result<Vec<PathBuf>> {
     #[derive(Deserialize)]
     struct Index {
         weight_map: BTreeMap<String, String>,
@@ -145,8 +147,13 @@ impl<'a> Loader<'a> {
             let plan = LoadPlan::identity(&checkpoint);
             model.state().load_checkpoint(&checkpoint, &plan, options)?
         } else {
+            let quantization = self.stored_quantization()?;
             let checkpoint = self.checkpoint()?;
             let (plan, matched) = rules.plan(checkpoint.names())?;
+            let plan = match quantization {
+                Some(quantization) => quantization.rewrite(plan, checkpoint)?,
+                None => plan,
+            };
             let matched = matched.into_iter().map(str::to_owned).collect::<Vec<_>>();
             let state = model.state().load_checkpoint(checkpoint, &plan, options)?;
             self.consumed.extend(matched);
@@ -162,11 +169,60 @@ impl<'a> Loader<'a> {
         Ok(model.with_state(state)?)
     }
 
+    /// Reads how a `transformers` checkpoint or a GGUF file quantizes its linear weights, refusing a quantized checkpoint whose model config did not record a scheme to load it with.
+    fn stored_quantization(&self) -> Result<Option<StoredQuantization>> {
+        if self.source.format() != Format::Transformers {
+            return Ok(None);
+        }
+
+        let config = self.source.optional_json::<Value>("config.json")?;
+        let Some(quantization) = config
+            .as_ref()
+            .and_then(|config| config.get("quantization_config"))
+            .filter(|quantization| !quantization.is_null())
+        else {
+            return Ok(None);
+        };
+        let Some(mut stored) = StoredQuantization::read(quantization)? else {
+            return Ok(None);
+        };
+        if let StoredQuantization::Gguf { quantized, .. } = &mut stored {
+            *quantized = self
+                .config
+                .as_ref()
+                .and_then(|config| config.get("quantized_layers"))
+                .and_then(Value::as_object)
+                .map_or_else(BTreeSet::new, |layers| layers.keys().cloned().collect());
+        }
+
+        // A GGUF file's blocks load dense into a layer the model did not make quantized.
+        let loads_quantized = self.config.as_ref().is_some_and(|config| {
+            ["quantization", "quantized_layers"]
+                .iter()
+                .any(|key| config.get(key).is_some_and(|scheme| !scheme.is_null()))
+        });
+        if !loads_quantized && !matches!(stored, StoredQuantization::Gguf { .. }) {
+            return Err(Error::unsupported(format!(
+                "a quantized checkpoint ({}) of a model that loads dense weights only",
+                quantization
+                    .get("quant_method")
+                    .and_then(Value::as_str)
+                    .unwrap_or("unknown method")
+            )));
+        }
+        Ok(Some(stored))
+    }
+
     /// Opens the source's checkpoint on first use, and keeps it for the parts after.
     fn checkpoint(&mut self) -> Result<&Checkpoint<'static>> {
         match &mut self.checkpoint {
             Some(checkpoint) => Ok(checkpoint),
             empty @ None => {
+                if let Some(path) = self.source.gguf() {
+                    let checkpoint = Checkpoint::open([path])?.renamed(gguf::transformers_name)?;
+                    return Ok(empty.insert(checkpoint));
+                }
+
                 let stem = match self.source.format() {
                     Format::Diffusers => "diffusion_pytorch_model",
                     _ => "model",
@@ -221,6 +277,9 @@ impl<'a> Loader<'a> {
             .config
             .as_ref()
             .ok_or_else(|| Error::invalid("saving a model before reading its config"))?;
+        if self.source.gguf().is_some() {
+            return Err(Error::unsupported("saving a model read from a GGUF file"));
+        }
         native::save(
             self.source,
             directory,

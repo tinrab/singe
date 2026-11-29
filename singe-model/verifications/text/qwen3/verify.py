@@ -1,4 +1,4 @@
-"""Qwen3, answering decision questions as the decision pipeline of `transformers`' main branch does, and generating greedily after a prompt and after a chat with `transformers`' `generate`, as `mod.rs` generates in Singe."""
+"""Qwen3, answering decision questions as the decision pipeline of `transformers`' main branch does, and generating greedily after a prompt and after a chat with `transformers`' `generate`, as `mod.rs` generates in Singe; the FP8, 4-bit and GGUF cases load quantized checkpoints, which `transformers` dequantizes as it loads them, and the AWQ and GPTQ cases checkpoints `support.unpacked` dequantizes."""
 
 import string
 
@@ -12,6 +12,19 @@ verification = Verification(__file__)
 verification.check("prompt", text_generation)
 verification.check("chat", text_generation)
 verification.check("prompt-bf16", text_generation)
+verification.check("fp8", text_generation)
+verification.check("fp8-bf16", text_generation)
+verification.check("fp8-block-bf16", text_generation)
+verification.check("w4a16", text_generation)
+verification.check("w4a16-bf16", text_generation)
+verification.check("w4a16-asymmetric-bf16", text_generation)
+verification.check("gguf-q8_0", text_generation)
+verification.check("gguf-q4_k_m", text_generation)
+verification.check("gguf-q4_k_m-bf16", text_generation)
+verification.check("awq", text_generation)
+verification.check("awq-bf16", text_generation)
+verification.check("gptq", text_generation)
+verification.check("gptq-bf16", text_generation)
 
 
 # The generic prompt of `transformers`' decision pipeline, which the installed release predates: `DECISION_PROMPT` of `transformers/decision/template_utils.py`.

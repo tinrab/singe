@@ -1,4 +1,4 @@
-// The generated kernel of a fusion group, planned from the graph alone, so compiled graphs and exported programs make the same kernel.
+//! The generated kernel of a fusion group, planned from the graph alone, so compiled graphs and exported programs make the same kernel.
 
 use std::{collections::HashMap, ops::Range};
 
@@ -24,6 +24,7 @@ use crate::{
         },
         spec::{QuantizationGranularity, quantization_problem, unpacked_shape},
     },
+    data_type::DataType,
     error::{Error, Result},
     graph::ir::{Graph, ValueId},
     layout::Layout,
@@ -31,14 +32,14 @@ use crate::{
     utility::to_usize,
 };
 
-// A group's kernel: the values it reads, in the order its plan takes them, and those it stores, in the order its outputs hold them.
+/// A group's kernel: the values it reads, in the order its plan takes them, and those it stores, in the order its outputs hold them.
 pub struct GroupKernel {
     pub plan: KernelPlan,
     pub inputs: Vec<ValueId>,
     pub outputs: Vec<ValueId>,
 }
 
-// The kernel input graph value `id` provides, named as reports name it when it has no name of its own.
+/// The kernel input graph value `id` provides, named as reports name it when it has no name of its own.
 pub fn kernel_input(ir: &Graph, id: ValueId) -> Result<KernelInput> {
     let name = ir
         .required_value_name(id)?
@@ -50,7 +51,7 @@ pub fn kernel_input(ir: &Graph, id: ValueId) -> Result<KernelInput> {
     .with_name(name))
 }
 
-// Plans the kernel of `group`, or returns `None` when no generated kernel runs it, so its members lower on their own.
+/// Plans the kernel of `group`, or returns `None` when no generated kernel runs it, so its members lower on their own.
 pub fn plan_group_kernel(
     planner: &KernelPlanner,
     ir: &Graph,
@@ -112,7 +113,7 @@ pub fn plan_group_kernel(
     }
 }
 
-// What the fused attention kernel reads, as kernel inputs and as values, and the attention's attributes.
+/// What the fused attention kernel reads, as kernel inputs and as values, and the attention's attributes.
 fn rotary_attention_operands(
     ir: &Graph,
     module: &RotaryAttention,
@@ -138,7 +139,7 @@ fn rotary_attention_operands(
     Ok((metadata, values, attention))
 }
 
-// The key a module's parameters are recorded under and what tuning may choose among.
+/// The key a module's parameters are recorded under and what tuning may choose among.
 pub fn module_parameters(
     planner: &KernelPlanner,
     ir: &Graph,
@@ -168,7 +169,7 @@ pub fn module_parameters(
     }
 }
 
-// The weight of the norm a rotation applies, if it has one.
+/// The weight of the norm a rotation applies, if it has one.
 fn norm_weight(ir: &Graph, rotation: &Rotation) -> Result<Option<ValueId>> {
     let Some(norm) = rotation.norm else {
         return Ok(None);
@@ -224,7 +225,7 @@ fn rotary_cache_inputs(ir: &Graph, module: &RotaryCacheWrite) -> Result<RotaryCa
     })
 }
 
-// Plans a point-wise, row, or concatenation group: a row kernel computes the group's element-wise members as it loads its input, and stores that input too when something else reads it; a concatenation's kernel stores each of its inputs into its slice.
+/// Plans a point-wise, row, or concatenation group: a row kernel computes the group's element-wise members as it loads its input, and stores that input too when something else reads it; a concatenation's kernel stores each of its inputs into its slice.
 fn plan_elementwise(
     planner: &KernelPlanner,
     ir: &Graph,
@@ -354,7 +355,7 @@ fn plan_elementwise(
     }))
 }
 
-// Returns the slot of `value` among `external`, adding it if it is new.
+/// Returns the slot of `value` among `external`, adding it if it is new.
 fn external_slot(external: &mut Vec<ValueId>, value: ValueId) -> usize {
     external
         .iter()
@@ -365,7 +366,7 @@ fn external_slot(external: &mut Vec<ValueId>, value: ValueId) -> usize {
         })
 }
 
-// Returns what concatenation `id` stores, each input a step of `chain` or a value outside it, which joins `external`.
+/// Returns what concatenation `id` stores, each input a step of `chain` or a value outside it, which joins `external`.
 fn concat_values(
     ir: &Graph,
     id: ValueId,
@@ -388,7 +389,7 @@ fn concat_values(
         .collect())
 }
 
-// A row group's element-wise part, and where its operands fall among the kernel's inputs: the group's, the row operation's parameters, and the epilogue's.
+/// A row group's element-wise part, and where its operands fall among the kernel's inputs: the group's, the row operation's parameters, and the epilogue's.
 struct RowGroupParts<'a> {
     group: ElementGroup<'a>,
     group_inputs: usize,
@@ -536,7 +537,7 @@ fn epilogue_values<'a>(
     Ok(nodes)
 }
 
-// Plans matmul `id` as one generated kernel with its dequantized weight and its epilogue.
+/// Plans matmul `id` as one generated kernel with its dequantized weight and its epilogue.
 fn plan_contraction(
     planner: &KernelPlanner,
     ir: &Graph,
@@ -571,7 +572,10 @@ fn plan_contraction(
     let lhs_inputs = external.len();
     match weight {
         None => external.push(rhs),
-        Some(weight) => external.extend([weight.quantized, weight.scale, weight.zero_point]),
+        Some(weight) => {
+            external.extend([weight.quantized, weight.scale]);
+            external.extend(weight.zero_point);
+        }
     }
 
     let epilogue_start = external.len();
@@ -593,20 +597,25 @@ fn plan_contraction(
     let plan_weight = match weight {
         None => Weight::Plain(value(rhs)?.layout()),
         Some(weight) => {
+            let zero_point = weight.zero_point.map(value).transpose()?;
             weight_layouts = dequantized_layouts(
                 value(weight.quantized)?.layout(),
                 value(weight.scale)?.layout(),
-                value(weight.zero_point)?.layout(),
+                zero_point.map(KernelInput::layout),
                 weight.attributes,
                 weight.transposed,
             )?;
-            let Some(layouts) = &weight_layouts else {
+            let Some((quantized, scale, zero_point_layout)) = &weight_layouts else {
                 return Ok(None);
             };
             Weight::Dequantized {
-                quantized: (value(weight.quantized)?.data_type(), &layouts[0]),
-                scale: &layouts[1],
-                zero_point: &layouts[2],
+                quantized: (value(weight.quantized)?.data_type(), quantized),
+                scale: (value(weight.scale)?.data_type(), scale),
+                zero_point: zero_point
+                    .zip(zero_point_layout.as_ref())
+                    .map(|(input, layout)| (input.data_type(), layout)),
+                block: weight.attributes.block_size,
+                output: weight.attributes.data_type.unwrap_or(DataType::F32),
                 rounded: weight.rounded,
                 packed: weight.attributes.packed,
             }
@@ -688,13 +697,14 @@ fn fused_steps<'a>(
 }
 
 /// Returns the quantized tensor's, scale's, and zero point's layouts over the matmul's right operand, `[K, N]`, or `None` for a granularity the fused kernel does not read.
+/// Per-tensor and per-channel parameters cover the whole operand; per-block ones keep their own shape, `[K / block, N]`, which the kernel reads once per block.
 fn dequantized_layouts(
     quantized: &Layout,
     scale: &Layout,
-    zero_point: &Layout,
+    zero_point: Option<&Layout>,
     attributes: QuantizationAttributes,
     transposed: bool,
-) -> Result<Option<[Layout; 3]>> {
+) -> Result<Option<(Layout, Layout, Option<Layout>)>> {
     // A packed weight's parameters cover its unpacked shape, and its packed axis must become the contraction.
     if attributes.packed.is_some() && !transposed {
         return Ok(None);
@@ -703,7 +713,7 @@ fn dequantized_layouts(
     let unpacked = unpacked_shape(quantized.shape(), attributes.packed)?;
     let shape = &unpacked;
     let problem = quantization_problem(shape, attributes.axis, attributes.block_size)?;
-    let parameter = |layout: &Layout| -> Result<Option<Layout>> {
+    let parameter = |layout: &Layout| -> Result<Layout> {
         let mut strides = vec![0; 2];
         match problem.granularity {
             QuantizationGranularity::Tensor => {}
@@ -711,14 +721,10 @@ fn dequantized_layouts(
                 let axis = normalize_dim_usize(attributes.axis.unwrap_or(0), shape.rank())?;
                 strides[axis] = layout.strides()[0];
             }
-            QuantizationGranularity::Block { .. } => return Ok(None),
+            QuantizationGranularity::Block { .. } => return Ok(layout.clone()),
         }
-        Ok(Some(
-            Layout::with_strides(shape.dimensions(), strides)?.with_offset(layout.storage_offset()),
-        ))
-    };
-    let (Some(scale), Some(zero_point)) = (parameter(scale)?, parameter(zero_point)?) else {
-        return Ok(None);
+        Layout::with_strides(shape.dimensions(), strides)
+            .map(|parameter| parameter.with_offset(layout.storage_offset()))
     };
     let orient = |layout: Layout| -> Result<Layout> {
         if transposed {
@@ -727,9 +733,11 @@ fn dequantized_layouts(
             Ok(layout)
         }
     };
-    Ok(Some([
+    Ok(Some((
         orient(quantized.clone())?,
-        orient(scale)?,
-        orient(zero_point)?,
-    ]))
+        orient(parameter(scale)?)?,
+        zero_point
+            .map(|layout| orient(parameter(layout)?))
+            .transpose()?,
+    )))
 }

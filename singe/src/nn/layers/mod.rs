@@ -1,4 +1,4 @@
-// Reusable layers, sorted by what each computes, never by the model or task that uses it.
+//! Reusable layers, sorted by what each computes, never by the model or task that uses it.
 
 mod activation;
 mod attention;
@@ -36,7 +36,7 @@ pub use self::{
     embedding::{Embedding, PatchTokens, TokenEmbeddings},
     feed_forward::{DecoderFeedForward, GatedMlp, MixtureOfExperts, Mlp, MoeLayers, MoeRouting},
     heads::{Pooling, PoolingInput, PoolingMode},
-    linear::{BitLinear, Flatten, Linear},
+    linear::{BitLinear, Flatten, Linear, LinearWeight, QuantizedWeight},
     networks::{CausalLm, CausalLmParts, Decoder, MultiTokenPrediction, SourcedCausalLm},
     normalization::{BatchNorm, GroupNorm, LayerNorm, LayerScale, OffsetRmsNorm, RmsNorm},
     positional::{

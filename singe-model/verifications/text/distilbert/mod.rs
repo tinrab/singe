@@ -1,4 +1,4 @@
-// DistilBERT, through every task a DistilBERT snapshot here serves, as `verify.py` runs them in `transformers`: a sentiment classifier, an inference model classifying zero-shot, a named-entity tagger, a question answerer over short and long contexts, the pretrained masked language model filling blanks, and a sentence embedder that max-pools its tokens.
+//! DistilBERT, through every task a DistilBERT snapshot here serves, as `verify.py` runs them in `transformers`: a sentiment classifier, an inference model classifying zero-shot, a named-entity tagger, a question answerer over short and long contexts, the pretrained masked language model filling blanks, and a sentence embedder that max-pools its tokens.
 
 use singe_model::task::text::{
     fill_mask::FillMaskPipeline, question_answering::QuestionAnsweringPipeline,

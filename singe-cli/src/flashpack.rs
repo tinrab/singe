@@ -1,4 +1,4 @@
-// `singe flashpack`: writes a model in Singe's format with each part's state in a flashpack file.
+//! `singe flashpack`: writes a model in Singe's format with each part's state in a flashpack file.
 
 use std::{fs, path::PathBuf};
 

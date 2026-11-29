@@ -1,4 +1,4 @@
-// DeepSeek-V3, through a tiny random checkpoint of a dense layer and a mixture-of-experts layer, generating greedily after two prompts, as `verify.py` generates with `transformers`' `generate`.
+//! DeepSeek-V3, through a tiny random checkpoint of a dense layer and a mixture-of-experts layer, generating greedily after two prompts, as `verify.py` generates with `transformers`' `generate`.
 
 use singe_model::task::text::text_generation::TextGenerationPipeline;
 

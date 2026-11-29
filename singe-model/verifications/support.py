@@ -13,6 +13,7 @@ import io
 import json
 import math
 import os
+import re
 import statistics
 import sys
 import time
@@ -31,6 +32,8 @@ TOLERANCE = 1e-3
 TIMED_RUNS = 5
 # The exit status of a script that ran no case, which `just verify` tells apart from a failure.
 NOTHING_RAN = 3
+# The width of the checked-in cases files, as prettier lays them out.
+JSON_WIDTH = 100
 DTYPES = {"f32": torch.float32, "f16": torch.float16, "bf16": torch.bfloat16}
 
 # The references run without cuDNN, whose libraries on the path may not be the ones torch was built against.
@@ -111,7 +114,7 @@ def repositories():
 
 
 def snapshot_entry(name):
-    """Snapshot `name`'s repository, revision, and the files to download, from `snapshots.toml`: an entry is the repository, or a table of its `repository`, the `revision` to read (such as the safetensors conversion bot's `refs/pr/N`), and the `files` patterns to keep instead of `KEPT`."""
+    """Snapshot `name`'s repository, revision, and the files to download, from `snapshots.toml`: an entry is the repository, or a table of its `repository`, the `revision` to read (such as the safetensors conversion bot's `refs/pr/N`), the `files` patterns to keep instead of `KEPT`, and the one `file` a case reads, such as a GGUF file, which `find_snapshot` returns in place of the directory."""
     entry = repositories()[name]
     if isinstance(entry, str):
         return entry, "main", KEPT
@@ -132,7 +135,7 @@ def find_snapshot(name):
 
     repository, revision, files = snapshot_entry(name)
     try:
-        return snapshot_download(
+        directory = snapshot_download(
             repository,
             revision=revision,
             allow_patterns=files,
@@ -141,6 +144,9 @@ def find_snapshot(name):
         )
     except LocalEntryNotFoundError:
         return None
+    if isinstance(entry, dict) and "file" in entry:
+        return os.path.join(directory, entry["file"])
+    return directory
 
 
 def assembled(name, entry):
@@ -440,6 +446,59 @@ def rounded(value):
     return value
 
 
+def formatted_json(value, indent=0, start=0):
+    """Returns `value` as JSON laid out as prettier lays it out at a width of 100 columns, as the checked-in cases are: objects expanded, arrays of scalars on one line when they fit, and arrays of numbers that do not fit filled line by line."""
+    pad, inner = " " * indent, " " * (indent + 2)
+    if isinstance(value, dict) and value:
+        items = [
+            f"{inner}{json.dumps(key, ensure_ascii=False)}: "
+            + formatted_json(
+                item, indent + 2, indent + 4 + len(json.dumps(key, ensure_ascii=False))
+            )
+            for key, item in value.items()
+        ]
+        return "{\n" + ",\n".join(items) + "\n" + pad + "}"
+    if isinstance(value, list) and value:
+        # Prettier always breaks an array of several arrays or objects that each have more than one element.
+        nested = len(value) > 1 and all(
+            isinstance(item, (dict, list)) and len(item) > 1 for item in value
+        )
+        if not nested and not any(isinstance(item, dict) for item in value):
+            pieces = [formatted_json(item, indent + 2) for item in value]
+            line = "[" + ", ".join(pieces) + "]"
+            if "\n" not in line and start + len(line) + 1 <= JSON_WIDTH:
+                return line
+            if all(
+                isinstance(item, (int, float)) and not isinstance(item, bool)
+                for item in value
+            ):
+                lines, current = [], ""
+                for index, piece in enumerate(pieces):
+                    piece += "," if index + 1 < len(pieces) else ""
+                    if (
+                        current
+                        and len(inner) + len(current) + len(piece) + 1 > JSON_WIDTH
+                    ):
+                        lines.append(inner + current)
+                        current = ""
+                    current += (" " if current else "") + piece
+                lines.append(inner + current)
+                return "[\n" + "\n".join(lines) + "\n" + pad + "]"
+        items = [inner + formatted_json(item, indent + 2, indent + 2) for item in value]
+        return "[\n" + ",\n".join(items) + "\n" + pad + "]"
+    if isinstance(value, float):
+        return prettier_number(json.dumps(value))
+    return json.dumps(value, ensure_ascii=False)
+
+
+def prettier_number(text):
+    """Returns a JSON number as prettier prints it: no plus sign or leading zeros in the exponent, and no trailing zeros after the point."""
+    text = re.sub(r"^([+-]?[\d.]+e)(?:\+|(-))?0*(\d)", r"\1\2\3", text.lower())
+    text = re.sub(r"^([+-]?[\d.]+)e[+-]?0+$", r"\1", text)
+    text = re.sub(r"(\.\d+?)0+(?=e|$)", r"\1", text)
+    return re.sub(r"\.(?=e|$)", "", text)
+
+
 class Verification:
     """One model's cases, checked or written by `verify.py`."""
 
@@ -534,9 +593,7 @@ class Verification:
     def finish(self):
         """Writes the recorded outputs with `--write`, even when a case failed, reports the counts, and exits."""
         if self.write:
-            self.path.write_text(
-                json.dumps(self.cases, indent=2, ensure_ascii=False) + "\n"
-            )
+            self.path.write_text(formatted_json(self.cases) + "\n")
         print(f"{self.passed} passed, {self.failed} failed, {self.skipped} skipped")
         if self.failed:
             sys.exit(1)
@@ -688,13 +745,93 @@ def largest_difference(want, got):
     return None if None in differences else max(differences, default=0.0)
 
 
+def dequantized(snapshot):
+    """The `from_pretrained` arguments that load a quantized snapshot's weights dequantized to the model's type, the dense model Singe's weight-only kernels compute: `transformers`' FP8 and compressed-tensors configs with `dequantize=True`, or none for a dense snapshot."""
+    from transformers import CompressedTensorsConfig, FineGrainedFP8Config
+
+    # `transformers` dequantizes a GGUF file's blocks as it reads them.
+    if snapshot.endswith(".gguf"):
+        return {"gguf_file": os.path.basename(snapshot)}
+    config = json.loads((Path(snapshot) / "config.json").read_text())
+    method = (config.get("quantization_config") or {}).get("quant_method")
+    # compressed-tensors decompresses after placing the model, so the model is placed on the GPU as it loads.
+    if method == "fp8":
+        return {
+            "quantization_config": FineGrainedFP8Config(dequantize=True),
+            "device_map": DEVICE,
+        }
+    if method == "compressed-tensors":
+        return {
+            "quantization_config": CompressedTensorsConfig(dequantize=True),
+            "device_map": DEVICE,
+        }
+    # `transformers` loads AWQ and GPTQ only through `gptqmodel`, whose kernels have numerics of their own, so `unpacked` dequantizes them.
+    if method in ("awq", "gptq"):
+        return {"unpacked": True}
+    return {}
+
+
+def unpacked(snapshot):
+    """The dense `F32` model of an AWQ or symmetric GPTQ snapshot's dequantized weights, `(q - z) * s` per group, unpacked as vLLM's reference dequantizers do: `awq_dequantize_torch` (`tests/kernels/quantization/test_awq_triton.py`), whose eight values of a word sit in the fields `[0, 4, 1, 5, 2, 6, 3, 7]`, and `dequantize_gptq_weight` (`vllm/model_executor/determinism/batch_invariant.py`), whose zero is 8."""
+    from safetensors.torch import load_file
+    from transformers import AutoConfig, AutoModelForCausalLM
+
+    config = AutoConfig.from_pretrained(snapshot)
+    quantization = config.quantization_config
+    del config.quantization_config
+    state = {}
+    for file in sorted(Path(snapshot).glob("*.safetensors")):
+        state.update(load_file(file))
+    shifts = torch.arange(0, 32, 4, dtype=torch.int32)
+    method, group = quantization["quant_method"], quantization["group_size"]
+    for name in [
+        name[: -len(".qweight")] for name in state if name.endswith(".qweight")
+    ]:
+        qweight, qzeros = state.pop(f"{name}.qweight"), state.pop(f"{name}.qzeros")
+        scales = state.pop(f"{name}.scales").float()
+        state.pop(f"{name}.g_idx", None)
+        if method == "awq":
+            order = [0, 4, 1, 5, 2, 6, 3, 7]
+
+            def columns(packed):
+                fields = (packed[:, :, None] >> shifts) & 15
+                return fields[:, :, order].reshape(packed.shape[0], -1)
+
+            values, zeros = columns(qweight), columns(qzeros)
+        else:
+            assert quantization["sym"] and not quantization["desc_act"]
+            values = ((qweight[:, None, :] >> shifts[None, :, None]) & 15).reshape(
+                -1, qweight.shape[1]
+            )
+            zeros = torch.full_like(scales, 8)
+        size = values.shape[0] if group == -1 else group
+        weight = (
+            values.float() - zeros.float().repeat_interleave(size, 0)
+        ) * scales.repeat_interleave(size, 0)
+        state[f"{name}.weight"] = weight.T.contiguous()
+    model = AutoModelForCausalLM.from_config(config, dtype=torch.float32)
+    missing, unexpected = model.load_state_dict(state, strict=False)
+    assert not unexpected and set(missing) <= {"lm_head.weight"}, (missing, unexpected)
+    model.tie_weights()
+    return model
+
+
 def text_generation(snapshot, dtype):
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
-    tokenizer = AutoTokenizer.from_pretrained(snapshot)
-    model = (
-        AutoModelForCausalLM.from_pretrained(snapshot, dtype=dtype).to(DEVICE).eval()
+    arguments = dequantized(snapshot)
+    # A GGUF file loads from its directory, by its name.
+    directory = os.path.dirname(snapshot) if "gguf_file" in arguments else snapshot
+    tokenizer = AutoTokenizer.from_pretrained(
+        directory, gguf_file=arguments.get("gguf_file")
     )
+    model = (
+        unpacked(snapshot)
+        if "unpacked" in arguments
+        else AutoModelForCausalLM.from_pretrained(directory, dtype=dtype, **arguments)
+    )
+    # A quantizer may keep the stored tensors' half-precision type for those it does not dequantize, such as the embeddings.
+    model = model.to(DEVICE, dtype).eval()
 
     def run(prompts, parameters):
         outputs = []

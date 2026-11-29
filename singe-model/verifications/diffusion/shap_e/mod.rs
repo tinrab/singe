@@ -1,4 +1,4 @@
-// Shap-E, generating a mesh from a prompt and a seed, as `verify.py` generates it with `diffusers`.
+//! Shap-E, generating a mesh from a prompt and a seed, as `verify.py` generates it with `diffusers`.
 
 use singe_model::task::vision::text_to_3d::TextTo3dPipeline;
 

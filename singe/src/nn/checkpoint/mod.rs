@@ -1,4 +1,5 @@
 mod flashpack;
+pub mod gguf;
 mod safetensors;
 mod shard;
 
@@ -88,9 +89,9 @@ impl ModelState {
         self.load_checkpoint(checkpoint, plan, CheckpointOptions::default())
     }
 
-    // Loads the state `plan` gives each binding from `checkpoint`, and publishes it only once every binding has its tensor.
-    // A stored tensor that serves a binding whole streams from its file straight to the device, so no file is held whole on the host.
-    // Stored tensors `plan` does not read are left alone; whether any may be left is the caller's to decide.
+    /// Loads the state `plan` gives each binding from `checkpoint`, and publishes it only once every binding has its tensor.
+    /// A stored tensor that serves a binding whole streams from its file straight to the device, so no file is held whole on the host.
+    /// Stored tensors `plan` does not read are left alone; whether any may be left is the caller's to decide.
     pub fn load_checkpoint(
         &self,
         checkpoint: &Checkpoint<'_>,
@@ -104,7 +105,7 @@ impl ModelState {
         self.publish(&loading)
     }
 
-    // Refuses a plan that names a target outside this state's schema, leaves a binding without a source, or reads a tensor `checkpoint` lacks.
+    /// Refuses a plan that names a target outside this state's schema, leaves a binding without a source, or reads a tensor `checkpoint` lacks.
     fn check_plan(&self, checkpoint: &Checkpoint<'_>, plan: &LoadPlan) -> Result<()> {
         let bindings = &self.snapshot.schema.bindings;
         let provided = plan
@@ -145,7 +146,7 @@ impl ModelState {
         Ok(())
     }
 
-    // Reads each stored tensor the plan takes whole or as a piece, shard by shard in the order their bytes lie, then assembles the pieces.
+    /// Reads each stored tensor the plan takes whole or as a piece, shard by shard in the order their bytes lie, then assembles the pieces.
     fn load_stored(
         &self,
         checkpoint: &Checkpoint<'_>,
@@ -210,7 +211,7 @@ impl ModelState {
         Ok(())
     }
 
-    // Reads a stored tensor that is the whole of `target`.
+    /// Reads a stored tensor that is the whole of `target`.
     fn load_whole(
         &self,
         shards: &[Shard<'_>],
@@ -268,7 +269,7 @@ impl ModelState {
         loading.insert(binding.id(), target, tensor)
     }
 
-    // Places a stored tensor into the host copy of `target` being assembled from pieces.
+    /// Places a stored tensor into the host copy of `target` being assembled from pieces.
     fn load_piece(
         &self,
         shard: &Shard<'_>,
@@ -295,7 +296,7 @@ impl ModelState {
             .place(origin, shape.dimensions(), &host.to_bytes()?)
     }
 
-    // Reads the inputs of each derived target onto its device as they are stored, and keeps what its derivation makes of them.
+    /// Reads the inputs of each derived target onto its device as they are stored, and keeps what its derivation makes of them.
     fn load_derived(
         &self,
         checkpoint: &Checkpoint<'_>,
@@ -359,7 +360,7 @@ impl ModelState {
         Ok(())
     }
 
-    // Where `target`'s tensor goes: the options' device, or its binding's current one.
+    /// Where `target`'s tensor goes: the options' device, or its binding's current one.
     fn target_device(&self, target: &str, options: CheckpointOptions) -> Result<Device> {
         options
             .device
@@ -394,7 +395,7 @@ impl ModelState {
     }
 }
 
-// Refuses a tensor of `source` type for a binding of `target` type, unless both are floating and `convert` allows the cast.
+/// Refuses a tensor of `source` type for a binding of `target` type, unless both are floating and `convert` allows the cast.
 fn accept_type(name: &str, source: DataType, target: DataType, convert: bool) -> Result<()> {
     if source != target && !(convert && source.is_float() && target.is_float()) {
         return Err(Error::unsupported_operation_with_details(
@@ -407,12 +408,12 @@ fn accept_type(name: &str, source: DataType, target: DataType, convert: bool) ->
 
 pub struct Checkpoint<'a> {
     shards: Vec<Shard<'a>>,
-    // The shard each stored name is in.
+    /// The shard each stored name is in.
     locations: HashMap<String, usize>,
 }
 
 impl Checkpoint<'static> {
-    // Reads the headers of `files`, which together hold each tensor once.
+    /// Reads the headers of `files`, which together hold each tensor once.
     pub fn open<P: AsRef<Path>>(files: impl IntoIterator<Item = P>) -> Result<Self> {
         let shards = files
             .into_iter()
@@ -441,7 +442,17 @@ impl<'a> Checkpoint<'a> {
         Ok(Self { shards, locations })
     }
 
-    // Returns the stored names, sorted.
+    /// Returns the checkpoint with each stored tensor named what `rename` makes of its name, as an importer reads another format's names as the ones its rules know.
+    pub fn renamed(self, rename: impl Fn(&str) -> String) -> Result<Self> {
+        let shards = self
+            .shards
+            .into_iter()
+            .map(|shard| shard.renamed(&rename))
+            .collect::<Result<Vec<_>>>()?;
+        Self::from_shards(shards)
+    }
+
+    /// Returns the stored names, sorted.
     #[must_use]
     pub fn names(&self) -> Vec<&str> {
         let mut names = self
@@ -456,6 +467,17 @@ impl<'a> Checkpoint<'a> {
     #[must_use]
     pub fn contains(&self, name: &str) -> bool {
         self.locations.contains_key(name)
+    }
+
+    /// Returns the shape a stored tensor has.
+    pub fn get_shape(&self, name: &str) -> Result<Shape> {
+        Ok(self.stored(name)?.1.shape)
+    }
+
+    /// Reads a stored tensor onto the host, converting a floating one to `data_type`.
+    pub fn get_tensor(&self, name: &str, data_type: DataType) -> Result<Tensor> {
+        let (shard, stored) = self.stored(name)?;
+        self.shards[shard].tensor_as(&stored, data_type)
     }
 
     fn stored(&self, name: &str) -> Result<(usize, StoredTensor)> {
@@ -477,7 +499,7 @@ impl Debug for Checkpoint<'_> {
     }
 }
 
-// Where each state tensor comes from in a checkpoint, by the state's names.
+/// Where each state tensor comes from in a checkpoint, by the state's names.
 #[derive(Debug, Clone, Default)]
 pub struct LoadPlan {
     targets: BTreeMap<String, TensorSource>,
@@ -489,7 +511,7 @@ impl LoadPlan {
         Self::default()
     }
 
-    // Reads every stored tensor into the binding of its own name, as Singe stores state.
+    /// Reads every stored tensor into the binding of its own name, as Singe stores state.
     #[must_use]
     pub fn identity(checkpoint: &Checkpoint<'_>) -> Self {
         Self {
@@ -501,7 +523,7 @@ impl LoadPlan {
         }
     }
 
-    // Gives `target` its source, refusing a second one; pieces of one target gather into one source.
+    /// Gives `target` its source, refusing a second one; pieces of one target gather into one source.
     pub fn insert(&mut self, target: impl Into<String>, source: TensorSource) -> Result<()> {
         let target = target.into();
         match (self.targets.get_mut(&target), source) {
@@ -519,7 +541,24 @@ impl LoadPlan {
         }
     }
 
-    // Returns every stored name the plan reads.
+    /// Returns the names of the state tensors the plan gives sources.
+    #[must_use]
+    pub fn targets(&self) -> Vec<String> {
+        self.targets.keys().cloned().collect()
+    }
+
+    /// Returns `target`'s source.
+    #[must_use]
+    pub fn source(&self, target: &str) -> Option<&TensorSource> {
+        self.targets.get(target)
+    }
+
+    /// Takes `target`'s source out of the plan.
+    pub fn remove(&mut self, target: &str) -> Option<TensorSource> {
+        self.targets.remove(target)
+    }
+
+    /// Returns every stored name the plan reads.
     #[must_use]
     pub fn stored_names(&self) -> BTreeSet<&str> {
         self.targets
@@ -539,18 +578,18 @@ impl LoadPlan {
     }
 }
 
-// Where one state tensor comes from.
+/// Where one state tensor comes from.
 #[derive(Debug, Clone)]
 pub enum TensorSource {
-    // One stored tensor, as it is stored.
+    /// One stored tensor, as it is stored.
     Stored(String),
-    // Stored tensors placed into it, together covering it once, as checkpoints hold each expert of what state packs together.
+    /// Stored tensors placed into it, together covering it once, as checkpoints hold each expert of what state packs together.
     Pieces(Vec<StatePiece>),
-    // A tensor computed on the device from stored ones.
+    /// A tensor computed on the device from stored ones.
     Derived(Derivation),
 }
 
-// A stored tensor that holds part of a state tensor, starting at `origin`; it may leave out leading axes of extent one.
+/// A stored tensor that holds part of a state tensor, starting at `origin`; it may leave out leading axes of extent one.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StatePiece {
     pub name: String,
@@ -559,8 +598,8 @@ pub struct StatePiece {
 
 type Derive = dyn Fn(&[Tensor]) -> Result<Tensor> + Send + Sync;
 
-// A state tensor computed from stored `inputs`, which arrive on its device as they are stored, such as a transposed weight, one part of a fused one, or a weight folded from a weight-normed pair.
-// What it returns is cast to the binding's type when the load converts.
+/// A state tensor computed from stored `inputs`, which arrive on its device as they are stored, such as a transposed weight, one part of a fused one, or a weight folded from a weight-normed pair.
+/// What it returns is cast to the binding's type when the load converts.
 #[derive(Clone)]
 pub struct Derivation {
     inputs: Vec<String>,
@@ -588,22 +627,22 @@ impl Debug for Derivation {
     }
 }
 
-// How a load places and types what it reads.
+/// How a load places and types what it reads.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct CheckpointOptions {
-    // Where tensors go, or each binding's current device for `None`.
+    /// Where tensors go, or each binding's current device for `None`.
     pub device: Option<Device>,
-    // Casts floating tensors to the schema's type rather than refusing a different one.
+    /// Casts floating tensors to the schema's type rather than refusing a different one.
     pub convert: bool,
 }
 
-// What a load has gathered: each logical binding's tensor, and where the first of each tie lies, across shards.
+/// What a load has gathered: each logical binding's tensor, and where the first of each tie lies, across shards.
 #[derive(Default)]
 struct Loading {
     tensors: HashMap<usize, Tensor>,
     tied: HashMap<usize, (usize, StoredTensor)>,
     pieces: HashMap<usize, PieceAssembly>,
-    // The page-locked buffers each CUDA device's tensors upload through.
+    /// The page-locked buffers each CUDA device's tensors upload through.
     #[cfg(feature = "cuda")]
     uploads: Vec<(Device, CudaUpload)>,
     #[cfg(feature = "cuda")]
@@ -611,7 +650,7 @@ struct Loading {
 }
 
 impl Loading {
-    // Keeps `tensor` as a binding's, or checks it against the tensor another name of the same tied binding already gave.
+    /// Keeps `tensor` as a binding's, or checks it against the tensor another name of the same tied binding already gave.
     fn insert(&mut self, id: usize, name: &str, tensor: Tensor) -> Result<()> {
         if let Some(existing) = self.tensors.get(&id) {
             if existing.to_bytes()? != tensor.to_bytes()? {
@@ -828,7 +867,7 @@ fn fill_block(
     Ok(())
 }
 
-// How many bytes of two tied tensors compare at once.
+/// How many bytes of two tied tensors compare at once.
 const COMPARED_BYTES: usize = 1 << 20;
 
 fn same_values(
@@ -866,18 +905,18 @@ fn same_values(
         .try_fold(true, |same, part: Result<bool>| Ok(same && part?))
 }
 
-// A state tensor being assembled on the host from pieces, which may arrive across shards.
+/// A state tensor being assembled on the host from pieces, which may arrive across shards.
 struct PieceAssembly {
     name: String,
     data_type: DataType,
     shape: Shape,
     bytes: Vec<u8>,
-    // Each piece's origin and shape, whose volumes say whether the tensor is covered once none overlap.
+    /// Each piece's origin and shape, whose volumes say whether the tensor is covered once none overlap.
     placed: Vec<(Vec<i64>, Vec<i64>)>,
 }
 
 impl PieceAssembly {
-    // Places a piece whose missing leading axes have extent one, as one expert's matrix is of all experts'.
+    /// Places a piece whose missing leading axes have extent one, as one expert's matrix is of all experts'.
     fn place(&mut self, origin: &[i64], shape: &[i64], bytes: &[u8]) -> Result<()> {
         let whole = self.shape.dimensions();
         let shape = iter::repeat_n(1, whole.len().saturating_sub(shape.len()))

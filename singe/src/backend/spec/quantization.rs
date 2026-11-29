@@ -57,6 +57,28 @@ impl QuantizationProblem {
     }
 }
 
+/// Returns whether dequantization takes `data_type` as a scale and writes it as its output: `F16`, `BF16`, or `F32`.
+#[must_use]
+pub const fn is_dequantized_type(data_type: DataType) -> bool {
+    matches!(data_type, DataType::F16 | DataType::Bf16 | DataType::F32)
+}
+
+/// Returns whether dequantization takes `data_type` as a zero point: any integer type, or a floating one, as formats that store a minimum per group need.
+#[must_use]
+pub const fn is_zero_point_type(data_type: DataType) -> bool {
+    data_type.is_int() || is_dequantized_type(data_type)
+}
+
+/// Returns whether dequantization reads values of `data_type`: `I8` or `U8`, which may pack two 4-bit values per byte, or FP8, unpacked and without a zero point.
+#[must_use]
+pub const fn can_dequantize(data_type: DataType, packed: bool, zero_point: bool) -> bool {
+    match data_type {
+        DataType::I8 | DataType::U8 => true,
+        DataType::F8E4M3 | DataType::F8E5M2 => !packed && !zero_point,
+        _ => false,
+    }
+}
+
 /// Infers the parameter shape of quantizing `input` per tensor, per channel along `axis`, or per block of `block_size` positions along `axis`.
 ///
 /// # Errors

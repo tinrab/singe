@@ -1,4 +1,4 @@
-// ViT, classifying images, as `verify.py` classifies them with `transformers`' image-classification pipeline.
+//! ViT, classifying images, as `verify.py` classifies them with `transformers`' image-classification pipeline.
 
 use singe_model::task::vision::image_classification::ImageClassificationPipeline;
 

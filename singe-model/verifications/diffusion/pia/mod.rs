@@ -1,4 +1,4 @@
-// PIA, animating an image after a prompt and after an empty one, as `verify.py` animates it with `diffusers`.
+//! PIA, animating an image after a prompt and after an empty one, as `verify.py` animates it with `diffusers`.
 
 use singe_model::task::{
     multimodal::image_text_to_video::ImageTextToVideoPipeline,

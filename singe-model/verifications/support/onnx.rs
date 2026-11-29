@@ -1,5 +1,5 @@
-// ONNX exports checked against the reference library: a case's snapshot exported as `model.onnx` for its task, then run by `onnx_check.py` in ONNX Runtime beside the reference library's model on the case's inputs, at shapes other than the one the export was built at.
-// When an output disagrees, the program is built again at the shape of the inputs it disagreed on, which run through the native program and through the program's export in Singe's importer, and the first value where they differ is reported, as PyTorch's `_VerificationInterpreter` finds it.
+//! ONNX exports checked against the reference library: a case's snapshot exported as `model.onnx` for its task, then run by `onnx_check.py` in ONNX Runtime beside the reference library's model on the case's inputs, at shapes other than the one the export was built at.
+//! When an output disagrees, the program is built again at the shape of the inputs it disagreed on, which run through the native program and through the program's export in Singe's importer, and the first value where they differ is reported, as PyTorch's `_VerificationInterpreter` finds it.
 
 use std::{
     collections::{BTreeMap, HashMap},

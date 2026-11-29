@@ -1,4 +1,4 @@
-// V-JEPA 2, classifying a clip from its sampled frames, and pooling a base checkpoint's encoder states over a clip, as `verify.py` classifies and extracts them with `transformers`' processor and models.
+//! V-JEPA 2, classifying a clip from its sampled frames, and pooling a base checkpoint's encoder states over a clip, as `verify.py` classifies and extracts them with `transformers`' processor and models.
 
 use singe_model::task::vision::{
     video_classification::VideoClassificationPipeline,

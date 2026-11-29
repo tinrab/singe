@@ -37,7 +37,7 @@ pub struct LatentAttentionConfig {
     pub value_dim: i64,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DeepseekV3Config {
     pub decoder: DecoderConfig,
     pub attention: LatentAttentionConfig,

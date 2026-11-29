@@ -1,4 +1,4 @@
-// What every verification shares: its cases, the snapshot each reads, running a case through its pipeline and timing it, comparing the outputs with the expected ones, and the report.
+//! What every verification shares: its cases, the snapshot each reads, running a case through its pipeline and timing it, comparing the outputs with the expected ones, and the report.
 
 mod compare;
 mod export;
@@ -36,13 +36,13 @@ use singe_model::{
 };
 use singe_testing::{GpuWork, profiled};
 
-// The runs a case is timed over, after one that warms it up.
+/// The runs a case is timed over, after one that warms it up.
 const TIMED_RUNS: usize = 5;
 
-// The device verifications load their models on, as the references run them on CUDA device 0.
+/// The device verifications load their models on, as the references run them on CUDA device 0.
 const DEVICE: Device = Device::Cuda(0);
 
-// One model's verification: its directory under `verifications/`, and the function that checks its cases.
+/// One model's verification: its directory under `verifications/`, and the function that checks its cases.
 pub struct Verification {
     pub name: &'static str,
     pub verify: fn(&mut Session),
@@ -101,13 +101,13 @@ impl<P: Pipeline> Runner for P {
     }
 }
 
-// A case of `cases.json`: the snapshot it reads, by the variable naming it, the task, the type its weights load in, its inputs and parameters, and the reference's output for each input.
+/// A case of `cases.json`: the snapshot it reads, by the variable naming it, the task, the type its weights load in, its inputs and parameters, and the reference's output for each input.
 #[derive(Debug, Deserialize)]
 struct Case {
     name: String,
     snapshot: String,
     task: String,
-    // A case in half precision matches looser, by `compare::loose`.
+    /// A case in half precision matches looser, by `compare::loose`.
     data_type: DataType,
     inputs: Vec<Value>,
     #[serde(default)]
@@ -120,17 +120,17 @@ struct CaseFile {
     cases: Vec<Case>,
 }
 
-// What checking a case found.
+/// What checking a case found.
 enum Outcome {
     Passed,
     Failed,
     Skipped,
 }
 
-// The cases of one model, and what checking them found.
+/// The cases of one model, and what checking them found.
 pub struct Session {
     name: &'static str,
-    // Only cases whose `model/case` labels contain it run.
+    /// Only cases whose `model/case` labels contain it run.
     filter: String,
     cases: Vec<Case>,
     pub passed: usize,
@@ -154,7 +154,7 @@ impl Session {
         })
     }
 
-    // Loads `R` from case `name`'s snapshot in the case's data type, as its reference loads it, runs the case through it, compares each output with the expected one, and reports it with the median time of a run.
+    /// Loads `R` from case `name`'s snapshot in the case's data type, as its reference loads it, runs the case through it, compares each output with the expected one, and reports it with the median time of a run.
     pub fn check<R: Runner>(&mut self, name: &str) {
         let label = format!("{}/{name}", self.name);
         self.checked(&label, name, |case, snapshot, label| {
@@ -162,13 +162,13 @@ impl Session {
         });
     }
 
-    // Exports case `name`'s snapshot as a CUDA C++ program, builds its runner with `nvcc`, runs it on the case's inputs, and compares what it gives with the reference's outputs, as `export::run` does.
+    /// Exports case `name`'s snapshot as a CUDA C++ program, builds its runner with `nvcc`, runs it on the case's inputs, and compares what it gives with the reference's outputs, as `export::run` does.
     pub fn check_exported(&mut self, name: &str) {
         let label = format!("{}/{name}/exported", self.name);
         self.checked(&label, name, run_exported);
     }
 
-    // Exports the case's snapshot as a CUDA program with a step per combination of `dimensions`' sizes, a dimension named more than once taking each size, and runs the case through it.
+    /// Exports the case's snapshot as a CUDA program with a step per combination of `dimensions`' sizes, a dimension named more than once taking each size, and runs the case through it.
     pub fn check_cuda<R: Runner>(&mut self, name: &str, dimensions: &[(&str, i64)]) {
         let label = format!("{}/{name}/cuda", self.name);
         let mut sizes = BTreeMap::<String, Vec<i64>>::new();
@@ -189,7 +189,7 @@ impl Session {
         self.checked(&label, name, run_onnx);
     }
 
-    // Exports case `name`'s snapshot as ONNX with dynamic axes, serves the file with `dimensions` fixed and `ranges` following each input from its least size up, as `singe serve --file --dim --range` does, and runs the case through it.
+    /// Exports case `name`'s snapshot as ONNX with dynamic axes, serves the file with `dimensions` fixed and `ranges` following each input from its least size up, as `singe serve --file --dim --range` does, and runs the case through it.
     pub fn check_served<R: Runner>(
         &mut self,
         name: &str,
@@ -213,7 +213,7 @@ impl Session {
         });
     }
 
-    // A case whose snapshot is not downloaded is skipped, and one that fails to load or run fails, and the next case runs.
+    /// A case whose snapshot is not downloaded is skipped, and one that fails to load or run fails, and the next case runs.
     fn checked(
         &mut self,
         label: &str,
@@ -433,12 +433,12 @@ fn run_onnx(case: &Case, snapshot: &Path, label: &str) -> Result<Outcome> {
     Ok(verdict(label, matched, &details))
 }
 
-// The directory verifications live in, which cases name media files relative to.
+/// The directory verifications live in, which cases name media files relative to.
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("verifications")
 }
 
-// Rewrites each string naming a file under `media/` to its path, as cases name the clips and images they read.
+/// Rewrites each string naming a file under `media/` to its path, as cases name the clips and images they read.
 fn media(value: Value) -> Value {
     match value {
         Value::String(text) if text.starts_with("media/") => {
@@ -471,7 +471,7 @@ fn embedded(value: Value) -> Result<Value> {
     })
 }
 
-// Where a case's time went: loading (with its copies to the GPU), the first run (with any compiling and tuning), and the median run, split into the GPU's work and the host's.
+/// Where a case's time went: loading (with its copies to the GPU), the first run (with any compiling and tuning), and the median run, split into the GPU's work and the host's.
 struct Timing {
     load: Duration,
     load_copies: Duration,
@@ -497,7 +497,7 @@ impl Display for Timing {
     }
 }
 
-// A duration in milliseconds below ten seconds, and in seconds above.
+/// A duration in milliseconds below ten seconds, and in seconds above.
 fn time(duration: Duration) -> String {
     if duration < Duration::from_secs(10) {
         format!("{:.1} ms", duration.as_secs_f64() * 1e3)

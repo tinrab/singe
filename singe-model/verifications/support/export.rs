@@ -1,5 +1,5 @@
-// Exported programs checked against the references: a case's snapshot exported as CUDA C++ programs with nothing of Singe, built with `nvcc` as their manifests say, run on the case's inputs written to files, and what they give compared with the reference's outputs.
-// A text classifier's runner reads tokens, a generation loop a prompt's tokens, a transcriber's loop a clip's samples and its prompt's tokens, and an autoencoder's two runners pixels and then latents.
+//! Exported programs checked against the references: a case's snapshot exported as CUDA C++ programs with nothing of Singe, built with `nvcc` as their manifests say, run on the case's inputs written to files, and what they give compared with the reference's outputs.
+//! A text classifier's runner reads tokens, a generation loop a prompt's tokens, a transcriber's loop a clip's samples and its prompt's tokens, and an autoencoder's two runners pixels and then latents.
 
 use std::{
     fs,
@@ -24,10 +24,10 @@ use singe_model::{
 
 use crate::support::{Case, DEVICE, compare, media};
 
-// The tokens the exported program reads, which each input is padded to, more than any case's input holds.
+/// The tokens the exported program reads, which each input is padded to, more than any case's input holds.
 const LENGTH: i64 = 64;
 
-// Exports `snapshot` to `directory` for `case`'s task, builds what runs it, and runs it on each of the case's inputs, returning whether every output matched the reference's and what each comparison found.
+/// Exports `snapshot` to `directory` for `case`'s task, builds what runs it, and runs it on each of the case's inputs, returning whether every output matched the reference's and what each comparison found.
 pub fn run(case: &Case, snapshot: &Path, directory: &Path) -> Result<(bool, Vec<String>)> {
     let architecture = program_target(DEVICE).context("a GPU and nvcc to build the program for")?;
     let mut options = ExportOptions::new(architecture);
@@ -85,7 +85,7 @@ pub fn run(case: &Case, snapshot: &Path, directory: &Path) -> Result<(bool, Vec<
     Ok((matched, details))
 }
 
-// A text classifier's best label and its score for `input`, from the runner's logits.
+/// A text classifier's best label and its score for `input`, from the runner's logits.
 fn classify(source: &Source, directory: &Path, input: &Value, index: usize) -> Result<Value> {
     let runner = build_written_runner(directory, "model")?;
     let tokenizer = TextTokenizer::load(source)?;
@@ -113,7 +113,7 @@ fn classify(source: &Source, directory: &Path, input: &Value, index: usize) -> R
     Ok(json!({ "label": label, "score": score }))
 }
 
-// The tokens the generation loop gives after `input`, a prompt encoded without special tokens, as the reference encodes it, since an exported loop's tokenizer may only decode.
+/// The tokens the generation loop gives after `input`, a prompt encoded without special tokens, as the reference encodes it, since an exported loop's tokenizer may only decode.
 fn generate(source: &Source, directory: &Path, input: &Value, parameters: &Value) -> Result<Value> {
     let program = build_written_loop(directory)?;
     let prompt = input.as_str().context("a generation's input is a prompt")?;
@@ -133,7 +133,7 @@ fn generate(source: &Source, directory: &Path, input: &Value, parameters: &Value
     Ok(json!({ "generated_token_ids": tokens }))
 }
 
-// The text the transcriber's loop gives for `input`, a clip of 16 kHz samples, after Whisper's prompt for an English transcription.
+/// The text the transcriber's loop gives for `input`, a clip of 16 kHz samples, after Whisper's prompt for an English transcription.
 fn transcribe(
     source: &Source,
     directory: &Path,
@@ -169,7 +169,7 @@ fn transcribe(
     Ok(json!({ "text": text }))
 }
 
-// `input`, an image, through the autoencoder's encoder and then its decoder, in [-1, 1] as the pipeline scales it.
+/// `input`, an image, through the autoencoder's encoder and then its decoder, in [-1, 1] as the pipeline scales it.
 fn reconstruct(directory: &Path, input: &Value, index: usize) -> Result<Value> {
     let image = Image::open(Path::new(
         input
@@ -222,7 +222,7 @@ fn reconstruct(directory: &Path, input: &Value, index: usize) -> Result<Value> {
     Ok(serde_json::to_value(&output)?)
 }
 
-// The token ids a generation loop printed with `--ids`, one a line.
+/// The token ids a generation loop printed with `--ids`, one a line.
 fn ids(command: &mut Command) -> Result<Vec<i64>> {
     let output = command
         .output()
@@ -255,7 +255,7 @@ fn write_values<T: Copy, const N: usize>(
     fs::write(path, written).with_context(|| format!("write {}", path.display()))
 }
 
-// Little-endian `F32` values.
+/// Little-endian `F32` values.
 fn floats(bytes: &[u8]) -> Vec<f32> {
     bytes
         .chunks_exact(4)
@@ -263,7 +263,7 @@ fn floats(bytes: &[u8]) -> Vec<f32> {
         .collect()
 }
 
-// The softmaxed scores the runner gives `text`, its tokens padded to `LENGTH` and written to files named for input `index`.
+/// The softmaxed scores the runner gives `text`, its tokens padded to `LENGTH` and written to files named for input `index`.
 fn scores(
     runner: &Path,
     directory: &Path,

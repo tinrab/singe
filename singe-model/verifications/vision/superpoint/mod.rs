@@ -1,4 +1,4 @@
-// SuperPoint, detecting and describing keypoints, as `verify.py` detects them with `transformers`' processor, model, and post-processing.
+//! SuperPoint, detecting and describing keypoints, as `verify.py` detects them with `transformers`' processor, model, and post-processing.
 
 use singe_model::task::vision::keypoint_detection::KeypointDetectionPipeline;
 

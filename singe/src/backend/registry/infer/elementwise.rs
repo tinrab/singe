@@ -1,3 +1,5 @@
+use std::iter;
+
 use crate::{
     backend::{
         registry::{
@@ -226,29 +228,57 @@ pub fn cast(context: &InferenceContext<'_>) -> Result<OperationInference> {
 pub fn quantization(context: &InferenceContext<'_>) -> Result<OperationInference> {
     let quantization = context.attributes(OperationAttributes::quantization)?;
     let shape = spec::unpacked_shape(context.shape(), quantization.packed)?;
+    let zero_point = context.inputs.get(2);
     check_quantization_parameters(
         &shape,
         context.input(1)?,
-        context.input(2)?,
+        zero_point,
         quantization.axis,
         quantization.block_size,
     )?;
-    Ok(context.finish(&shape, quantization.data_type.unwrap_or(DataType::F32)))
+    let output = if context.operation == Operation::Quantize {
+        let zero_point = context.input(2)?.data_type();
+        if !zero_point.is_int() {
+            return Err(Error::unsupported_data_type(format!(
+                "quantize zero point of {zero_point}"
+            )));
+        }
+
+        quantization.data_type.unwrap_or(DataType::I8)
+    } else {
+        quantization.data_type.unwrap_or(DataType::F32)
+    };
+    Ok(context.finish(&shape, output))
 }
 
 /// Checks that a scale and zero point have the parameter shape of quantizing a tensor of shape `input` per tensor, per channel, or per block.
 pub fn check_quantization_parameters(
     input: &Shape,
     scale: &ValueSpec,
-    zero_point: &ValueSpec,
+    zero_point: Option<&ValueSpec>,
     axis: Option<i64>,
     block_size: Option<i64>,
 ) -> Result<()> {
     let expected = spec::quantization_problem(input, axis, block_size)?.parameter_shape;
-    for (name, parameter) in [
-        ("quantization scale", scale),
-        ("quantization zero point", zero_point),
-    ] {
+    if !spec::is_dequantized_type(scale.data_type()) {
+        return Err(Error::unsupported_data_type(format!(
+            "quantization scale of {}",
+            scale.data_type()
+        )));
+    }
+
+    if let Some(zero_point) = zero_point
+        && !spec::is_zero_point_type(zero_point.data_type())
+    {
+        return Err(Error::unsupported_data_type(format!(
+            "quantization zero point of {}",
+            zero_point.data_type()
+        )));
+    }
+
+    let parameters = iter::once(("quantization scale", scale))
+        .chain(zero_point.map(|zero_point| ("quantization zero point", zero_point)));
+    for (name, parameter) in parameters {
         if parameter.shape() != &expected {
             return Err(Error::shape_mismatch(
                 name,

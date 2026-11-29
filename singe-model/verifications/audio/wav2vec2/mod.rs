@@ -1,4 +1,4 @@
-// Wav2Vec2, transcribing a clip by CTC, as `verify.py` transcribes it with `transformers`' automatic-speech-recognition pipeline.
+//! Wav2Vec2, transcribing a clip by CTC, as `verify.py` transcribes it with `transformers`' automatic-speech-recognition pipeline.
 
 use singe_model::task::audio::automatic_speech_recognition::AutomaticSpeechRecognitionPipeline;
 

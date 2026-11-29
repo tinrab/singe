@@ -9,7 +9,7 @@ use crate::{
             self, CudaGraphProvider, KernelRecorder,
             compiled::{executable::GraphCompileProviderDecision, plan::lowering::LoweringPolicy},
         },
-        registry::PackedFormat,
+        registry::{PackedFormat, QuantizationAttributes},
     },
     data_type::DataType,
     device::Device,
@@ -75,7 +75,16 @@ fn test_generated_matmuls_fuse_dequantized_weights_and_residual_adds() {
         bindings,
         |inputs| {
             let weight = quantized
-                .dequantize_with(&scale, &zero_point, Some(0), None)?
+                .dequantize_with(
+                    &scale,
+                    Some(&zero_point),
+                    QuantizationAttributes {
+                        axis: Some(0),
+                        block_size: None,
+                        data_type: None,
+                        packed: None,
+                    },
+                )?
                 .cast(DataType::Bf16)?
                 .transpose(0, 1)?;
             Ok(vec![inputs[0].matmul(&weight)?.add(&inputs[1])?])
@@ -177,7 +186,16 @@ fn test_packed_dequantization_on_cuda_matches_the_cpu() {
                     )
                     .unwrap();
                     bytes
-                        .dequantize_packed(&scale, &zero_point, axis, format)
+                        .dequantize_with(
+                            &scale,
+                            Some(&zero_point),
+                            QuantizationAttributes {
+                                axis,
+                                block_size: None,
+                                data_type: None,
+                                packed: Some(format),
+                            },
+                        )
                         .unwrap()
                         .to_vec::<f32>()
                         .unwrap()
@@ -222,7 +240,16 @@ fn test_generated_matmuls_read_packed_int4_weights() {
         .with_parameter("zero_point", zero_point.clone());
     let (graph, eager) = Graph::capture_with_bindings([("x", x.clone())], bindings, |inputs| {
         let weight = quantized
-            .dequantize_packed(&scale, &zero_point, Some(0), PackedFormat::Int4)?
+            .dequantize_with(
+                &scale,
+                Some(&zero_point),
+                QuantizationAttributes {
+                    axis: Some(0),
+                    block_size: None,
+                    data_type: None,
+                    packed: Some(PackedFormat::Int4),
+                },
+            )?
             .cast(DataType::Bf16)?
             .transpose(0, 1)?;
         Ok(vec![inputs[0].matmul(&weight)?])
@@ -487,7 +514,7 @@ fn test_generated_matmuls_of_many_rows_run_their_prologue_and_epilogue_on_tensor
     assert_close!(&actual, &expected, 2e-2);
 }
 
-// Each library's fusions run only under a policy that allows that library.
+/// Each library's fusions run only under a policy that allows that library.
 #[test]
 fn test_matmul_fusions_respect_the_lowering_policy() {
     let Some(_lock) = maybe_lock_device() else {

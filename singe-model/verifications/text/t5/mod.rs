@@ -1,4 +1,4 @@
-// T5, summarizing and translating, as `verify.py` does with `transformers`' tokenizer and `generate`.
+//! T5, summarizing and translating, as `verify.py` does with `transformers`' tokenizer and `generate`.
 
 use singe_model::task::text::{
     summarization::SummarizationPipeline, translation::TranslationPipeline,

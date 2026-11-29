@@ -214,7 +214,7 @@ macro_rules! backend_kernels {
         });
         single!(builder, key, Dequantize, |call: &KernelCall<'_>| {
             let quantization = call.attributes().quantization().copied().ok_or_else(invalid_attributes)?;
-            $kernels::dequantize(call.input(0)?, call.input(1)?, call.input(2)?, quantization)
+            $kernels::dequantize(call.input(0)?, call.input(1)?, call.inputs().get(2), quantization)
         });
         single!(builder, key, Conv2d, |call: &KernelCall<'_>| {
             let (has_bias, stride, padding, dilation, groups) = attributes!(
@@ -677,7 +677,7 @@ fn register_interpreted_kernels(builder: &mut RegistryBuilder) {
     }
 }
 
-// CPU operations whose native kernels compute only in `F32` and `F64`, which half precision widens to.
+/// CPU operations whose native kernels compute only in `F32` and `F64`, which half precision widens to.
 const CPU_WIDENED: &[Operation] = &[
     Operation::Conv2d,
     Operation::MaxPool2d,
@@ -687,7 +687,7 @@ const CPU_WIDENED: &[Operation] = &[
     Operation::ScaledDotProductAttention,
 ];
 
-// Half-precision operands of an operation whose native kernel computes only in `F32` compute in `F32` and round their results, as PyTorch's CPU computes them.
+/// Half-precision operands of an operation whose native kernel computes only in `F32` compute in `F32` and round their results, as `PyTorch`'s CPU computes them.
 fn register_widened_kernels(
     builder: &mut RegistryBuilder,
     key: DispatchKey,
@@ -733,7 +733,7 @@ fn register_widened_kernels(
     }
 }
 
-// Head repeats of types the native `F32` kernels do not hold are an expanded view's copy, which holds every type.
+/// Head repeats of types the native `F32` kernels do not hold are an expanded view's copy, which holds every type.
 fn register_composed_kernels(builder: &mut RegistryBuilder, key: DispatchKey) {
     if let Some(native) = builder.registered(Operation::RepeatKv, key) {
         builder.kernel(
@@ -762,7 +762,7 @@ fn register_composed_kernels(builder: &mut RegistryBuilder, key: DispatchKey) {
     }
 }
 
-// Runs the decompositions of calls whose inputs the native kernels of `operations` do not compute.
+/// Runs the decompositions of calls whose inputs the native kernels of `operations` do not compute.
 fn register_decomposed_fallbacks(
     builder: &mut RegistryBuilder,
     key: DispatchKey,

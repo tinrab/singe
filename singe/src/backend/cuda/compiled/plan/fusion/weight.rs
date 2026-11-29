@@ -12,6 +12,7 @@ use crate::{
             provider_selection::{KernelChoice, Operand, matmul_kernel},
         },
         registry::{Operation, OperationAttributes, QuantizationAttributes},
+        spec,
     },
     data_type::DataType,
     error::Result,
@@ -23,7 +24,7 @@ use crate::{
 pub struct DequantizedWeight {
     pub quantized: ValueId,
     pub scale: ValueId,
-    pub zero_point: ValueId,
+    pub zero_point: Option<ValueId>,
     pub attributes: QuantizationAttributes,
     /// The type a cast converts the dequantized weight to before the product.
     pub rounded: Option<DataType>,
@@ -58,14 +59,26 @@ pub fn dequantized_weights<S: BuildHasher, T: BuildHasher>(
         let Ok(operation) = ir.required_operation_for_value(id) else {
             continue;
         };
-        let (Some(Operation::Dequantize), Some(attributes), [quantized, scale, zero_point]) = (
+        let (Some(Operation::Dequantize), Some(attributes), [quantized, scale, zero_point @ ..]) = (
             operation.opcode(),
             operation.attributes().quantization().copied(),
             operation.inputs(),
         ) else {
             continue;
         };
-        if attributes.block_size.is_some() || ir.required_value_shape(*quantized)?.rank() != 2 {
+        let zero_point = zero_point.first().copied();
+        let zero_point_type = zero_point
+            .map(|zero_point| ir.required_value_data_type(zero_point))
+            .transpose()?;
+        if ir.required_value_shape(*quantized)?.rank() != 2
+            || !spec::can_dequantize(
+                ir.required_value_data_type(*quantized)?,
+                attributes.packed.is_some(),
+                zero_point.is_some(),
+            )
+            || !spec::is_dequantized_type(ir.required_value_data_type(*scale)?)
+            || zero_point_type.is_some_and(|data_type| !spec::is_zero_point_type(data_type))
+        {
             continue;
         }
 
@@ -110,7 +123,14 @@ pub fn dequantized_weights<S: BuildHasher, T: BuildHasher>(
         let Some(matmul) = matmul else {
             continue;
         };
-        if !generated(ir, matmul, lowering_plan, library_matmuls)? {
+        // Blocks run along the contraction: the input features of a weight the matmul reads transposed.
+        if attributes.block_size.is_some()
+            && attributes.axis.map(|axis| axis.rem_euclid(2)) != Some(i64::from(transposed))
+        {
+            continue;
+        }
+
+        if !fused(ir, matmul, lowering_plan, library_matmuls)? {
             continue;
         }
 
@@ -119,7 +139,7 @@ pub fn dequantized_weights<S: BuildHasher, T: BuildHasher>(
             DequantizedWeight {
                 quantized: *quantized,
                 scale: *scale,
-                zero_point: *zero_point,
+                zero_point,
                 attributes,
                 rounded,
                 transposed,
@@ -128,6 +148,38 @@ pub fn dequantized_weights<S: BuildHasher, T: BuildHasher>(
         );
     }
     Ok(weights)
+}
+
+/// The most rows a quantized matmul reads its weight compressed for without tuning, as llama.cpp's and transformers' GEMV paths take a decode step of up to 8 rows.
+const FUSED_ROWS: i64 = 8;
+
+/// Whether matmul `id` of a dequantized weight runs fused, reading the weight compressed: a program's or tuning's choice, else a step of up to `FUSED_ROWS` rows, whose product costs less than dequantizing the whole weight first.
+fn fused(
+    ir: &Graph,
+    id: ValueId,
+    lowering_plan: &LoweringPlan,
+    library_matmuls: Option<&HashSet<ValueId>>,
+) -> Result<bool> {
+    if !lowering_plan.should_try_provider(id, CudaGraphProvider::Kernel) {
+        return Ok(false);
+    }
+
+    let operation = ir.required_operation_for_value(id)?;
+    let rows = match operation.inputs().first() {
+        Some(&lhs) => {
+            let shape = ir.required_value_shape(lhs)?;
+            let dimensions = shape.dimensions();
+            dimensions[..dimensions.len().saturating_sub(1)]
+                .iter()
+                .product::<i64>()
+        }
+        None => return Ok(false),
+    };
+    if library_matmuls.is_none() && rows <= FUSED_ROWS {
+        return Ok(true);
+    }
+
+    generated(ir, id, lowering_plan, library_matmuls)
 }
 
 /// Returns whether matmul `id` runs as a generated kernel: the lowering policy allows no library for it, or provider tuning, measuring its operands now when it has not, chose the generated kernel over the libraries.

@@ -15,7 +15,10 @@ pub use self::{
     report::operation_support_table,
 };
 use crate::{
-    backend::registry::{AliasBehavior, OperandRole, Operation, OperationExecutorFamily, table},
+    backend::{
+        registry::{AliasBehavior, OperandRole, Operation, OperationExecutorFamily, table},
+        spec,
+    },
     data_type::DataType,
     scalar::{Scalar, ScalarPromotion},
     value::ValueSpec,
@@ -65,7 +68,7 @@ pub enum CudaGraphProvider {
 }
 
 impl CudaGraphProvider {
-    // Whether this provider calls a library rather than running generated code.
+    /// Whether this provider calls a library rather than running generated code.
     #[must_use]
     pub const fn is_library(self) -> bool {
         matches!(
@@ -75,7 +78,7 @@ impl CudaGraphProvider {
     }
 }
 
-// CUDA graph providers and what each library among them may run, as the graph passes read them, since they run before any backend does.
+/// CUDA graph providers and what each library among them may run, as the graph passes read them, since they run before any backend does.
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub struct CudaGraphProviderSet {
     providers: u16,
@@ -105,7 +108,7 @@ impl CudaGraphProviderSet {
         }
     }
 
-    // Adds `provider`, with all it may run if it is a library.
+    /// Adds `provider`, with all it may run if it is a library.
     #[must_use]
     pub const fn with(self, provider: CudaGraphProvider) -> Self {
         let features = match provider {
@@ -122,7 +125,7 @@ impl CudaGraphProviderSet {
         }
     }
 
-    // Adds what `feature` names, which adds its library if this set has none of it yet.
+    /// Adds what `feature` names, which adds its library if this set has none of it yet.
     #[must_use]
     pub const fn with_feature(self, feature: LibraryFeature) -> Self {
         Self {
@@ -131,7 +134,7 @@ impl CudaGraphProviderSet {
         }
     }
 
-    // Removes every library, leaving aliases, kernels, and fusion as they are.
+    /// Removes every library, leaving aliases, kernels, and fusion as they are.
     #[must_use]
     pub const fn without_libraries(self) -> Self {
         Self {
@@ -140,14 +143,14 @@ impl CudaGraphProviderSet {
         }
     }
 
-    // Whether any of `provider` is in this set, which says nothing about what it may run.
+    /// Whether any of `provider` is in this set, which says nothing about what it may run.
     #[must_use]
     pub const fn contains(self, provider: CudaGraphProvider) -> bool {
         self.providers & (1 << provider as u16) != 0
     }
 
-    // Whether `provider` may run `operation`.
-    // A pair no feature names is only as allowed as its provider.
+    /// Whether `provider` may run `operation`.
+    /// A pair no feature names is only as allowed as its provider.
     #[must_use]
     pub const fn allows(self, provider: CudaGraphProvider, operation: Operation) -> bool {
         self.contains(provider)
@@ -380,6 +383,13 @@ impl OperationSupport {
                             ) && *data_type == DataType::I32)
                     }
                     OperandRole::Condition => *data_type == DataType::Bool,
+                    // Dequantization takes scales and zero points as checkpoints store them.
+                    OperandRole::Scale if self.operation == Operation::Dequantize => {
+                        spec::is_dequantized_type(*data_type)
+                    }
+                    OperandRole::ZeroPoint if self.operation == Operation::Dequantize => {
+                        spec::is_zero_point_type(*data_type)
+                    }
                     OperandRole::Scale => *data_type == DataType::F32,
                     OperandRole::ZeroPoint | OperandRole::Generator => *data_type == DataType::I64,
                     _ => self.supports_input_data_type(execution, *data_type),

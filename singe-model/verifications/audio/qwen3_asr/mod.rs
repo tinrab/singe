@@ -1,4 +1,4 @@
-// Qwen3-ASR, transcribing a clip and answering an instruction about one greedily, as `verify.py` does both with `transformers`' `generate`.
+//! Qwen3-ASR, transcribing a clip and answering an instruction about one greedily, as `verify.py` does both with `transformers`' `generate`.
 
 use singe_model::task::{
     audio::automatic_speech_recognition::AutomaticSpeechRecognitionPipeline,

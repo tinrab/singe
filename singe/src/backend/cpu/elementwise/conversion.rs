@@ -21,18 +21,18 @@ use crate::{
 pub struct QuantizationParameters {
     problem: QuantizationProblem,
     scales: Vec<f32>,
-    zero_points: Vec<i64>,
+    zero_points: Option<Vec<f64>>,
 }
 
 impl QuantizationParameters {
-    /// Reads the scale and zero point tensors of quantizing a tensor of shape `shape` as `attributes` describe.
+    /// Reads the scale and zero point tensors of quantizing a tensor of shape `shape` as `attributes` describe; scales of any floating type read as `F32`, and zero points of any integer or floating type as `F64`.
     pub fn create(
         shape: &Shape,
         scale: &Tensor,
-        zero_point: &Tensor,
+        zero_point: Option<&Tensor>,
         attributes: QuantizationAttributes,
     ) -> Result<Self> {
-        for parameter in [scale, zero_point] {
+        for parameter in [Some(scale), zero_point].into_iter().flatten() {
             if parameter.device() != Device::Cpu {
                 return Err(cpu_device_mismatch(
                     "cpu quantization parameter",
@@ -42,26 +42,27 @@ impl QuantizationParameters {
         }
         Ok(Self {
             problem: quantization_problem(shape, attributes.axis, attributes.block_size)?,
-            scales: scale.to_vec::<f32>()?,
-            zero_points: zero_point.to_vec::<i64>()?,
+            scales: cast(scale, DataType::F32)?.to_vec::<f32>()?,
+            zero_points: zero_point
+                .map(|zero_point| cast(zero_point, DataType::F64)?.to_vec::<f64>())
+                .transpose()?,
         })
     }
 
-    /// Returns the checked scale and the zero point of the input element at row-major index `linear`.
-    pub fn at(&self, linear: usize) -> Result<(f32, i64)> {
+    /// Returns the scale and the zero point, 0 when there is none, of the input element at row-major index `linear`.
+    pub fn at(&self, linear: usize) -> Result<(f32, f64)> {
         let index = self.problem.parameter_index(linear);
         let scale = *self
             .scales
             .get(index)
-            .ok_or_else(|| Error::missing_input("at"))?;
-        validate_quantization_scale(scale)?;
-        Ok((
-            scale,
-            *self
-                .zero_points
+            .ok_or_else(|| Error::missing_input("quantization scale"))?;
+        let zero_point = match &self.zero_points {
+            Some(zero_points) => *zero_points
                 .get(index)
-                .ok_or_else(|| Error::missing_input("at"))?,
-        ))
+                .ok_or_else(|| Error::missing_input("quantization zero point"))?,
+            None => 0.0,
+        };
+        Ok((scale, zero_point))
     }
 }
 
@@ -95,9 +96,9 @@ pub fn quantized_value(value: f32, scale: f32, zero_point: i64, min: i64, max: i
     quantized.clamp(min, max)
 }
 
-pub fn dequantized_value(value: i64, scale: f32, zero_point: i64) -> Result<f32> {
-    let adjusted = i128::from(value) - i128::from(zero_point);
-    let adjusted = adjusted
+/// An 8-bit value and an integer zero point subtract exactly in `F64`, as a floating zero point does to the precision the output keeps.
+pub fn dequantized_value(value: i64, scale: f32, zero_point: f64) -> Result<f32> {
+    let adjusted = (value.to_f64().unwrap_or_default() - zero_point)
         .to_f32()
         .ok_or_else(|| Error::out_of_range("cpu dequantize adjusted value"))?;
     Ok(adjusted * scale)
@@ -152,7 +153,8 @@ pub fn quantize(
         return Err(Error::unsupported_data_type("cpu quantize"));
     }
 
-    let parameters = QuantizationParameters::create(input.shape(), scale, zero_point, attributes)?;
+    let parameters =
+        QuantizationParameters::create(input.shape(), scale, Some(zero_point), attributes)?;
     let values = input.to_vec::<f32>()?;
     let (min, max) = match attributes.data_type {
         Some(DataType::I8) => (i64::from(i8::MIN), i64::from(i8::MAX)),
@@ -164,6 +166,9 @@ pub fn quantize(
         .enumerate()
         .map(|(linear, &value)| {
             let (scale, zero_point) = parameters.at(linear)?;
+            validate_quantization_scale(scale)?;
+            // Quantizing takes integer zero points only, which `F64` holds exactly.
+            let zero_point = zero_point.to_i64().unwrap_or_default();
             Ok(quantized_value(value, scale, zero_point, min, max))
         })
         .collect::<Result<Vec<_>>>()?;
@@ -183,51 +188,52 @@ pub fn quantize(
     }
 }
 
-/// Dequantizes an `I8` or `U8` tensor to `F32` with scales and zero points per tensor, channel, or block.
+/// Dequantizes an `I8`, `U8`, or FP8 tensor with scales and optional zero points per tensor, channel, or block, into the floating type the attributes name, `F32` by default.
 pub fn dequantize(
     input: &Tensor,
     scale: &Tensor,
-    zero_point: &Tensor,
+    zero_point: Option<&Tensor>,
     attributes: QuantizationAttributes,
 ) -> Result<Tensor> {
     if input.device() != Device::Cpu {
         return Err(cpu_device_mismatch("cpu dequantize input", input.device()));
     }
 
-    if let Some(format) = attributes.packed {
-        return dequantize_packed(input, scale, zero_point, attributes, format);
-    }
-
-    let parameters = QuantizationParameters::create(input.shape(), scale, zero_point, attributes)?;
-    let values = match input.data_type() {
-        DataType::I8 => input
-            .to_vec::<i8>()?
-            .into_iter()
-            .map(i64::from)
-            .collect::<Vec<_>>(),
-        DataType::U8 => input
-            .to_vec::<u8>()?
-            .into_iter()
-            .map(i64::from)
-            .collect::<Vec<_>>(),
-        _ => return Err(Error::unsupported_data_type("cpu dequantize")),
+    let output = if let Some(format) = attributes.packed {
+        dequantize_packed(input, scale, zero_point, attributes, format)?
+    } else {
+        let parameters =
+            QuantizationParameters::create(input.shape(), scale, zero_point, attributes)?;
+        let values = match input.data_type() {
+            DataType::I8 | DataType::U8 => cast(input, DataType::I64)?
+                .to_vec::<i64>()?
+                .into_iter()
+                .enumerate()
+                .map(|(linear, value)| {
+                    let (scale, zero_point) = parameters.at(linear)?;
+                    dequantized_value(value, scale, zero_point)
+                })
+                .collect::<Result<Vec<_>>>()?,
+            DataType::F8E4M3 | DataType::F8E5M2 if parameters.zero_points.is_none() => {
+                cast(input, DataType::F32)?
+                    .to_vec::<f32>()?
+                    .into_iter()
+                    .enumerate()
+                    .map(|(linear, value)| Ok(value * parameters.at(linear)?.0))
+                    .collect::<Result<Vec<_>>>()?
+            }
+            _ => return Err(Error::unsupported_data_type("cpu dequantize")),
+        };
+        Tensor::from_vec(Device::Cpu, input.shape().clone(), values)?
     };
-    let output = values
-        .iter()
-        .enumerate()
-        .map(|(linear, &value)| {
-            let (scale, zero_point) = parameters.at(linear)?;
-            dequantized_value(value, scale, zero_point)
-        })
-        .collect::<Result<Vec<_>>>()?;
-    Tensor::from_vec(Device::Cpu, input.shape().clone(), output)
+    cast(&output, attributes.data_type.unwrap_or(DataType::F32))
 }
 
 /// Dequantizes an `I8` or `U8` tensor whose bytes each pack two 4-bit values along the last axis, low nibble first, into an `F32` tensor with that axis doubled.
 fn dequantize_packed(
     input: &Tensor,
     scale: &Tensor,
-    zero_point: &Tensor,
+    zero_point: Option<&Tensor>,
     attributes: QuantizationAttributes,
     format: PackedFormat,
 ) -> Result<Tensor> {
@@ -246,7 +252,7 @@ fn dequantize_packed(
         .map(|linear| {
             let (scale, zero_point) = parameters.at(linear)?;
             let value = unpacked_value(bytes[linear / 2], linear % 2, input.data_type(), format);
-            Ok((value - zero_point as f32) * scale)
+            Ok((value - zero_point.to_f32().unwrap_or_default()) * scale)
         })
         .collect::<Result<Vec<_>>>()?;
     Tensor::from_vec(Device::Cpu, shape, output)

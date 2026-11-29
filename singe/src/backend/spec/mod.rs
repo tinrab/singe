@@ -24,8 +24,8 @@ pub use self::{
         validate_conv2d_bias, validate_normalization_parameters,
     },
     quantization::{
-        QuantizationGranularity, QuantizationProblem, quantization_problem, unpacked_shape,
-        unpacked_value,
+        QuantizationGranularity, QuantizationProblem, can_dequantize, is_dequantized_type,
+        is_zero_point_type, quantization_problem, unpacked_shape, unpacked_value,
     },
     reduction::{ReductionProblem, reduction_problem, selects_topk, softmax_problem, topk_problem},
     shape::{
@@ -103,7 +103,7 @@ pub fn validate_non_negative(name: &'static str, value: i64) -> Result<()> {
     Err(Error::out_of_range(name))
 }
 
-// Whether cuFFT transforms a real signal of `length` points of `data_type`: `F32` and `F64` signals long enough that the basis matmul's quadratic cost shows; shorter ones run as one matmul with the basis on tensor cores.
+/// Whether cuFFT transforms a real signal of `length` points of `data_type`: `F32` and `F64` signals long enough that the basis matmul's quadratic cost shows; shorter ones run as one matmul with the basis on tensor cores.
 #[must_use]
 pub fn transforms_with_cufft(length: i64, data_type: DataType) -> bool {
     length >= 512 && matches!(data_type, DataType::F32 | DataType::F64)

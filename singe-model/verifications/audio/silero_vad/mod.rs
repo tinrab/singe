@@ -1,4 +1,4 @@
-// Silero VAD v5, each 32 ms window's probability of speech over a clip and over a clip with pauses, as `verify.py` runs its ONNX file in onnxruntime, window by window with the state carried.
+//! Silero VAD v5, each 32 ms window's probability of speech over a clip and over a clip with pauses, as `verify.py` runs its ONNX file in onnxruntime, window by window with the state carried.
 
 use anyhow::Result;
 use serde::Deserialize;

@@ -3,16 +3,17 @@ use crate::{
         ASSIGN_OPERANDS, ATTENTION_LSE_OUTPUTS, AliasBehavior, BATCH_NORM_OPERANDS,
         BINARY_OPERANDS, CAUSAL_CONV1D_OPERANDS, CAUSAL_CONV1D_STATE_OPERANDS,
         CONTRACTION_OPERANDS, CONV2D_OPERANDS, ClampAttributes, DEFORMABLE_ATTENTION_OPERANDS,
-        EMBEDDING_OPERANDS, GATED_DELTA_RULE_OPERANDS, GROUPED_MATMUL_OPERANDS,
-        INDEX_LEADING_OPERANDS, INDEX_OUTPUT, INDEX_PUT_LEADING_OPERANDS, INDEX_SELECT_OPERANDS,
-        INDEX_WRITE_LEADING_OPERANDS, LAYER_NORM_OPERANDS, LERP_OPERANDS, LSE_OUTPUT, MASK_OUTPUT,
-        MATMUL_OPERANDS, NO_OUTPUTS, OperandRole, OperandSchema, OperationAttributeKind,
-        OperationAttributes, OperationExecutorFamily, OutputRole, PAGED_ATTENTION_OPERANDS,
-        PAGED_MLA_ATTENTION_OPERANDS, QUANTIZE_OPERANDS, QUANTIZED_MATMUL_OPERANDS,
-        RANDOM_OPERANDS, RECURRENCE_OUTPUTS, RESAMPLE_LINEAR_OPERANDS, ROTARY_EMBEDDING_OPERANDS,
-        ReductionAttributes, SAMPLING_OPERANDS, SCALED_DOT_PRODUCT_ATTENTION_OPERANDS,
-        SCALED_MATMUL_OPERANDS, SCATTER_OPERANDS, SELECTIVE_SCAN_OPERANDS, STATE_OUTPUT,
-        SortAttributes, TERNARY_WHERE_OPERANDS, TOPK_OUTPUTS, UNARY_OPERANDS, VALUE_OUTPUT,
+        DEQUANTIZE_OPERANDS, EMBEDDING_OPERANDS, GATED_DELTA_RULE_OPERANDS,
+        GROUPED_MATMUL_OPERANDS, INDEX_LEADING_OPERANDS, INDEX_OUTPUT, INDEX_PUT_LEADING_OPERANDS,
+        INDEX_SELECT_OPERANDS, INDEX_WRITE_LEADING_OPERANDS, LAYER_NORM_OPERANDS, LERP_OPERANDS,
+        LSE_OUTPUT, MASK_OUTPUT, MATMUL_OPERANDS, NO_OUTPUTS, OperandRole, OperandSchema,
+        OperationAttributeKind, OperationAttributes, OperationExecutorFamily, OutputRole,
+        PAGED_ATTENTION_OPERANDS, PAGED_MLA_ATTENTION_OPERANDS, QUANTIZE_OPERANDS,
+        QUANTIZED_MATMUL_OPERANDS, RANDOM_OPERANDS, RECURRENCE_OUTPUTS, RESAMPLE_LINEAR_OPERANDS,
+        ROTARY_EMBEDDING_OPERANDS, ReductionAttributes, SAMPLING_OPERANDS,
+        SCALED_DOT_PRODUCT_ATTENTION_OPERANDS, SCALED_MATMUL_OPERANDS, SCATTER_OPERANDS,
+        SELECTIVE_SCAN_OPERANDS, STATE_OUTPUT, SortAttributes, TERNARY_WHERE_OPERANDS,
+        TOPK_OUTPUTS, UNARY_OPERANDS, VALUE_OUTPUT,
         infer::{self, InferenceRule},
         support::OperationSupportProfile,
     },
@@ -1432,7 +1433,7 @@ operation_table! {
         method: indexed(index_select),
         onnx: None,
     },
-    // Resamples one axis linearly: each output point blends the input points at its lower and upper indices, `low + (high - low) · weight`.
+    /// Resamples one axis linearly: each output point blends the input points at its lower and upper indices, `low + (high - low) · weight`.
     ResampleLinear {
         name: "resample_linear",
         support: DecomposedInGraphs,
@@ -1446,7 +1447,7 @@ operation_table! {
         method: none,
         onnx: None,
     },
-    // Resizes the last two axes, as `Tensor::interpolate` computes it.
+    /// Resizes the last two axes, as `Tensor::interpolate` computes it.
     Resize {
         name: "resize",
         support: DecomposedInGraphs,
@@ -1698,7 +1699,7 @@ operation_table! {
         method: none,
         onnx: None,
     },
-    // Rotates the halves of each head's last axis against each other by cosine and sine tables of the input's type: `concat(first · cos − second · sin, second · cos + first · sin)`.
+    /// Rotates the halves of each head's last axis against each other by cosine and sine tables of the input's type: `concat(first · cos − second · sin, second · cos + first · sin)`.
     RotaryHalves {
         name: "rotary_halves",
         support: DecomposedInGraphs,
@@ -1768,7 +1769,7 @@ operation_table! {
         method: none,
         onnx: None,
     },
-    // Convolves each sequence's real rows, `[T, C]`, with per-channel taps, `[C, K]`, after the `K − 1` inputs its state holds, `[S, C, K − 1]`, or zeros for a sequence starting at position zero; other rows are zero.
+    /// Convolves each sequence's real rows, `[T, C]`, with per-channel taps, `[C, K]`, after the `K − 1` inputs its state holds, `[S, C, K − 1]`, or zeros for a sequence starting at position zero; other rows are zero.
     CausalConv1d {
         name: "causal_conv1d",
         support: StateRecurrence,
@@ -1782,7 +1783,7 @@ operation_table! {
         method: none,
         onnx: None,
     },
-    // Returns a causal convolution's state after the step: each sequence's last `K − 1` inputs, or its state as it was when the step has no real rows of it.
+    /// Returns a causal convolution's state after the step: each sequence's last `K − 1` inputs, or its state as it was when the step has no real rows of it.
     CausalConv1dState {
         name: "causal_conv1d_state",
         support: StateRecurrence,
@@ -1796,8 +1797,8 @@ operation_table! {
         method: none,
         onnx: None,
     },
-    // Runs the gated delta rule over each sequence's real rows, token by token from its state, `[S, H, Dk, Dv]` in `F32`, or zeros for a sequence starting at position zero: decay the state by `exp(g)`, write `beta · (v − read)` at the key, and read it at the query; other rows are zero.
-    // Its results are the output and the state the step leaves, a sequence's state as it was when the step has no real rows of it.
+    /// Runs the gated delta rule over each sequence's real rows, token by token from its state, `[S, H, Dk, Dv]` in `F32`, or zeros for a sequence starting at position zero: decay the state by `exp(g)`, write `beta · (v − read)` at the key, and read it at the query; other rows are zero.
+    /// Its results are the output and the state the step leaves, a sequence's state as it was when the step has no real rows of it.
     GatedDeltaRule {
         name: "gated_delta_rule",
         support: StateRecurrence,
@@ -1811,7 +1812,7 @@ operation_table! {
         method: none,
         onnx: None,
     },
-    // Returns the gated delta rule's output alone, as graph capture records the operation's first result.
+    /// Returns the gated delta rule's output alone, as graph capture records the operation's first result.
     GatedDeltaRuleOutput {
         name: "gated_delta_rule_output",
         support: StateRecurrence,
@@ -1825,7 +1826,7 @@ operation_table! {
         method: none,
         onnx: None,
     },
-    // Returns the gated delta rule's state alone, as graph capture records the operation's second result.
+    /// Returns the gated delta rule's state alone, as graph capture records the operation's second result.
     GatedDeltaRuleState {
         name: "gated_delta_rule_state",
         support: StateRecurrence,
@@ -1839,8 +1840,8 @@ operation_table! {
         method: none,
         onnx: None,
     },
-    // Runs a diagonal linear recurrence over each sequence's real rows, token by token from its state, `[S, H, P, N]` in `F32`, or zeros for a sequence starting at position zero: each state entry decays by `exp(decay · A)` and takes `strength · x · B`, and the output reads the state against `C`; other rows are zero.
-    // Its results are the output and the state the step leaves, a sequence's state as it was when the step has no real rows of it.
+    /// Runs a diagonal linear recurrence over each sequence's real rows, token by token from its state, `[S, H, P, N]` in `F32`, or zeros for a sequence starting at position zero: each state entry decays by `exp(decay · A)` and takes `strength · x · B`, and the output reads the state against `C`; other rows are zero.
+    /// Its results are the output and the state the step leaves, a sequence's state as it was when the step has no real rows of it.
     SelectiveScan {
         name: "selective_scan",
         support: StateRecurrence,
@@ -1854,7 +1855,7 @@ operation_table! {
         method: none,
         onnx: None,
     },
-    // Returns the selective scan's output alone, as graph capture records the operation's first result.
+    /// Returns the selective scan's output alone, as graph capture records the operation's first result.
     SelectiveScanOutput {
         name: "selective_scan_output",
         support: StateRecurrence,
@@ -1868,7 +1869,7 @@ operation_table! {
         method: none,
         onnx: None,
     },
-    // Returns the selective scan's state alone, as graph capture records the operation's second result.
+    /// Returns the selective scan's state alone, as graph capture records the operation's second result.
     SelectiveScanState {
         name: "selective_scan_state",
         support: StateRecurrence,
@@ -1882,9 +1883,9 @@ operation_table! {
         method: none,
         onnx: None,
     },
-    // Samples multi-scale value maps at learned points and sums the samples by their weights, as Deformable DETR's attention does.
-    // The value is `[B, S, heads, C]`, every level's map flattened and concatenated, with level `l` of `shapes[l]`, `(height, width)`, starting at row `starts[l]`.
-    // Each point of `locations`, `[B, Q, heads, L, P, 2]` as `(x, y)` in `[0, 1]`, samples its level bilinearly with zeros outside it, as `grid_sample` does without aligned corners, and `weights`, `[B, Q, heads, L, P]`, scale the samples, giving `[B, Q, heads · C]`.
+    /// Samples multi-scale value maps at learned points and sums the samples by their weights, as Deformable DETR's attention does.
+    /// The value is `[B, S, heads, C]`, every level's map flattened and concatenated, with level `l` of `shapes[l]`, `(height, width)`, starting at row `starts[l]`.
+    /// Each point of `locations`, `[B, Q, heads, L, P, 2]` as `(x, y)` in `[0, 1]`, samples its level bilinearly with zeros outside it, as `grid_sample` does without aligned corners, and `weights`, `[B, Q, heads, L, P]`, scale the samples, giving `[B, Q, heads · C]`.
     DeformableAttention {
         name: "deformable_attention",
         support: Sampling,
@@ -1996,14 +1997,17 @@ operation_table! {
         method: none,
         onnx: None,
     },
-    /// Converts quantized values using their scale and zero point.
+    /// Converts quantized values using their scale and optional zero point, as ONNX's `DequantizeLinear` from opset 21 does.
     Dequantize {
         name: "dequantize",
         support: Dequantize,
         family: Shape,
         elementwise: None,
         attributes: Quantization,
-        operands: OperandSchema::Fixed(QUANTIZE_OPERANDS),
+        operands: OperandSchema::TrailingOptional {
+            required: DEQUANTIZE_OPERANDS,
+            optional: OperandRole::ZeroPoint,
+        },
         infer: quantization,
         outputs: VALUE_OUTPUT,
         alias: None,

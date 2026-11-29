@@ -1,6 +1,6 @@
-// Runs each model's verification: its cases through Singe's pipelines, compared with the outputs the reference libraries gave on them, each timed.
-// `cargo test -p singe-model --features cuda_13_4 --test verifications -- [FILTER]` runs the cases whose `model/case` labels contain `FILTER`, such as `text/bert` or `bert/ranking`; `just verify FILTER` also runs their Python side.
-// It fails when a case fails, or when no case ran.
+//! Runs each model's verification: its cases through Singe's pipelines, compared with the outputs the reference libraries gave on them, each timed.
+//! `cargo test -p singe-model --features cuda_13_4 --test verifications -- [FILTER]` runs the cases whose `model/case` labels contain `FILTER`, such as `text/bert` or `bert/ranking`; `just verify FILTER` also runs their Python side.
+//! It fails when a case fails, or when no case ran.
 
 mod audio;
 mod diffusion;

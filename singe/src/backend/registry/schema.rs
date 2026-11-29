@@ -172,7 +172,7 @@ pub const INDEX_LEADING_OPERANDS: &[OperandRole] = &[OperandRole::Input];
 /// The written tensor and the values written, which `index_put` operands follow with one `I64` index tensor per indexed dimension.
 pub const INDEX_PUT_LEADING_OPERANDS: &[OperandRole] = &[OperandRole::Input, OperandRole::Source];
 
-// The destination an in-place index write changes, and the values it writes.
+/// The destination an in-place index write changes, and the values it writes.
 pub const INDEX_WRITE_LEADING_OPERANDS: &[OperandRole] =
     &[OperandRole::Destination, OperandRole::Source];
 
@@ -182,6 +182,9 @@ pub const QUANTIZE_OPERANDS: &[OperandRole] = &[
     OperandRole::Scale,
     OperandRole::ZeroPoint,
 ];
+
+/// A quantized tensor and its scale, which an optional zero point follows.
+pub const DEQUANTIZE_OPERANDS: &[OperandRole] = &[OperandRole::Input, OperandRole::Scale];
 
 /// Two quantized matrices followed by each one's scale and zero point.
 pub const QUANTIZED_MATMUL_OPERANDS: &[OperandRole] = &[
@@ -222,7 +225,7 @@ pub const CONTRACTION_OPERANDS: &[OperandRole] =
 /// Selection operands ordered as input values and integer indices.
 pub const INDEX_SELECT_OPERANDS: &[OperandRole] = &[OperandRole::Input, OperandRole::Indices];
 
-// Linear resampling's operands: the input, each output point's lower and upper source points, and its weight toward the upper one.
+/// Linear resampling's operands: the input, each output point's lower and upper source points, and its weight toward the upper one.
 pub const RESAMPLE_LINEAR_OPERANDS: &[OperandRole] = &[
     OperandRole::Input,
     OperandRole::Indices,
@@ -260,7 +263,7 @@ pub const PAGED_ATTENTION_OPERANDS: &[OperandRole] = &[
     OperandRole::Indices,
 ];
 
-// A causal convolution's inputs and per-channel taps, its state, and the step's query offsets, real token counts, and positions.
+/// A causal convolution's inputs and per-channel taps, its state, and the step's query offsets, real token counts, and positions.
 pub const CAUSAL_CONV1D_OPERANDS: &[OperandRole] = &[
     OperandRole::Input,
     OperandRole::Weight,
@@ -270,7 +273,7 @@ pub const CAUSAL_CONV1D_OPERANDS: &[OperandRole] = &[
     OperandRole::Indices,
 ];
 
-// A causal convolution's inputs and state, and the step's query offsets, real token counts, and positions.
+/// A causal convolution's inputs and state, and the step's query offsets, real token counts, and positions.
 pub const CAUSAL_CONV1D_STATE_OPERANDS: &[OperandRole] = &[
     OperandRole::Input,
     OperandRole::Input,
@@ -279,7 +282,7 @@ pub const CAUSAL_CONV1D_STATE_OPERANDS: &[OperandRole] = &[
     OperandRole::Indices,
 ];
 
-// The gated delta rule's queries, keys, values, decays, write strengths, state, and the step's query offsets, real token counts, and positions.
+/// The gated delta rule's queries, keys, values, decays, write strengths, state, and the step's query offsets, real token counts, and positions.
 pub const GATED_DELTA_RULE_OPERANDS: &[OperandRole] = &[
     OperandRole::Input,
     OperandRole::Key,
@@ -292,7 +295,7 @@ pub const GATED_DELTA_RULE_OPERANDS: &[OperandRole] = &[
     OperandRole::Indices,
 ];
 
-// A selective scan's inputs, decays, strengths, state matrix, input and output projections, state, and the sequences' spans.
+/// A selective scan's inputs, decays, strengths, state matrix, input and output projections, state, and the sequences' spans.
 pub const SELECTIVE_SCAN_OPERANDS: &[OperandRole] = &[
     OperandRole::Input,
     OperandRole::Input,
@@ -314,14 +317,14 @@ pub const DEFORMABLE_ATTENTION_OPERANDS: &[OperandRole] = &[
     OperandRole::Weight,
 ];
 
-// A grouped matmul's rows, its groups' weights, and the group offsets.
+/// A grouped matmul's rows, its groups' weights, and the group offsets.
 pub const GROUPED_MATMUL_OPERANDS: &[OperandRole] = &[
     OperandRole::Input,
     OperandRole::Weight,
     OperandRole::Indices,
 ];
 
-// Latent attention's queries without and with positions, its latent and positional caches, and the query offsets, page offsets, pages, and last page lengths.
+/// Latent attention's queries without and with positions, its latent and positional caches, and the query offsets, page offsets, pages, and last page lengths.
 pub const PAGED_MLA_ATTENTION_OPERANDS: &[OperandRole] = &[
     OperandRole::Input,
     OperandRole::Input,
@@ -354,9 +357,9 @@ pub enum OutputRole {
     Indices,
     /// A mask tensor with data type [`DataType::Bool`].
     Mask,
-    // The `F32` log-sum-exp of each row an attention normalizes.
+    /// The `F32` log-sum-exp of each row an attention normalizes.
     LogSumExp,
-    // The `F32` state a recurrence leaves.
+    /// The `F32` state a recurrence leaves.
     State,
 }
 
@@ -436,16 +439,16 @@ pub const INDEX_OUTPUT: &[OutputRole] = &[OutputRole::Indices];
 /// Top-k outputs ordered as selected values and signed 64-bit indices.
 pub const TOPK_OUTPUTS: &[OutputRole] = &[OutputRole::Output, OutputRole::Indices];
 
-// The attention output and the base-two log-sum-exp of each row's scaled scores.
+/// The attention output and the base-two log-sum-exp of each row's scaled scores.
 pub const ATTENTION_LSE_OUTPUTS: &[OutputRole] = &[OutputRole::Output, OutputRole::LogSumExp];
 
-// A log-sum-exp alone.
+/// A log-sum-exp alone.
 pub const LSE_OUTPUT: &[OutputRole] = &[OutputRole::LogSumExp];
 
-// A recurrence's output and the `F32` state it leaves.
+/// A recurrence's output and the `F32` state it leaves.
 pub const RECURRENCE_OUTPUTS: &[OutputRole] = &[OutputRole::Output, OutputRole::State];
 
-// A recurrence's `F32` state alone.
+/// A recurrence's `F32` state alone.
 pub const STATE_OUTPUT: &[OutputRole] = &[OutputRole::State];
 
 /// One Boolean mask output.

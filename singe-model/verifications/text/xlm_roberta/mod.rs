@@ -1,4 +1,4 @@
-// XLM-RoBERTa, filling masks in two languages, as `verify.py` fills them with `transformers`' fill-mask pipeline.
+//! XLM-RoBERTa, filling masks in two languages, as `verify.py` fills them with `transformers`' fill-mask pipeline.
 
 use singe_model::task::text::fill_mask::FillMaskPipeline;
 

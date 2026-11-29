@@ -20,10 +20,14 @@ pub enum CheckpointError {
     #[error("flashpack checkpoint")]
     Flashpack(#[from] FlashpackError),
 
-    // A load plan reads tensors the checkpoint does not store.
+    /// A GGUF file is malformed or cannot be written.
+    #[error("gguf checkpoint")]
+    Gguf(#[from] GgufError),
+
+    /// A load plan reads tensors the checkpoint does not store.
     #[error("checkpoint lacks tensors {names:?}")]
     Absent {
-        // Sorted stored names the plan reads.
+        /// Sorted stored names the plan reads.
         names: Vec<String>,
     },
 
@@ -93,4 +97,46 @@ pub enum FlashpackError {
     /// The destination has no file name to write beside.
     #[error("flashpack destination {0} names no file")]
     Path(PathBuf),
+}
+
+/// Errors from reading and writing GGUF files.
+#[derive(Error, Debug)]
+#[non_exhaustive]
+pub enum GgufError {
+    /// The file does not start with `GGUF`.
+    #[error("gguf magic missing")]
+    Magic,
+
+    /// The file's version is not 2 or 3.
+    #[error("gguf version {0} is unsupported")]
+    Version(u32),
+
+    /// A count or string length is larger than any real file holds.
+    #[error("gguf count {0} is too large")]
+    Count(u64),
+
+    /// A string is not UTF-8.
+    #[error("gguf string is not utf-8")]
+    Utf8,
+
+    /// A metadata value has a type code GGUF does not define.
+    #[error("gguf value type {0} is unknown")]
+    ValueType(u32),
+
+    /// A tensor has a ggml type Singe does not read.
+    #[error("gguf tensor `{name}` has unsupported ggml type {code}")]
+    TensorType {
+        /// The tensor's name.
+        name: String,
+        /// The ggml type code.
+        code: u32,
+    },
+
+    /// A tensor's shape, blocks, or bytes are inconsistent, or lie outside the file.
+    #[error("gguf tensor `{0}` is malformed")]
+    Tensor(String),
+
+    /// `general.alignment` is not a positive integer.
+    #[error("gguf alignment is not a positive integer")]
+    Alignment,
 }

@@ -98,17 +98,21 @@ pub fn folded_small_dtype_transform_constant(
     else {
         return Ok(None);
     };
-    let [input, scale, zero_point] = node.inputs()[..] else {
+    let Some(inputs) = node
+        .inputs()
+        .iter()
+        .map(|&input| constant_input(graph, input).transpose())
+        .collect::<Option<Result<Vec<_>>>>()
+        .transpose()?
+    else {
         return Ok(None);
     };
-    let (Some(input), Some(scale), Some(zero_point)) = (
-        constant_input(graph, input)?,
-        constant_input(graph, scale)?,
-        constant_input(graph, zero_point)?,
-    ) else {
-        return Ok(None);
-    };
-    call_one(operation, node.attributes(), &[&input, &scale, &zero_point]).map(Some)
+    call_one(
+        operation,
+        node.attributes(),
+        &inputs.iter().collect::<Vec<_>>(),
+    )
+    .map(Some)
 }
 
 pub fn folded_small_reduction_constant(

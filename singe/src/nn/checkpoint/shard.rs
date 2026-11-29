@@ -4,7 +4,7 @@ use std::{collections::HashMap, fs::File, ops::Range, path::Path, slice};
 #[cfg(windows)]
 use std::{io::ErrorKind, os::windows::fs::FileExt};
 
-use super::{flashpack, safetensors};
+use super::{flashpack, gguf, safetensors};
 use crate::{
     data_type::{DataType, bf16, f16},
     device::Device,
@@ -22,7 +22,7 @@ pub struct StoredTensor {
     pub bytes: Range<u64>,
 }
 
-// Where a shard's bytes are: in memory already, or in a file read a range at a time.
+/// Where a shard's bytes are: in memory already, or in a file read a range at a time.
 enum Source<'a> {
     Bytes(&'a [u8]),
     File(File),
@@ -43,6 +43,8 @@ impl<'a> Shard<'a> {
         let file = File::open(path)?;
         let tensors = if flashpack::holds(&file)? {
             flashpack::index(&file)?
+        } else if gguf::holds(&file)? {
+            gguf::index(&file)?
         } else {
             safetensors::index(&file)?
         };
@@ -78,7 +80,17 @@ impl<'a> Shard<'a> {
         })
     }
 
-    // The shard's tensor names, in the order their bytes lie.
+    /// Returns the shard with each tensor named what `rename` makes of its name.
+    pub fn renamed(self, rename: &dyn Fn(&str) -> String) -> Result<Self> {
+        let tensors = self
+            .tensors
+            .into_iter()
+            .map(|(name, stored)| (rename(&name), stored))
+            .collect();
+        Self::create(self.source, tensors)
+    }
+
+    /// The shard's tensor names, in the order their bytes lie.
     pub fn names(&self) -> Vec<String> {
         self.tensors.iter().map(|(name, _)| name.clone()).collect()
     }
@@ -164,7 +176,7 @@ impl<'a> Shard<'a> {
     }
 }
 
-// The bytes each thread reads of a larger range.
+/// The bytes each thread reads of a larger range.
 const READ_PART: usize = 1 << 20;
 
 fn read_file_at(file: &File, at: u64, buffer: &mut [u8], parallelism: Parallelism) -> Result<()> {

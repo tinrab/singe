@@ -1,4 +1,4 @@
-// How an output is compared with the reference's, by task, as `support.py` compares them: generated tokens exactly, features by cosine, and scores within `TOLERANCE` with their labels, spans, or order exactly.
+//! How an output is compared with the reference's, by task, as `support.py` compares them: generated tokens exactly, features by cosine, and scores within `TOLERANCE` with their labels, spans, or order exactly.
 
 use std::collections::HashMap;
 
@@ -6,7 +6,7 @@ use serde_json::Value;
 
 const TOLERANCE: f64 = 1e-3;
 
-// Whether `got` matches `want` for `task`, and what the comparison found.
+/// Whether `got` matches `want` for `task`, and what the comparison found.
 pub fn outputs(task: &str, want: &Value, got: &Value) -> (bool, String) {
     match task {
         "image-to-image"
@@ -59,7 +59,7 @@ fn numbers(value: &Value) -> Vec<f64> {
     }
 }
 
-// The same tokens, or a non-empty start of the reference's that stops where the reference generated one of the end tokens it records, which `generate` keeps and Singe leaves out.
+/// The same tokens, or a non-empty start of the reference's that stops where the reference generated one of the end tokens it records, which `generate` keeps and Singe leaves out.
 fn tokens(want: &Value, got: &Value) -> (bool, String) {
     let ends = numbers(&want["end_token_ids"]);
     let (want, got) = (
@@ -97,7 +97,7 @@ fn cosine(left: &[f64], right: &[f64]) -> f64 {
     dot / (norm(left) * norm(right)).max(1e-12)
 }
 
-// Each row's cosine with the reference's: a mean above 0.999 and none below 0.99.
+/// Each row's cosine with the reference's: a mean above 0.999 and none below 0.99.
 fn features(want: &Value, got: &Value) -> (bool, String) {
     let rows = |value: &Value| match value {
         Value::Array(items) if items.iter().all(Value::is_array) => {
@@ -128,16 +128,16 @@ fn features(want: &Value, got: &Value) -> (bool, String) {
     )
 }
 
-// The least peak signal-to-noise ratio of an image against the reference's, in decibels.
+/// The least peak signal-to-noise ratio of an image against the reference's, in decibels.
 const LEAST_PSNR: f64 = 40.0;
 
-// The pixels of an image's PNG data URL, as pipelines return images.
+/// The pixels of an image's PNG data URL, as pipelines return images.
 fn decoded(value: &Value) -> Option<image::RgbImage> {
     let data = value.as_str()?.split_once(',')?.1;
     Some(image::load_from_memory(&base64(data)?).ok()?.to_rgb8())
 }
 
-// Standard base64, with or without padding.
+/// Standard base64, with or without padding.
 fn base64(text: &str) -> Option<Vec<u8>> {
     let sextet = |character: u8| match character {
         b'A'..=b'Z' => Some(character - b'A'),
@@ -160,8 +160,8 @@ fn base64(text: &str) -> Option<Vec<u8>> {
     Some(bytes)
 }
 
-// Vertex and face counts within 0.1%, and each vertex the reference sampled at a vertex of the mesh within `TOLERANCE`, with that vertex's color within `TOLERANCE`.
-// Marching cubes flips a cell where the field is near zero on either side of a rounding, which shifts the indices after it, so vertices are matched by place rather than by index.
+/// Vertex and face counts within 0.1%, and each vertex the reference sampled at a vertex of the mesh within `TOLERANCE`, with that vertex's color within `TOLERANCE`.
+/// Marching cubes flips a cell where the field is near zero on either side of a rounding, which shifts the indices after it, so vertices are matched by place rather than by index.
 fn meshes(want: &Value, got: &Value) -> (bool, String) {
     let point = |value: &Value| -> Option<[f64; 3]> {
         let items = value.as_array()?;
@@ -245,7 +245,7 @@ fn meshes(want: &Value, got: &Value) -> (bool, String) {
     )
 }
 
-// A clip's frames, each compared as an image, with the worst frame's finding: the first that could not be compared, or else the one of the lowest PSNR.
+/// A clip's frames, each compared as an image, with the worst frame's finding: the first that could not be compared, or else the one of the lowest PSNR.
 fn frames(want: &Value, got: &Value) -> (bool, String) {
     let (Some(want), Some(got)) = (want.as_array(), got.as_array()) else {
         return (false, "a clip that is not an array of frames".to_owned());
@@ -278,13 +278,13 @@ fn frames(want: &Value, got: &Value) -> (bool, String) {
     )
 }
 
-// The same size, and a peak signal-to-noise ratio of at least `LEAST_PSNR`.
+/// The same size, and a peak signal-to-noise ratio of at least `LEAST_PSNR`.
 fn images(want: &Value, got: &Value) -> (bool, String) {
     let (psnr, detail) = psnr(want, got);
     (psnr.is_some_and(|psnr| psnr >= LEAST_PSNR), detail)
 }
 
-// The peak signal-to-noise ratio of an image against the reference's, in decibels, or `None` when they cannot be compared, and what the comparison found.
+/// The peak signal-to-noise ratio of an image against the reference's, in decibels, or `None` when they cannot be compared, and what the comparison found.
 fn psnr(want: &Value, got: &Value) -> (Option<f64>, String) {
     let (Some(want), Some(got)) = (decoded(want), decoded(got)) else {
         return (None, "an output that is not a PNG data URL".to_owned());
@@ -315,10 +315,10 @@ fn psnr(want: &Value, got: &Value) -> (Option<f64>, String) {
     (Some(psnr), format!("PSNR {psnr:.1} dB"))
 }
 
-// The least signal-to-noise ratio of a waveform against the reference's, in decibels.
+/// The least signal-to-noise ratio of a waveform against the reference's, in decibels.
 const LEAST_SNR: f64 = 30.0;
 
-// The same rate and length, and a signal-to-noise ratio of at least `LEAST_SNR`.
+/// The same rate and length, and a signal-to-noise ratio of at least `LEAST_SNR`.
 fn waveforms(want: &Value, got: &Value) -> (bool, String) {
     let (want_samples, got_samples) = (numbers(&want["audio"]), numbers(&got["audio"]));
     if want["sampling_rate"] != got["sampling_rate"] || want_samples.len() != got_samples.len() {
@@ -351,7 +351,7 @@ fn waveforms(want: &Value, got: &Value) -> (bool, String) {
     (snr >= LEAST_SNR, format!("SNR {snr:.1} dB"))
 }
 
-// Generated masks as regions of a mask and a score each, as `masks` compares them.
+/// Generated masks as regions of a mask and a score each, as `masks` compares them.
 fn regions(output: &Value) -> Value {
     let masks = output["masks"].as_array().cloned().unwrap_or_default();
     let scores = output["scores"].as_array().cloned().unwrap_or_default();
@@ -364,10 +364,10 @@ fn regions(output: &Value) -> Value {
     )
 }
 
-// The most of a mask's pixels that may differ from the reference's, where scores near a tie at a region's edge pick the other label.
+/// The most of a mask's pixels that may differ from the reference's, where scores near a tie at a region's edge pick the other label.
 const MOST_DIFFERING: f64 = 2e-3;
 
-// The same regions in order, with the same labels and scores, and masks differing in at most `MOST_DIFFERING` of their pixels.
+/// The same regions in order, with the same labels and scores, and masks differing in at most `MOST_DIFFERING` of their pixels.
 fn masks(want: &Value, got: &Value) -> (bool, String) {
     let (Some(want), Some(got)) = (want.as_array(), got.as_array()) else {
         return (false, "an output that is not a list of regions".to_owned());
@@ -424,7 +424,7 @@ fn masks(want: &Value, got: &Value) -> (bool, String) {
     )
 }
 
-// The same keypoints within a hundredth of a pixel, scores within `TOLERANCE`, and the descriptors the reference recorded, its first keypoints', by cosine.
+/// The same keypoints within a hundredth of a pixel, scores within `TOLERANCE`, and the descriptors the reference recorded, its first keypoints', by cosine.
 fn keypoints(want: &Value, got: &Value) -> (bool, String) {
     let count = |value: &Value, key: &str| value[key].as_array().map_or(0, Vec::len);
     if count(want, "keypoints") != count(got, "keypoints") {
@@ -463,7 +463,7 @@ fn keypoints(want: &Value, got: &Value) -> (bool, String) {
     )
 }
 
-// The same pairs of keypoints, in any order, since near-equal scores may sort either way, each with its score within `TOLERANCE`.
+/// The same pairs of keypoints, in any order, since near-equal scores may sort either way, each with its score within `TOLERANCE`.
 fn matches(want: &Value, got: &Value) -> (bool, String) {
     let pairs = |value: &Value| {
         value
@@ -520,7 +520,7 @@ fn matches(want: &Value, got: &Value) -> (bool, String) {
     )
 }
 
-// The keys the reference records, the same, which Singe's output may extend.
+/// The keys the reference records, the same, which Singe's output may extend.
 fn recorded_keys(want: &Value, got: &Value) -> (bool, String) {
     let Some(fields) = want.as_object() else {
         return (want == got, got.to_string());
@@ -537,7 +537,7 @@ fn recorded_keys(want: &Value, got: &Value) -> (bool, String) {
     )
 }
 
-// The largest difference of two outputs' numbers, relative above one, if everything else in them is the same.
+/// The largest difference of two outputs' numbers, relative above one, if everything else in them is the same.
 fn largest_difference(want: &Value, got: &Value) -> Option<f64> {
     match (want, got) {
         (Value::Object(want), Value::Object(got)) => {
@@ -565,13 +565,13 @@ fn largest_difference(want: &Value, got: &Value) -> Option<f64> {
     }
 }
 
-// The same text, but for the whitespace around it.
+/// The same text, but for the whitespace around it.
 fn text(want: &Value, got: &Value) -> (bool, String) {
     let text = |value: &Value| value["text"].as_str().unwrap_or_default().trim().to_owned();
     (text(want) == text(got), format!("{:?}", text(got)))
 }
 
-// Everything but the scores exactly, and every score within `TOLERANCE`.
+/// Everything but the scores exactly, and every score within `TOLERANCE`.
 fn scored(task: &str, want: &Value, got: &Value) -> (bool, String) {
     let (want_scores, got_scores) = (scores(want), scores(got));
     let shape = |value: &Value| without_scores(value);
@@ -590,7 +590,7 @@ fn scored(task: &str, want: &Value, got: &Value) -> (bool, String) {
     )
 }
 
-// The values under every `score` or `scores` key, in order.
+/// The values under every `score` or `scores` key, in order.
 fn scores(value: &Value) -> Vec<f64> {
     match value {
         Value::Array(items) => items.iter().flat_map(scores).collect(),
@@ -622,12 +622,12 @@ fn without_scores(value: &Value) -> Value {
     }
 }
 
-// A half-precision case's looser match: the top label's or answer's score within this, and the first `LOOSE_TOKENS` tokens of a generation.
+/// A half-precision case's looser match: the top label's or answer's score within this, and the first `LOOSE_TOKENS` tokens of a generation.
 const LOOSE_SCORE: f64 = 0.05;
 
 const LOOSE_TOKENS: usize = 8;
 
-// A half-precision case's match, as `support.py` makes it: the same top label or answer with its score within `LOOSE_SCORE`, or the same first `LOOSE_TOKENS` generated tokens, and for other tasks the match `outputs` makes.
+/// A half-precision case's match, as `support.py` makes it: the same top label or answer with its score within `LOOSE_SCORE`, or the same first `LOOSE_TOKENS` generated tokens, and for other tasks the match `outputs` makes.
 pub fn loose(task: &str, want: &Value, got: &Value) -> (bool, String) {
     fn top(mut value: &Value) -> &Value {
         while let Value::Array(items) = value {

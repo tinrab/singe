@@ -1,4 +1,4 @@
-// Swin2SR, doubling images, as `verify.py` doubles them with `transformers`' processor and model.
+//! Swin2SR, doubling images, as `verify.py` doubles them with `transformers`' processor and model.
 
 use singe_model::task::vision::image_to_image::ImageToImagePipeline;
 

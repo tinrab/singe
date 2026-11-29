@@ -1,4 +1,4 @@
-// MMS-TTS, a VITS model, speaking text without noise, as `verify.py` speaks it with `transformers`' text-to-speech pipeline.
+//! MMS-TTS, a VITS model, speaking text without noise, as `verify.py` speaks it with `transformers`' text-to-speech pipeline.
 
 use singe_model::task::audio::text_to_audio::TextToAudioPipeline;
 

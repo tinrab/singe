@@ -1,4 +1,4 @@
-// GPT-2 generating greedily after two prompts, and after one with a repetition penalty, as `verify.py` generates with `transformers`' `generate`.
+//! GPT-2 generating greedily after two prompts, and after one with a repetition penalty, as `verify.py` generates with `transformers`' `generate`.
 
 use singe_model::task::text::text_generation::TextGenerationPipeline;
 

@@ -1,4 +1,4 @@
-// DAC, encoding a clip to its codes and decoding it back, as `verify.py` does with `transformers`' `DacModel`.
+//! DAC, encoding a clip to its codes and decoding it back, as `verify.py` does with `transformers`' `DacModel`.
 
 use singe_model::task::audio::audio_to_audio::AudioToAudioPipeline;
 

@@ -1,5 +1,5 @@
 use crate::{
-    backend::registry::{Operation, OperationAttributes, PackedFormat, QuantizationAttributes},
+    backend::registry::{Operation, OperationAttributes, QuantizationAttributes},
     data_type::DataType,
     device::Device,
     dispatch::call_one,
@@ -52,57 +52,42 @@ impl Tensor {
     ///
     /// # Errors
     ///
-    /// Returns an error if `scale` is invalid, the input dtype is unsupported, or the backend fails.
+    /// Returns an error if the input dtype is unsupported or the backend fails.
     pub fn dequantize(&self, scale: f32, zero_point: i64) -> Result<Self> {
         let (scale, zero_point) = scalar_parameters(self.device(), scale, zero_point)?;
-        self.dequantize_with(&scale, &zero_point, None, None)
-    }
-
-    /// Dequantizes an I8/U8 tensor with an `F32` scale and `I64` zero point per tensor, per channel along `axis`, or per block of `block_size` consecutive positions along `axis`, with parameter shapes as for [`Tensor::quantize_with`].
-    ///
-    /// # Errors
-    ///
-    /// Returns an error if a parameter has the wrong shape or data type, a scale is invalid, the input dtype is unsupported, or the backend fails.
-    pub fn dequantize_with(
-        &self,
-        scale: &Self,
-        zero_point: &Self,
-        axis: Option<i64>,
-        block_size: Option<i64>,
-    ) -> Result<Self> {
-        call_one(
-            Operation::Dequantize,
-            OperationAttributes::Quantization(QuantizationAttributes {
-                axis,
-                block_size,
+        self.dequantize_with(
+            &scale,
+            Some(&zero_point),
+            QuantizationAttributes {
+                axis: None,
+                block_size: None,
                 data_type: None,
                 packed: None,
-            }),
-            &[self, scale, zero_point],
+            },
         )
     }
 
-    /// Dequantizes an `I8` or `U8` tensor whose bytes each hold two 4-bit values of `format` along the last axis, the low nibble first, into an `F32` tensor with that axis doubled, with an `F32` scale and `I64` zero point per tensor or per channel along `axis` of the unpacked shape.
+    /// Dequantizes `I8`, `U8`, or FP8 values as `(input - zero_point) × scale`, with a scale and an optional zero point per tensor, per channel along `attributes.axis`, or per block of `attributes.block_size` consecutive positions along it, into `attributes.data_type`, `F32` by default.
+    ///
+    /// Per-tensor parameters are scalars, per-channel parameters are vectors with one value per position along the axis, and per-block parameters have the output's shape with the axis divided by the block size.
+    /// Scales are `F16`, `BF16`, or `F32`, and zero points any integer type or one of those floating types.
+    /// With `attributes.packed`, each byte of an `I8` or `U8` input holds two 4-bit values along the last axis, the low nibble first, and the output doubles that axis.
     ///
     /// # Errors
     ///
-    /// Returns an error if a parameter has the wrong shape or data type, a scale is invalid, the input dtype is unsupported, or the backend fails.
-    pub fn dequantize_packed(
+    /// Returns an error if a parameter has the wrong shape or data type, the input or output type is unsupported, or the backend fails.
+    pub fn dequantize_with(
         &self,
         scale: &Self,
-        zero_point: &Self,
-        axis: Option<i64>,
-        format: PackedFormat,
+        zero_point: Option<&Self>,
+        attributes: QuantizationAttributes,
     ) -> Result<Self> {
+        let mut inputs = vec![self, scale];
+        inputs.extend(zero_point);
         call_one(
             Operation::Dequantize,
-            OperationAttributes::Quantization(QuantizationAttributes {
-                axis,
-                block_size: None,
-                data_type: None,
-                packed: Some(format),
-            }),
-            &[self, scale, zero_point],
+            OperationAttributes::Quantization(attributes),
+            &inputs,
         )
     }
 }

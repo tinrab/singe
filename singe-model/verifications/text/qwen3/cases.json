@@ -39,6 +39,120 @@
       ]
     },
     {
+      "name": "fp8",
+      "snapshot": "QWEN3_FP8",
+      "task": "text-generation",
+      "data_type": "f32",
+      "inputs": ["The most important resource in Factorio is"],
+      "parameters": {
+        "max_new_tokens": 24
+      },
+      "expected": [
+        {
+          "generated_token_ids": [
+            279, 4802, 13, 576, 4802, 374, 279, 1887, 2530, 315, 678, 279, 1008, 4963, 13, 576,
+            4802, 374, 1083, 279, 1887, 2530, 315, 279
+          ],
+          "end_token_ids": [151645]
+        }
+      ]
+    },
+    {
+      "name": "fp8-bf16",
+      "snapshot": "QWEN3_FP8",
+      "task": "text-generation",
+      "data_type": "bf16",
+      "inputs": ["The most important resource in Factorio is"],
+      "parameters": {
+        "max_new_tokens": 24
+      },
+      "expected": [
+        {
+          "generated_token_ids": [
+            279, 4802, 13, 576, 4802, 374, 279, 1887, 2530, 315, 678, 279, 1008, 4963, 13, 576,
+            4802, 374, 1083, 279, 1887, 2530, 315, 279
+          ],
+          "end_token_ids": [151645]
+        }
+      ]
+    },
+    {
+      "name": "fp8-block-bf16",
+      "snapshot": "QWEN3_FP8_BLOCK",
+      "task": "text-generation",
+      "data_type": "bf16",
+      "inputs": ["The most important resource in Factorio is"],
+      "parameters": {
+        "max_new_tokens": 24
+      },
+      "expected": [
+        {
+          "generated_token_ids": [
+            279, 4802, 13, 576, 4802, 374, 279, 1887, 2530, 315, 678, 279, 4963, 13, 576, 4802, 374,
+            7907, 553, 279, 7015, 11, 714, 279
+          ],
+          "end_token_ids": [151645, 151643]
+        }
+      ]
+    },
+    {
+      "name": "w4a16",
+      "snapshot": "QWEN3_W4A16",
+      "task": "text-generation",
+      "data_type": "f32",
+      "inputs": ["The most important resource in Factorio is"],
+      "parameters": {
+        "max_new_tokens": 24
+      },
+      "expected": [
+        {
+          "generated_token_ids": [
+            279, 5101, 429, 374, 1483, 311, 1936, 264, 4752, 13, 2055, 11, 369, 3110, 11, 421, 264,
+            4752, 5711, 264, 5101, 429, 374, 537
+          ],
+          "end_token_ids": [151645, 151643]
+        }
+      ]
+    },
+    {
+      "name": "w4a16-bf16",
+      "snapshot": "QWEN3_W4A16",
+      "task": "text-generation",
+      "data_type": "bf16",
+      "inputs": ["The most important resource in Factorio is"],
+      "parameters": {
+        "max_new_tokens": 24
+      },
+      "expected": [
+        {
+          "generated_token_ids": [
+            279, 5101, 429, 374, 1483, 311, 1936, 264, 4752, 13, 2055, 11, 369, 3110, 11, 421, 264,
+            4752, 374, 264, 1803, 11, 1221, 279
+          ],
+          "end_token_ids": [151645, 151643]
+        }
+      ]
+    },
+    {
+      "name": "w4a16-asymmetric-bf16",
+      "snapshot": "QWEN3_W4A16_ASYMMETRIC",
+      "task": "text-generation",
+      "data_type": "bf16",
+      "inputs": ["In Rust, a mutable reference is written as"],
+      "parameters": {
+        "max_new_tokens": 24
+      },
+      "expected": [
+        {
+          "generated_token_ids": [
+            1565, 5, 6984, 350, 7808, 323, 264, 51572, 5785, 374, 5326, 438, 1565, 5, 51, 28587,
+            220, 362, 5785, 646, 387, 1483, 304, 264
+          ],
+          "end_token_ids": [151645, 151643]
+        }
+      ]
+    },
+    {
       "name": "chat",
       "snapshot": "QWEN3",
       "task": "text-generation",
@@ -125,6 +239,139 @@
               "2": 0.0990603
             }
           }
+        }
+      ]
+    },
+    {
+      "name": "gguf-q8_0",
+      "snapshot": "QWEN3_GGUF_Q8_0",
+      "task": "text-generation",
+      "data_type": "f32",
+      "inputs": ["The most important resource in Factorio is"],
+      "parameters": {
+        "max_new_tokens": 24
+      },
+      "expected": [
+        {
+          "generated_token_ids": [
+            279, 4802, 13, 576, 4802, 374, 279, 1887, 2530, 315, 678, 279, 1008, 4963, 13, 576,
+            4802, 374, 1083, 279, 1887, 2530, 315, 279
+          ],
+          "end_token_ids": [151645]
+        }
+      ]
+    },
+    {
+      "name": "gguf-q4_k_m",
+      "snapshot": "QWEN3_GGUF_Q4_K_M",
+      "task": "text-generation",
+      "data_type": "f32",
+      "inputs": ["The most important resource in Factorio is"],
+      "parameters": {
+        "max_new_tokens": 24
+      },
+      "expected": [
+        {
+          "generated_token_ids": [
+            279, 4802, 13, 576, 4802, 374, 7907, 553, 279, 2355, 6008, 11, 892, 374, 279, 1887,
+            2530, 315, 279, 4453, 1849, 13, 576, 2355
+          ],
+          "end_token_ids": [151645]
+        }
+      ]
+    },
+    {
+      "name": "gguf-q4_k_m-bf16",
+      "snapshot": "QWEN3_GGUF_Q4_K_M",
+      "task": "text-generation",
+      "data_type": "bf16",
+      "inputs": ["Once upon a time, on a planet rich in iron ore,"],
+      "parameters": {
+        "max_new_tokens": 24
+      },
+      "expected": [
+        {
+          "generated_token_ids": [
+            1052, 525, 3807, 11001, 16144, 33651, 13, 8886, 16539, 702, 264, 3654, 3311, 315, 11001,
+            16144, 13, 576, 2790, 3311, 315, 11001, 16144, 304
+          ],
+          "end_token_ids": [151645]
+        }
+      ]
+    },
+    {
+      "name": "awq",
+      "snapshot": "QWEN3_AWQ",
+      "task": "text-generation",
+      "data_type": "f32",
+      "inputs": ["The most important resource in Factorio is"],
+      "parameters": {
+        "max_new_tokens": 24
+      },
+      "expected": [
+        {
+          "generated_token_ids": [
+            279, 4802, 13, 576, 4802, 4041, 504, 279, 7015, 11, 714, 279, 7015, 374, 537, 264,
+            32168, 2530, 13, 2055, 11, 279, 1156, 3019
+          ],
+          "end_token_ids": [151645]
+        }
+      ]
+    },
+    {
+      "name": "awq-bf16",
+      "snapshot": "QWEN3_AWQ",
+      "task": "text-generation",
+      "data_type": "bf16",
+      "inputs": ["The most important resource in Factorio is"],
+      "parameters": {
+        "max_new_tokens": 24
+      },
+      "expected": [
+        {
+          "generated_token_ids": [
+            279, 4802, 13, 576, 4802, 4041, 504, 279, 7015, 11, 714, 279, 7015, 374, 537, 264, 2530,
+            315, 4802, 13, 576, 7015, 374, 264
+          ],
+          "end_token_ids": [151645]
+        }
+      ]
+    },
+    {
+      "name": "gptq",
+      "snapshot": "QWEN3_GPTQ",
+      "task": "text-generation",
+      "data_type": "f32",
+      "inputs": ["The most important resource in Factorio is"],
+      "parameters": {
+        "max_new_tokens": 24
+      },
+      "expected": [
+        {
+          "generated_token_ids": [
+            279, 5726, 311, 1855, 323, 36635, 6171, 11, 714, 279, 1429, 2989, 5101, 374, 1083, 279,
+            5726, 311, 1855, 323, 36635, 6171, 13, 576
+          ],
+          "end_token_ids": [151645]
+        }
+      ]
+    },
+    {
+      "name": "gptq-bf16",
+      "snapshot": "QWEN3_GPTQ",
+      "task": "text-generation",
+      "data_type": "bf16",
+      "inputs": ["Once upon a time, on a planet rich in iron ore,"],
+      "parameters": {
+        "max_new_tokens": 24
+      },
+      "expected": [
+        {
+          "generated_token_ids": [
+            1052, 1033, 1657, 1251, 879, 12163, 304, 264, 14126, 13, 3776, 1899, 11, 264, 3908, 883,
+            6941, 8364, 572, 18218, 311, 279, 14126, 553
+          ],
+          "end_token_ids": [151645]
         }
       ]
     }

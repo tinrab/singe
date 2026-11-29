@@ -1,4 +1,4 @@
-// Gemma 2, through a tiny random checkpoint whose one layer slides its window by the default layout and caps its scores, generating greedily after two prompts, as `verify.py` generates with `transformers`' `generate`.
+//! Gemma 2, through a tiny random checkpoint whose one layer slides its window by the default layout and caps its scores, generating greedily after two prompts, as `verify.py` generates with `transformers`' `generate`.
 
 use singe_model::task::text::text_generation::TextGenerationPipeline;
 

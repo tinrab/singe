@@ -109,7 +109,7 @@ impl VisionEncoderDecoderLayers {
         let decoder = &config.decoder;
         let head = schema.linear("head", decoder.width, decoder.vocab_size, false)?;
         // A tied decoder reads its tokens from the output's weight, which its checkpoint stores.
-        let tied = config.tied.then(|| head.weight().clone());
+        let tied = config.tied.then(|| head.dense_weight().cloned()).flatten();
         Ok(Self {
             encoder: ImageEncoder::create(&mut schema.scope("encoder"), &config.encoder)?,
             decoder: Arc::new(BartDecoder::create(

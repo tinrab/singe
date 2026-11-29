@@ -1,4 +1,4 @@
-// Mamba, through mamba-130m, generating greedily after two prompts, the first also as an exported CUDA C++ generation loop, as `verify.py` generates with `transformers`' `generate`.
+//! Mamba, through mamba-130m, generating greedily after two prompts, the first also as an exported CUDA C++ generation loop, as `verify.py` generates with `transformers`' `generate`.
 
 use singe_model::task::text::text_generation::TextGenerationPipeline;
 

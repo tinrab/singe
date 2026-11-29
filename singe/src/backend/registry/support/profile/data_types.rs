@@ -27,6 +27,17 @@ pub const FP8_TYPES: &[DataType] = &[DataType::F8E4M3, DataType::F8E5M2];
 
 pub const SCALED_MATMUL_OUTPUT_TYPES: &[DataType] = &[DataType::F16, DataType::Bf16, DataType::F32];
 
+/// The floating types dequantization writes and its scales take.
+pub const DEQUANTIZED_TYPES: &[DataType] = SCALED_MATMUL_OUTPUT_TYPES;
+
+/// The types dequantization reads: integers, which may pack two 4-bit values per byte, and FP8.
+pub const DEQUANTIZE_INPUT_TYPES: &[DataType] = &[
+    DataType::I8,
+    DataType::U8,
+    DataType::F8E4M3,
+    DataType::F8E5M2,
+];
+
 pub const I64_TYPES: &[DataType] = &[DataType::I64];
 pub const QUANTIZED_I8_U8_TYPES: &[DataType] = &[DataType::I8, DataType::U8];
 pub const QUANTIZED_MATMUL_INPUT_TYPES: &[DataType] = QUANTIZED_I8_U8_TYPES;

@@ -325,21 +325,6 @@ fn test_tile_kernels_report_status_codes_and_add_atomically() {
     };
     let zero_scale = Tensor::from_vec(device, Shape::scalar(), vec![0_f32]).unwrap();
     let zero_point = Tensor::from_vec(device, Shape::scalar(), vec![0_i64]).unwrap();
-    let quantized =
-        Tensor::from_vec(device, Shape::create([4]).unwrap(), vec![1_i8, -2, 3, 4]).unwrap();
-    let dequantize = || {
-        kernel_plan::execute_with(
-            &planner,
-            Operation::Dequantize,
-            &OperationAttributes::Quantization(QuantizationAttributes {
-                axis: None,
-                block_size: None,
-                data_type: None,
-                packed: None,
-            }),
-            &[&quantized, &zero_scale, &zero_point],
-        )
-    };
     let updates = Tensor::from_vec(
         device,
         Shape::create([4, 2]).unwrap(),
@@ -401,7 +386,11 @@ fn test_tile_kernels_report_status_codes_and_add_atomically() {
         gather(&indices(vec![0, 3])).and_then(|output| output.to_vec::<f32>()),
         Err(Error::IndexOutOfBounds { .. })
     ));
-    assert!(dequantize().and_then(|output| output.to_bytes()).is_err());
+    assert!(
+        quantize([&values, &zero_scale, &zero_point])
+            .and_then(|output| output.to_bytes())
+            .is_err()
+    );
     let accumulated = planner
         .index_put(
             &KernelInput::from_source(&table),

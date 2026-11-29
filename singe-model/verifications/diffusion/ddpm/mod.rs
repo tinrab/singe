@@ -1,4 +1,4 @@
-// DDPM, generating a CIFAR-10 image from a seed, as `verify.py` generates it with `diffusers`.
+//! DDPM, generating a CIFAR-10 image from a seed, as `verify.py` generates it with `diffusers`.
 
 use singe_model::task::vision::unconditional_image_generation::UnconditionalImageGenerationPipeline;
 

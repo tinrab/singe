@@ -1,4 +1,4 @@
-// Shap-E's image variant, generating a mesh from an image and a seed, as `verify.py` generates it with `diffusers`.
+//! Shap-E's image variant, generating a mesh from an image and a seed, as `verify.py` generates it with `diffusers`.
 
 use singe_model::task::vision::image_to_3d::ImageTo3dPipeline;
 

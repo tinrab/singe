@@ -1,4 +1,4 @@
-// MobileNetV2, classifying images and segmenting them with DeepLabV3's checkpoint, as `verify.py` does with `transformers`' image-classification and image-segmentation pipelines.
+//! MobileNetV2, classifying images and segmenting them with DeepLabV3's checkpoint, as `verify.py` does with `transformers`' image-classification and image-segmentation pipelines.
 
 use singe_model::task::vision::{
     image_classification::ImageClassificationPipeline,

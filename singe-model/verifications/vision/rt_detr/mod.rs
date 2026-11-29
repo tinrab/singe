@@ -1,4 +1,4 @@
-// RT-DETR and RT-DETRv2, detecting objects, as `verify.py` detects them with `transformers`' object-detection pipeline.
+//! RT-DETR and RT-DETRv2, detecting objects, as `verify.py` detects them with `transformers`' object-detection pipeline.
 
 use singe_model::task::vision::object_detection::ObjectDetectionPipeline;
 

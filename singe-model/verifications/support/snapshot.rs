@@ -1,4 +1,4 @@
-// Where a case's snapshot is: `SINGE_SNAPSHOT_<NAME>` when it is set, or else the snapshot in the Hugging Face cache of the repository and revision `snapshots.toml` gives the name, as `support.py` finds it.
+//! Where a case's snapshot is: `SINGE_SNAPSHOT_<NAME>` when it is set, or else the snapshot in the Hugging Face cache of the repository and revision `snapshots.toml` gives the name, as `support.py` finds it.
 
 use std::{
     fs,
@@ -11,7 +11,7 @@ use singe_model::source::cached_snapshot;
 use singe_testing::snapshot_if_set;
 use toml_edit::DocumentMut;
 
-// The directory of snapshot `name`, or `None` when neither the variable nor the cache has it.
+/// The directory of snapshot `name`, or `None` when neither the variable nor the cache has it.
 pub fn find(root: &Path, name: &str) -> Result<Option<PathBuf>> {
     if let Some(directory) = snapshot_if_set(name) {
         return Ok(Some(directory));
@@ -22,7 +22,7 @@ pub fn find(root: &Path, name: &str) -> Result<Option<PathBuf>> {
     let document = text
         .parse::<DocumentMut>()
         .with_context(|| format!("parse {}", path.display()))?;
-    // An entry is the repository; a table of its `repository`, the `revision` to read, such as the safetensors conversion bot's `refs/pr/N`, and the `files` to download, which only the download reads; a pipeline table of a `pipeline` class, a `base` entry, and the `components` entries added to it; or a derived table of a `base` entry and the files it `replace`s, each with a file under `verifications/`.
+    // An entry is the repository; a table of its `repository`, the `revision` to read, such as the safetensors conversion bot's `refs/pr/N`, the `files` to download, which only the download reads, and the one `file` the case reads, such as a GGUF file, in place of the directory; a pipeline table of a `pipeline` class, a `base` entry, and the `components` entries added to it; or a derived table of a `base` entry and the files it `replace`s, each with a file under `verifications/`.
     let entry = document
         .get("snapshots")
         .and_then(|snapshots| snapshots.get(name))
@@ -65,6 +65,7 @@ pub fn find(root: &Path, name: &str) -> Result<Option<PathBuf>> {
             .collect::<Vec<_>>();
         return derive(root, name, base, &replaced);
     }
+    let file = entry.get("file").and_then(|item| item.as_str());
     let (repository, revision) = match entry.as_str() {
         Some(repository) => (repository, "main"),
         None => {
@@ -83,10 +84,11 @@ pub fn find(root: &Path, name: &str) -> Result<Option<PathBuf>> {
             )
         }
     };
-    Ok(cached_snapshot(repository, revision))
+    Ok(cached_snapshot(repository, revision)
+        .map(|directory| file.map_or_else(|| directory.clone(), |file| directory.join(file))))
 }
 
-// A snapshot derived from `base`, as `support.py` derives it: the base's files linked under the tests' temporary directory, but for each of `replaced`, copied from its file under `root` in its place; `None` when the base is missing.
+/// A snapshot derived from `base`, as `support.py` derives it: the base's files linked under the tests' temporary directory, but for each of `replaced`, copied from its file under `root` in its place; `None` when the base is missing.
 fn derive(
     root: &Path,
     name: &str,
@@ -126,7 +128,7 @@ fn derive(
     Ok(Some(directory))
 }
 
-// A `diffusers` pipeline assembled from snapshots, as `support.py` assembles it: `base`'s components and the `added` snapshots, linked under the tests' temporary directory beside a `model_index.json` naming `pipeline`; `None` when a part is missing.
+/// A `diffusers` pipeline assembled from snapshots, as `support.py` assembles it: `base`'s components and the `added` snapshots, linked under the tests' temporary directory beside a `model_index.json` naming `pipeline`; `None` when a part is missing.
 fn assemble(
     root: &Path,
     name: &str,

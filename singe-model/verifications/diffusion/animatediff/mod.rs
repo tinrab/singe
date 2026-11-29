@@ -1,4 +1,4 @@
-// AnimateDiff, generating a clip from a prompt and a seed, as `verify.py` generates it with `diffusers`.
+//! AnimateDiff, generating a clip from a prompt and a seed, as `verify.py` generates it with `diffusers`.
 
 use singe_model::task::vision::text_to_video::TextToVideoPipeline;
 

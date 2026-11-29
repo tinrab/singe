@@ -1,4 +1,4 @@
-// ColModernVBert, scoring document pages for text queries, as `verify.py` scores them with `sentence-transformers`.
+//! ColModernVBert, scoring document pages for text queries, as `verify.py` scores them with `sentence-transformers`.
 
 use singe_model::task::multimodal::visual_document_retrieval::VisualDocumentRetrievalPipeline;
 

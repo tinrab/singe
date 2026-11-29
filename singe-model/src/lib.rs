@@ -12,6 +12,7 @@ pub mod head;
 mod host;
 pub mod model;
 pub mod processor;
+pub mod quantization;
 pub mod schema;
 pub mod source;
 pub mod task;

@@ -1,4 +1,4 @@
-// SmolVLM2, answering a question about an image, describing an image, and describing a clip greedily, as `verify.py` does with `transformers`.
+//! SmolVLM2, answering a question about an image, describing an image, and describing a clip greedily, as `verify.py` does with `transformers`.
 
 use singe_model::task::multimodal::{
     image_text_to_text::ImageTextToTextPipeline, video_text_to_text::VideoTextToTextPipeline,

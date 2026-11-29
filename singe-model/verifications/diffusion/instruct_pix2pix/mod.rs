@@ -1,4 +1,4 @@
-// InstructPix2Pix, editing an image by an instruction, as `verify.py` edits it with `diffusers`.
+//! InstructPix2Pix, editing an image by an instruction, as `verify.py` edits it with `diffusers`.
 
 use singe_model::task::multimodal::image_text_to_image::ImageTextToImagePipeline;
 

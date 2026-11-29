@@ -1,4 +1,4 @@
-// Switch Transformers, summarizing an input long enough that its experts drop tokens at capacity, as `verify.py` does with `transformers`' tokenizer and `generate`.
+//! Switch Transformers, summarizing an input long enough that its experts drop tokens at capacity, as `verify.py` does with `transformers`' tokenizer and `generate`.
 
 use singe_model::task::text::summarization::SummarizationPipeline;
 

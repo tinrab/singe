@@ -1,7 +1,7 @@
 //! Text to token ids and back, through a snapshot's `tokenizer.json`, as `transformers`' fast tokenizers read it.
 //! A snapshot with only slow-tokenizer files, such as BERT's `vocab.txt`, gets the tokenizer `transformers` converts them to.
 
-use std::{collections::HashMap, result::Result as StdResult};
+use std::{collections::HashMap, result::Result as StdResult, str::FromStr};
 
 use serde_json::{Map, Value};
 use singe::{DataType, Device, Error as SingeError, Shape, Tensor, nn::TokenBatch};
@@ -207,14 +207,14 @@ fn ids(ids: &[u32]) -> Vec<i64> {
 }
 
 impl TextTokenizer {
-    /// Loads `tokenizer.json` from a snapshot directory, or builds BERT's `WordPiece` tokenizer from its `vocab.txt`, CLIP's or `RoBERTa`'s byte-level BPE from its `vocab.json` and `merges.txt`, or `XLM-RoBERTa`'s from its `sentencepiece.bpe.model`, when it has only those.
+    /// Loads `tokenizer.json` from a snapshot directory, or the one a GGUF file's metadata stands in for, or builds BERT's `WordPiece` tokenizer from its `vocab.txt`, CLIP's or `RoBERTa`'s byte-level BPE from its `vocab.json` and `merges.txt`, or `XLM-RoBERTa`'s from its `sentencepiece.bpe.model`, when it has only those.
     ///
     /// # Errors
     ///
     /// Returns an error if `tokenizer.json` does not load, if the snapshot has neither it nor files to convert, or if `special_tokens_map.json` or `tokenizer_config.json` is there but cannot be read or parsed.
     pub fn load(source: &Source) -> Result<Self> {
         let mut inner = if source.has("tokenizer.json") {
-            Tokenizer::from_file(source.directory().join("tokenizer.json")).map_err(|source| {
+            Tokenizer::from_str(&source.text("tokenizer.json")?).map_err(|source| {
                 Error::Tokenizer {
                     what: "load tokenizer.json",
                     source,

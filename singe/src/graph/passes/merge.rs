@@ -5,7 +5,7 @@
 use std::{collections::HashMap, sync::Arc};
 
 use crate::{
-    backend::registry::Operation,
+    backend::registry::{Operation, QuantizationAttributes},
     data_type::DataType,
     error::{Error, Result},
     graph::{
@@ -23,22 +23,30 @@ use crate::{
     tensor::Tensor,
 };
 
-// A matmul that may join others: its id, its weight, and how many outputs that weight gives it.
+/// A matmul that may join others: its id, its weight's stored parts, and how many outputs that weight gives it.
 struct Sibling {
     id: ValueId,
-    weight: Tensor,
+    parts: Vec<Tensor>,
     outputs: i64,
 }
 
-// Matmuls of one left side whose weights are adjacent rows of `joined`, which run as one.
+/// Matmuls of one left side whose weights' parts are adjacent rows of `joined`'s, which run as one, dequantizing the joined parts with `dequantize` when the weights are quantized.
 struct SiblingGroup {
     left: ValueId,
     siblings: Vec<Sibling>,
-    joined: Tensor,
+    joined: Vec<Tensor>,
+    dequantize: Option<QuantizationAttributes>,
 }
 
-// The value of a graph's constant or of state only preparing can change.
-// Other state stays apart, since a run may replace it or write it, and a joined weight would not see that.
+/// A linear layer's weight: a tensor, or the values, scale, and zero point a dequantization reads.
+struct Weight {
+    parts: Vec<Tensor>,
+    data_type: DataType,
+    dequantize: Option<QuantizationAttributes>,
+}
+
+/// The value of a graph's constant or of state only preparing can change.
+/// Other state stays apart, since a run may replace it or write it, and a joined weight would not see that.
 fn known_value(graph: &Graph, node: &NodeRef<'_>) -> Option<Tensor> {
     if let Some(tensor) = node.constant_tensor(0) {
         return Some(tensor.clone());
@@ -54,8 +62,8 @@ fn known_value(graph: &Graph, node: &NodeRef<'_>) -> Option<Tensor> {
     graph.initializers.get(name).cloned()
 }
 
-// The weight a matmul's right side reads transposed, as a linear layer does, which is the only reading whose weights join by rows.
-fn transposed_weight(graph: &Graph, right: ValueId) -> Result<Option<Tensor>> {
+/// The weight a matmul's right side reads transposed, as a linear layer does, which is the only reading whose weights join by rows: a known tensor, or a dequantization of known ones by rows.
+fn transposed_weight(graph: &Graph, right: ValueId) -> Result<Option<Weight>> {
     let node = graph.required_node(right)?;
     if node.operation() != Some(Operation::Transpose) {
         return Ok(None);
@@ -65,13 +73,55 @@ fn transposed_weight(graph: &Graph, right: ValueId) -> Result<Option<Tensor>> {
         return Ok(None);
     };
     let input = graph.required_node(*input)?;
-    Ok(known_value(graph, &input).filter(|weight| weight.shape().rank() == 2))
+    if let Some(weight) = known_value(graph, &input).filter(|weight| weight.shape().rank() == 2) {
+        return Ok(Some(Weight {
+            data_type: weight.data_type(),
+            parts: vec![weight],
+            dequantize: None,
+        }));
+    }
+
+    let (Some(Operation::Dequantize), Some(attributes)) = (
+        input.operation(),
+        input.attributes().quantization().copied(),
+    ) else {
+        return Ok(None);
+    };
+    // Parameters per tensor would not join by rows.
+    if attributes.axis.is_none() {
+        return Ok(None);
+    }
+
+    let Some(parts) = input
+        .inputs()
+        .iter()
+        .map(|&part| Ok(known_value(graph, &graph.required_node(part)?)))
+        .collect::<Result<Option<Vec<_>>>>()?
+    else {
+        return Ok(None);
+    };
+    if parts.iter().any(|part| part.shape().rank() != 2) {
+        return Ok(None);
+    }
+
+    Ok(Some(Weight {
+        parts,
+        data_type: input.output_data_type(),
+        dequantize: Some(attributes),
+    }))
 }
 
-// The groups whose weights are joined already.
-// Matmuls group by the tensor their weights view, so another matmul of the same left side, such as a router beside `gate_up`, leaves a group whole.
+/// The groups whose weights are joined already.
+/// Matmuls group by the tensor their weights view, so another matmul of the same left side, such as a router beside `gate_up`, leaves a group whole.
 fn sibling_groups(graph: &Graph) -> Result<Vec<SiblingGroup>> {
-    let mut groups = HashMap::<(ValueId, DataType, i64, *const Storage), Vec<Sibling>>::new();
+    type Key = (
+        ValueId,
+        DataType,
+        i64,
+        Vec<*const Storage>,
+        Option<QuantizationAttributes>,
+    );
+    let mut groups = HashMap::<Key, Vec<Sibling>>::new();
     for id in graph.node_ids() {
         let node = graph.required_node(id)?;
         if node.operation() != Some(Operation::MatMul) {
@@ -85,24 +135,31 @@ fn sibling_groups(graph: &Graph) -> Result<Vec<SiblingGroup>> {
             continue;
         };
         let left_node = graph.required_node(left)?;
-        let &[outputs, depth] = weight.shape().dimensions() else {
+        let &[outputs, depth] = weight.parts[0].shape().dimensions() else {
             continue;
         };
         // A left side of one dimension gives a result with no axis of outputs to slice.
         if left_node.output_layout().shape().rank() < 2
-            || left_node.output_data_type() != weight.data_type()
-            || left_node.output_device() != weight.device()
+            || left_node.output_data_type() != weight.data_type
+            || weight
+                .parts
+                .iter()
+                .any(|part| part.device() != left_node.output_device())
         {
             continue;
         }
 
-        let storage = Arc::as_ptr(weight.storage());
+        let storages = weight
+            .parts
+            .iter()
+            .map(|part| Arc::as_ptr(part.storage()))
+            .collect();
         groups
-            .entry((left, weight.data_type(), depth, storage))
+            .entry((left, weight.data_type, depth, storages, weight.dequantize))
             .or_default()
             .push(Sibling {
                 id,
-                weight,
+                parts: weight.parts,
                 outputs,
             });
     }
@@ -110,16 +167,22 @@ fn sibling_groups(graph: &Graph) -> Result<Vec<SiblingGroup>> {
     let mut groups = groups
         .into_iter()
         .filter(|(_, siblings)| siblings.len() > 1)
-        .filter_map(|((left, ..), siblings)| {
-            let weights = siblings
-                .iter()
-                .map(|sibling| &sibling.weight)
-                .collect::<Vec<_>>();
-            let joined = joined_rows(&weights)?;
+        .filter_map(|((left, .., dequantize), siblings)| {
+            let joined = (0..siblings[0].parts.len())
+                .map(|part| {
+                    joined_rows(
+                        &siblings
+                            .iter()
+                            .map(|sibling| &sibling.parts[part])
+                            .collect::<Vec<_>>(),
+                    )
+                })
+                .collect::<Option<Vec<_>>>()?;
             Some(SiblingGroup {
                 left,
                 siblings,
                 joined,
+                dequantize,
             })
         })
         .collect::<Vec<_>>();
@@ -128,7 +191,7 @@ fn sibling_groups(graph: &Graph) -> Result<Vec<SiblingGroup>> {
     Ok(groups)
 }
 
-// Returns `graph` with each group of sibling matmuls whose weights are joined written as one matmul, and its results as views of that.
+/// Returns `graph` with each group of sibling matmuls whose weights are joined written as one matmul, and its results as views of that.
 pub fn merge_sibling_projections(graph: &Graph) -> Result<(Graph, Vec<(ValueId, ValueId)>)> {
     let groups = sibling_groups(graph)?;
     if groups.is_empty() {
@@ -207,27 +270,33 @@ fn merged_matmul(
     id_map: &HashMap<ValueId, ValueId>,
     nodes: &mut Vec<Node>,
 ) -> Result<ValueId> {
-    let (data_type, layout) = (group.joined.data_type(), Layout::from_tensor(&group.joined));
-    let merged = push(nodes, Node::constant_node(group.joined.clone()));
     let left = graph.required_node(group.left)?;
+    let mut operands = vec![(
+        left.output_data_type(),
+        left.output_layout().clone(),
+        Graph::remapped_node(group.left, id_map)?,
+    )];
+    for part in &group.joined {
+        let merged = push(nodes, Node::constant_node(part.clone()));
+        operands.push((part.data_type(), Layout::from_tensor(part), merged));
+    }
+
     let placement = Placement {
         device: first.output_device(),
         source_location: first.source_location(),
         contiguous: false,
         follows_axes: false,
     };
-    let (product, _) = splice_traced_on(
-        &[
-            (
-                left.output_data_type(),
-                left.output_layout().clone(),
-                Graph::remapped_node(group.left, id_map)?,
-            ),
-            (data_type, layout, merged),
-        ],
-        &placement,
-        nodes,
-        |inputs| Ok(vec![inputs[0].matmul(&inputs[1].transpose(0, 1)?)?]),
-    )?;
+    let dequantize = group.dequantize;
+    let (product, _) = splice_traced_on(&operands, &placement, nodes, |inputs| {
+        let weight = match (dequantize, &inputs[1..]) {
+            (None, [weight]) => (*weight).clone(),
+            (Some(attributes), [values, scale, zero_point @ ..]) => {
+                values.dequantize_with(scale, zero_point.first().copied(), attributes)?
+            }
+            _ => return Err(Error::missing_input("merged projection weight")),
+        };
+        Ok(vec![inputs[0].matmul(&weight.transpose(0, 1)?)?])
+    })?;
     Ok(product)
 }

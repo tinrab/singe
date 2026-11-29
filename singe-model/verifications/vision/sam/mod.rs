@@ -1,4 +1,4 @@
-// SAM, generating masks of everything in an image, as `verify.py` generates them with `transformers`' mask-generation pipeline.
+//! SAM, generating masks of everything in an image, as `verify.py` generates them with `transformers`' mask-generation pipeline.
 
 use singe_model::task::vision::mask_generation::MaskGenerationPipeline;
 

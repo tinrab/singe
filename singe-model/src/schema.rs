@@ -2,14 +2,17 @@ use std::result::Result as StdResult;
 
 use singe::{
     DataType, Device, Error as SingeError, Result, Shape, Tensor,
+    backend::registry::PackedFormat,
     nn::{
         Activation, BatchNorm, Conv1d, Conv1dConfig, Conv2d, Conv2dConfig, Conv3d, Conv3dConfig,
         ConvTranspose1d, ConvTranspose1dConfig, ConvTranspose2d, ConvTranspose2dConfig, GatedMlp,
-        GroupNorm, LayerNorm, Linear, Mlp, Model, OffsetRmsNorm, Recurrent, RecurrentConfig,
-        RecurrentDirection, RecurrentLayer, RelativeAttention, RelativeAttentionLayers, RmsNorm,
-        StateBuilder, StateKey, StateScope,
+        GroupNorm, LayerNorm, Linear, LinearWeight, Mlp, Model, OffsetRmsNorm, QuantizedWeight,
+        Recurrent, RecurrentConfig, RecurrentDirection, RecurrentLayer, RelativeAttention,
+        RelativeAttentionLayers, RmsNorm, StateBuilder, StateKey, StateScope,
     },
 };
+
+use crate::quantization::{LayerQuantization, QuantizationScheme, ZeroPoint};
 
 /// A norm a model can register by name, so an assembly can pick one by type.
 pub trait SchemaNorm: Sized {
@@ -39,6 +42,7 @@ impl SchemaNorm for LayerNorm {
 pub struct Schema<'a> {
     scope: StateScope<'a>,
     data_type: DataType,
+    quantization: LayerQuantization,
 }
 
 impl Schema<'_> {
@@ -50,6 +54,7 @@ impl Schema<'_> {
         let layer = build(&mut Schema {
             scope: builder.unscoped(),
             data_type,
+            quantization: LayerQuantization::Dense,
         })?;
         Ok(Model::new(layer, builder.finish()?))
     }
@@ -59,6 +64,19 @@ impl Schema<'_> {
         Schema {
             scope: self.scope.scope(name),
             data_type: self.data_type,
+            quantization: self.quantization.clone(),
+        }
+    }
+
+    /// Returns a narrower schema as [`Schema::scope`] does, whose linear layers store their weights as `quantization` says.
+    pub fn quantized_scope(
+        &mut self,
+        name: impl AsRef<str>,
+        quantization: LayerQuantization,
+    ) -> Schema<'_> {
+        Schema {
+            quantization,
+            ..self.scope(name)
         }
     }
 
@@ -83,10 +101,84 @@ impl Schema<'_> {
     }
 
     /// Registers a linear layer: `{name}.weight`, stored `[out, in]`, and with `bias`, `{name}.bias`.
+    /// In a quantized scope, the weight is stored as [`crate::quantization`] describes.
     pub fn linear(&mut self, name: &str, input: i64, out: i64, bias: bool) -> Result<Linear> {
-        let weight = self.parameter(&format!("{name}.weight"), [out, input])?;
+        let full_name = if self.scope.prefix().is_empty() {
+            name.to_owned()
+        } else {
+            format!("{}.{name}", self.scope.prefix())
+        };
+        let weight = match self.quantization.scheme(&full_name) {
+            None => LinearWeight::Dense(self.parameter(&format!("{name}.weight"), [out, input])?),
+            Some(scheme) => {
+                LinearWeight::Quantized(self.quantized_weight(name, scheme, input, out)?)
+            }
+        };
         let bias = self.bias(name, out, bias)?;
         Ok(Linear::new(weight, bias))
+    }
+
+    fn quantized_weight(
+        &mut self,
+        name: &str,
+        scheme: QuantizationScheme,
+        input: i64,
+        out: i64,
+    ) -> Result<QuantizedWeight> {
+        let weight = format!("{name}.weight");
+        let (values, packed) = match scheme {
+            QuantizationScheme::Fp8 { .. } => (
+                self.parameter_typed(&weight, [out, input], DataType::F8E4M3)?,
+                None,
+            ),
+            QuantizationScheme::Int8 { .. } => (
+                self.parameter_typed(&weight, [out, input], DataType::I8)?,
+                None,
+            ),
+            QuantizationScheme::Int4 { zero_point, .. } => {
+                if input % 2 != 0 {
+                    return Err(SingeError::invalid_argument(format!(
+                        "4-bit weights of {input} input features, which do not pack two to a byte"
+                    )));
+                }
+
+                // A signed value fills its byte's nibble as two's complement, and an unsigned one, offset by a floating zero point, as is.
+                let container = if zero_point == ZeroPoint::Float {
+                    DataType::U8
+                } else {
+                    DataType::I8
+                };
+                (
+                    self.parameter_typed(&weight, [out, input / 2], container)?,
+                    Some(PackedFormat::Int4),
+                )
+            }
+        };
+        let groups = scheme.groups(input)?;
+        let scale = self.parameter_typed(
+            &format!("{name}.weight_scale"),
+            [out, groups],
+            DataType::F32,
+        )?;
+        let zero_point = match scheme.zero_point() {
+            ZeroPoint::None => None,
+            ZeroPoint::Integer => Some(DataType::I8),
+            ZeroPoint::Float => Some(DataType::F32),
+        }
+        .map(|data_type| {
+            self.parameter_typed(
+                &format!("{name}.weight_zero_point"),
+                [out, groups],
+                data_type,
+            )
+        })
+        .transpose()?;
+        Ok(QuantizedWeight {
+            values,
+            scale,
+            zero_point,
+            packed,
+        })
     }
 
     pub fn join_rows(&mut self, linears: &[&Linear]) -> Result<()> {

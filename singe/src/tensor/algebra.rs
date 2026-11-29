@@ -1,7 +1,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::{
-    backend::registry::{ContractionAttributes, Operation, OperationAttributes, PackedFormat},
+    backend::registry::{
+        ContractionAttributes, Operation, OperationAttributes, PackedFormat, QuantizationAttributes,
+    },
     data_type::DataType,
     dispatch::call_one,
     error::{Error, Result},
@@ -12,8 +14,8 @@ use crate::{
 };
 
 impl Tensor {
-    // Multiplies FP8 matrices `self [M, K]` and `rhs [K, N]`, each scaled by its `F32` scale, one value or `[M, 1]` and `[1, N]` per row and column, into `output`, `F16`, `BF16`, or `F32`, as `torch._scaled_mm` does.
-    // CUDA runs it on FP8 tensor cores when `self` is row-major and `rhs` column-major, as a linear layer's transposed weight is, with extents that are multiples of 16 and one scale per operand, and as a dequantized `F32` product otherwise.
+    /// Multiplies FP8 matrices `self [M, K]` and `rhs [K, N]`, each scaled by its `F32` scale, one value or `[M, 1]` and `[1, N]` per row and column, into `output`, `F16`, `BF16`, or `F32`, as `torch._scaled_mm` does.
+    /// CUDA runs it on FP8 tensor cores when `self` is row-major and `rhs` column-major, as a linear layer's transposed weight is, with extents that are multiples of 16 and one scale per operand, and as a dequantized `F32` product otherwise.
     pub fn scaled_matmul(
         &self,
         rhs: &Self,
@@ -136,9 +138,9 @@ impl Tensor {
 }
 
 impl Tensor {
-    // Evaluates an Einstein summation such as `"bij,bjk->bik"` over `operands`: one operand transposes and sums, and several contract pairwise from the left, each contraction keeping the indices the output or a later operand reads.
-    // Without `->`, the output holds the indices that appear once, in alphabetical order.
-    // Ellipses and an index repeated within one operand, which takes a diagonal, are not supported.
+    /// Evaluates an Einstein summation such as `"bij,bjk->bik"` over `operands`: one operand transposes and sums, and several contract pairwise from the left, each contraction keeping the indices the output or a later operand reads.
+    /// Without `->`, the output holds the indices that appear once, in alphabetical order.
+    /// Ellipses and an index repeated within one operand, which takes a diagonal, are not supported.
     pub fn einsum(equation: &str, operands: &[&Self]) -> Result<Self> {
         let equation = equation.replace(' ', "");
         let (inputs, explicit) = match equation.split_once("->") {
@@ -277,7 +279,7 @@ impl Tensor {
     }
 }
 
-// The first private-use code point, which names the ellipsis's dimensions counted from the right, since subscripts are letters.
+/// The first private-use code point, which names the ellipsis's dimensions counted from the right, since subscripts are letters.
 const EINSUM_ELLIPSIS: u32 = 0xE000;
 
 fn einsum_ellipsis_index(from_right: usize) -> Result<char> {
@@ -297,7 +299,7 @@ fn einsum_letters(letters: &str) -> Result<Vec<char>> {
     }
 }
 
-// The index of each of an operand's `rank` dimensions, and how many the term's ellipsis covers.
+/// The index of each of an operand's `rank` dimensions, and how many the term's ellipsis covers.
 fn einsum_term(term: &str, rank: usize) -> Result<(Vec<char>, usize)> {
     let wrong_rank = || Error::invalid_argument("einsum subscripts name each operand dimension");
     let Some((before, after)) = term.split_once("...") else {
@@ -321,7 +323,7 @@ fn einsum_term(term: &str, rank: usize) -> Result<(Vec<char>, usize)> {
     Ok((indices, width))
 }
 
-// The output's indices, where the implicit form puts the ellipsis first and then, sorted, the letters that appear once; an explicit output without an ellipsis sums its dimensions.
+/// The output's indices, where the implicit form puts the ellipsis first and then, sorted, the letters that appear once; an explicit output without an ellipsis sums its dimensions.
 fn einsum_output(inputs: &str, explicit: Option<&str>, width: usize) -> Result<Vec<char>> {
     let ellipsis = (0..width)
         .rev()
@@ -357,7 +359,7 @@ fn einsum_output(inputs: &str, explicit: Option<&str>, width: usize) -> Result<V
     }
 }
 
-// `tensor` with each index it repeats, as `ii` does, replaced by the diagonal of those dimensions.
+/// `tensor` with each index it repeats, as `ii` does, replaced by the diagonal of those dimensions.
 fn without_repeated_indices(tensor: Tensor, indices: Vec<char>) -> Result<(Tensor, Vec<char>)> {
     let (mut tensor, mut indices) = (tensor, indices);
     loop {
@@ -388,7 +390,7 @@ fn without_repeated_indices(tensor: Tensor, indices: Vec<char>) -> Result<(Tenso
     }
 }
 
-// `tensor` without the dimensions of extent one that broadcast against a longer one, since the other operand's index then runs over its extent alone.
+/// `tensor` without the dimensions of extent one that broadcast against a longer one, since the other operand's index then runs over its extent alone.
 fn without_broadcast_indices(
     (tensor, indices): (Tensor, Vec<char>),
     extents: &BTreeMap<char, i64>,
@@ -408,7 +410,7 @@ fn without_broadcast_indices(
     Ok((tensor, kept))
 }
 
-// `tensor` with the dimensions its `indices` name summed away where `keep` rejects them, and the indices that remain.
+/// `tensor` with the dimensions its `indices` name summed away where `keep` rejects them, and the indices that remain.
 fn sum_out(
     (tensor, indices): (Tensor, Vec<char>),
     keep: impl Fn(&char) -> bool,
@@ -433,18 +435,18 @@ fn sum_out(
     Ok((tensor.sum(&summed, false)?, remaining))
 }
 
-// The block-scaled formats of cuBLASLt's block-scaled matmuls, as OCP's microscaling and NVIDIA's NVFP4 define them.
+/// The block-scaled formats of cuBLASLt's block-scaled matmuls, as OCP's microscaling and NVIDIA's NVFP4 define them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BlockScaledFormat {
-    // `F8E4M3` values, each block of 32 along the contraction scaled by a power of two, whose `U8` exponent is biased by 127, as E8M0 stores it.
+    /// `F8E4M3` values, each block of 32 along the contraction scaled by a power of two, whose `U8` exponent is biased by 127, as E8M0 stores it.
     Mxfp8,
-    // Pairs of E2M1 values packed in `U8` bytes, the low nibble first, each block of 16 along the contraction scaled by an `F8E4M3` scale.
+    /// Pairs of E2M1 values packed in `U8` bytes, the low nibble first, each block of 16 along the contraction scaled by an `F8E4M3` scale.
     Nvfp4,
 }
 
 impl Tensor {
-    // Multiplies block-scaled `self [M, K]` by block-scaled `rhs [N, K]`, both stored along the contraction as cuBLASLt's TN layout takes them, with block scales `[M, K / block]` and `[N, K / block]`, times `alpha`, into `output`; NVFP4 operands hold `K / 2` bytes a row.
-    // Every path decodes both operands to `F32` and multiplies once, the product cuBLASLt's block-scaled modes compute on targets that run them.
+    /// Multiplies block-scaled `self [M, K]` by block-scaled `rhs [N, K]`, both stored along the contraction as cuBLASLt's TN layout takes them, with block scales `[M, K / block]` and `[N, K / block]`, times `alpha`, into `output`; NVFP4 operands hold `K / 2` bytes a row.
+    /// Every path decodes both operands to `F32` and multiplies once, the product cuBLASLt's block-scaled modes compute on targets that run them.
     pub fn block_scaled_matmul(
         &self,
         rhs: &Self,
@@ -466,9 +468,18 @@ impl Tensor {
                     values.dequantize_blocks(&two.pow(&exponent)?, (1, 32))
                 }
                 BlockScaledFormat::Nvfp4 => {
-                    let (scale, zero_point) = scalar_parameters(device, 1.0, 0)?;
+                    let one = capture::literal(device, |device| Self::scalar(device, 1.0_f32))?;
                     values
-                        .dequantize_packed(&scale, &zero_point, None, PackedFormat::Float4E2M1)?
+                        .dequantize_with(
+                            &one,
+                            None,
+                            QuantizationAttributes {
+                                axis: None,
+                                block_size: None,
+                                data_type: None,
+                                packed: Some(PackedFormat::Float4E2M1),
+                            },
+                        )?
                         .dequantize_blocks(scales, (1, 16))
                 }
             }

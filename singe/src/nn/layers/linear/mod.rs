@@ -1,7 +1,9 @@
-// Affine projections, and flattening what a projection reads.
+//! Affine projections, and flattening what a projection reads.
 
 use crate::{
-    backend::registry::{FlattenAttributes, Operation, OperationAttributes},
+    backend::registry::{
+        FlattenAttributes, Operation, OperationAttributes, PackedFormat, QuantizationAttributes,
+    },
     data_type::DataType,
     dispatch::call_one,
     error::{Error, Result},
@@ -13,21 +15,111 @@ use crate::{
 /// Affine projection with checkpoint weights in `[out_features, in_features]` order.
 #[derive(Debug, Clone)]
 pub struct Linear {
-    weight: StateKey,
+    weight: LinearWeight,
     bias: Option<StateKey>,
-    bit: Option<Box<BitLinear>>,
+}
+
+/// How a linear layer stores its `[out_features, in_features]` weight.
+#[derive(Debug, Clone)]
+pub enum LinearWeight {
+    /// The weight itself, in a floating type.
+    Dense(StateKey),
+    /// Quantized values that a dequantization turns into the weight before the product; eager runs write the dense weight on each call, and compiled graphs read the values in the product for up to eight rows.
+    Quantized(QuantizedWeight),
+    /// `BitNet`'s ternary weight, which also quantizes the layer's input.
+    BitNet(Box<BitLinear>),
+}
+
+impl From<StateKey> for LinearWeight {
+    fn from(weight: StateKey) -> Self {
+        Self::Dense(weight)
+    }
+}
+
+/// A weight stored as `(values - zero_point) × scale`, with a scale and an optional zero point per group of consecutive input features of each output feature.
+///
+/// `values` is `[out_features, in_features]` in `I8`, `U8`, or FP8, or `[out_features, in_features / 2]` with two 4-bit values per byte when `packed` is set.
+/// `scale` is `[out_features, groups]` in `F16`, `BF16`, or `F32`, where `groups` divides `in_features`, and `zero_point`, when present, has the scale's shape and an integer type, or `F16`, `BF16`, or `F32` for the formats that store a minimum per group.
+#[derive(Debug, Clone)]
+pub struct QuantizedWeight {
+    pub values: StateKey,
+    pub scale: StateKey,
+    pub zero_point: Option<StateKey>,
+    pub packed: Option<PackedFormat>,
+}
+
+impl QuantizedWeight {
+    fn keys(&self) -> Vec<&StateKey> {
+        let mut keys = vec![&self.values, &self.scale];
+        keys.extend(&self.zero_point);
+        keys
+    }
+
+    /// Returns the dense weight of `data_type` that `values`, `scale`, and `zero_point` describe.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the tensors' shapes do not describe one weight or the dequantization fails.
+    pub fn dequantized(
+        values: &Tensor,
+        scale: &Tensor,
+        zero_point: Option<&Tensor>,
+        packed: Option<PackedFormat>,
+        data_type: DataType,
+    ) -> Result<Tensor> {
+        let (&[_, stored], &[_, groups]) =
+            (values.shape().dimensions(), scale.shape().dimensions())
+        else {
+            return Err(Error::invalid_argument(
+                "a quantized weight needs values and scales of rank two",
+            ));
+        };
+        let features = if packed.is_some() { 2 * stored } else { stored };
+        if groups <= 0 || features % groups != 0 {
+            return Err(Error::invalid_argument(format!(
+                "{groups} quantization groups do not divide {features} input features"
+            )));
+        }
+
+        values.dequantize_with(
+            scale,
+            zero_point,
+            QuantizationAttributes {
+                axis: Some(1),
+                block_size: Some(features / groups),
+                data_type: Some(data_type),
+                packed,
+            },
+        )
+    }
+
+    fn tensor(&self, state: &ModelState, data_type: DataType) -> Result<Tensor> {
+        let zero_point = self
+            .zero_point
+            .as_ref()
+            .map(|key| state.tensor(key))
+            .transpose()?;
+        Self::dequantized(
+            state.tensor(&self.values)?,
+            state.tensor(&self.scale)?,
+            zero_point,
+            self.packed,
+            data_type,
+        )
+    }
 }
 
 #[derive(Debug, Clone)]
 pub struct BitLinear {
+    pub weight: StateKey,
     pub norm: Option<RmsNorm>,
     pub scale: StateKey,
-    // Whether the weight is `U8` `[R, C]` packing four ternary rows per byte, as `BitNet`'s offline checkpoints store it: bit pair `i` of row `r` holds row `i · R + r`'s value plus one.
+    /// Whether the weight is `U8` `[R, C]` packing four ternary rows per byte, as `BitNet`'s offline checkpoints store it: bit pair `i` of row `r` holds row `i · R + r`'s value plus one.
     pub packed: bool,
 }
 
 impl BitLinear {
-    // Multiplies `input` by the packed `weight`'s four row blocks in turn, each unpacked to the input's type just before its product, and joins the products.
+    /// Multiplies `input` by the packed `weight`'s four row blocks in turn, each unpacked to the input's type just before its product, and joins the products.
     fn packed_product(input: &Tensor, weight: &Tensor) -> Result<Tensor> {
         let mask = capture::scalar(weight.device(), 3_u8)?;
         let products = (0..4_u8)
@@ -62,30 +154,43 @@ impl BitLinear {
             .div(&scale)?
             .cast(data_type)
     }
+
+    fn forward(&self, input: &Tensor, state: &ModelState) -> Result<Tensor> {
+        let input = self.quantized(input, state)?;
+        let weight = state.tensor(&self.weight)?;
+        let output = if self.packed {
+            Self::packed_product(&input, weight)?
+        } else {
+            input.matmul(&weight.transpose(0, 1)?)?
+        };
+        output.mul(state.tensor(&self.scale)?)
+    }
 }
 
 impl Linear {
-    /// Stores affine weight and optional bias keys without resolving their tensors.
+    /// Stores the weight's and the optional bias's keys without resolving their tensors.
     ///
     /// Weights are interpreted in `[out_features, in_features]` order when the layer runs.
     #[must_use]
-    pub fn new(weight: StateKey, bias: Option<StateKey>) -> Self {
+    pub fn new(weight: impl Into<LinearWeight>, bias: Option<StateKey>) -> Self {
         Self {
-            weight,
+            weight: weight.into(),
             bias,
-            bit: None,
         }
     }
 
     #[must_use]
-    pub fn with_bit_linear(mut self, bit: BitLinear) -> Self {
-        self.bit = Some(Box::new(bit));
-        self
+    pub const fn weight(&self) -> &LinearWeight {
+        &self.weight
     }
 
+    /// Returns the key of the weight when the layer stores it dense.
     #[must_use]
-    pub const fn weight(&self) -> &StateKey {
-        &self.weight
+    pub const fn dense_weight(&self) -> Option<&StateKey> {
+        match &self.weight {
+            LinearWeight::Dense(weight) => Some(weight),
+            _ => None,
+        }
     }
 
     #[must_use]
@@ -93,26 +198,36 @@ impl Linear {
         self.bias.as_ref()
     }
 
+    /// Returns each of `linears`' stored parts, whose rows a joined projection joins part by part: the weight, or the values, scale, and zero point.
+    /// `None` when a weight does not join, as `BitNet`'s does not, or when the linears store different parts.
+    pub(crate) fn joined_keys<'a>(linears: &[&'a Self]) -> Option<Vec<Vec<&'a StateKey>>> {
+        let keys = linears
+            .iter()
+            .map(|linear| match &linear.weight {
+                LinearWeight::Dense(weight) => Some(vec![weight]),
+                LinearWeight::Quantized(weight) => Some(weight.keys()),
+                LinearWeight::BitNet(_) => None,
+            })
+            .collect::<Option<Vec<_>>>()?;
+        let parts = keys.first().map_or(0, Vec::len);
+        keys.iter().all(|keys| keys.len() == parts).then_some(keys)
+    }
+
+    /// Multiplies `input` by the dense `weight` in place of the stored one, then adds the bias.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the shapes do not multiply or the bias is missing.
     pub fn forward_with(
         &self,
         input: &Tensor,
         weight: &Tensor,
         state: &ModelState,
     ) -> Result<Tensor> {
-        let quantized = self
-            .bit
-            .as_ref()
-            .map(|bit| bit.quantized(input, state))
-            .transpose()?;
-        let input = quantized.as_ref().unwrap_or(input);
-        let output = match &self.bit {
-            Some(bit) if bit.packed => BitLinear::packed_product(input, weight)?,
-            _ => input.matmul(&weight.transpose(0, 1)?)?,
-        };
-        let output = match &self.bit {
-            Some(bit) => output.mul(state.tensor(&bit.scale)?)?,
-            None => output,
-        };
+        self.biased(input.matmul(&weight.transpose(0, 1)?)?, state)
+    }
+
+    fn biased(&self, output: Tensor, state: &ModelState) -> Result<Tensor> {
         match &self.bias {
             Some(bias) => output.add(state.tensor(bias)?),
             None => Ok(output),
@@ -122,27 +237,55 @@ impl Linear {
 
 impl Layer for Linear {
     fn forward(&self, input: &Tensor, state: &ModelState) -> Result<Tensor> {
-        self.forward_with(input, state.tensor(&self.weight)?, state)
+        match &self.weight {
+            LinearWeight::Dense(weight) => self.forward_with(input, state.tensor(weight)?, state),
+            LinearWeight::Quantized(weight) => {
+                self.forward_with(input, &weight.tensor(state, input.data_type())?, state)
+            }
+            LinearWeight::BitNet(bit) => self.biased(bit.forward(input, state)?, state),
+        }
     }
 }
 
-// Runs `linears`, which read one `input`, as one matmul when their weights, and biases if they all have one, are adjacent rows of one tensor, as `ModelState::join_projection_rows` binds them, and returns each one's output as a view of the joined product.
-// A capture records the linears apart, `None` then, as when the weights are not joined; compiling merges them again (`merge_sibling_projections`) after it has seen the whole graph.
+/// Runs `linears`, which read one `input`, as one matmul when their stored parts, and biases if they all have one, are adjacent rows of one tensor each, as `ModelState::join_projection_rows` binds them, and returns each one's output as a view of the joined product.
+/// A capture records the linears apart, `None` then, as when the weights are not joined; compiling merges them again (`merge_sibling_projections`) after it has seen the whole graph.
 pub(crate) fn joined_forward<const N: usize>(
     linears: &[&Linear; N],
     input: &Tensor,
     state: &ModelState,
 ) -> Result<Option<[Tensor; N]>> {
-    if capture::is_active() || linears.iter().any(|linear| linear.bit.is_some()) {
+    if capture::is_active() {
         return Ok(None);
     }
 
-    let weights = linears
-        .iter()
-        .map(|linear| state.tensor(&linear.weight))
-        .collect::<Result<Vec<_>>>()?;
-    let Some(weight) = joined_rows(&weights) else {
+    let Some(keys) = Linear::joined_keys(linears) else {
         return Ok(None);
+    };
+    let parts = keys.first().map_or(0, Vec::len);
+    let mut joined = Vec::with_capacity(parts);
+    for part in 0..parts {
+        let tensors = keys
+            .iter()
+            .map(|keys| state.tensor(keys[part]))
+            .collect::<Result<Vec<_>>>()?;
+        let Some(tensor) = joined_rows(&tensors) else {
+            return Ok(None);
+        };
+        joined.push(tensor);
+    }
+
+    let weight = match (&linears[0].weight, joined.as_slice()) {
+        (LinearWeight::Dense(_), [weight]) => weight.clone(),
+        (LinearWeight::Quantized(quantized), [values, scale, zero_point @ ..]) => {
+            QuantizedWeight::dequantized(
+                values,
+                scale,
+                zero_point.first(),
+                quantized.packed,
+                input.data_type(),
+            )?
+        }
+        _ => return Ok(None),
     };
     let bias = if linears.iter().all(|linear| linear.bias.is_none()) {
         None
@@ -168,8 +311,8 @@ pub(crate) fn joined_forward<const N: usize>(
 
     let mut start = 0;
     let mut outputs = Vec::with_capacity(N);
-    for weight in weights {
-        let &[rows, ..] = weight.shape().dimensions() else {
+    for keys in &keys {
+        let &[rows, ..] = state.tensor(keys[0])?.shape().dimensions() else {
             return Err(Error::invalid_argument("joined projection weight"));
         };
         outputs.push(product.narrow(-1, start, rows)?);

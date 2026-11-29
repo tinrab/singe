@@ -1,4 +1,4 @@
-// TrOCR, reading a printed line, as `verify.py` reads it with `transformers`' processor, model, and `generate`.
+//! TrOCR, reading a printed line, as `verify.py` reads it with `transformers`' processor, model, and `generate`.
 
 use singe_model::task::vision::image_to_text::ImageToTextPipeline;
 

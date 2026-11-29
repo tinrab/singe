@@ -1,4 +1,4 @@
-// Values more than one command takes.
+//! Values more than one command takes.
 
 use clap::ValueEnum;
 use singe_server::config::DataTypeChoice;

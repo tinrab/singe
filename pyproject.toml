@@ -7,7 +7,9 @@ requires-python = ">=3.14"
 dependencies = [
     "accelerate>=1.10",
     "autogluon-tabular[mitra]>=1.6.3",
+    "compressed-tensors>=0.20.1",
     "diffusers>=0.43.0",
+    "gguf>=0.19.0",
     "jinja2>=3.1.6",
     "librosa>=1.0.1",
     "num2words>=0.5.14",

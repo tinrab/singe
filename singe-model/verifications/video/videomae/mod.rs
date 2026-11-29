@@ -1,4 +1,4 @@
-// VideoMAE, classifying a clip from its sampled frames, as `verify.py` classifies them with `transformers`' processor and model.
+//! VideoMAE, classifying a clip from its sampled frames, as `verify.py` classifies them with `transformers`' processor and model.
 
 use singe_model::task::vision::video_classification::VideoClassificationPipeline;
 

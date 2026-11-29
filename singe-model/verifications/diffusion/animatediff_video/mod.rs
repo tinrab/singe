@@ -1,4 +1,4 @@
-// AnimateDiff, redrawing a clip after a prompt, as `verify.py` redraws it with `diffusers`.
+//! AnimateDiff, redrawing a clip after a prompt, as `verify.py` redraws it with `diffusers`.
 
 use singe_model::task::vision::video_to_video::VideoToVideoPipeline;
 

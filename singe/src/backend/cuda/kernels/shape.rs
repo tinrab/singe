@@ -45,12 +45,14 @@ pub fn quantize(
 pub fn dequantize(
     input: &Tensor,
     scale: &Tensor,
-    zero_point: &Tensor,
+    zero_point: Option<&Tensor>,
     attributes: QuantizationAttributes,
 ) -> Result<Tensor> {
+    let mut inputs = vec![input, scale];
+    inputs.extend(zero_point);
     kernel_plan::execute(
         Operation::Dequantize,
         &OperationAttributes::Quantization(attributes),
-        &[input, scale, zero_point],
+        &inputs,
     )
 }

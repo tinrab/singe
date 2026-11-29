@@ -10,14 +10,18 @@ use serde_json::Value;
 use singe::{
     Error as SingeError,
     generation::GenerationOptions,
-    nn::{Activation, Llama3Frequencies, RotaryFrequencies, RotaryLayout, YarnFrequencies},
+    nn::{
+        Activation, Llama3Frequencies, RotaryFrequencies, RotaryLayout, TensorSource,
+        YarnFrequencies,
+    },
     shape::spatial::{Spatial2d, Spatial2dI64},
 };
 
 use crate::{
-    assembly::{DecoderConfig, PostNormEncoderConfig},
+    assembly::{DecoderConfig, PostNormEncoderConfig, llama_rules},
     error::{Error, Result},
     head::{ClassifierConfig, DetectionScoring, ScoreFunction, Seq2SeqGeneration},
+    quantization::{QuantizationScheme, StoredQuantization},
     source::{Source, token_ids},
 };
 
@@ -256,6 +260,9 @@ pub struct DecoderFields {
     pub tie_word_embeddings: Option<bool>,
     #[serde(default)]
     pub layer_types: Option<Vec<LayerType>>,
+    /// How the checkpoint quantizes its linear weights, if it does.
+    #[serde(default)]
+    pub quantization_config: Option<Value>,
     #[serde(flatten)]
     pub rotary: RotaryFields,
 }
@@ -319,6 +326,12 @@ impl DecoderFields {
             .head_dim
             .or(defaults.head_dim)
             .unwrap_or(self.hidden_size / heads);
+        let stored = self
+            .quantization_config
+            .as_ref()
+            .map(StoredQuantization::read)
+            .transpose()?
+            .flatten();
         Ok(DecoderConfig {
             vocab_size: self.vocab_size,
             width: self.hidden_size,
@@ -336,8 +349,36 @@ impl DecoderFields {
             head_norms: false,
             frequencies: self.rotary.frequencies()?,
             rotary_layout: RotaryLayout::HalfSplit,
+            quantization: stored.as_ref().and_then(StoredQuantization::scheme),
+            quantized_layers: stored
+                .as_ref()
+                .map(|stored| quantized_layers(&stored.layers()))
+                .transpose()?
+                .unwrap_or_default(),
         })
     }
+}
+
+/// Renames the schemes of `layers`, by their `transformers` names, to the full names of Singe's linear layers, as [`llama_rules`] imports them.
+fn quantized_layers(
+    layers: &BTreeMap<String, QuantizationScheme>,
+) -> Result<BTreeMap<String, QuantizationScheme>> {
+    let names = layers
+        .keys()
+        .map(|layer| format!("{layer}.weight"))
+        .collect::<Vec<_>>();
+    let (plan, _) = llama_rules("model").plan(names.iter().map(String::as_str))?;
+    Ok(plan
+        .targets()
+        .into_iter()
+        .filter_map(|target| {
+            let Some(TensorSource::Stored(name)) = plan.source(&target) else {
+                return None;
+            };
+            let scheme = layers.get(name.strip_suffix(".weight")?)?;
+            Some((target.strip_suffix(".weight")?.to_owned(), *scheme))
+        })
+        .collect())
 }
 
 fn absolute() -> String {

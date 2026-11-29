@@ -1,8 +1,9 @@
-// `singe`: command-line tools for Singe models.
+//! `singe`: command-line tools for Singe models.
 
 mod arguments;
 mod export;
 mod flashpack;
+mod gguf;
 mod inspect;
 mod serve;
 
@@ -10,7 +11,9 @@ use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
 
-use crate::{export::ExportArguments, flashpack::FlashpackCommand, serve::ServeArguments};
+use crate::{
+    export::ExportArguments, flashpack::FlashpackCommand, gguf::GgufCommand, serve::ServeArguments,
+};
 
 /// Command-line tools for Singe models.
 #[derive(Parser)]
@@ -28,7 +31,7 @@ enum Command {
     Export(Box<ExportArguments>),
     /// Describes what a model would serve, without loading its weights, or what a tuning records file holds.
     Inspect {
-        /// A model directory, a Hugging Face repository the local cache holds, an export directory, an ONNX file, or a tuning records file.
+        /// A model directory, a GGUF file, a Hugging Face repository the local cache holds (`owner/name:QUANT` for one of its GGUF files), an export directory, an ONNX file, or a tuning records file.
         model: String,
     },
     /// Lists every task and the endpoints that serve it.
@@ -36,6 +39,9 @@ enum Command {
     /// Writes models with flashpack weights.
     #[command(subcommand)]
     Flashpack(FlashpackCommand),
+    /// Writes models as GGUF files.
+    #[command(subcommand)]
+    Gguf(GgufCommand),
 }
 
 fn main() -> ExitCode {
@@ -48,6 +54,7 @@ fn main() -> ExitCode {
             Ok(())
         }
         Command::Flashpack(command) => command.run(),
+        Command::Gguf(command) => command.run(),
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,

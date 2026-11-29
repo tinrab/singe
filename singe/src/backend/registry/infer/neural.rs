@@ -35,7 +35,7 @@ pub fn quantized_matmul(context: &InferenceContext<'_>) -> Result<OperationInfer
         check_quantization_parameters(
             context.input(scale - 2)?.shape(),
             context.input(scale)?,
-            context.input(zero_point)?,
+            Some(context.input(zero_point)?),
             None,
             None,
         )?;
@@ -109,7 +109,7 @@ pub fn rotary_embedding(context: &InferenceContext<'_>) -> Result<OperationInfer
     Ok(context.same_type(&problem.output_shape))
 }
 
-// Rotates the halves of the input's last axis by cosine and sine tables of its type.
+/// Rotates the halves of the input's last axis by cosine and sine tables of its type.
 pub fn rotary_halves(context: &InferenceContext<'_>) -> Result<OperationInference> {
     context.require_same_types()?;
     spec::rotary_halves_width(
@@ -141,7 +141,7 @@ pub fn conv2d(context: &InferenceContext<'_>) -> Result<OperationInference> {
     Ok(context.same_type(&problem.output_shape))
 }
 
-// Convolves three spatial axes.
+/// Convolves three spatial axes.
 pub fn conv3d(context: &InferenceContext<'_>) -> Result<OperationInference> {
     let conv = context.attributes(OperationAttributes::conv3d)?;
     let output = spec::ConvolutionWindow::conv3d(conv)
@@ -299,12 +299,12 @@ pub fn paged_attention(context: &InferenceContext<'_>) -> Result<OperationInfere
     Ok(inference)
 }
 
-// The output alone, as graph capture records paged attention's first result.
+/// The output alone, as graph capture records paged attention's first result.
 pub fn paged_attention_output(context: &InferenceContext<'_>) -> Result<OperationInference> {
     Ok(context.same_type(&paged_attention_shapes(context)?.0))
 }
 
-// The log-sum-exp alone, as graph capture records paged attention's second result; its role makes it `F32`.
+/// The log-sum-exp alone, as graph capture records paged attention's second result; its role makes it `F32`.
 pub fn paged_attention_lse(context: &InferenceContext<'_>) -> Result<OperationInference> {
     Ok(context.same_type(&paged_attention_shapes(context)?.1))
 }
@@ -368,7 +368,7 @@ fn paged_attention_shapes(context: &InferenceContext<'_>) -> Result<(Shape, Shap
     Ok((problem.output_shape, lse_shape))
 }
 
-// Checks a step's query offsets `[S + 1]`, real token counts `[S]`, and positions `[T]` against `sequences` sequences of `tokens` rows, from operand `first` on.
+/// Checks a step's query offsets `[S + 1]`, real token counts `[S]`, and positions `[T]` against `sequences` sequences of `tokens` rows, from operand `first` on.
 fn check_sequence_spans(
     context: &InferenceContext<'_>,
     first: usize,
@@ -393,7 +393,7 @@ fn check_sequence_spans(
     Ok(())
 }
 
-// A causal convolution's inputs `[T, C]`, taps `[C, K]`, and state `[S, C, K − 1]`, all of one type, giving `[T, C]`.
+/// A causal convolution's inputs `[T, C]`, taps `[C, K]`, and state `[S, C, K − 1]`, all of one type, giving `[T, C]`.
 fn causal_conv1d_shapes(
     context: &InferenceContext<'_>,
     state: usize,
@@ -425,7 +425,7 @@ fn causal_conv1d_shapes(
     Ok((tokens, channels, sequences, history))
 }
 
-// Convolves each sequence's rows after its state, giving the inputs' shape and type.
+/// Convolves each sequence's rows after its state, giving the inputs' shape and type.
 pub fn causal_conv1d(context: &InferenceContext<'_>) -> Result<OperationInference> {
     let (tokens, channels, sequences, history) = causal_conv1d_shapes(context, 2)?;
     let (input, weight) = (context.input(0)?, context.input(1)?);
@@ -449,7 +449,7 @@ pub fn causal_conv1d(context: &InferenceContext<'_>) -> Result<OperationInferenc
     Ok(context.same_type(input.shape()))
 }
 
-// A causal convolution's state after the step, of the state's shape and type.
+/// A causal convolution's state after the step, of the state's shape and type.
 pub fn causal_conv1d_state(context: &InferenceContext<'_>) -> Result<OperationInference> {
     let (tokens, _, sequences, _) = causal_conv1d_shapes(context, 1)?;
     check_sequence_spans(context, 2, sequences, tokens, "causal convolution spans")?;
@@ -459,7 +459,7 @@ pub fn causal_conv1d_state(context: &InferenceContext<'_>) -> Result<OperationIn
     Ok(inference)
 }
 
-// The gated delta rule's queries and keys `[T, H, Dk]`, values `[T, H, Dv]`, decays and strengths `[T, H]`, and `F32` state `[S, H, Dk, Dv]`, returning `(T, S, H, Dk, Dv)`.
+/// The gated delta rule's queries and keys `[T, H, Dk]`, values `[T, H, Dv]`, decays and strengths `[T, H]`, and `F32` state `[S, H, Dk, Dv]`, returning `(T, S, H, Dk, Dv)`.
 fn gated_delta_rule_shapes(context: &InferenceContext<'_>) -> Result<[i64; 5]> {
     let (query, key, value) = (context.input(0)?, context.input(1)?, context.input(2)?);
     let (&[tokens, heads, key_dim], &[_, _, value_dim]) =
@@ -514,7 +514,7 @@ fn gated_delta_rule_shapes(context: &InferenceContext<'_>) -> Result<[i64; 5]> {
     Ok([tokens, sequences, heads, key_dim, value_dim])
 }
 
-// The gated delta rule's output, of the values' shape and type.
+/// The gated delta rule's output, of the values' shape and type.
 pub fn gated_delta_rule(context: &InferenceContext<'_>) -> Result<OperationInference> {
     gated_delta_rule_shapes(context)?;
     let (value, state) = (context.input(2)?, context.input(5)?);
@@ -524,7 +524,7 @@ pub fn gated_delta_rule(context: &InferenceContext<'_>) -> Result<OperationInfer
     Ok(inference)
 }
 
-// The gated delta rule's output alone, of the values' type and shape.
+/// The gated delta rule's output alone, of the values' type and shape.
 pub fn gated_delta_rule_output(context: &InferenceContext<'_>) -> Result<OperationInference> {
     gated_delta_rule_shapes(context)?;
     let value = context.input(2)?;
@@ -533,7 +533,7 @@ pub fn gated_delta_rule_output(context: &InferenceContext<'_>) -> Result<Operati
     Ok(inference)
 }
 
-// The gated delta rule's state after the step, `F32` of the state's shape.
+/// The gated delta rule's state after the step, `F32` of the state's shape.
 pub fn gated_delta_rule_state(context: &InferenceContext<'_>) -> Result<OperationInference> {
     gated_delta_rule_shapes(context)?;
     let state = context.input(5)?;
@@ -693,7 +693,7 @@ pub fn deformable_attention(context: &InferenceContext<'_>) -> Result<OperationI
     Ok(inference)
 }
 
-// Multiplies rows sorted by group by their groups' weights, keeping the rows' type.
+/// Multiplies rows sorted by group by their groups' weights, keeping the rows' type.
 pub fn grouped_matmul(context: &InferenceContext<'_>) -> Result<OperationInference> {
     let (input, weights, offsets) = (context.input(0)?, context.input(1)?, context.input(2)?);
     if input.data_type() != weights.data_type() {
@@ -713,7 +713,7 @@ pub fn grouped_matmul(context: &InferenceContext<'_>) -> Result<OperationInferen
     Ok(context.same_type(&shape))
 }
 
-// Latent attention over paged caches, returning the output, of the queries' type and shape, and each row's base-two log-sum-exp in `F32`.
+/// Latent attention over paged caches, returning the output, of the queries' type and shape, and each row's base-two log-sum-exp in `F32`.
 pub fn paged_mla_attention(context: &InferenceContext<'_>) -> Result<OperationInference> {
     let (output_shape, lse_shape) = paged_mla_attention_shapes(context)?;
     let mut inference = context.same_type(&output_shape);
@@ -721,12 +721,12 @@ pub fn paged_mla_attention(context: &InferenceContext<'_>) -> Result<OperationIn
     Ok(inference)
 }
 
-// The output alone, as graph capture records latent attention's first result.
+/// The output alone, as graph capture records latent attention's first result.
 pub fn paged_mla_attention_output(context: &InferenceContext<'_>) -> Result<OperationInference> {
     Ok(context.same_type(&paged_mla_attention_shapes(context)?.0))
 }
 
-// The log-sum-exp alone, as graph capture records latent attention's second result; its role makes it `F32`.
+/// The log-sum-exp alone, as graph capture records latent attention's second result; its role makes it `F32`.
 pub fn paged_mla_attention_lse(context: &InferenceContext<'_>) -> Result<OperationInference> {
     Ok(context.same_type(&paged_mla_attention_shapes(context)?.1))
 }

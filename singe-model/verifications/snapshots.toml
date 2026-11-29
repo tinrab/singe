@@ -90,6 +90,18 @@ PATCHTST_MEAN = "stevevaius/patchtst-monthly-seasonal"
 PIA = { pipeline = "PIAPipeline", base = "SD15", components = { motion_adapter = "PIA_ADAPTER" } }
 PIA_ADAPTER = "openmmlab/PIA-condition-adapter"
 QWEN3 = "Qwen/Qwen3-0.6B"
+QWEN3_AWQ = "vllm-project/Qwen3-0.6B-AWQ"
+QWEN3_FP8 = "Qwen/Qwen3-0.6B-FP8"
+QWEN3_FP8_BLOCK = "RedHatAI/Qwen3-0.6B-FP8-BLOCK"
+QWEN3_GGUF_Q4_K_M = { repository = "unsloth/Qwen3-0.6B-GGUF", files = [
+    "Qwen3-0.6B-Q4_K_M.gguf",
+], file = "Qwen3-0.6B-Q4_K_M.gguf" }
+QWEN3_GGUF_Q8_0 = { repository = "Qwen/Qwen3-0.6B-GGUF", files = [
+    "Qwen3-0.6B-Q8_0.gguf",
+], file = "Qwen3-0.6B-Q8_0.gguf" }
+QWEN3_GPTQ = "vllm-project/Qwen3-0.6B-GPTQ-Int4"
+QWEN3_W4A16 = "inference-optimization/Qwen3-0.6B-W4A16-G128"
+QWEN3_W4A16_ASYMMETRIC = "RedHatAI/Qwen3-1.7B-quantized.w4a16"
 QWEN35 = "Qwen/Qwen3.5-0.8B"
 QWEN3_ASR = "Qwen/Qwen3-ASR-0.6B-hf"
 QWEN3_EMBEDDING = "Qwen/Qwen3-Embedding-0.6B"
@@ -138,6 +150,9 @@ SIGLIP = "google/siglip2-base-patch16-224"
 SIGLIP2 = "google/siglip2-base-patch16-naflex"
 SILERO_VAD = { repository = "onnx-community/silero-vad", files = ["onnx/model.onnx"] }
 SMOLLM2 = "HuggingFaceTB/SmolLM2-135M"
+SMOLLM2_GGUF_Q4_K_M = { repository = "QuantFactory/SmolLM2-135M-GGUF", files = [
+    "SmolLM2-135M.Q4_K_M.gguf",
+], file = "SmolLM2-135M.Q4_K_M.gguf" }
 SMOLVLM2 = "HuggingFaceTB/SmolVLM2-256M-Video-Instruct"
 SUPERGLUE = "magic-leap-community/superglue_outdoor"
 SUPERPOINT = "magic-leap-community/superpoint"

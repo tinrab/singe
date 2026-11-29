@@ -2,6 +2,8 @@
 //!
 //! A causal model's state is `embeddings.tokens`, `blocks.N`, `norm`, and `head`, and a block's is `attention_norm`, `attention` (`query`, `key`, `value`, `output`, and `query_norm` and `key_norm` when heads are normed), `feed_forward_norm`, and `feed_forward` (`gate`, `up`, `down`).
 
+use std::{collections::BTreeMap, sync::Arc};
+
 use serde::{Deserialize, Serialize};
 use singe::{
     DataType, Device, Error as SingeError, Result as SingeResult,
@@ -16,11 +18,12 @@ use singe::{
 
 use crate::{
     format::{RuleSet, join},
+    quantization::{LayerQuantization, QuantizationScheme},
     schema::{Schema, SchemaNorm},
 };
 
 /// A decoder's sizes and settings, from which its attention, cache, and rotary table derive.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[expect(
     clippy::struct_excessive_bools,
     reason = "each flag is a separate setting of a model"
@@ -44,9 +47,25 @@ pub struct DecoderConfig {
     pub head_norms: bool,
     pub frequencies: RotaryFrequencies,
     pub rotary_layout: RotaryLayout,
+    /// How the blocks' linear layers store their weights, or `None` for dense ones or ones stored each its own way.
+    #[serde(default)]
+    pub quantization: Option<QuantizationScheme>,
+    /// How each linear layer of the blocks that stores its weight its own way does, by its full name such as `blocks.3.attention.value`, as a GGUF file's do; the blocks' other layers follow `quantization`.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub quantized_layers: BTreeMap<String, QuantizationScheme>,
 }
 
 impl DecoderConfig {
+    /// Returns how the blocks' linear layers store their weights.
+    #[must_use]
+    pub fn layer_quantization(&self) -> LayerQuantization {
+        match self.quantization {
+            Some(scheme) => LayerQuantization::Every(scheme),
+            None if self.quantized_layers.is_empty() => LayerQuantization::Dense,
+            None => LayerQuantization::Named(Arc::new(self.quantized_layers.clone())),
+        }
+    }
+
     #[must_use]
     pub const fn rotary(&self) -> RotarySpec {
         RotarySpec {
@@ -300,9 +319,15 @@ where
 {
     let table = [config.vocab_size, config.width];
     let embedding = schema.parameter("embeddings.tokens.weight", table)?;
+    let quantization = config.layer_quantization();
     let blocks = (0..config.layers)
         .zip(0_usize..)
-        .map(|(layer, index)| block(&mut schema.scope(format!("blocks.{layer}")), index))
+        .map(|(layer, index)| {
+            block(
+                &mut schema.quantized_scope(format!("blocks.{layer}"), quantization.clone()),
+                index,
+            )
+        })
         .collect::<SingeResult<Vec<_>>>()?;
     let norm = N::register(schema, "norm", config.width, config.eps)?;
     let caches = (0..blocks.len()).map(spec.cache).collect();

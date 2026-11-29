@@ -84,7 +84,7 @@ impl StateBuilder {
         })
     }
 
-    // Returns a view of this builder that prefixes each name it registers with `prefix` and a dot.
+    /// Returns a view of this builder that prefixes each name it registers with `prefix` and a dot.
     pub fn scope(&mut self, prefix: impl Into<String>) -> StateScope<'_> {
         StateScope {
             builder: self,
@@ -92,7 +92,7 @@ impl StateBuilder {
         }
     }
 
-    // Returns a view of this builder that adds no prefix.
+    /// Returns a view of this builder that adds no prefix.
     pub fn unscoped(&mut self) -> StateScope<'_> {
         StateScope {
             builder: self,
@@ -126,16 +126,24 @@ impl StateBuilder {
     }
 
     pub fn join_rows(&mut self, linears: &[&Linear]) -> Result<()> {
-        let weights = || linears.iter().map(|linear| linear.weight());
-        if weights()
+        let Some(keys) = Linear::joined_keys(linears) else {
+            return Ok(());
+        };
+        if keys
+            .iter()
+            .flatten()
+            .copied()
             .chain(linears.iter().filter_map(|linear| linear.bias()))
             .any(|key| !Arc::ptr_eq(&self.owner, &key.owner))
         {
             return Err(Error::invalid_argument("foreign model state key"));
         }
 
-        self.row_groups
-            .push(weights().map(|key| key.name.clone()).collect());
+        for part in 0..keys.first().map_or(0, Vec::len) {
+            self.row_groups
+                .push(keys.iter().map(|keys| keys[part].name.clone()).collect());
+        }
+
         if let Some(biases) = linears
             .iter()
             .map(|linear| linear.bias().map(|key| key.name.clone()))
@@ -174,7 +182,7 @@ impl StateBuilder {
     }
 }
 
-// Registers state under a name prefix, for one layer of a model.
+/// Registers state under a name prefix, for one layer of a model.
 #[derive(Debug)]
 pub struct StateScope<'a> {
     builder: &'a mut StateBuilder,
@@ -182,6 +190,12 @@ pub struct StateScope<'a> {
 }
 
 impl StateScope<'_> {
+    /// Returns the names this scope's state starts with, empty for the whole model's.
+    #[must_use]
+    pub fn prefix(&self) -> &str {
+        &self.prefix
+    }
+
     fn named(&self, name: &str) -> String {
         if self.prefix.is_empty() {
             name.to_owned()
@@ -190,7 +204,7 @@ impl StateScope<'_> {
         }
     }
 
-    // Returns a narrower scope, whose names also start with `name`.
+    /// Returns a narrower scope, whose names also start with `name`.
     pub fn scope(&mut self, name: impl AsRef<str>) -> StateScope<'_> {
         StateScope {
             prefix: self.named(name.as_ref()),
@@ -198,19 +212,19 @@ impl StateScope<'_> {
         }
     }
 
-    // Registers `tensor` as a named parameter under this scope.
+    /// Registers `tensor` as a named parameter under this scope.
     pub fn parameter(&mut self, name: impl AsRef<str>, tensor: Tensor) -> Result<StateKey> {
         let name = self.named(name.as_ref());
         self.builder.parameter(name, tensor)
     }
 
-    // Registers `tensor` as a named persistent buffer under this scope.
+    /// Registers `tensor` as a named persistent buffer under this scope.
     pub fn buffer(&mut self, name: impl AsRef<str>, tensor: Tensor) -> Result<StateKey> {
         let name = self.named(name.as_ref());
         self.builder.buffer(name, tensor)
     }
 
-    // Registers a second name under this scope for the state of `target`.
+    /// Registers a second name under this scope for the state of `target`.
     pub fn tie(&mut self, name: impl AsRef<str>, target: &StateKey) -> Result<StateKey> {
         let name = self.named(name.as_ref());
         self.builder.tie(name, target)
@@ -239,7 +253,7 @@ impl ModelState {
         &self.row_groups
     }
 
-    // Returns the one device this state's tensors are on.
+    /// Returns the one device this state's tensors are on.
     pub fn device(&self) -> Result<Device> {
         let mut devices = self.bindings().map(|(_, tensor)| tensor.device());
         let device = devices
@@ -251,21 +265,33 @@ impl ModelState {
         Ok(device)
     }
 
-    // Returns the floating type this state's weights are in, which caches and tables follow.
+    /// Returns the floating type this state's weights are in, which caches and tables follow: the one holding the most elements.
+    /// Quantized weights' 8-bit values and their scales, of another type, hold fewer than the embeddings and norms beside them.
     pub fn floating_type(&self) -> Result<DataType> {
         // Buffers a program adds, such as a draft head in another type, do not decide it.
-        let floats = || {
-            self.bindings()
-                .filter(|(_, tensor)| tensor.data_type().is_float())
+        let counts = |buffers: bool| {
+            let mut counts = BTreeMap::<DataType, usize>::new();
+            for (binding, tensor) in self.bindings() {
+                let data_type = tensor.data_type();
+                if matches!(
+                    data_type,
+                    DataType::F16 | DataType::Bf16 | DataType::F32 | DataType::F64
+                ) && (buffers || binding.kind() != StateBindingKind::Buffer)
+                {
+                    *counts.entry(data_type).or_default() += tensor.shape().element_count();
+                }
+            }
+            counts
+                .into_iter()
+                .max_by_key(|&(_, count)| count)
+                .map(|(data_type, _)| data_type)
         };
-        floats()
-            .find(|(binding, _)| binding.kind() != StateBindingKind::Buffer)
-            .or_else(|| floats().next())
-            .map(|(_, tensor)| tensor.data_type())
+        counts(false)
+            .or_else(|| counts(true))
             .ok_or_else(|| Error::missing_input("model state floating tensor"))
     }
 
-    // Returns this state with `buffers` added under new names, for what a program binds beyond the checkpoint.
+    /// Returns this state with `buffers` added under new names, for what a program binds beyond the checkpoint.
     pub fn with_buffers(&self, buffers: Vec<(String, Tensor)>) -> Result<Self> {
         let mut bindings = self.snapshot.schema.bindings.clone();
         let mut tensors = (*self.snapshot.tensors).clone();
@@ -364,7 +390,7 @@ impl ModelState {
             .collect()
     }
 
-    // Lifts a graph captured with [`Self::capture_bindings`] into a program over this state's schema, declaring the tied names those bindings left out.
+    /// Lifts a graph captured with [`Self::capture_bindings`] into a program over this state's schema, declaring the tied names those bindings left out.
     pub fn program(&self, graph: &Graph) -> Result<GraphProgram> {
         let mut graph = graph.clone();
         let mut seen = HashSet::new();
@@ -392,7 +418,7 @@ impl ModelState {
         graph.program()?.with_state_schema(self.snapshot())
     }
 
-    // Returns explicit capture bindings for this state, one for each logical tensor, so a capture closure may read them directly.
+    /// Returns explicit capture bindings for this state, one for each logical tensor, so a capture closure may read them directly.
     pub fn capture_bindings(&self) -> Result<CaptureBindings> {
         let mut seen = HashSet::new();
         self.bindings()
@@ -426,8 +452,8 @@ impl ModelState {
         })
     }
 
-    // The layers keep their keys, and memory holds each weight once; a layer whose parts are adjacent views of one tensor multiplies by them together (see `joined_rows`).
-    // Groups are replaced one at a time and the state is consumed, so each group's separate tensors drop once its joined copy replaces them, and memory peaks at one group's copy.
+    /// The layers keep their keys, and memory holds each weight once; a layer whose parts are adjacent views of one tensor multiplies by them together (see `joined_rows`).
+    /// Groups are replaced one at a time and the state is consumed, so each group's separate tensors drop once its joined copy replaces them, and memory peaks at one group's copy.
     pub fn join_projection_rows(self) -> Result<Self> {
         let groups = Arc::clone(&self.row_groups);
         let mut state = self;
@@ -541,18 +567,16 @@ fn joinable(parts: &[Tensor]) -> bool {
     }
 
     let mut ids = HashSet::new();
-    matches!(
-        first.data_type(),
-        DataType::F16 | DataType::Bf16 | DataType::F32 | DataType::F64
-    ) && parts.iter().all(|part| {
-        stacks_by_rows(first, part)
-            && part.data_type() == first.data_type()
-            && part.device() == first.device()
-            && ids.insert(part.id())
-    })
+    first.data_type() != DataType::Bool
+        && parts.iter().all(|part| {
+            stacks_by_rows(first, part)
+                && part.data_type() == first.data_type()
+                && part.device() == first.device()
+                && ids.insert(part.id())
+        })
 }
 
-// The tensor `parts`' rows make together, when they are adjacent row views of one storage in order, as `ModelState::join_projection_rows` binds them; `None` otherwise.
+/// The tensor `parts`' rows make together, when they are adjacent row views of one storage in order, as `ModelState::join_projection_rows` binds them; `None` otherwise.
 pub(crate) fn joined_rows(parts: &[&Tensor]) -> Option<Tensor> {
     let first = *parts.first()?;
     let row = *first.layout().strides().first()?;

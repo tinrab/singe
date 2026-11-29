@@ -661,7 +661,7 @@ fn test_lowered_quantization_matches_the_cpu_and_reports_invalid_scales() {
         attributes,
         layout(&input),
         layout(&scale),
-        layout(&zero_point),
+        Some(layout(&zero_point)),
     )
     .unwrap();
     let expected = call_one(
@@ -717,7 +717,16 @@ fn test_contractions_with_packed_weights_match_dequantizing_then_multiplying() {
     .unwrap();
     for format in [PackedFormat::Int4, PackedFormat::Float4E2M1] {
         let weight = bytes
-            .dequantize_packed(&scale, &zero_point, Some(0), format)
+            .dequantize_with(
+                &scale,
+                Some(&zero_point),
+                QuantizationAttributes {
+                    axis: Some(0),
+                    block_size: None,
+                    data_type: None,
+                    packed: Some(format),
+                },
+            )
             .unwrap();
         let expected = x.matmul(&weight.transpose(0, 1).unwrap()).unwrap();
         // The weight's bytes, transposed to `[inner / 2, outputs]`, with one scale and zero point per output column.
@@ -731,8 +740,10 @@ fn test_contractions_with_packed_weights_match_dequantizing_then_multiplying() {
             &Lhs::plain(DataType::F32, x.layout()),
             &Weight::Dequantized {
                 quantized: (DataType::I8, &packed),
-                scale: &parameter,
-                zero_point: &parameter,
+                scale: (DataType::F32, &parameter),
+                zero_point: Some((DataType::I64, &parameter)),
+                block: None,
+                output: DataType::F32,
                 rounded: None,
                 packed: Some(format),
             },

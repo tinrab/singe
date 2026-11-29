@@ -14,7 +14,7 @@ pub use singe_core::ErrorChain;
 
 pub use self::{
     capture::CaptureError,
-    checkpoint::{CheckpointError, FlashpackError},
+    checkpoint::{CheckpointError, FlashpackError, GgufError},
     compile::CompileError,
 };
 #[cfg(feature = "cuda")]
@@ -384,7 +384,7 @@ pub enum Error {
     #[error(transparent)]
     Cutensor(#[from] CutensorError),
 
-    // A graph could not be exported as a program, for each of these reasons.
+    /// A graph could not be exported as a program, for each of these reasons.
     #[error("cuda program export failed: {}", failures.iter().map(ToString::to_string).collect::<Vec<_>>().join("; "))]
     Export { failures: Vec<ExportFailure> },
 
@@ -417,6 +417,7 @@ through!(
     IoError => CheckpointError,
     SafeTensorError => CheckpointError,
     FlashpackError => CheckpointError,
+    GgufError => CheckpointError,
 );
 
 impl Error {
@@ -536,7 +537,7 @@ impl Error {
 }
 
 impl Error {
-    // A refusal by `library` of a step planning decided it runs.
+    /// A refusal by `library` of a step planning decided it runs.
     #[cfg(feature = "cuda")]
     pub(crate) fn library_refused(library: &str, source: Self) -> Self {
         Self::LibraryRefused {
@@ -711,7 +712,7 @@ impl Display for UnsupportedTarget {
     }
 }
 
-// An operation a program could not place, and why.
+/// An operation a program could not place, and why.
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
 #[error("`{operation}`: {reason}")]
 pub struct ExportFailure {

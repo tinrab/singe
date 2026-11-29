@@ -1,4 +1,4 @@
-// `singe export`: writes a model as a CUDA C++ program, autotuned with `--tune`, or a snapshot as an ONNX file.
+//! `singe export`: writes a model as a CUDA C++ program, autotuned with `--tune`, or a snapshot as an ONNX file.
 
 use std::{
     collections::BTreeMap,

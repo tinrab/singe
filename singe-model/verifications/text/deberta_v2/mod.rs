@@ -1,4 +1,4 @@
-// DeBERTa-v3, an inference model classifying zero-shot and text pairs, as `verify.py` classifies them with `transformers`' pipelines.
+//! DeBERTa-v3, an inference model classifying zero-shot and text pairs, as `verify.py` classifies them with `transformers`' pipelines.
 
 use singe_model::task::text::{
     text_classification::TextClassificationPipeline,

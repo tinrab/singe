@@ -67,7 +67,7 @@ pub use self::{
 pub struct KernelInput {
     data_type: DataType,
     layout: Layout,
-    // The value's name in the graph it comes from, which only documentation reads.
+    /// The value's name in the graph it comes from, which only documentation reads.
     name: Option<String>,
 }
 
@@ -109,27 +109,27 @@ impl KernelInput {
 pub struct KernelPlan {
     /// The values the kernel's output buffers hold, in the order its ABI lists them.
     pub(crate) outputs: Vec<ValueSpec>,
-    // Kernels that run before `kernel`, in order, leaving what it reads in the plan's scratch buffers.
+    /// Kernels that run before `kernel`, in order, leaving what it reads in the plan's scratch buffers.
     pub(crate) before: Vec<KernelArtifact>,
     pub(crate) kernel: KernelArtifact,
-    // The plan's kernels as each device loaded them, under each precision, filled at their first launch.
+    /// The plan's kernels as each device loaded them, under each precision, filled at their first launch.
     pub(crate) loaded: LoadedKernelCache,
 }
 
-// A plan's loaded functions by the device and precision they were loaded under, which a launch finds without rendering or hashing the code again.
+/// A plan's loaded functions by the device and precision they were loaded under, which a launch finds without rendering or hashing the code again.
 #[derive(Debug, Default)]
 pub struct LoadedKernelCache(Mutex<Vec<(LoadKey, Arc<[KernelFunction]>)>>);
 
-// The device a plan's kernels were loaded on, and the precision they compiled under.
+/// The device a plan's kernels were loaded on, and the precision they compiled under.
 type LoadKey = (Device, ComputePrecision);
 
 impl KernelPlan {
-    // The plan's kernels in launch order.
+    /// The plan's kernels in launch order.
     pub(crate) fn kernels(&self) -> impl Iterator<Item = &KernelArtifact> {
         self.before.iter().chain(iter::once(&self.kernel))
     }
 
-    // The bytes of each scratch buffer the plan's kernels share, `KernelArgument::Scratch(index)` naming the same buffer in each: the most any of them declares.
+    /// The bytes of each scratch buffer the plan's kernels share, `KernelArgument::Scratch(index)` naming the same buffer in each: the most any of them declares.
     pub(crate) fn scratch(&self) -> Vec<u64> {
         let mut sizes = Vec::new();
         for kernel in self.kernels() {
@@ -145,7 +145,7 @@ impl KernelPlan {
     }
 }
 
-// Plans generated kernels under one planning context; eager calls plan under the default one.
+/// Plans generated kernels under one planning context; eager calls plan under the default one.
 #[derive(Debug, Clone, Default)]
 pub struct KernelPlanner {
     context: PlanningContext,
@@ -198,7 +198,7 @@ impl KernelPlan {
 }
 
 impl KernelPlanner {
-    // The parameters a record gives a kernel that splits long rows, or the default.
+    /// The parameters a record gives a kernel that splits long rows, or the default.
     fn split_parameters(
         &self,
         label: &str,
@@ -213,8 +213,8 @@ impl KernelPlanner {
         }
     }
 
-    // What tuning may try for one node's kernel: the key its record goes under, and its candidates, the default first.
-    // A node with no such kernel, or whose kernel cannot run these operands, has none.
+    /// What tuning may try for one node's kernel: the key its record goes under, and its candidates, the default first.
+    /// A node with no such kernel, or whose kernel cannot run these operands, has none.
     pub(crate) fn parameter_candidates(
         &self,
         operation: Operation,
@@ -536,7 +536,7 @@ impl KernelPlanner {
             _ => {}
         }
 
-        if let (Some(quantization), [input, scale, zero_point]) =
+        if let (Some(quantization), [input, scale, zero_point @ ..]) =
             (attributes.quantization(), inputs)
         {
             return self.lowered(
@@ -545,7 +545,9 @@ impl KernelPlanner {
                     *quantization,
                     (input.data_type, &input.layout),
                     (scale.data_type, &scale.layout),
-                    (zero_point.data_type, &zero_point.layout),
+                    zero_point
+                        .first()
+                        .map(|zero_point| (zero_point.data_type, &zero_point.layout)),
                 )?,
                 inputs,
                 &[operation],
@@ -836,8 +838,8 @@ impl KernelPlanner {
     }
 }
 
-// The description of a kernel whose input operands read `inputs` in order, and that writes `outputs` and computes `operations`.
-// Output `i` holds the result of `producers[i]`; a lone output past the end of `producers` holds the last operation's.
+/// The description of a kernel whose input operands read `inputs` in order, and that writes `outputs` and computes `operations`.
+/// Output `i` holds the result of `producers[i]`; a lone output past the end of `producers` holds the last operation's.
 fn describe<'a>(
     inputs: impl IntoIterator<Item = &'a KernelInput>,
     outputs: &[ValueSpec],

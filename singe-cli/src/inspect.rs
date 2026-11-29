@@ -1,4 +1,4 @@
-// `singe inspect` and `singe tasks`: what a model would serve, and which endpoints serve each task.
+//! `singe inspect` and `singe tasks`: what a model would serve, and which endpoints serve each task.
 
 #[cfg(feature = "cuda_13_4")]
 use std::collections::BTreeMap;
@@ -58,6 +58,10 @@ pub fn inspect(name: &str) -> Result<()> {
 
     let source = Source::find(name)?;
     println!("directory: {}", source.directory().display());
+    if let Some(file) = source.gguf() {
+        println!("gguf file: {}", file.display());
+    }
+
     println!("format: {:?}", source.format());
     println!("kind: {}", source.kind());
     let classes = source.classes()?;
@@ -84,6 +88,10 @@ pub fn inspect(name: &str) -> Result<()> {
 
     if let Some(data_type) = source.stored_data_type()? {
         println!("stored data type: {data_type}");
+    }
+
+    if let Some(quantization) = source.quantization()? {
+        println!("quantization: {quantization}");
     }
     Ok(())
 }
@@ -156,7 +164,7 @@ fn describe(spec: &TensorSpec) -> String {
     format!("{} {} [{}]", spec.name, spec.data_type, axes.join(", "))
 }
 
-// Describes a tuning records file: where it was measured, whether it holds here, what it chose, and the report of the tuning that made it.
+/// Describes a tuning records file: where it was measured, whether it holds here, what it chose, and the report of the tuning that made it.
 #[cfg(feature = "cuda_13_4")]
 fn records(path: &Path) -> Result<()> {
     let records = TuningRecordSet::read(path)?;

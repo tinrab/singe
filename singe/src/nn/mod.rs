@@ -1,7 +1,7 @@
 //! Inference layers over checked operations, run on tensors and recorded by capture.
 //! Models pair a layer with immutable named state; layers retain keys rather than independently replaceable tensors.
 
-mod checkpoint;
+pub mod checkpoint;
 mod decode;
 mod encode;
 mod layers;

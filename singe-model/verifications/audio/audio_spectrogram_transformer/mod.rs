@@ -1,4 +1,4 @@
-// The Audio Spectrogram Transformer, classifying a clip, as `verify.py` classifies it with `transformers`' audio-classification pipeline.
+//! The Audio Spectrogram Transformer, classifying a clip, as `verify.py` classifies it with `transformers`' audio-classification pipeline.
 
 use singe_model::task::audio::audio_classification::AudioClassificationPipeline;
 

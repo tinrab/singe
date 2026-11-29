@@ -14,10 +14,10 @@ use crate::{
     tensor::Tensor,
 };
 
-// What a [`CausalLm`] is assembled from.
+/// What a [`CausalLm`] is assembled from.
 pub struct CausalLmParts<B: DecodingLayer, N = RmsNorm> {
     pub embedding: Embedding,
-    // What each token's embedding is multiplied by, if anything.
+    /// What each token's embedding is multiplied by, if anything.
     pub embedding_scale: Option<f32>,
     pub logit_scale: Option<f32>,
     pub logit_cap: Option<f32>,
@@ -25,7 +25,7 @@ pub struct CausalLmParts<B: DecodingLayer, N = RmsNorm> {
     pub blocks: Vec<B>,
     pub norm: N,
     pub head: Linear,
-    // Each block's cache, in the blocks' order, since a hybrid model's layers hold caches of different kinds.
+    /// Each block's cache, in the blocks' order, since a hybrid model's layers hold caches of different kinds.
     pub caches: Vec<<B::Cache as DecodeCache>::Spec>,
 }
 
@@ -54,13 +54,13 @@ impl<B: DecodingLayer, N: Debug> Debug for MultiTokenPrediction<B, N> {
     }
 }
 
-// A causal language model: an embedding, blocks over one cache each, rotating by a rotary table if it has one, a final norm, and an output head on each sequence's last token, with a layer that drafts the tokens after it if it has one.
+/// A causal language model: an embedding, blocks over one cache each, rotating by a rotary table if it has one, a final norm, and an output head on each sequence's last token, with a layer that drafts the tokens after it if it has one.
 pub struct CausalLm<B: DecodingLayer, N = RmsNorm> {
     parts: CausalLmParts<B, N>,
     draft: Option<MultiTokenPrediction<B, N>>,
 }
 
-// The usual decoder: attention `A` and feed-forward `F` in pre-norm blocks, with norm `N`.
+/// The usual decoder: attention `A` and feed-forward `F` in pre-norm blocks, with norm `N`.
 pub type Decoder<A, F = GatedMlp, N = RmsNorm> = CausalLm<PreNormBlock<A, F, N>, N>;
 
 impl<B: DecodingLayer, N> CausalLm<B, N> {
@@ -96,7 +96,7 @@ impl<B: DecodingLayer, N> CausalLm<B, N> {
     }
 }
 
-// By hand, since the cache's sizes are only known to be `Debug` through its trait.
+/// By hand, since the cache's sizes are only known to be `Debug` through its trait.
 impl<B: DecodingLayer, N: Debug> Debug for CausalLm<B, N> {
     fn fmt(&self, formatter: &mut Formatter<'_>) -> FmtResult {
         let parts = &self.parts;
@@ -174,12 +174,12 @@ where
     B: DecodingLayer,
     N: Layer + 'static,
 {
-    // Embeds the step's tokens, `[T, W]`, scaled if the model scales them.
+    /// Embeds the step's tokens, `[T, W]`, scaled if the model scales them.
     pub fn embed(&self, step: &DecodeStep, state: &ModelState) -> Result<Tensor> {
         self.embed_tokens(step.tokens(), state)
     }
 
-    // Runs the step from its embeddings, `[T, W]`, as `forward` does from its tokens.
+    /// Runs the step from its embeddings, `[T, W]`, as `forward` does from its tokens.
     pub fn forward_embedded(
         &self,
         step: &DecodeStep,
@@ -192,7 +192,7 @@ where
         self.forward_rotated(step, hidden, angles.as_ref(), caches, state)
     }
 
-    // Runs the step from its embeddings, `[T, W]`, rotating by `angles` rather than by its positions.
+    /// Runs the step from its embeddings, `[T, W]`, rotating by `angles` rather than by its positions.
     pub fn forward_rotated(
         &self,
         step: &DecodeStep,
@@ -353,7 +353,10 @@ where
 
     fn draft_buffers(&self, state: &ModelState) -> Result<Vec<(String, Tensor)>> {
         // A draft only proposes, and the check decides in the weights' own type, so an F32 head drafts from a BF16 copy, which reads half as much.
-        let head = state.tensor(self.parts.head.weight())?;
+        let Some(head) = self.parts.head.dense_weight() else {
+            return Ok(Vec::new());
+        };
+        let head = state.tensor(head)?;
         if head.data_type() != DataType::F32 {
             return Ok(Vec::new());
         }
@@ -382,7 +385,7 @@ pub struct SourcedCausalLm<B: DecodingLayer, N = RmsNorm> {
 }
 
 impl<B: DecodingLayer, N> SourcedCausalLm<B, N> {
-    // Reads sources of `width` features in place of the token `placeholder`.
+    /// Reads sources of `width` features in place of the token `placeholder`.
     #[must_use]
     pub const fn new(model: CausalLm<B, N>, placeholder: i64, width: i64) -> Self {
         Self {
@@ -393,7 +396,7 @@ impl<B: DecodingLayer, N> SourcedCausalLm<B, N> {
         }
     }
 
-    // Rotates by three position streams, which the position cache gives, combined by M-RoPE's interleaved `sections` as `RotaryTable::angles_in_sections` does.
+    /// Rotates by three position streams, which the position cache gives, combined by M-RoPE's interleaved `sections` as `RotaryTable::angles_in_sections` does.
     #[must_use]
     pub const fn with_position_sections(mut self, sections: [i64; 3]) -> Self {
         self.sections = Some(sections);
@@ -405,7 +408,7 @@ impl<B: DecodingLayer, N> SourcedCausalLm<B, N> {
         self.placeholder
     }
 
-    // Writes `rows`, `[N, W]`, as sequence `sequence`'s sources at positions `position` onward, in the source cache of `caches`.
+    /// Writes `rows`, `[N, W]`, as sequence `sequence`'s sources at positions `position` onward, in the source cache of `caches`.
     pub fn write_sources(
         caches: &[SourcedCache<B::Cache>],
         sequence: usize,
@@ -415,7 +418,7 @@ impl<B: DecodingLayer, N> SourcedCausalLm<B, N> {
         sources_of(caches)?.write(sequence, position, rows)
     }
 
-    // Writes `offsets`, `[capacity, 3]`, as sequence `sequence`'s rotary offsets, in the position cache of `caches`.
+    /// Writes `offsets`, `[capacity, 3]`, as sequence `sequence`'s rotary offsets, in the position cache of `caches`.
     pub fn write_positions(
         caches: &[SourcedCache<B::Cache>],
         sequence: usize,
@@ -424,7 +427,7 @@ impl<B: DecodingLayer, N> SourcedCausalLm<B, N> {
         positions_of(caches)?.write(sequence, offsets)
     }
 
-    // Writes `offsets`, `[N, 3]`, as sequence `sequence`'s rotary offsets at `positions`, `[N]` of `I64`, as a captured encode step writes them.
+    /// Writes `offsets`, `[N, 3]`, as sequence `sequence`'s rotary offsets at `positions`, `[N]` of `I64`, as a captured encode step writes them.
     pub fn write_positions_at(
         caches: &[SourcedCache<B::Cache>],
         sequence: usize,
@@ -434,7 +437,7 @@ impl<B: DecodingLayer, N> SourcedCausalLm<B, N> {
         positions_of(caches)?.write_at(sequence, positions, offsets)
     }
 
-    // Writes `rows`, `[N, W]`, as sequence `sequence`'s sources at `positions`, `[N]` of `I64`, in the source cache of `caches`, as a captured encode step that reads where its sources go writes them.
+    /// Writes `rows`, `[N, W]`, as sequence `sequence`'s sources at `positions`, `[N]` of `I64`, in the source cache of `caches`, as a captured encode step that reads where its sources go writes them.
     pub fn write_sources_at(
         caches: &[SourcedCache<B::Cache>],
         sequence: usize,
@@ -445,7 +448,7 @@ impl<B: DecodingLayer, N> SourcedCausalLm<B, N> {
     }
 }
 
-// The position cache of a sourced decoder's `caches`, its last.
+/// The position cache of a sourced decoder's `caches`, its last.
 fn positions_of<C>(caches: &[SourcedCache<C>]) -> Result<&PositionCache> {
     match caches.last() {
         Some(SourcedCache::Positions(positions)) => Ok(positions),
@@ -453,7 +456,7 @@ fn positions_of<C>(caches: &[SourcedCache<C>]) -> Result<&PositionCache> {
     }
 }
 
-// The source cache of a sourced decoder's `caches`, after its blocks' caches.
+/// The source cache of a sourced decoder's `caches`, after its blocks' caches.
 fn sources_of<C>(caches: &[SourcedCache<C>]) -> Result<&SourceCache> {
     caches
         .iter()

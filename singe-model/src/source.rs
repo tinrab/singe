@@ -1,6 +1,7 @@
 //! Where a model is read from: a directory in one of the formats [`format`](crate::format) reads, and the options a load takes.
 
 use std::{
+    collections::BTreeMap,
     env, fs,
     path::{Path, PathBuf},
     sync::Arc,
@@ -12,7 +13,7 @@ use singe::{DataType, Device};
 
 use crate::{
     error::{Error, Result},
-    format::NativeConfig,
+    format::{NativeConfig, gguf::GgufFiles},
     function::TensorFunction,
     processor::text::special_token,
 };
@@ -22,7 +23,7 @@ use crate::{
 pub enum Format {
     /// Singe's own: its configs and state names, written by `format::native::save`.
     Native,
-    /// A Hugging Face snapshot `transformers` reads, whose `config.json` names a `model_type`.
+    /// A Hugging Face snapshot `transformers` reads, whose `config.json` names a `model_type`, or a GGUF file read as the snapshot it was converted from.
     Transformers,
     /// A Hugging Face snapshot `diffusers` reads, whose `config.json` names a `_class_name`, or a pipeline of them, whose `model_index.json` names its class and its components' directories.
     Diffusers,
@@ -40,6 +41,8 @@ pub struct Source {
     /// The model kind: a native config's `model`, a `model_type`, or a `_class_name`.
     kind: String,
     function: Option<Arc<dyn TensorFunction>>,
+    /// The GGUF file the source reads, and the snapshot files rebuilt from its metadata, which stand in for the directory's.
+    gguf: Option<Arc<GgufFiles>>,
 }
 
 impl Source {
@@ -48,9 +51,13 @@ impl Source {
     /// # Errors
     ///
     /// Returns an error if the file it reads, `config.json` or else `model_index.json`, cannot be read or parsed, or if it names no model kind.
-    /// A directory with neither file but an `onnx` directory opens as [`Format::Onnx`].
+    /// A directory with neither file but an `onnx` directory opens as [`Format::Onnx`], and one with neither but a single GGUF file, or a GGUF file itself, as [`Source::open_gguf`] opens it.
     pub fn open(directory: impl AsRef<Path>) -> Result<Self> {
         let directory = directory.as_ref().to_owned();
+        if directory.is_file() && is_gguf(&directory) {
+            return Self::open_gguf(directory);
+        }
+
         let (config, index) = (
             directory.join("config.json"),
             directory.join("model_index.json"),
@@ -61,7 +68,15 @@ impl Source {
                 format: Format::Onnx,
                 kind: "onnx".to_owned(),
                 function: None,
+                gguf: None,
             });
+        }
+
+        if !config.exists() && !index.exists() {
+            let files = gguf_files(&directory)?;
+            if let [file] = files.as_slice() {
+                return Self::open_gguf(file);
+            }
         }
 
         let config = if config.exists() || !index.exists() {
@@ -89,19 +104,42 @@ impl Source {
             format,
             kind,
             function: None,
+            gguf: None,
         })
     }
 
-    /// Opens `name`: a model directory, or a Hugging Face repository, as `owner/name` or `owner/name@revision`, whose snapshot the local cache holds.
+    /// Opens the GGUF file at `path` as the `transformers` snapshot it was converted from, whose files [`GgufFiles`] rebuilds from its metadata.
     ///
     /// # Errors
     ///
-    /// Returns an error if `name` is neither a directory nor a repository, if the cache holds no snapshot of it, or if [`Source::open`] fails on the directory.
+    /// Returns an error if the file cannot be read, or holds an architecture or tokenizer Singe does not read.
+    pub fn open_gguf(path: impl AsRef<Path>) -> Result<Self> {
+        let path = path.as_ref();
+        let files = GgufFiles::read(path)?;
+        Ok(Self {
+            directory: path.parent().map_or_else(PathBuf::new, Path::to_owned),
+            format: Format::Transformers,
+            kind: files.kind().to_owned(),
+            function: None,
+            gguf: Some(Arc::new(files)),
+        })
+    }
+
+    /// Opens `name`: a model directory, a GGUF file, or a Hugging Face repository, as `owner/name` or `owner/name@revision`, whose snapshot the local cache holds.
+    /// A repository of GGUF files names one as llama.cpp does, `owner/name:Q4_K_M`, by the text its file name ends with before `.gguf`, in any case.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if `name` is neither a directory, a file, nor a repository, if the cache holds no snapshot of it or the snapshot no such GGUF file, or if [`Source::open`] fails on the directory.
     pub fn find(name: &str) -> Result<Self> {
-        if Path::new(name).is_dir() {
+        if Path::new(name).exists() {
             return Self::open(name);
         }
 
+        let (name, quantization) = match name.rsplit_once(':') {
+            Some((name, quantization)) if !quantization.contains('/') => (name, Some(quantization)),
+            _ => (name, None),
+        };
         let (repository, revision) = name.split_once('@').unwrap_or((name, "main"));
         if !repository.contains('/') {
             return Err(Error::invalid(format!(
@@ -114,7 +152,28 @@ impl Source {
                 "model {name}, which the Hugging Face cache does not hold"
             ))
         })?;
-        Self::open(snapshot)
+        let Some(quantization) = quantization else {
+            return Self::open(snapshot);
+        };
+        let suffix = format!("{}.gguf", quantization.to_lowercase());
+        let files = gguf_files(&snapshot)?
+            .into_iter()
+            .filter(|file| {
+                file.file_name()
+                    .and_then(|file| file.to_str())
+                    .is_some_and(|file| file.to_lowercase().ends_with(&suffix))
+            })
+            .collect::<Vec<_>>();
+        match files.as_slice() {
+            [file] => Self::open_gguf(file),
+            [] => Err(Error::invalid(format!(
+                "model {name}:{quantization}, whose snapshot holds no GGUF file ending in {suffix}"
+            ))),
+            _ => Err(Error::invalid(format!(
+                "model {name}:{quantization}, whose snapshot holds {} GGUF files ending in {suffix}",
+                files.len()
+            ))),
+        }
     }
 
     /// Opens the component `name` of a `diffusers` pipeline, such as its `unet` or `vae`, as its own source.
@@ -141,6 +200,7 @@ impl Source {
             format: self.format,
             kind: self.kind.clone(),
             function: self.function.clone(),
+            gguf: None,
         }
     }
 
@@ -162,6 +222,17 @@ impl Source {
         &self.directory
     }
 
+    /// Returns the GGUF file the source reads in place of a snapshot's checkpoint, if it reads one.
+    #[must_use]
+    pub fn gguf(&self) -> Option<&Path> {
+        self.gguf.as_deref().map(GgufFiles::path)
+    }
+
+    /// Returns the file a GGUF file's metadata stands in for at `path`, if the source reads one and rebuilt that file.
+    fn rebuilt(&self, path: &Path) -> Option<&Value> {
+        self.gguf.as_deref()?.file(path.to_str()?)
+    }
+
     #[must_use]
     pub const fn format(&self) -> Format {
         self.format
@@ -173,18 +244,45 @@ impl Source {
         &self.kind
     }
 
-    /// Reads the JSON file at `path` inside the directory.
+    /// Reads the JSON file at `path` inside the directory, or the one a GGUF file's metadata stands in for.
     pub fn json<T: DeserializeOwned>(&self, path: impl AsRef<Path>) -> Result<T> {
-        read_json(&self.directory.join(path))
+        if self.gguf.is_none() {
+            return read_json(&self.directory.join(path));
+        }
+        self.optional_json(path.as_ref())?.ok_or_else(|| {
+            Error::invalid(format!(
+                "a model without {}",
+                self.directory.join(path).display()
+            ))
+        })
     }
 
-    /// Reads the JSON file at `path` inside the directory, or returns `None` if there is none.
+    /// Reads the JSON file at `path` inside the directory, or the one a GGUF file's metadata stands in for, or returns `None` if there is neither.
     pub fn optional_json<T: DeserializeOwned>(&self, path: impl AsRef<Path>) -> Result<Option<T>> {
+        let path = path.as_ref();
+        if self.gguf.is_some() {
+            return self
+                .rebuilt(path)
+                .map(|value| T::deserialize(value).map_err(Error::json(&self.directory.join(path))))
+                .transpose();
+        }
+
         let path = self.directory.join(path);
         if !path.exists() {
             return Ok(None);
         }
         read_json(&path).map(Some)
+    }
+
+    /// Reads the text file at `path` inside the directory, or the JSON one a GGUF file's metadata stands in for.
+    pub fn text(&self, path: impl AsRef<Path>) -> Result<String> {
+        let path = path.as_ref();
+        if let Some(value) = self.rebuilt(path) {
+            return Ok(value.to_string());
+        }
+
+        let path = self.directory.join(path);
+        fs::read_to_string(&path).map_err(Error::io(&path))
     }
 
     /// Returns the `transformers` classes a config's `architectures` names, whose weights the snapshot holds, or no classes for another format.
@@ -203,8 +301,12 @@ impl Source {
             .collect())
     }
 
+    /// Returns whether the directory holds `path`, or for a GGUF file, whether its metadata stands in for it.
     #[must_use]
     pub fn has(&self, path: impl AsRef<Path>) -> bool {
+        if self.gguf.is_some() {
+            return self.rebuilt(path.as_ref()).is_some();
+        }
         self.directory.join(path).exists()
     }
 
@@ -219,6 +321,30 @@ impl Source {
             .flat_map(|fields| ["max_position_embeddings", "n_positions"].map(|key| &fields[key]))
             .find_map(Value::as_u64)
             .and_then(|length| usize::try_from(length).ok()))
+    }
+
+    /// Returns how the checkpoint quantizes its weights, if it does: the `quant_method` of `config.json`'s `quantization_config`, and for a GGUF file, how many tensors each ggml type holds, such as `gguf (q4_k: 168, q6_k: 29)`.
+    pub fn quantization(&self) -> Result<Option<String>> {
+        let Some(config) = self.optional_json::<Value>("config.json")? else {
+            return Ok(None);
+        };
+        let quantization = &config["quantization_config"];
+        let Some(method) = quantization["quant_method"].as_str() else {
+            return Ok(None);
+        };
+        let Some(types) = quantization["types"].as_object() else {
+            return Ok(Some(method.to_owned()));
+        };
+        let mut counts = BTreeMap::<&str, usize>::new();
+        for kind in types.values().filter_map(Value::as_str) {
+            *counts.entry(kind).or_default() += 1;
+        }
+
+        let counts = counts
+            .iter()
+            .map(|(kind, count)| format!("{kind}: {count}"))
+            .collect::<Vec<_>>();
+        Ok(Some(format!("{method} ({})", counts.join(", "))))
     }
 
     /// Returns the type a config says its weights are stored in, such as `bfloat16`: a native config's, or `config.json`'s `torch_dtype` or `dtype`, or its `text_config`'s.
@@ -295,6 +421,22 @@ impl Source {
             .find(|token| token.content == name)
             .map(|token| token.id))
     }
+}
+
+/// Returns the GGUF files in `directory`, sorted.
+fn gguf_files(directory: &Path) -> Result<Vec<PathBuf>> {
+    let mut files = fs::read_dir(directory)
+        .map_err(Error::io(directory))?
+        .filter_map(|entry| entry.ok().map(|entry| entry.path()))
+        .filter(|path| is_gguf(path))
+        .collect::<Vec<_>>();
+    files.sort();
+    Ok(files)
+}
+
+fn is_gguf(path: &Path) -> bool {
+    path.extension()
+        .is_some_and(|extension| extension == "gguf")
 }
 
 /// The added tokens of a `tokenizer.json`.

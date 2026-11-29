@@ -1,4 +1,4 @@
-// TimesFM 2.5, forecasting a series, as `verify.py` forecasts it with `transformers`.
+//! TimesFM 2.5, forecasting a series, as `verify.py` forecasts it with `transformers`.
 
 use singe_model::task::tabular::time_series_forecasting::TimeSeriesForecastingPipeline;
 

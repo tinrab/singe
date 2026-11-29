@@ -60,13 +60,13 @@ operation_attributes! {
         IndexPut(IndexPutAttributes),
         /// Number of repeats per key or value head.
         RepeatKv(i64),
-        // The length of a signal a transform produces.
+        /// The length of a signal a transform produces.
         Length(i64),
         /// Tensor contraction modes and scaling.
         Contraction(ContractionAttributes),
         /// Two-dimensional convolution parameters.
         Conv2d(Conv2dAttributes),
-        // Three-dimensional convolution parameters.
+        /// Three-dimensional convolution parameters.
         Conv3d(Conv3dAttributes),
         /// Two-dimensional pooling parameters.
         Pool2d(Pool2dAttributes),
@@ -92,7 +92,7 @@ operation_attributes! {
         Strided(StridedAttributes),
         /// Random sampling parameters.
         Random(RandomAttributes),
-        // Resized extents of the last two axes and how output points blend input points.
+        /// Resized extents of the last two axes and how output points blend input points.
         Resize(ResizeAttributes),
         /// Scalar attributes of a custom operation, in the order its kernels read them.
         Custom(Vec<Scalar>),
@@ -219,7 +219,7 @@ attribute_struct! {
 }
 
 attribute_struct! {
-    // Three-dimensional convolution parameters, with each axis padded equally on both sides, as PyTorch's `conv3d` takes it.
+    /// Three-dimensional convolution parameters, with each axis padded equally on both sides, as `PyTorch`'s `conv3d` takes it.
     #[derive(Debug, Clone, Copy)]
     pub struct Conv3dAttributes {
         pub has_bias: bool,
@@ -300,12 +300,12 @@ attribute_struct! {
         pub window: Option<i64>,
         /// The bound of `softcap · tanh(score / softcap)`, applied to the scaled scores before masking, as Gemma 2 caps its attention logits.
         pub softcap: Option<f32>,
-        // Whether a fourth operand, of the query's type and broadcast to the scores' `[B, H, L, S]`, adds to the capped scores before the softmax, hiding keys where it is negative infinity.
-        // Paged attention's is an eighth operand, `[H, distances]`, which adds to each score the column of its query's position less its key's: the first for a key after its query, the last for a distance past it.
+        /// Whether a fourth operand, of the query's type and broadcast to the scores' `[B, H, L, S]`, adds to the capped scores before the softmax, hiding keys where it is negative infinity.
+        /// Paged attention's is an eighth operand, `[H, distances]`, which adds to each score the column of its query's position less its key's: the first for a key after its query, the last for a distance past it.
         pub masked: bool,
-        // Whether a further operand of the query's type holds one logit per query head that joins every row's softmax and weighs no value, as GPT-OSS's attention sinks do.
+        /// Whether a further operand of the query's type holds one logit per query head that joins every row's softmax and weighs no value, as GPT-OSS's attention sinks do.
         pub sinks: bool,
-        // Whether a last operand, `[B]` of `I32`, holds each batch's count of keys, hiding the keys past it from every query of that batch, as a padded batch's lengths do; a count of zero gives zeros.
+        /// Whether a last operand, `[B]` of `I32`, holds each batch's count of keys, hiding the keys past it from every query of that batch, as a padded batch's lengths do; a count of zero gives zeros.
         pub key_lengths: bool,
     }
 }
@@ -340,7 +340,7 @@ attribute_struct! {
         pub axis: Option<i64>,
         /// Number of consecutive positions along `axis` that share a scale and zero point, or `None` for one per position.
         pub block_size: Option<i64>,
-        /// Quantized output data type for quantize, or `None` for dequantize.
+        /// The output data type: for quantize the quantized type, `I8` by default; for dequantize a floating type, `F32` by default.
         pub data_type: Option<DataType>,
         /// For dequantize, how the input packs two 4-bit values per byte along its last axis, which doubles that axis in the output, or `None` for one value per element.
         pub packed: Option<PackedFormat>,
@@ -415,7 +415,7 @@ attribute_struct! {
 }
 
 attribute_struct! {
-    // Output extents of the last two axes, as `Tensor::interpolate` takes them, and how output points blend input points.
+    /// Output extents of the last two axes, as `Tensor::interpolate` takes them, and how output points blend input points.
     #[derive(Debug, Clone, Copy)]
     pub struct ResizeAttributes {
         pub size: Spatial2dI64,
