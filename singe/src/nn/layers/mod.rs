@@ -36,7 +36,7 @@ pub use self::{
     embedding::{Embedding, PatchTokens, TokenEmbeddings},
     feed_forward::{DecoderFeedForward, GatedMlp, MixtureOfExperts, Mlp, MoeLayers, MoeRouting},
     heads::{Pooling, PoolingInput, PoolingMode},
-    linear::{BitLinear, Flatten, Linear, LinearWeight, QuantizedWeight},
+    linear::{BitLinear, Flatten, GgmlWeight, Linear, LinearWeight, QuantizedWeight},
     networks::{CausalLm, CausalLmParts, Decoder, MultiTokenPrediction, SourcedCausalLm},
     normalization::{BatchNorm, GroupNorm, LayerNorm, LayerScale, OffsetRmsNorm, RmsNorm},
     positional::{

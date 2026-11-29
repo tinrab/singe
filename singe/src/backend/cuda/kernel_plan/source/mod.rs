@@ -554,6 +554,14 @@ impl KernelPlanner {
             );
         }
 
+        if let (Some(&ggml), [input]) = (attributes.ggml_quantization(), inputs) {
+            return self.lowered(
+                kernel_lowering::dequantize_ggml(ggml, (input.data_type, &input.layout))?,
+                inputs,
+                &[operation],
+            );
+        }
+
         if let Some(random) = attributes.random() {
             return random::plan(operation, random, inputs);
         }

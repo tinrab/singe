@@ -6,6 +6,7 @@ mod element_wise;
 mod epilogue;
 mod expression;
 mod gather;
+mod ggml;
 mod group;
 mod matmul;
 mod quantization;
@@ -21,6 +22,7 @@ pub use self::{
     element_wise::{ElementWiseKernel, copy},
     epilogue::{EpilogueNode, EpilogueValue, RowEpilogue},
     gather::{Selection, gather, resample_linear, scatter},
+    ggml::{WordView, dequantize_ggml},
     group::{
         ElementGroup, FusedOperand, FusedStep, FusedStore, is_fusible, is_row_opcode,
         is_row_operation,

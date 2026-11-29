@@ -197,17 +197,17 @@ impl Kernel {
                 let operand = self.node_element(*value, index)?;
                 let valid = match op {
                     UnaryOp::Not => operand == ElementType::Bool,
-                    UnaryOp::BitNot => operand.is_integer(),
+                    UnaryOp::BitNot | UnaryOp::HalfBits => operand.is_integer(),
                     UnaryOp::Neg | UnaryOp::Abs => operand.is_float() || operand.is_integer(),
                     _ => operand.is_float(),
                 };
                 if !valid {
                     return Err(operation(op.name(), operand));
                 }
-                expect(if op.is_predicate() {
-                    ElementType::Bool
-                } else {
-                    operand
+                expect(match op {
+                    _ if op.is_predicate() => ElementType::Bool,
+                    UnaryOp::HalfBits => ElementType::F32,
+                    _ => operand,
                 })
             }
             Expr::Binary(op, lhs, rhs) => {

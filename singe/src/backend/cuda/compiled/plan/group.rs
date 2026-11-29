@@ -7,7 +7,7 @@ use crate::{
         cuda::{
             compiled::plan::fusion::{
                 DequantizedWeight, FusionGroup, GroupKind, ModuleKind, RotaryAttention,
-                RotaryCacheWrite, Rotation,
+                RotaryCacheWrite, Rotation, WeightDecoding,
             },
             kernel_plan::{
                 KernelInput, KernelParameters, KernelPlan, KernelPlanner, QueryRotation,
@@ -572,10 +572,7 @@ fn plan_contraction(
     let lhs_inputs = external.len();
     match weight {
         None => external.push(rhs),
-        Some(weight) => {
-            external.extend([weight.quantized, weight.scale]);
-            external.extend(weight.zero_point);
-        }
+        Some(weight) => external.extend(weight.inputs()),
     }
 
     let epilogue_start = external.len();
@@ -594,32 +591,54 @@ fn plan_contraction(
             .ok_or_else(|| Error::missing_input("plan contraction"))
     };
     let weight_layouts;
-    let plan_weight = match weight {
+    let plan_weight = match weight.map(|weight| (weight, &weight.decoding)) {
         None => Weight::Plain(value(rhs)?.layout()),
-        Some(weight) => {
-            let zero_point = weight.zero_point.map(value).transpose()?;
+        Some((
+            weight,
+            &WeightDecoding::Affine {
+                quantized,
+                scale,
+                zero_point,
+                attributes,
+            },
+        )) => {
+            let zero_point = zero_point.map(value).transpose()?;
             weight_layouts = dequantized_layouts(
-                value(weight.quantized)?.layout(),
-                value(weight.scale)?.layout(),
+                value(quantized)?.layout(),
+                value(scale)?.layout(),
                 zero_point.map(KernelInput::layout),
-                weight.attributes,
+                attributes,
                 weight.transposed,
             )?;
-            let Some((quantized, scale, zero_point_layout)) = &weight_layouts else {
+            let Some((quantized_layout, scale_layout, zero_point_layout)) = &weight_layouts else {
                 return Ok(None);
             };
             Weight::Dequantized {
-                quantized: (value(weight.quantized)?.data_type(), quantized),
-                scale: (value(weight.scale)?.data_type(), scale),
+                quantized: (value(quantized)?.data_type(), quantized_layout),
+                scale: (value(scale)?.data_type(), scale_layout),
                 zero_point: zero_point
                     .zip(zero_point_layout.as_ref())
                     .map(|(input, layout)| (input.data_type(), layout)),
-                block: weight.attributes.block_size,
-                output: weight.attributes.data_type.unwrap_or(DataType::F32),
+                block: attributes.block_size,
+                output: attributes.data_type.unwrap_or(DataType::F32),
                 rounded: weight.rounded,
-                packed: weight.attributes.packed,
+                packed: attributes.packed,
             }
         }
+        Some((
+            weight,
+            &WeightDecoding::Ggml {
+                blocks,
+                attributes,
+                words,
+            },
+        )) => Weight::Ggml {
+            blocks: value(blocks)?.layout(),
+            format: attributes.format,
+            words,
+            output: attributes.data_type.unwrap_or(DataType::F32),
+            rounded: weight.rounded,
+        },
     };
     let inputs = |range: Range<usize>| {
         metadata[range]

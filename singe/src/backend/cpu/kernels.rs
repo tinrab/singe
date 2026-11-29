@@ -8,7 +8,7 @@ pub use crate::backend::cpu::{
     },
     contraction::contraction,
     convolution::convolution2d,
-    elementwise::{cast, clamp, dequantize, lerp, quantize, where_op},
+    elementwise::{cast, clamp, dequantize, dequantize_ggml, lerp, quantize, where_op},
     normalization::{
         batch_norm, layer_norm, paged_attention, paged_mla_attention, rms_norm, rotary_embedding,
         rotary_halves, scaled_dot_product_attention,

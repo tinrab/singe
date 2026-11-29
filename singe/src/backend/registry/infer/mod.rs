@@ -8,9 +8,9 @@ mod shape;
 
 pub use self::{
     elementwise::{
-        bitwise_not, cast, clamp, copy_to, custom, float_only, floating_unary, is_nan, lerp,
-        logical_not, promoted_binary, quantization, reverse_divide_scalar, rounding, same_as_input,
-        scalar, signed_unary, square, where_select,
+        bitwise_not, cast, clamp, copy_to, custom, float_only, floating_unary, ggml_quantization,
+        is_nan, lerp, logical_not, promoted_binary, quantization, reverse_divide_scalar, rounding,
+        same_as_input, scalar, signed_unary, square, where_select,
     },
     neural::{
         attention, avg_pool2d, batch_norm, causal_conv1d, causal_conv1d_state, contraction, conv2d,

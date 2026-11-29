@@ -206,6 +206,22 @@ impl DomainKernel {
         }
     }
 
+    /// Returns an access of the input operand of column `column`, adding one of `element` when the column has none, that walks the domain by the strides of column `strides` from `base` elements past the operand's start.
+    pub fn input_with_strides(
+        &mut self,
+        element: ElementType,
+        column: usize,
+        strides: usize,
+        base: u64,
+    ) -> Access {
+        let operand = self.shared_input(element, column).operand;
+        let mut access = self.access(operand, strides);
+        if base != 0 {
+            access.base = Some(self.size(base));
+        }
+        access
+    }
+
     /// Loads `group`'s inputs, whose strides are the first columns, computes its steps, and returns its value in its compute type.
     ///
     /// # Errors

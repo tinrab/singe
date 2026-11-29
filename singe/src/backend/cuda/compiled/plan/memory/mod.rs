@@ -64,6 +64,13 @@ impl MemoryPlanKey {
     }
 }
 
+/// Returns whether a free buffer of `bytes` should hold a value of `needed` bytes: it fits, and wastes at most the value's size or 1 MiB.
+/// A small value in a much larger buffer would leave the next large value of the graph, such as a dequantized weight, to allocate its own.
+pub(crate) const fn fits_snugly(bytes: usize, needed: usize) -> bool {
+    const SLACK: usize = 1 << 20;
+    bytes >= needed && bytes - needed <= if needed > SLACK { needed } else { SLACK }
+}
+
 pub fn graph_alias_group_root(parent: &HashMap<ValueId, ValueId>, id: ValueId) -> ValueId {
     let mut root = id;
     while let Some(&next) = parent.get(&root) {

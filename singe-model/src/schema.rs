@@ -2,13 +2,13 @@ use std::result::Result as StdResult;
 
 use singe::{
     DataType, Device, Error as SingeError, Result, Shape, Tensor,
-    backend::registry::PackedFormat,
+    backend::registry::{GgmlFormat, PackedFormat},
     nn::{
         Activation, BatchNorm, Conv1d, Conv1dConfig, Conv2d, Conv2dConfig, Conv3d, Conv3dConfig,
         ConvTranspose1d, ConvTranspose1dConfig, ConvTranspose2d, ConvTranspose2dConfig, GatedMlp,
-        GroupNorm, LayerNorm, Linear, LinearWeight, Mlp, Model, OffsetRmsNorm, QuantizedWeight,
-        Recurrent, RecurrentConfig, RecurrentDirection, RecurrentLayer, RelativeAttention,
-        RelativeAttentionLayers, RmsNorm, StateBuilder, StateKey, StateScope,
+        GgmlWeight, GroupNorm, LayerNorm, Linear, LinearWeight, Mlp, Model, OffsetRmsNorm,
+        QuantizedWeight, Recurrent, RecurrentConfig, RecurrentDirection, RecurrentLayer,
+        RelativeAttention, RelativeAttentionLayers, RmsNorm, StateBuilder, StateKey, StateScope,
     },
 };
 
@@ -110,12 +110,42 @@ impl Schema<'_> {
         };
         let weight = match self.quantization.scheme(&full_name) {
             None => LinearWeight::Dense(self.parameter(&format!("{name}.weight"), [out, input])?),
+            Some(QuantizationScheme::Ggml { format }) => LinearWeight::Ggml(GgmlWeight {
+                blocks: self.blocks(&format!("{name}.weight"), out, input, format)?,
+                format,
+            }),
             Some(scheme) => {
                 LinearWeight::Quantized(self.quantized_weight(name, scheme, input, out)?)
             }
         };
         let bias = self.bias(name, out, bias)?;
         Ok(Linear::new(weight, bias))
+    }
+
+    /// Registers `name` as `rows` rows of `columns` weights stored in `format`'s blocks, `U8` `[rows, row bytes]`.
+    pub fn blocks(
+        &mut self,
+        name: &str,
+        rows: i64,
+        columns: i64,
+        format: GgmlFormat,
+    ) -> Result<StateKey> {
+        let values = i64::from(format.values());
+        if columns % values != 0 {
+            return Err(SingeError::invalid_argument(format!(
+                "rows of {columns} weights are not whole {} blocks of {values}",
+                format.name()
+            )));
+        }
+
+        let bytes = columns / values * i64::from(format.bytes());
+        self.parameter_typed(name, [rows, bytes], DataType::U8)
+    }
+
+    /// Returns the type the schema registers floating parameters in.
+    #[must_use]
+    pub const fn data_type(&self) -> DataType {
+        self.data_type
     }
 
     fn quantized_weight(
@@ -135,23 +165,22 @@ impl Schema<'_> {
                 self.parameter_typed(&weight, [out, input], DataType::I8)?,
                 None,
             ),
-            QuantizationScheme::Int4 { zero_point, .. } => {
+            QuantizationScheme::Int4 { .. } => {
                 if input % 2 != 0 {
                     return Err(SingeError::invalid_argument(format!(
                         "4-bit weights of {input} input features, which do not pack two to a byte"
                     )));
                 }
 
-                // A signed value fills its byte's nibble as two's complement, and an unsigned one, offset by a floating zero point, as is.
-                let container = if zero_point == ZeroPoint::Float {
-                    DataType::U8
-                } else {
-                    DataType::I8
-                };
                 (
-                    self.parameter_typed(&weight, [out, input / 2], container)?,
+                    self.parameter_typed(&weight, [out, input / 2], DataType::I8)?,
                     Some(PackedFormat::Int4),
                 )
+            }
+            QuantizationScheme::Ggml { .. } => {
+                return Err(SingeError::invalid_argument(
+                    "ggml blocks stored as values and scales",
+                ));
             }
         };
         let groups = scheme.groups(input)?;
@@ -163,7 +192,6 @@ impl Schema<'_> {
         let zero_point = match scheme.zero_point() {
             ZeroPoint::None => None,
             ZeroPoint::Integer => Some(DataType::I8),
-            ZeroPoint::Float => Some(DataType::F32),
         }
         .map(|data_type| {
             self.parameter_typed(

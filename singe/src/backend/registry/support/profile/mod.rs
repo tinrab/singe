@@ -31,6 +31,7 @@ pub fn operation_support(
         OperationSupportProfile::Cast
         | OperationSupportProfile::Quantize
         | OperationSupportProfile::Dequantize
+        | OperationSupportProfile::DequantizeGgml
         | OperationSupportProfile::QuantizedMatMul
         | OperationSupportProfile::ScaledMatMul => {
             quantization::operation_support(operation, profile)
@@ -77,6 +78,7 @@ pub enum OperationSupportProfile {
     Cast,
     Quantize,
     Dequantize,
+    DequantizeGgml,
     QuantizedMatMul,
     ScaledMatMul,
     AliasAnyStrided,

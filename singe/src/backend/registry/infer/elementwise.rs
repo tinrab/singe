@@ -251,6 +251,21 @@ pub fn quantization(context: &InferenceContext<'_>) -> Result<OperationInference
     Ok(context.finish(&shape, output))
 }
 
+/// Decodes `U8` rows of blocks into the attributes' floating type, `F32` by default.
+pub fn ggml_quantization(context: &InferenceContext<'_>) -> Result<OperationInference> {
+    let attributes = context.attributes(OperationAttributes::ggml_quantization)?;
+    let input = context.input(0)?.data_type();
+    let output = attributes.data_type.unwrap_or(DataType::F32);
+    if input != DataType::U8 || !spec::is_dequantized_type(output) {
+        return Err(Error::unsupported_data_type(format!(
+            "dequantize ggml {input} into {output}"
+        )));
+    }
+
+    let shape = spec::ggml_dequantized_shape(context.shape(), attributes.format)?;
+    Ok(context.finish(&shape, output))
+}
+
 /// Checks that a scale and zero point have the parameter shape of quantizing a tensor of shape `input` per tensor, per channel, or per block.
 pub fn check_quantization_parameters(
     input: &Shape,

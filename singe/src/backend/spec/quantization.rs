@@ -1,6 +1,8 @@
+use half::f16;
+
 use crate::{
     backend::{
-        registry::PackedFormat,
+        registry::{GgmlFormat, PackedFormat},
         spec::{ExtentSign, dimension_product_usize},
     },
     data_type::DataType,
@@ -174,5 +176,78 @@ pub fn unpacked_value(byte: u8, nibble: usize, container: DataType, format: Pack
             };
             if code & 8 == 0 { magnitude } else { -magnitude }
         }
+    }
+}
+
+/// Returns the shape of dequantizing `input`, rows of `format`'s blocks along its last axis, into their weights.
+///
+/// # Errors
+///
+/// Returns an error if `input` has no axes or its last axis is not whole blocks.
+pub fn ggml_dequantized_shape(input: &Shape, format: GgmlFormat) -> Result<Shape> {
+    let mut dimensions = input.dimensions().to_vec();
+    let last = dimensions
+        .last_mut()
+        .ok_or_else(|| Error::invalid_argument("dequantize ggml operand rank"))?;
+    let bytes = i64::from(format.bytes());
+    if *last % bytes != 0 {
+        return Err(Error::invalid_argument(format!(
+            "rows of {last} bytes are not whole blocks of {bytes}"
+        )));
+    }
+
+    *last = *last / bytes * i64::from(format.values());
+    Shape::create(dimensions)
+}
+
+/// Returns weight `index` of `block`, one block of `format`, as llama.cpp's `dequantize_row_*` computes it (`ggml/src/ggml-quants.c`).
+#[must_use]
+pub fn ggml_weight(format: GgmlFormat, block: &[u8], index: usize) -> f32 {
+    let half = |at: usize| f16::from_bits(u16::from_le_bytes([block[at], block[at + 1]])).to_f32();
+    let nibble = |byte: u8, high: bool| if high { byte >> 4 } else { byte & 0xF };
+    // The low or high nibble of byte `index % 16` after `offset`, the high ones holding the second 16 weights.
+    let small = |offset: usize| nibble(block[offset + index % 16], index >= 16);
+    // The fifth bit of weight `index`, bit `index` of the 32 bits at `offset`.
+    let fifth = |offset: usize| ((block[offset + index / 8] >> (index % 8)) & 1) << 4;
+    match format {
+        GgmlFormat::Q8_0 => f32::from(block[2 + index].cast_signed()) * half(0),
+        GgmlFormat::Q4_0 => (f32::from(small(2)) - 8.0) * half(0),
+        GgmlFormat::Q4_1 => f32::from(small(4)).mul_add(half(0), half(2)),
+        GgmlFormat::Q5_0 => (f32::from(small(6) | fifth(2)) - 16.0) * half(0),
+        GgmlFormat::Q5_1 => f32::from(small(8) | fifth(4)).mul_add(half(0), half(2)),
+        GgmlFormat::Q4K | GgmlFormat::Q5K => {
+            // Each 64 weights read 32 bytes, the first 32 weights from their low nibbles and the next from their high ones.
+            let (chunk, within) = (index / 64, index % 64);
+            let (sub, position) = (index / 32, within % 32);
+            let (scale, minimum) = scale_min_k4(sub, &block[4..16]);
+            let quants = if format == GgmlFormat::Q5K { 48 } else { 16 };
+            let mut value = nibble(block[quants + 32 * chunk + position], within >= 32);
+            if format == GgmlFormat::Q5K {
+                value |= ((block[16 + position] >> sub) & 1) << 4;
+            }
+            (half(0) * f32::from(scale)).mul_add(f32::from(value), -(half(2) * f32::from(minimum)))
+        }
+        GgmlFormat::Q6K => {
+            // Each 128 weights read 64 low bytes and 32 high ones; the four runs of 32 take the low and high nibbles of the two halves of the low bytes, and the bit pairs of the high bytes in turn.
+            let (half_index, within) = (index / 128, index % 128);
+            let (run, position) = (within / 32, within % 32);
+            let low = nibble(block[64 * half_index + 32 * (run % 2) + position], run >= 2);
+            let high = (block[128 + 32 * half_index + position] >> (2 * run)) & 3;
+            let value = i16::from(low | high << 4) - 32;
+            let scale = block[192 + index / 16].cast_signed();
+            half(208) * f32::from(scale) * f32::from(value)
+        }
+    }
+}
+
+/// The 6-bit scale and minimum of sub-block `index` of a K-quant block's 12 packed bytes, after llama.cpp's `get_scale_min_k4`.
+const fn scale_min_k4(index: usize, packed: &[u8]) -> (u8, u8) {
+    if index < 4 {
+        (packed[index] & 63, packed[index + 4] & 63)
+    } else {
+        (
+            (packed[index + 4] & 0xF) | ((packed[index - 4] >> 6) << 4),
+            (packed[index + 4] >> 4) | ((packed[index] >> 6) << 4),
+        )
     }
 }

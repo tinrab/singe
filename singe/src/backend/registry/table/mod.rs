@@ -2014,6 +2014,20 @@ operation_table! {
         method: none,
         onnx: None,
     },
+    /// Decodes `U8` rows of llama.cpp's quantized blocks into their weights, as its `dequantize_row_*` functions do.
+    DequantizeGgml {
+        name: "dequantize_ggml",
+        support: DequantizeGgml,
+        family: Shape,
+        elementwise: None,
+        attributes: GgmlQuantization,
+        operands: OperandSchema::Fixed(UNARY_OPERANDS),
+        infer: ggml_quantization,
+        outputs: VALUE_OUTPUT,
+        alias: None,
+        method: none,
+        onnx: None,
+    },
     /// Multiplies FP8 matrices scaled by `F32` factors into a wider type, as `torch._scaled_mm` does.
     ScaledMatMul {
         name: "scaled_mm",

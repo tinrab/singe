@@ -1,5 +1,8 @@
 use crate::{
-    backend::registry::{Operation, OperationAttributes, QuantizationAttributes},
+    backend::registry::{
+        GgmlFormat, GgmlQuantizationAttributes, Operation, OperationAttributes,
+        QuantizationAttributes,
+    },
     data_type::DataType,
     device::Device,
     dispatch::call_one,
@@ -88,6 +91,22 @@ impl Tensor {
             Operation::Dequantize,
             OperationAttributes::Quantization(attributes),
             &inputs,
+        )
+    }
+
+    /// Decodes `U8` rows of `format`'s blocks along the last axis, each block holding its weights' scales, into `data_type`, a floating type; the last axis becomes the rows' weights.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the tensor is not `U8`, its rows are not whole blocks, `data_type` is not floating, or the backend fails.
+    pub fn dequantize_ggml(&self, format: GgmlFormat, data_type: DataType) -> Result<Self> {
+        call_one(
+            Operation::DequantizeGgml,
+            OperationAttributes::GgmlQuantization(GgmlQuantizationAttributes {
+                format,
+                data_type: Some(data_type),
+            }),
+            &[self],
         )
     }
 }

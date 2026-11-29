@@ -40,6 +40,7 @@ pub const DEQUANTIZE_INPUT_TYPES: &[DataType] = &[
 
 pub const I64_TYPES: &[DataType] = &[DataType::I64];
 pub const QUANTIZED_I8_U8_TYPES: &[DataType] = &[DataType::I8, DataType::U8];
+pub const GGML_TYPES: &[DataType] = &[DataType::U8];
 pub const QUANTIZED_MATMUL_INPUT_TYPES: &[DataType] = QUANTIZED_I8_U8_TYPES;
 
 pub const ALL_DTYPE_TYPES: &[DataType] = &[

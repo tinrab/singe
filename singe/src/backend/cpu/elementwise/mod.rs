@@ -3,7 +3,7 @@ mod lerp;
 mod selection;
 
 pub use self::{
-    conversion::{cast, dequantize, quantize},
+    conversion::{cast, dequantize, dequantize_ggml, quantize},
     lerp::lerp,
     selection::where_op,
 };

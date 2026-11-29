@@ -11,11 +11,12 @@ use crate::{
             domain::{DomainKernel, LoweredKernel},
             element_type,
             expression::{ElementValue, ExpressionBuilder},
+            ggml::{self, GgmlColumns, WordView},
             group::FusedStep,
             quantization::unpacked,
             row::row_schedule,
         },
-        registry::PackedFormat,
+        registry::{GgmlFormat, PackedFormat},
         spec,
     },
     data_type::DataType,
@@ -75,6 +76,14 @@ pub enum Weight<'a> {
         rounded: Option<DataType>,
         packed: Option<PackedFormat>,
     },
+    /// `format`'s blocks, `U8` rows `[columns, row bytes]` that each hold one column's weights along the contraction, decoded as the kernel reads them, rounded to `output` and then to `rounded` when the graph converts them before the product; with `words`, the kernel takes the blocks a second time, through that view.
+    Ggml {
+        blocks: &'a Layout,
+        format: GgmlFormat,
+        words: Option<WordView>,
+        output: DataType,
+        rounded: Option<DataType>,
+    },
 }
 
 /// Element-wise work on a contraction's product before it is stored: `steps`, whose operand `FusedOperand::Input(0)` is the product rounded to its type and `Input(k)` is `inputs[k - 1]`, which broadcast to the product's shape; the last step's value is stored.
@@ -99,7 +108,7 @@ pub fn contraction(
     epilogue: Option<&Epilogue<'_>>,
 ) -> Result<LoweredKernel> {
     // Integer products wrap, as PyTorch's CPU computes them, and Boolean ones have no meaning.
-    let dequantized = matches!(weight, Weight::Dequantized { .. });
+    let dequantized = !matches!(weight, Weight::Plain(_));
     if matches!(data_type, DataType::Bool | DataType::F4E2M1)
         || (dequantized && !data_type.is_float())
     {
@@ -111,6 +120,15 @@ pub fn contraction(
         Weight::Dequantized {
             quantized, packed, ..
         } => (quantized.1.shape().clone(), packed),
+        Weight::Ggml { blocks, format, .. } => {
+            let &[columns, _] = blocks.dimensions() else {
+                return Err(Error::unsupported_operation(
+                    "cuda generated matmul of blocks of rank other than two",
+                ));
+            };
+            let weights = spec::ggml_dequantized_shape(blocks.shape(), format)?;
+            (Shape::create([weights.dimensions()[1], columns])?, None)
+        }
     };
     // A packed weight's bytes span half its contraction axis.
     let rhs = if packed.is_some() {
@@ -159,8 +177,15 @@ pub fn contraction(
         .iter()
         .map(|layout| expanded(layout, problem.lhs_rows, problem.inner))
         .collect::<Result<Vec<_>>>()?;
+    // A row of blocks walks the columns, and each weight finds its bytes along its row itself.
+    let rows_layout;
     let (weight_layouts, block) = match *weight {
         Weight::Plain(layout) => (vec![layout], None),
+        Weight::Ggml { blocks, .. } => {
+            rows_layout = Layout::with_strides(rhs.dimensions(), [0, blocks.strides()[0]])?
+                .with_offset(blocks.storage_offset());
+            (vec![&rows_layout], None)
+        }
         Weight::Dequantized {
             quantized,
             scale,
@@ -247,6 +272,59 @@ pub fn contraction(
         }
     }
 
+    // The contraction splits into the blocks and the axes of a block, and each byte the decoder reads has a column of its own after the output's.
+    let ggml_columns = if let Weight::Ggml {
+        blocks,
+        format,
+        words,
+        ..
+    } = *weight
+    {
+        let byte_stride = blocks.strides()[1];
+        let last = dimensions.len() - 1;
+        dimensions[last] /= i64::from(format.values());
+        dimensions.extend(ggml::block_axes(format));
+        kinds.resize(dimensions.len(), AxisKind::Reduction);
+        let loads = ggml::load_strides(format, byte_stride);
+        for (index, column) in columns.iter_mut().enumerate() {
+            let stride = column.pop().unwrap_or(0);
+            if index == weight_column {
+                column.extend(&loads[0]);
+            } else {
+                column.extend(ggml::weight_strides(format, stride));
+            }
+        }
+
+        // The weight column's strides along the dimensions before the contraction, in bytes.
+        let row = &columns[weight_column];
+        let leading = row[..row.len() - loads[0].len()].to_vec();
+        let first_byte = columns.len();
+        for load in &loads[1..] {
+            columns.push([leading.as_slice(), load.as_slice()].concat());
+        }
+
+        let words = words.map(|view| {
+            let first_word = columns.len();
+            let leading = leading
+                .iter()
+                .map(|stride| stride / view.size())
+                .collect::<Vec<_>>();
+            for load in view.load_strides(format) {
+                columns.push([leading.as_slice(), load.as_slice()].concat());
+            }
+            (view, first_word)
+        });
+        Some(GgmlColumns {
+            values: weight_column,
+            loads: first_byte,
+            block_axis: rank + 2,
+            byte_stride,
+            words,
+        })
+    } else {
+        None
+    };
+
     if packed.is_some() {
         // The contraction splits into the packed bytes and the two nibbles of each; the bytes do not move along the nibble.
         let last = dimensions.len() - 1;
@@ -267,7 +345,7 @@ pub fn contraction(
     let mut builder = DomainKernel::create(&name, &dimensions, &kinds, &columns)?;
     let element = element_type(data_type)?;
     let left = left_value(&mut builder, lhs, element)?;
-    let right = weight_value(&mut builder, weight, element, weight_column)?;
+    let right = weight_value(&mut builder, weight, element, weight_column, ggml_columns)?;
     let product = builder.kernel.binary(BinaryOp::Mul, left, right);
     let reduced = builder.reduction_axes();
     let mut value = builder.kernel.reduce(Combiner::Sum, reduced, product);
@@ -307,6 +385,7 @@ fn contraction_name(lhs: &Lhs<'_>, weight: &Weight<'_>, epilogue: Option<&Epilog
         match weight {
             Weight::Plain(_) => "",
             Weight::Dequantized { .. } => "_dequantize",
+            Weight::Ggml { .. } => "_dequantize_ggml",
         },
         "_matmul",
         epilogue.map_or_else(String::new, |epilogue| names(epilogue.steps)),
@@ -383,12 +462,13 @@ fn product_epilogue(
     Ok(builder.convert(last, element.compute()))
 }
 
-/// Loads the weight's operands, whose strides are the columns from `first` on, and returns its value in `element`'s compute type.
+/// Loads the weight's operands, whose strides are the columns from `first` on, or for blocks the columns `ggml_columns` locates, and returns its value in `element`'s compute type.
 fn weight_value(
     builder: &mut DomainKernel,
     weight: &Weight<'_>,
     element: ElementType,
     first: usize,
+    ggml_columns: Option<GgmlColumns>,
 ) -> Result<NodeId> {
     match *weight {
         Weight::Plain(_) => {
@@ -428,6 +508,22 @@ fn weight_value(
                 None => value,
             };
             let mut weight = builder.kernel.binary(BinaryOp::Mul, centered, scale);
+            for rounded in [Some(output), rounded].into_iter().flatten() {
+                let storage = element_type(rounded)?;
+                let narrowed = builder.kernel.cast(storage, weight);
+                weight = builder.convert(narrowed, storage.compute());
+            }
+            Ok(builder.convert(weight, element.compute()))
+        }
+        Weight::Ggml {
+            format,
+            output,
+            rounded,
+            ..
+        } => {
+            let columns =
+                ggml_columns.ok_or_else(|| Error::missing_input("cuda matmul ggml columns"))?;
+            let mut weight = ggml::ggml_weight(builder, format, columns)?;
             for rounded in [Some(output), rounded].into_iter().flatten() {
                 let storage = element_type(rounded)?;
                 let narrowed = builder.kernel.cast(storage, weight);

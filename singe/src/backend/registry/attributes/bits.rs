@@ -1,7 +1,7 @@
 use std::hash::{Hash, Hasher};
 
 use crate::{
-    backend::registry::attributes::PackedFormat,
+    backend::registry::attributes::{GgmlFormat, PackedFormat},
     data_type::DataType,
     device::Device,
     scalar::Scalar,
@@ -49,6 +49,7 @@ exact_bit_hash!(
     Device,
     Shape,
     PackedFormat,
+    GgmlFormat,
     Interpolation,
     Padding
 );

@@ -2,7 +2,8 @@
 
 use crate::{
     backend::registry::{
-        FlattenAttributes, Operation, OperationAttributes, PackedFormat, QuantizationAttributes,
+        FlattenAttributes, GgmlFormat, Operation, OperationAttributes, PackedFormat,
+        QuantizationAttributes,
     },
     data_type::DataType,
     dispatch::call_one,
@@ -26,6 +27,8 @@ pub enum LinearWeight {
     Dense(StateKey),
     /// Quantized values that a dequantization turns into the weight before the product; eager runs write the dense weight on each call, and compiled graphs read the values in the product for up to eight rows.
     Quantized(QuantizedWeight),
+    /// `U8` rows `[out_features, row bytes]` of llama.cpp's blocks, which `dequantize_ggml` turns into the weight before the product, as [`LinearWeight::Quantized`] does.
+    Ggml(GgmlWeight),
     /// `BitNet`'s ternary weight, which also quantizes the layer's input.
     BitNet(Box<BitLinear>),
 }
@@ -107,6 +110,13 @@ impl QuantizedWeight {
             data_type,
         )
     }
+}
+
+/// A weight stored as rows of `format`'s blocks, `U8` `[out_features, in_features / weights per block × bytes per block]`.
+#[derive(Debug, Clone)]
+pub struct GgmlWeight {
+    pub blocks: StateKey,
+    pub format: GgmlFormat,
 }
 
 #[derive(Debug, Clone)]
@@ -198,19 +208,31 @@ impl Linear {
         self.bias.as_ref()
     }
 
-    /// Returns each of `linears`' stored parts, whose rows a joined projection joins part by part: the weight, or the values, scale, and zero point.
-    /// `None` when a weight does not join, as `BitNet`'s does not, or when the linears store different parts.
+    /// Returns each of `linears`' stored parts, whose rows a joined projection joins part by part: the weight, the values, scale, and zero point, or the blocks.
+    /// `None` when a weight does not join, as `BitNet`'s does not, or when the linears store their weights differently.
     pub(crate) fn joined_keys<'a>(linears: &[&'a Self]) -> Option<Vec<Vec<&'a StateKey>>> {
-        let keys = linears
+        let first = &linears.first()?.weight;
+        let joins = |weight: &LinearWeight| match (first, weight) {
+            (LinearWeight::Dense(_), LinearWeight::Dense(_)) => true,
+            (LinearWeight::Quantized(first), LinearWeight::Quantized(weight)) => {
+                first.packed == weight.packed
+                    && first.zero_point.is_some() == weight.zero_point.is_some()
+            }
+            (LinearWeight::Ggml(first), LinearWeight::Ggml(weight)) => {
+                first.format == weight.format
+            }
+            _ => false,
+        };
+        linears
             .iter()
             .map(|linear| match &linear.weight {
+                weight if !joins(weight) => None,
                 LinearWeight::Dense(weight) => Some(vec![weight]),
                 LinearWeight::Quantized(weight) => Some(weight.keys()),
+                LinearWeight::Ggml(weight) => Some(vec![&weight.blocks]),
                 LinearWeight::BitNet(_) => None,
             })
-            .collect::<Option<Vec<_>>>()?;
-        let parts = keys.first().map_or(0, Vec::len);
-        keys.iter().all(|keys| keys.len() == parts).then_some(keys)
+            .collect()
     }
 
     /// Multiplies `input` by the dense `weight` in place of the stored one, then adds the bias.
@@ -241,6 +263,12 @@ impl Layer for Linear {
             LinearWeight::Dense(weight) => self.forward_with(input, state.tensor(weight)?, state),
             LinearWeight::Quantized(weight) => {
                 self.forward_with(input, &weight.tensor(state, input.data_type())?, state)
+            }
+            LinearWeight::Ggml(weight) => {
+                let blocks = state
+                    .tensor(&weight.blocks)?
+                    .dequantize_ggml(weight.format, input.data_type())?;
+                self.forward_with(input, &blocks, state)
             }
             LinearWeight::BitNet(bit) => self.biased(bit.forward(input, state)?, state),
         }
@@ -284,6 +312,9 @@ pub(crate) fn joined_forward<const N: usize>(
                 quantized.packed,
                 input.data_type(),
             )?
+        }
+        (LinearWeight::Ggml(weight), [blocks]) => {
+            blocks.dequantize_ggml(weight.format, input.data_type())?
         }
         _ => return Ok(None),
     };

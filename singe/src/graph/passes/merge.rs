@@ -1,12 +1,13 @@
-// Several matmuls of one left side by different weights can run as one matmul by their weights joined, as vLLM's `qkv` and `gate_up` do, which shares the load of that left side.
-//
-// Only weights that are already adjacent rows of one tensor merge, as `ModelState::join_projection_rows` stores them: the joined matmul reads them in place, as eager layers do.
+//! Several matmuls of one left side by different weights can run as one matmul by their weights joined, as vLLM's `qkv` and `gate_up` do, which shares the load of that left side.
+//!
+//! Only weights that are already adjacent rows of one tensor merge, as `ModelState::join_projection_rows` stores them: the joined matmul reads them in place, as eager layers do.
 
 use std::{collections::HashMap, sync::Arc};
 
 use crate::{
-    backend::registry::{Operation, QuantizationAttributes},
+    backend::registry::{Operation, OperationAttributes},
     data_type::DataType,
+    dispatch::call_one,
     error::{Error, Result},
     graph::{
         Graph,
@@ -35,14 +36,17 @@ struct SiblingGroup {
     left: ValueId,
     siblings: Vec<Sibling>,
     joined: Vec<Tensor>,
-    dequantize: Option<QuantizationAttributes>,
+    dequantize: Option<Decoding>,
 }
 
-/// A linear layer's weight: a tensor, or the values, scale, and zero point a dequantization reads.
+/// A dequantization of a weight's parts: the operation and its attributes.
+type Decoding = (Operation, OperationAttributes);
+
+/// A linear layer's weight: a tensor, or the parts a dequantization reads, such as values, a scale, and a zero point, or rows of blocks.
 struct Weight {
     parts: Vec<Tensor>,
     data_type: DataType,
-    dequantize: Option<QuantizationAttributes>,
+    dequantize: Option<Decoding>,
 }
 
 /// The value of a graph's constant or of state only preparing can change.
@@ -81,16 +85,17 @@ fn transposed_weight(graph: &Graph, right: ValueId) -> Result<Option<Weight>> {
         }));
     }
 
-    let (Some(Operation::Dequantize), Some(attributes)) = (
-        input.operation(),
-        input.attributes().quantization().copied(),
-    ) else {
+    // Parameters per tensor would not join by rows, and blocks hold their own.
+    let joins = match (input.operation(), input.attributes()) {
+        (Some(Operation::Dequantize), OperationAttributes::Quantization(attributes)) => {
+            attributes.axis.is_some()
+        }
+        (Some(Operation::DequantizeGgml), OperationAttributes::GgmlQuantization(_)) => true,
+        _ => false,
+    };
+    let Some(operation) = input.operation().filter(|_| joins) else {
         return Ok(None);
     };
-    // Parameters per tensor would not join by rows.
-    if attributes.axis.is_none() {
-        return Ok(None);
-    }
 
     let Some(parts) = input
         .inputs()
@@ -107,7 +112,7 @@ fn transposed_weight(graph: &Graph, right: ValueId) -> Result<Option<Weight>> {
     Ok(Some(Weight {
         parts,
         data_type: input.output_data_type(),
-        dequantize: Some(attributes),
+        dequantize: Some((operation, input.attributes())),
     }))
 }
 
@@ -119,7 +124,7 @@ fn sibling_groups(graph: &Graph) -> Result<Vec<SiblingGroup>> {
         DataType,
         i64,
         Vec<*const Storage>,
-        Option<QuantizationAttributes>,
+        Option<Decoding>,
     );
     let mut groups = HashMap::<Key, Vec<Sibling>>::new();
     for id in graph.node_ids() {
@@ -287,12 +292,12 @@ fn merged_matmul(
         contiguous: false,
         follows_axes: false,
     };
-    let dequantize = group.dequantize;
+    let dequantize = &group.dequantize;
     let (product, _) = splice_traced_on(&operands, &placement, nodes, |inputs| {
         let weight = match (dequantize, &inputs[1..]) {
             (None, [weight]) => (*weight).clone(),
-            (Some(attributes), [values, scale, zero_point @ ..]) => {
-                values.dequantize_with(scale, zero_point.first().copied(), attributes)?
+            (Some((operation, attributes)), parts) => {
+                call_one(*operation, attributes.clone(), parts)?
             }
             _ => return Err(Error::missing_input("merged projection weight")),
         };

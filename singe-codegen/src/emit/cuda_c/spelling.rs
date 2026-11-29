@@ -74,6 +74,10 @@ pub fn literal_expression(element: ElementType, literal: Literal) -> String {
 
 #[must_use]
 pub fn unary_expression(op: UnaryOp, element: ElementType, x: &str) -> String {
+    if op == UnaryOp::HalfBits {
+        return format!("load_half(static_cast<unsigned short>({x}))");
+    }
+
     if element.is_integer() {
         // Negation wraps as the binary operations do, so the smallest signed value is its own negation and absolute value, as in `PyTorch`.
         let negated = format!("(0ULL - {})", unsigned(x));
@@ -114,7 +118,9 @@ pub fn unary_expression(op: UnaryOp, element: ElementType, x: &str) -> String {
         UnaryOp::Trunc => function("trunc"),
         UnaryOp::Round => function("rint"),
         UnaryOp::Not => format!("(!{x})"),
-        UnaryOp::BitNot => unreachable!("verification allows complements of integers only"),
+        UnaryOp::BitNot | UnaryOp::HalfBits => {
+            unreachable!("verification allows complements and half bits of integers only")
+        }
         UnaryOp::IsNan => format!("isnan({x})"),
     }
 }

@@ -20,7 +20,7 @@ use std::{
 use self::weight::{dequantized_weights, generated};
 pub use self::{
     module::{ModuleKind, RecognizedModule, RotaryAttention, RotaryCacheWrite, Rotation},
-    weight::DequantizedWeight,
+    weight::{DequantizedWeight, WeightDecoding},
 };
 use crate::{
     backend::{

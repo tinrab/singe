@@ -9,9 +9,9 @@ use singe::{
     DataType, Device, Error as SingeError, Result as SingeResult,
     nn::{
         Activation, CacheSize, CausalLm, CausalLmParts, DecodeCache, Decoder, DecodingLayer,
-        Embedding, GatedMlp, GroupedQueryAttention, GroupedQueryLayers, HeadProjection, KvCache,
-        KvCacheSpec, Layer, Linear, MultiTokenPrediction, PreNormBlock, RotaryFrequencies,
-        RotaryLayout, RotarySpec,
+        Embedding, GatedMlp, GgmlWeight, GroupedQueryAttention, GroupedQueryLayers, HeadProjection,
+        KvCache, KvCacheSpec, Layer, Linear, LinearWeight, MultiTokenPrediction, PreNormBlock,
+        RotaryFrequencies, RotaryLayout, RotarySpec,
     },
     tensor::AttentionOptions,
 };
@@ -318,8 +318,27 @@ where
     C: Fn(usize) -> <B::Cache as DecodeCache>::Spec,
 {
     let table = [config.vocab_size, config.width];
-    let embedding = schema.parameter("embeddings.tokens.weight", table)?;
     let quantization = config.layer_quantization();
+    // A GGUF file's tables keep their blocks, and a head tied to such embeddings reads the same blocks.
+    let ggml_format = |name: &str| match quantization.scheme(name) {
+        Some(QuantizationScheme::Ggml { format }) => Some(format),
+        _ => None,
+    };
+    let embedding_format = ggml_format("embeddings.tokens");
+    let embedding = match embedding_format {
+        Some(format) => schema.blocks(
+            "embeddings.tokens.weight",
+            config.vocab_size,
+            config.width,
+            format,
+        )?,
+        None => schema.parameter("embeddings.tokens.weight", table)?,
+    };
+    let head_format = if config.tied {
+        embedding_format
+    } else {
+        ggml_format("head")
+    };
     let blocks = (0..config.layers)
         .zip(0_usize..)
         .map(|(layer, index)| {
@@ -333,11 +352,24 @@ where
     let caches = (0..blocks.len()).map(spec.cache).collect();
     let head = if config.tied {
         schema.tie("head.weight", &embedding)?
+    } else if let Some(format) = head_format {
+        schema.blocks("head.weight", config.vocab_size, config.width, format)?
     } else {
         schema.parameter("head.weight", table)?
     };
+    let head = match head_format {
+        Some(format) => LinearWeight::Ggml(GgmlWeight {
+            blocks: head,
+            format,
+        }),
+        None => LinearWeight::Dense(head),
+    };
+    let embedding = match embedding_format {
+        Some(format) => Embedding::ggml(embedding, format, schema.data_type()),
+        None => Embedding::new(embedding),
+    };
     let model = CausalLm::new(CausalLmParts {
-        embedding: Embedding::new(embedding),
+        embedding,
         embedding_scale: spec.embedding_scale,
         logit_scale: spec.logit_scale,
         logit_cap: spec.logit_cap,

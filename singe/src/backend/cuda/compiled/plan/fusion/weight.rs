@@ -11,7 +11,10 @@ use crate::{
             compiled::plan::lowering::{CudaGraphProvider, LoweringPlan},
             provider_selection::{KernelChoice, Operand, matmul_kernel},
         },
-        registry::{Operation, OperationAttributes, QuantizationAttributes},
+        kernel_lowering::WordView,
+        registry::{
+            GgmlQuantizationAttributes, Operation, OperationAttributes, QuantizationAttributes,
+        },
         spec,
     },
     data_type::DataType,
@@ -19,13 +22,28 @@ use crate::{
     graph::ir::{Graph, ValueId},
 };
 
+/// How a fused weight's stored tensors give its values.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum WeightDecoding {
+    /// Values, a scale, and an optional zero point, as `dequantize` reads them.
+    Affine {
+        quantized: ValueId,
+        scale: ValueId,
+        zero_point: Option<ValueId>,
+        attributes: QuantizationAttributes,
+    },
+    /// Rows of blocks, as `dequantize_ggml` reads them; with `words`, the kernel reads them a second time through that view.
+    Ggml {
+        blocks: ValueId,
+        attributes: GgmlQuantizationAttributes,
+        words: Option<WordView>,
+    },
+}
+
 /// A matmul's right operand computed by a dequantization the kernel performs as it reads it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DequantizedWeight {
-    pub quantized: ValueId,
-    pub scale: ValueId,
-    pub zero_point: Option<ValueId>,
-    pub attributes: QuantizationAttributes,
+    pub decoding: WeightDecoding,
     /// The type a cast converts the dequantized weight to before the product.
     pub rounded: Option<DataType>,
     pub transposed: bool,
@@ -38,6 +56,23 @@ impl DequantizedWeight {
     #[must_use]
     pub fn members(&self) -> &[ValueId] {
         &self.members
+    }
+
+    /// Returns the stored tensors the dequantization reads, in the order the fused kernel takes them.
+    #[must_use]
+    pub fn inputs(&self) -> Vec<ValueId> {
+        match self.decoding {
+            WeightDecoding::Affine {
+                quantized,
+                scale,
+                zero_point,
+                ..
+            } => [quantized, scale].into_iter().chain(zero_point).collect(),
+            WeightDecoding::Ggml { blocks, words, .. } => {
+                let views = if words.is_some() { 2 } else { 1 };
+                vec![blocks; views]
+            }
+        }
     }
 }
 
@@ -59,95 +94,142 @@ pub fn dequantized_weights<S: BuildHasher, T: BuildHasher>(
         let Ok(operation) = ir.required_operation_for_value(id) else {
             continue;
         };
-        let (Some(Operation::Dequantize), Some(attributes), [quantized, scale, zero_point @ ..]) = (
+        let Some(decoding) = decoding(
+            ir,
             operation.opcode(),
-            operation.attributes().quantization().copied(),
+            operation.attributes(),
             operation.inputs(),
-        ) else {
+        )?
+        else {
             continue;
         };
-        let zero_point = zero_point.first().copied();
-        let zero_point_type = zero_point
-            .map(|zero_point| ir.required_value_data_type(zero_point))
-            .transpose()?;
-        if ir.required_value_shape(*quantized)?.rank() != 2
-            || !spec::can_dequantize(
-                ir.required_value_data_type(*quantized)?,
-                attributes.packed.is_some(),
-                zero_point.is_some(),
-            )
-            || !spec::is_dequantized_type(ir.required_value_data_type(*scale)?)
-            || zero_point_type.is_some_and(|data_type| !spec::is_zero_point_type(data_type))
-        {
-            continue;
-        }
-
-        let mut members = vec![id];
-        let (mut rounded, mut transposed) = (None, false);
-        let mut current = id;
-        let matmul = loop {
-            let (&[reader], false) = (
-                users.get(&current).map_or(&[][..], Vec::as_slice),
-                graph_outputs.contains(&current),
-            ) else {
-                break None;
-            };
-            let next = ir.required_operation_for_value(reader)?;
-            match (next.opcode(), next.attributes()) {
-                (Some(Operation::Cast), &OperationAttributes::Cast(data_type))
-                    if rounded.is_none() =>
-                {
-                    rounded = Some(data_type);
-                }
-                (Some(Operation::Transpose), attributes) if !transposed => {
-                    let Some(transpose) = attributes.transpose() else {
-                        break None;
-                    };
-                    let mut dims = [transpose.dim0, transpose.dim1].map(|dim| dim.rem_euclid(2));
-                    dims.sort_unstable();
-                    if dims != [0, 1] {
-                        break None;
-                    }
-
-                    transposed = true;
-                }
-                (Some(Operation::MatMul), _) if next.inputs().get(1) == Some(&current) => {
-                    break Some(reader);
-                }
-                _ => break None,
-            }
-
-            members.push(reader);
-            current = reader;
-        };
-        let Some(matmul) = matmul else {
+        let Some((matmul, weight)) = weight_matmul(ir, users, graph_outputs, id, decoding)? else {
             continue;
         };
         // Blocks run along the contraction: the input features of a weight the matmul reads transposed.
-        if attributes.block_size.is_some()
-            && attributes.axis.map(|axis| axis.rem_euclid(2)) != Some(i64::from(transposed))
-        {
+        let along_contraction = match &weight.decoding {
+            WeightDecoding::Affine { attributes, .. } => {
+                attributes.block_size.is_none()
+                    || attributes.axis.map(|axis| axis.rem_euclid(2))
+                        == Some(i64::from(weight.transposed))
+            }
+            WeightDecoding::Ggml { .. } => weight.transposed,
+        };
+        if !along_contraction || !fused(ir, matmul, lowering_plan, library_matmuls)? {
             continue;
         }
 
-        if !fused(ir, matmul, lowering_plan, library_matmuls)? {
-            continue;
-        }
-
-        weights.insert(
-            matmul,
-            DequantizedWeight {
-                quantized: *quantized,
-                scale: *scale,
-                zero_point,
-                attributes,
-                rounded,
-                transposed,
-                members,
-            },
-        );
+        weights.insert(matmul, weight);
     }
     Ok(weights)
+}
+
+/// Returns how a dequantization of `inputs` decodes a matrix the fused kernel can read, or `None` for another operation or one it cannot.
+fn decoding(
+    ir: &Graph,
+    opcode: Option<Operation>,
+    attributes: &OperationAttributes,
+    inputs: &[ValueId],
+) -> Result<Option<WeightDecoding>> {
+    match (opcode, inputs) {
+        (Some(Operation::Dequantize), &[quantized, scale, ref zero_point @ ..]) => {
+            let Some(&attributes) = attributes.quantization() else {
+                return Ok(None);
+            };
+            let zero_point = zero_point.first().copied();
+            let zero_point_type = zero_point
+                .map(|zero_point| ir.required_value_data_type(zero_point))
+                .transpose()?;
+            if ir.required_value_shape(quantized)?.rank() != 2
+                || !spec::can_dequantize(
+                    ir.required_value_data_type(quantized)?,
+                    attributes.packed.is_some(),
+                    zero_point.is_some(),
+                )
+                || !spec::is_dequantized_type(ir.required_value_data_type(scale)?)
+                || zero_point_type.is_some_and(|data_type| !spec::is_zero_point_type(data_type))
+            {
+                return Ok(None);
+            }
+
+            Ok(Some(WeightDecoding::Affine {
+                quantized,
+                scale,
+                zero_point,
+                attributes,
+            }))
+        }
+        (Some(Operation::DequantizeGgml), &[blocks]) => {
+            let Some(&attributes) = attributes.ggml_quantization() else {
+                return Ok(None);
+            };
+            if ir.required_value_shape(blocks)?.rank() != 2 {
+                return Ok(None);
+            }
+
+            let words = WordView::get(attributes.format, ir.required_value_layout(blocks)?);
+            Ok(Some(WeightDecoding::Ggml {
+                blocks,
+                attributes,
+                words,
+            }))
+        }
+        _ => Ok(None),
+    }
+}
+
+/// Follows dequantization `id`'s only reader through at most one cast and one transpose to the matmul whose right operand they compute, and returns that matmul and the weight `decoding` gives it.
+fn weight_matmul<S: BuildHasher, T: BuildHasher>(
+    ir: &Graph,
+    users: &HashMap<ValueId, Vec<ValueId>, S>,
+    graph_outputs: &HashSet<ValueId, T>,
+    id: ValueId,
+    decoding: WeightDecoding,
+) -> Result<Option<(ValueId, DequantizedWeight)>> {
+    let mut members = vec![id];
+    let (mut rounded, mut transposed) = (None, false);
+    let mut current = id;
+    loop {
+        let (&[reader], false) = (
+            users.get(&current).map_or(&[][..], Vec::as_slice),
+            graph_outputs.contains(&current),
+        ) else {
+            return Ok(None);
+        };
+        let next = ir.required_operation_for_value(reader)?;
+        match (next.opcode(), next.attributes()) {
+            (Some(Operation::Cast), &OperationAttributes::Cast(data_type)) if rounded.is_none() => {
+                rounded = Some(data_type);
+            }
+            (Some(Operation::Transpose), attributes) if !transposed => {
+                let Some(transpose) = attributes.transpose() else {
+                    return Ok(None);
+                };
+                let mut dims = [transpose.dim0, transpose.dim1].map(|dim| dim.rem_euclid(2));
+                dims.sort_unstable();
+                if dims != [0, 1] {
+                    return Ok(None);
+                }
+
+                transposed = true;
+            }
+            (Some(Operation::MatMul), _) if next.inputs().get(1) == Some(&current) => {
+                return Ok(Some((
+                    reader,
+                    DequantizedWeight {
+                        decoding,
+                        rounded,
+                        transposed,
+                        members,
+                    },
+                )));
+            }
+            _ => return Ok(None),
+        }
+
+        members.push(reader);
+        current = reader;
+    }
 }
 
 /// The most rows a quantized matmul reads its weight compressed for without tuning, as llama.cpp's and transformers' GEMV paths take a decode step of up to 8 rows.

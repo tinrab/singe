@@ -11,8 +11,9 @@ use std::{
 
 use super::shard::{StoredTensor, read_exact_at};
 use crate::{
-    data_type::{DataType, f16},
-    error::{Error, GgufError, Result},
+    backend::registry::GgmlFormat,
+    data_type::DataType,
+    error::{GgufError, Result},
     shape::Shape,
     utility::checked_mul_u64,
 };
@@ -27,16 +28,6 @@ const MAX_COUNT: u64 = 1 << 24;
 
 /// The most bytes a header's string may take, for the same reason as [`MAX_COUNT`].
 const MAX_STRING: u64 = 1 << 26;
-
-/// A row of ggml blocks taken apart: one 8-bit value per weight, and per group of `group` weights a scale and, for the types that store a minimum, a zero point, so that a weight is `(value - zero_point) * scale`.
-/// The values are signed for the types that center them and unsigned, below 64, for those with a minimum.
-#[derive(Debug, Clone, PartialEq)]
-pub struct GgmlBlocks {
-    pub values: Vec<i8>,
-    pub scales: Vec<f32>,
-    pub zero_points: Option<Vec<f32>>,
-    pub group: usize,
-}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum GgmlType {
@@ -139,6 +130,22 @@ impl GgmlType {
         }
     }
 
+    /// Returns the block format of a type stored in blocks that models decode, or `None` for a plain type or one they do not.
+    #[must_use]
+    pub const fn block_format(self) -> Option<GgmlFormat> {
+        Some(match self {
+            Self::Q4_0 => GgmlFormat::Q4_0,
+            Self::Q4_1 => GgmlFormat::Q4_1,
+            Self::Q5_0 => GgmlFormat::Q5_0,
+            Self::Q5_1 => GgmlFormat::Q5_1,
+            Self::Q8_0 => GgmlFormat::Q8_0,
+            Self::Q4K => GgmlFormat::Q4K,
+            Self::Q5K => GgmlFormat::Q5K,
+            Self::Q6K => GgmlFormat::Q6K,
+            _ => return None,
+        })
+    }
+
     #[must_use]
     pub const fn name(self) -> &'static str {
         match self {
@@ -158,198 +165,6 @@ impl GgmlType {
             Self::Q8K => "q8_k",
         }
     }
-
-    /// Returns the weights each scale covers when `split` takes this type apart, or `None` for a type it does not.
-    const fn group(self) -> Option<usize> {
-        match self {
-            Self::Q4_0
-            | Self::Q4_1
-            | Self::Q5_0
-            | Self::Q5_1
-            | Self::Q8_0
-            | Self::Q4K
-            | Self::Q5K => Some(32),
-            Self::Q6K => Some(16),
-            _ => None,
-        }
-    }
-
-    /// Returns whether `split` gives this type's groups a zero point: the types that store a minimum.
-    const fn has_minimum(self) -> bool {
-        matches!(self, Self::Q4_1 | Self::Q5_1 | Self::Q4K | Self::Q5K)
-    }
-
-    /// Takes `bytes`, whole blocks of this type, apart as llama.cpp's `dequantize_row_*` reads them (`ggml/src/ggml-quants.c`).
-    pub fn split(self, bytes: &[u8]) -> Result<GgmlBlocks> {
-        let (count, size) = self.block();
-        let group = self.group().ok_or_else(|| {
-            Error::unsupported_data_type(format!("ggml type {} as quantized values", self.name()))
-        })?;
-        if !bytes.len().is_multiple_of(size as usize) {
-            return Err(Error::invalid_argument("ggml blocks of a partial block"));
-        }
-
-        let blocks = bytes.len() / size as usize;
-        let weights = blocks * count as usize;
-        let mut values = Vec::with_capacity(weights);
-        let mut scales = Vec::with_capacity(weights / group);
-        let mut minimums = Vec::with_capacity(if self.has_minimum() {
-            weights / group
-        } else {
-            0
-        });
-        for block in bytes.chunks_exact(size as usize) {
-            match self {
-                Self::Q8_0 => {
-                    scales.push(half(block, 0));
-                    values.extend(block[2..34].iter().map(|&byte| byte.cast_signed()));
-                }
-                Self::Q4_0 | Self::Q4_1 => {
-                    let (offset, center) = if self == Self::Q4_0 { (2, 8) } else { (4, 0) };
-                    scales.push(half(block, 0));
-                    if self == Self::Q4_1 {
-                        minimums.push(half(block, 2));
-                    }
-
-                    let quants = &block[offset..offset + 16];
-                    values.extend(quants.iter().map(|&byte| low(byte) - center));
-                    values.extend(quants.iter().map(|&byte| high(byte) - center));
-                }
-                Self::Q5_0 | Self::Q5_1 => {
-                    let (offset, center) = if self == Self::Q5_0 { (2, 16) } else { (4, 0) };
-                    scales.push(half(block, 0));
-                    if self == Self::Q5_1 {
-                        minimums.push(half(block, 2));
-                    }
-
-                    let high_bits = u32::from_le_bytes([
-                        block[offset],
-                        block[offset + 1],
-                        block[offset + 2],
-                        block[offset + 3],
-                    ]);
-                    let quants = &block[offset + 4..offset + 20];
-                    for (index, &byte) in quants.iter().enumerate() {
-                        let bit = ((high_bits >> index) & 1) as i8;
-                        values.push((low(byte) | bit << 4) - center);
-                    }
-                    for (index, &byte) in quants.iter().enumerate() {
-                        let bit = ((high_bits >> (index + 12)) & 0x10) as i8;
-                        values.push((high(byte) | bit) - center);
-                    }
-                }
-                Self::Q4K | Self::Q5K => {
-                    let (d, minimum) = (half(block, 0), half(block, 2));
-                    let packed = &block[4..16];
-                    let (high_bits, quants) = if self == Self::Q5K {
-                        (Some(&block[16..48]), &block[48..176])
-                    } else {
-                        (None, &block[16..144])
-                    };
-                    for chunk in 0..4 {
-                        let quants = &quants[32 * chunk..32 * (chunk + 1)];
-                        for half_index in 0..2 {
-                            let (scale, min) = scale_min_k4(2 * chunk + half_index, packed);
-                            scales.push(d * f32::from(scale));
-                            minimums.push(minimum * f32::from(min));
-                            let mask = 1_u8 << (2 * chunk + half_index);
-                            for (index, &byte) in quants.iter().enumerate() {
-                                let value = if half_index == 0 {
-                                    low(byte)
-                                } else {
-                                    high(byte)
-                                };
-                                let bit = high_bits
-                                    .map_or(0, |bits| i8::from(bits[index] & mask != 0) << 4);
-                                values.push(value | bit);
-                            }
-                        }
-                    }
-                }
-                Self::Q6K => {
-                    let (low_bits, high_bits, sub_scales) =
-                        (&block[..128], &block[128..192], &block[192..208]);
-                    let d = half(block, 208);
-                    scales.extend(
-                        sub_scales
-                            .iter()
-                            .map(|&scale| d * f32::from(scale.cast_signed())),
-                    );
-                    for half_index in 0..2 {
-                        let low_bits = &low_bits[64 * half_index..64 * (half_index + 1)];
-                        let high_bits = &high_bits[32 * half_index..32 * (half_index + 1)];
-                        let mut part = [[0_i8; 32]; 4];
-                        for index in 0..32 {
-                            let bits = high_bits[index];
-                            let quant = |low_value: i8, shift: u8| {
-                                (low_value | (((bits >> shift) & 3).cast_signed() << 4)) - 32
-                            };
-                            part[0][index] = quant(low(low_bits[index]), 0);
-                            part[1][index] = quant(low(low_bits[index + 32]), 2);
-                            part[2][index] = quant(high(low_bits[index]), 4);
-                            part[3][index] = quant(high(low_bits[index + 32]), 6);
-                        }
-
-                        values.extend(part.iter().flatten());
-                    }
-                }
-                _ => unreachable!("types without a group are refused above"),
-            }
-        }
-
-        let zero_points = self
-            .has_minimum()
-            .then(|| zero_points(&mut values, &mut scales, &minimums, group));
-        Ok(GgmlBlocks {
-            values,
-            scales,
-            zero_points,
-            group,
-        })
-    }
-}
-
-fn half(bytes: &[u8], at: usize) -> f32 {
-    f16::from_bits(u16::from_le_bytes([bytes[at], bytes[at + 1]])).to_f32()
-}
-
-const fn low(byte: u8) -> i8 {
-    (byte & 0xF).cast_signed()
-}
-
-const fn high(byte: u8) -> i8 {
-    (byte >> 4).cast_signed()
-}
-
-/// The 6-bit scale and minimum of sub-block `index` of a K-quant block, after `get_scale_min_k4`.
-const fn scale_min_k4(index: usize, packed: &[u8]) -> (u8, u8) {
-    if index < 4 {
-        (packed[index] & 63, packed[index + 4] & 63)
-    } else {
-        (
-            (packed[index + 4] & 0xF) | ((packed[index - 4] >> 6) << 4),
-            (packed[index + 4] >> 4) | ((packed[index] >> 6) << 4),
-        )
-    }
-}
-
-/// Turns each group's minimum into a zero point: a weight is `scale * value - minimum`, so the zero point is `minimum / scale`.
-/// Every weight of a group of scale zero is `-minimum`, whatever its value, which a scale of `-minimum`, values of one and a zero point of zero give.
-fn zero_points(values: &mut [i8], scales: &mut [f32], minimums: &[f32], group: usize) -> Vec<f32> {
-    scales
-        .iter_mut()
-        .zip(minimums)
-        .zip(values.chunks_exact_mut(group))
-        .map(|((scale, &minimum), values)| {
-            if *scale != 0.0 {
-                return minimum / *scale;
-            }
-
-            values.fill(1);
-            *scale = -minimum;
-            0.0
-        })
-        .collect()
 }
 
 #[derive(Debug, Clone, PartialEq)]

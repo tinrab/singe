@@ -216,6 +216,10 @@ macro_rules! backend_kernels {
             let quantization = call.attributes().quantization().copied().ok_or_else(invalid_attributes)?;
             $kernels::dequantize(call.input(0)?, call.input(1)?, call.inputs().get(2), quantization)
         });
+        single!(builder, key, DequantizeGgml, |call: &KernelCall<'_>| {
+            let attributes = call.attributes().ggml_quantization().copied().ok_or_else(invalid_attributes)?;
+            $kernels::dequantize_ggml(call.input(0)?, attributes)
+        });
         single!(builder, key, Conv2d, |call: &KernelCall<'_>| {
             let (has_bias, stride, padding, dilation, groups) = attributes!(
                 call,

@@ -3,7 +3,10 @@ use std::sync::{Arc, Mutex};
 use singe_cuda::view::AllocationId;
 
 use crate::{
-    backend::cuda::graph_value::CudaGraphValue, data_type::DataType, error::Result, layout::Layout,
+    backend::cuda::{compiled::plan::memory::fits_snugly, graph_value::CudaGraphValue},
+    data_type::DataType,
+    error::Result,
+    layout::Layout,
     utility::Locked,
 };
 
@@ -30,7 +33,7 @@ impl GraphArena {
             .filter(|buffer| !taken.contains(&buffer.allocation_id()))
             .filter_map(|buffer| {
                 let bytes = buffer.pending_allocation_bytes()?;
-                (bytes >= byte_size && bytes.is_multiple_of(data_type.size_bytes()))
+                (fits_snugly(bytes, byte_size) && bytes.is_multiple_of(data_type.size_bytes()))
                     .then_some((bytes, buffer))
             })
             .min_by_key(|&(bytes, _)| bytes)

@@ -24,8 +24,9 @@ pub use self::{
         validate_conv2d_bias, validate_normalization_parameters,
     },
     quantization::{
-        QuantizationGranularity, QuantizationProblem, can_dequantize, is_dequantized_type,
-        is_zero_point_type, quantization_problem, unpacked_shape, unpacked_value,
+        QuantizationGranularity, QuantizationProblem, can_dequantize, ggml_dequantized_shape,
+        ggml_weight, is_dequantized_type, is_zero_point_type, quantization_problem, unpacked_shape,
+        unpacked_value,
     },
     reduction::{ReductionProblem, reduction_problem, selects_topk, softmax_problem, topk_problem},
     shape::{

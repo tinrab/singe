@@ -9,25 +9,24 @@
 //! - GGUF files of the `llama`, `qwen2` and `qwen3` architectures with `F32`, `F16`, `BF16`, `Q8_0`, `Q4_0`, `Q4_1`, `Q5_0`, `Q5_1`, `Q4_K`, `Q5_K` and `Q6_K` tensors, which covers llama.cpp's `Q8_0`, `Q4_K_M` and `Q5_K_M` files, read through [`crate::format::gguf`].
 //!
 //! Activations stay in the load type, so the results are those of a dense model of the dequantized weights.
-//! Embeddings and the output head load dense.
+//! Embeddings and the output head load dense, except a GGUF file's, which keep their blocks: the embedding decodes the rows it selects, and the head multiplies by its blocks as a quantized linear does.
 //!
-//! Singe stores a quantized linear `{name}` as `{name}.weight`, its values `[out, in]`, or `[out, in / 2]` with two 4-bit values per byte along the input features, the low nibble first; `{name}.weight_scale`, an `F32` scale per group of input features of each output, `[out, in / group]`; and for asymmetric integers `{name}.weight_zero_point`, a zero point of the scale's shape, `I8`, or `F32` for the formats that store a minimum per group, as GGUF's K-quants do.
+//! Singe stores a quantized linear `{name}` as `{name}.weight`, its values `[out, in]`, or `[out, in / 2]` with two 4-bit values per byte along the input features, the low nibble first; `{name}.weight_scale`, an `F32` scale per group of input features of each output, `[out, in / group]`; and for asymmetric integers `{name}.weight_zero_point`, an `I8` zero point of the scale's shape.
 //! A weight is `(value - zero_point) * scale`.
+//! A GGUF file's quantized linear keeps its `U8` rows of blocks as `{name}.weight`, which `dequantize_ggml` decodes as the product reads them.
 
 use std::{
     collections::{BTreeMap, BTreeSet},
-    sync::{Arc, Mutex},
+    sync::Arc,
 };
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use singe::{
-    DataType, Device, Error as SingeError, Result as SingeResult, Shape, Tensor,
+    DataType, Error as SingeError, Result as SingeResult, Shape, Tensor,
+    backend::registry::GgmlFormat,
     graph::capture,
-    nn::{
-        Checkpoint, Derivation, LoadPlan, TensorSource,
-        checkpoint::gguf::{GgmlBlocks, GgmlType},
-    },
+    nn::{Checkpoint, Derivation, LoadPlan, TensorSource, checkpoint::gguf::GgmlType},
 };
 
 use crate::{
@@ -44,8 +43,6 @@ pub enum ZeroPoint {
     None,
     /// An `I8` zero point, as asymmetric integer checkpoints store one.
     Integer,
-    /// An `F32` zero point, a group's minimum over its scale, for the formats that store a minimum per group.
-    Float,
 }
 
 /// How a model stores a quantized linear weight.
@@ -54,18 +51,20 @@ pub enum ZeroPoint {
 pub enum QuantizationScheme {
     /// `F8E4M3` values with a scale per `group` input features, or per output feature without a group.
     Fp8 { group: Option<i64> },
-    /// `I8` values, signed, or unsigned below 64 with a floating zero point, with a scale per `group` input features, or per output feature without a group.
+    /// `I8` values with a scale per `group` input features, or per output feature without a group.
     Int8 {
         group: Option<i64>,
         #[serde(default)]
         zero_point: ZeroPoint,
     },
-    /// 4-bit values packed two per byte, signed in an `I8` byte, or unsigned in a `U8` byte with a floating zero point, with a scale per `group` input features, or per output feature without a group.
+    /// Signed 4-bit values packed two per `I8` byte, with a scale per `group` input features, or per output feature without a group.
     Int4 {
         group: Option<i64>,
         #[serde(default)]
         zero_point: ZeroPoint,
     },
+    /// `U8` rows of llama.cpp's blocks, each holding its weights' scales, as a GGUF file stores them.
+    Ggml { format: GgmlFormat },
 }
 
 impl QuantizationScheme {
@@ -74,6 +73,7 @@ impl QuantizationScheme {
     pub const fn group(self) -> Option<i64> {
         match self {
             Self::Fp8 { group } | Self::Int8 { group, .. } | Self::Int4 { group, .. } => group,
+            Self::Ggml { .. } => None,
         }
     }
 
@@ -81,7 +81,7 @@ impl QuantizationScheme {
     #[must_use]
     pub const fn zero_point(self) -> ZeroPoint {
         match self {
-            Self::Fp8 { .. } => ZeroPoint::None,
+            Self::Fp8 { .. } | Self::Ggml { .. } => ZeroPoint::None,
             Self::Int8 { zero_point, .. } | Self::Int4 { zero_point, .. } => zero_point,
         }
     }
@@ -101,32 +101,13 @@ impl QuantizationScheme {
         Ok(input / group)
     }
 
-    /// Returns how Singe stores a linear weight a GGUF file stores as `ggml_type`, or `None` for a floating type, which stays dense.
+    /// Returns how Singe stores a linear weight a GGUF file stores as `ggml_type`, or `None` for a plain type, which stays dense, or one stored in blocks it does not decode.
     #[must_use]
     pub const fn of_ggml(ggml_type: GgmlType) -> Option<Self> {
-        Some(match ggml_type {
-            GgmlType::Q8_0 | GgmlType::Q5_0 => Self::Int8 {
-                group: Some(32),
-                zero_point: ZeroPoint::None,
-            },
-            GgmlType::Q6K => Self::Int8 {
-                group: Some(16),
-                zero_point: ZeroPoint::None,
-            },
-            GgmlType::Q5_1 | GgmlType::Q5K => Self::Int8 {
-                group: Some(32),
-                zero_point: ZeroPoint::Float,
-            },
-            GgmlType::Q4_0 => Self::Int4 {
-                group: Some(32),
-                zero_point: ZeroPoint::None,
-            },
-            GgmlType::Q4_1 | GgmlType::Q4K => Self::Int4 {
-                group: Some(32),
-                zero_point: ZeroPoint::Float,
-            },
-            _ => return None,
-        })
+        match ggml_type.block_format() {
+            Some(format) => Some(Self::Ggml { format }),
+            None => None,
+        }
     }
 }
 
@@ -443,14 +424,17 @@ impl StoredQuantization {
         })
     }
 
-    /// Returns how Singe stores each linear weight of the decoder blocks that stores its own way, by its stored name without `.weight`.
+    /// Returns how Singe stores each weight that stores its own way, by its stored name without `.weight`: the linear weights of the decoder blocks, the token embeddings, and the output head.
     pub(crate) fn layers(&self) -> BTreeMap<String, QuantizationScheme> {
+        /// The tables outside the blocks that keep a GGUF file's blocks.
+        const TABLES: &[&str] = &["model.embed_tokens.weight", "lm_head.weight"];
+
         let Self::Gguf { types, .. } = self else {
             return BTreeMap::new();
         };
         types
             .iter()
-            .filter(|(name, _)| name.contains(".layers."))
+            .filter(|(name, _)| name.contains(".layers.") || TABLES.contains(&name.as_str()))
             .filter_map(|(name, &kind)| {
                 Some((
                     name.strip_suffix(".weight")?.to_owned(),
@@ -708,218 +692,46 @@ fn unpacked_zero_points(packed: &Tensor) -> SingeResult<Tensor> {
         .cast(DataType::I8)
 }
 
-/// Rewrites `plan` for a GGUF file: each block tensor a layer in `quantized` reads becomes its values, scales, and zero points, each other one its dequantized weights, and the query and key rows of a model with `heads` return to `transformers`' order.
+/// Rewrites `plan` for a GGUF file: each block tensor of a layer in `quantized` stays its `U8` rows of blocks, each other one becomes its dequantized weights, and the query and key rows of a model with `heads` return to `transformers`' order.
 fn gguf_rewrite(
     mut plan: LoadPlan,
     types: &BTreeMap<String, GgmlType>,
     heads: Option<[i64; 2]>,
     quantized: &BTreeSet<String>,
 ) -> Result<LoadPlan> {
-    /// The parts of a quantized layer, each a derivation of the same blocks.
-    const PARTS: &[(&str, BlockPart)] = &[
-        ("weight", Blocks::values),
-        ("weight_scale", |blocks, _, device| blocks.scales(device)),
-        ("weight_zero_point", |blocks, _, device| {
-            blocks.zero_points(device)
-        }),
-    ];
-
     for target in plan.targets() {
         let Some(TensorSource::Stored(name)) = plan.source(&target) else {
             continue;
         };
         let name = name.clone();
         let permuted = heads.and_then(|heads| gguf::permuted_heads(&name, heads));
-        let Some(&kind) = types.get(&name) else {
-            if let Some(heads) = permuted {
-                plan.remove(&target);
-                plan.insert(
-                    target,
-                    derived(name, move |tensor| gguf::deinterleaved(tensor, heads)),
-                )?;
-            }
-
-            continue;
+        let kept = target
+            .strip_suffix(".weight")
+            .is_some_and(|layer| quantized.contains(layer));
+        let decoded = match types.get(&name) {
+            Some(kind) if !kept => Some(kind.block_format().ok_or_else(|| {
+                Error::unsupported(format!("`{name}` in ggml type {}", kind.name()))
+            })?),
+            _ => None,
         };
+        if permuted.is_none() && decoded.is_none() {
+            continue;
+        }
 
         plan.remove(&target);
-        let layer = target
-            .strip_suffix(".weight")
-            .filter(|layer| quantized.contains(*layer));
-        let (Some(layer), Some(scheme)) = (layer, QuantizationScheme::of_ggml(kind)) else {
-            plan.insert(
-                target,
-                derived(name, move |tensor| {
-                    Blocks::read(tensor, kind, permuted)?.dequantized(tensor.device())
-                }),
-            )?;
-            continue;
-        };
-
-        let parts = if scheme.zero_point() == ZeroPoint::None {
-            &PARTS[..2]
-        } else {
-            PARTS
-        };
-        let decoded = DecodedBlocks::new(kind, permuted, parts.len());
-        for &(suffix, part) in parts {
-            let decoded = decoded.clone();
-            plan.insert(
-                format!("{layer}.{suffix}"),
-                derived(name.clone(), move |tensor| {
-                    part(&*decoded.get(tensor)?, scheme, tensor.device())
-                }),
-            )?;
-        }
+        plan.insert(
+            target,
+            derived(name, move |tensor| {
+                let tensor = match permuted {
+                    Some(heads) => gguf::deinterleaved(tensor, heads)?,
+                    None => tensor.clone(),
+                };
+                match decoded {
+                    Some(format) => tensor.dequantize_ggml(format, DataType::F32),
+                    None => Ok(tensor),
+                }
+            }),
+        )?;
     }
     Ok(plan)
-}
-
-/// A GGUF block tensor that several derivations read, taken apart once by the first and kept until the last has read it.
-#[derive(Clone)]
-struct DecodedBlocks {
-    kind: GgmlType,
-    permuted: Option<i64>,
-    kept: Arc<Mutex<(Option<Arc<Blocks>>, usize)>>,
-}
-
-impl DecodedBlocks {
-    fn new(kind: GgmlType, permuted: Option<i64>, readers: usize) -> Self {
-        Self {
-            kind,
-            permuted,
-            kept: Arc::new(Mutex::new((None, readers))),
-        }
-    }
-
-    fn get(&self, tensor: &Tensor) -> SingeResult<Arc<Blocks>> {
-        let mut kept = self
-            .kept
-            .lock()
-            .map_err(|_| SingeError::invalid_argument("decoded ggml blocks poisoned"))?;
-        let blocks = match &kept.0 {
-            Some(blocks) => Arc::clone(blocks),
-            None => Arc::new(Blocks::read(tensor, self.kind, self.permuted)?),
-        };
-        kept.1 = kept.1.saturating_sub(1);
-        kept.0 = (kept.1 > 0).then(|| Arc::clone(&blocks));
-        drop(kept);
-        Ok(blocks)
-    }
-}
-
-/// Reads one stored tensor of a quantized linear layer from its decoded blocks.
-type BlockPart = fn(&Blocks, QuantizationScheme, Device) -> SingeResult<Tensor>;
-
-/// A GGUF block tensor `[rows, row bytes]` taken apart into `rows` rows of `columns` weights.
-struct Blocks {
-    rows: usize,
-    columns: usize,
-    decoded: GgmlBlocks,
-}
-
-impl Blocks {
-    /// Reads `tensor`, the blocks of `kind`, onto the host and takes them apart, in `transformers`' row order for a projection of `permuted` heads.
-    fn read(tensor: &Tensor, kind: GgmlType, permuted: Option<i64>) -> SingeResult<Self> {
-        let &[rows, _] = tensor.shape().dimensions() else {
-            return Err(SingeError::invalid_argument(
-                "ggml blocks of rank other than two",
-            ));
-        };
-        let rows = usize::try_from(rows).map_err(|_| SingeError::out_of_range("ggml rows"))?;
-        let bytes = tensor.to_vec::<u8>()?;
-        let mut blocks = kind.split(&bytes)?;
-        let columns = blocks.values.len() / rows.max(1);
-        if let Some(heads) = permuted {
-            let heads = usize::try_from(heads).map_err(|_| SingeError::out_of_range("heads"))?;
-            let order = gguf::deinterleaved_rows(rows, heads);
-            let groups = columns / blocks.group;
-            blocks.values = gathered(&blocks.values, &order, columns);
-            blocks.scales = gathered(&blocks.scales, &order, groups);
-            blocks.zero_points = blocks
-                .zero_points
-                .map(|points| gathered(&points, &order, groups));
-        }
-        Ok(Self {
-            rows,
-            columns,
-            decoded: blocks,
-        })
-    }
-
-    fn groups(&self) -> usize {
-        self.columns / self.decoded.group
-    }
-
-    fn shape(&self, columns: usize) -> SingeResult<Shape> {
-        let dimension =
-            |size: usize| i64::try_from(size).map_err(|_| SingeError::out_of_range("ggml shape"));
-        Shape::create([dimension(self.rows)?, dimension(columns)?])
-    }
-
-    /// Returns the values as `scheme` stores them: `I8`, or 4-bit pairs in one byte, the low nibble first, `I8` for signed values and `U8` for those with a zero point.
-    fn values(&self, scheme: QuantizationScheme, device: Device) -> SingeResult<Tensor> {
-        let shape = |columns| self.shape(columns);
-        match scheme {
-            QuantizationScheme::Int4 { zero_point, .. } => {
-                let pairs = self
-                    .decoded
-                    .values
-                    .as_chunks::<2>()
-                    .0
-                    .iter()
-                    .map(|&[low, high]| (low.cast_unsigned() & 0xF) | (high.cast_unsigned() << 4));
-                if zero_point == ZeroPoint::None {
-                    let packed = pairs.map(u8::cast_signed).collect::<Vec<_>>();
-                    Tensor::from_vec(device, shape(self.columns / 2)?, packed)
-                } else {
-                    let packed = pairs.collect::<Vec<_>>();
-                    Tensor::from_vec(device, shape(self.columns / 2)?, packed)
-                }
-            }
-            _ => Tensor::from_vec(device, shape(self.columns)?, self.decoded.values.clone()),
-        }
-    }
-
-    fn scales(&self, device: Device) -> SingeResult<Tensor> {
-        Tensor::from_vec(
-            device,
-            self.shape(self.groups())?,
-            self.decoded.scales.clone(),
-        )
-    }
-
-    fn zero_points(&self, device: Device) -> SingeResult<Tensor> {
-        let points = self.decoded.zero_points.clone().ok_or_else(|| {
-            SingeError::invalid_argument("zero points of ggml blocks without minimums")
-        })?;
-        Tensor::from_vec(device, self.shape(self.groups())?, points)
-    }
-
-    fn dequantized(&self, device: Device) -> SingeResult<Tensor> {
-        let blocks = &self.decoded;
-        let weights = blocks
-            .values
-            .iter()
-            .enumerate()
-            .map(|(index, &value)| {
-                let group = index / blocks.group;
-                let zero_point = blocks
-                    .zero_points
-                    .as_ref()
-                    .map_or(0.0, |points| points[group]);
-                (f32::from(value) - zero_point) * blocks.scales[group]
-            })
-            .collect::<Vec<_>>();
-        Tensor::from_vec(device, self.shape(self.columns)?, weights)
-    }
-}
-
-/// Returns `values`, rows of `width`, in the row order `order` gives.
-fn gathered<T: Copy>(values: &[T], order: &[usize], width: usize) -> Vec<T> {
-    order
-        .iter()
-        .flat_map(|&row| &values[row * width..(row + 1) * width])
-        .copied()
-        .collect()
 }

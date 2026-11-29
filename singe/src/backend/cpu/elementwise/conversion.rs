@@ -6,8 +6,11 @@ use crate::{
             iteration::{ElementwisePlan, typed_values},
             utility::cpu_device_mismatch,
         },
-        registry::{PackedFormat, QuantizationAttributes},
-        spec::{QuantizationProblem, quantization_problem, unpacked_shape, unpacked_value},
+        registry::{GgmlQuantizationAttributes, PackedFormat, QuantizationAttributes},
+        spec::{
+            QuantizationProblem, ggml_dequantized_shape, ggml_weight, quantization_problem,
+            unpacked_shape, unpacked_value,
+        },
     },
     data_type::DataType,
     device::Device,
@@ -226,6 +229,29 @@ pub fn dequantize(
         };
         Tensor::from_vec(Device::Cpu, input.shape().clone(), values)?
     };
+    cast(&output, attributes.data_type.unwrap_or(DataType::F32))
+}
+
+/// Decodes a `U8` tensor of rows of blocks along its last axis into their weights, in the floating type the attributes name, `F32` by default.
+pub fn dequantize_ggml(input: &Tensor, attributes: GgmlQuantizationAttributes) -> Result<Tensor> {
+    if input.device() != Device::Cpu {
+        return Err(cpu_device_mismatch(
+            "cpu dequantize ggml input",
+            input.device(),
+        ));
+    }
+
+    let shape = ggml_dequantized_shape(input.shape(), attributes.format)?;
+    let (bytes, values) = (
+        usize::from(attributes.format.bytes()),
+        usize::from(attributes.format.values()),
+    );
+    let weights = input
+        .to_vec::<u8>()?
+        .chunks_exact(bytes)
+        .flat_map(|block| (0..values).map(|index| ggml_weight(attributes.format, block, index)))
+        .collect::<Vec<_>>();
+    let output = Tensor::from_vec(Device::Cpu, shape, weights)?;
     cast(&output, attributes.data_type.unwrap_or(DataType::F32))
 }
 

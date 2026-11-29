@@ -5,7 +5,9 @@ pub use crate::backend::cuda::eager::{
 use crate::{
     backend::{
         cuda::{eager::indexing::indexing, kernel_plan},
-        registry::{Operation, OperationAttributes, QuantizationAttributes},
+        registry::{
+            GgmlQuantizationAttributes, Operation, OperationAttributes, QuantizationAttributes,
+        },
     },
     error::Result,
     tensor::Tensor,
@@ -39,6 +41,14 @@ pub fn quantize(
         Operation::Quantize,
         &OperationAttributes::Quantization(attributes),
         &[input, scale, zero_point],
+    )
+}
+
+pub fn dequantize_ggml(input: &Tensor, attributes: GgmlQuantizationAttributes) -> Result<Tensor> {
+    kernel_plan::execute(
+        Operation::DequantizeGgml,
+        &OperationAttributes::GgmlQuantization(attributes),
+        &[input],
     )
 }
 

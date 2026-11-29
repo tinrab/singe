@@ -498,8 +498,9 @@ fn unary(op: UnaryOp, value: Value) -> Value {
             UnaryOp::Neg => Value::Int(-integer),
             UnaryOp::Abs => Value::Int(integer.abs()),
             UnaryOp::BitNot => Value::Int(!integer),
+            UnaryOp::HalfBits => Value::Float(f64::from(f16::from_bits(integer as u16).to_f32())),
             _ => unreachable!(
-                "verification allows only negation, absolute value, and complements on integers"
+                "verification allows only negation, absolute value, complements, and half bits on integers"
             ),
         };
     }
@@ -538,7 +539,9 @@ fn unary(op: UnaryOp, value: Value) -> Value {
         UnaryOp::Round => x.round_ties_even(),
         UnaryOp::IsNan => return Value::Bool(x.is_nan()),
         UnaryOp::Not => unreachable!("handled above"),
-        UnaryOp::BitNot => unreachable!("verification allows complements of integers only"),
+        UnaryOp::BitNot | UnaryOp::HalfBits => {
+            unreachable!("verification allows complements and half bits of integers only")
+        }
     })
 }
 

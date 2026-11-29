@@ -51,7 +51,7 @@ pub fn emit(kernel: &Kernel, schedule: TileSchedule) -> Result<Module, EmitError
     // Shifts and integer powers follow PyTorch's rules for out-of-range shifts and negative exponents, which the CUDA C prelude defines.
     if kernel.nodes.iter().any(|node| match node.expr {
         Expr::Binary(BinaryOp::ShiftLeft | BinaryOp::ShiftRight, ..)
-        | Expr::Unary(UnaryOp::BitNot, _) => true,
+        | Expr::Unary(UnaryOp::BitNot | UnaryOp::HalfBits, _) => true,
         Expr::Binary(BinaryOp::Pow, lhs, _) => kernel.nodes[lhs.0].element.is_integer(),
         _ => false,
     }) {
@@ -687,7 +687,9 @@ impl Writer<'_> {
             UnaryOp::IsNan => self.compare_float(BinaryOp::NotEqual, x, x),
             UnaryOp::Round => self.round_half_even(x, element),
             UnaryOp::Not => unreachable!("handled above"),
-            UnaryOp::BitNot => unreachable!("`emit` rejects complements"),
+            UnaryOp::BitNot | UnaryOp::HalfBits => {
+                unreachable!("`emit` rejects complements and half bits")
+            }
             UnaryOp::Asin
             | UnaryOp::Acos
             | UnaryOp::Atan

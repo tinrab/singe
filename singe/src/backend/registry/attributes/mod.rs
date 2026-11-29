@@ -3,6 +3,8 @@ mod macros;
 
 use std::hash::{Hash, Hasher};
 
+use serde::{Deserialize, Serialize};
+
 pub use self::bits::BitHash;
 use crate::{
     backend::registry::attributes::macros::{
@@ -82,6 +84,8 @@ operation_attributes! {
         Cast(DataType),
         /// Quantization target and channel axis.
         Quantization(QuantizationAttributes),
+        /// The block format and output type of `dequantize_ggml`.
+        GgmlQuantization(GgmlQuantizationAttributes),
         /// Clamp range.
         Clamp(ClampAttributes),
         /// Linear interpolation weight.
@@ -347,6 +351,81 @@ attribute_struct! {
     }
 }
 
+/// How a tensor of `U8` rows stores weights in blocks that each hold their own scales, as llama.cpp's ggml types do (`ggml/src/ggml-common.h`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum GgmlFormat {
+    /// 32 weights of 4 bits centered at 8, with an `F16` scale.
+    Q4_0,
+    /// 32 weights of 4 bits, with an `F16` scale and minimum.
+    Q4_1,
+    /// 32 weights of 5 bits centered at 16, with an `F16` scale.
+    Q5_0,
+    /// 32 weights of 5 bits, with an `F16` scale and minimum.
+    Q5_1,
+    /// 32 signed weights of 8 bits, with an `F16` scale.
+    Q8_0,
+    /// 256 weights of 4 bits in sub-blocks of 32 with 6-bit scales and minimums, under an `F16` scale for each.
+    Q4K,
+    /// 256 weights of 5 bits in sub-blocks of 32 with 6-bit scales and minimums, under an `F16` scale for each.
+    Q5K,
+    /// 256 weights of 6 bits centered at 32 in sub-blocks of 16 with signed 8-bit scales, under an `F16` scale.
+    Q6K,
+}
+
+impl GgmlFormat {
+    /// Returns the lowercase name llama.cpp gives the format.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Q4_0 => "q4_0",
+            Self::Q4_1 => "q4_1",
+            Self::Q5_0 => "q5_0",
+            Self::Q5_1 => "q5_1",
+            Self::Q8_0 => "q8_0",
+            Self::Q4K => "q4_k",
+            Self::Q5K => "q5_k",
+            Self::Q6K => "q6_k",
+        }
+    }
+
+    /// Returns how many weights a block holds.
+    #[must_use]
+    pub const fn values(self) -> u16 {
+        match self {
+            Self::Q4_0 | Self::Q4_1 | Self::Q5_0 | Self::Q5_1 | Self::Q8_0 => 32,
+            Self::Q4K | Self::Q5K | Self::Q6K => 256,
+        }
+    }
+
+    /// Returns how many bytes a block takes.
+    #[must_use]
+    pub const fn bytes(self) -> u16 {
+        match self {
+            Self::Q4_0 => 18,
+            Self::Q4_1 => 20,
+            Self::Q5_0 => 22,
+            Self::Q5_1 => 24,
+            Self::Q8_0 => 34,
+            Self::Q4K => 144,
+            Self::Q5K => 176,
+            Self::Q6K => 210,
+        }
+    }
+}
+
+attribute_struct! {
+    /// The block format and output type of `dequantize_ggml`.
+
+    #[derive(Debug, Clone, Copy)]
+    pub struct GgmlQuantizationAttributes {
+        /// How the input's rows store their blocks.
+        pub format: GgmlFormat,
+        /// The output data type, a floating type, `F32` by default.
+        pub data_type: Option<DataType>,
+    }
+}
+
 attribute_struct! {
     /// Strided addressing of the elements of a flat, rank-one operand.
 
@@ -463,6 +542,7 @@ attribute_conversions!(
     ScaledDotProductAttention(ScaledDotProductAttentionAttributes),
     Flatten(FlattenAttributes),
     Quantization(QuantizationAttributes),
+    GgmlQuantization(GgmlQuantizationAttributes),
     Clamp(ClampAttributes),
     IndexPut(IndexPutAttributes),
     Strided(StridedAttributes),
@@ -541,6 +621,8 @@ borrowed_accessors! {
     flatten => Flatten: FlattenAttributes,
     /// Returns the quantization attributes.
     quantization => Quantization: QuantizationAttributes,
+    /// Returns the ggml quantization attributes.
+    ggml_quantization => GgmlQuantization: GgmlQuantizationAttributes,
     /// Returns the clamp range.
     clamp => Clamp: ClampAttributes,
     /// Returns the sorted dimension and direction.

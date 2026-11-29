@@ -619,19 +619,7 @@ fn interleaved_rows(rows: usize, heads: usize) -> Vec<usize> {
         .collect()
 }
 
-/// Returns the source row of each row of a query or key projection of `rows` rows over `heads` heads in `transformers`' order, the inverse of [`interleaved_rows`] (`reverse_permute_weights` in `modeling_gguf_pytorch_utils.py`).
-pub(crate) fn deinterleaved_rows(rows: usize, heads: usize) -> Vec<usize> {
-    let half = rows / heads / 2;
-    (0..rows)
-        .map(|row| {
-            let (head, within) = (row / (2 * half), row % (2 * half));
-            let (part, index) = (within / half, within % half);
-            head * 2 * half + index * 2 + part
-        })
-        .collect()
-}
-
-/// Returns `tensor`, a query or key projection's weight or bias, with its rows in [`deinterleaved_rows`]' order.
+/// Returns `tensor`, a query or key projection's weight or bias, with its rows back in `transformers`' order, the inverse of [`interleaved_rows`] (`reverse_permute_weights` in `modeling_gguf_pytorch_utils.py`).
 pub(crate) fn deinterleaved(tensor: &Tensor, heads: i64) -> SingeResult<Tensor> {
     let dimensions = tensor.shape().dimensions().to_vec();
     let Some((&rows, rest)) = dimensions.split_first() else {

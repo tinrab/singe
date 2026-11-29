@@ -21,8 +21,8 @@ pub use self::{
         argmax, argmin, argsort, cumprod, cumsum, logsumexp, max, mean, min, product, sum, topk,
     },
     shape::{
-        concat, contiguous, dequantize, index, index_put, index_select, index_write, quantize,
-        repeat_kv, take,
+        concat, contiguous, dequantize, dequantize_ggml, index, index_put, index_select,
+        index_write, quantize, repeat_kv, take,
     },
     storage::{assign, copy_to, random},
 };

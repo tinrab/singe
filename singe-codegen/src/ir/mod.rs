@@ -224,6 +224,8 @@ pub enum UnaryOp {
     IsNan,
     /// The complement of an integer's bits.
     BitNot,
+    /// The `F16` value whose bits are the low 16 bits of an integer, as `F32`.
+    HalfBits,
 }
 
 impl UnaryOp {
@@ -259,6 +261,7 @@ impl UnaryOp {
             Self::Round => "round",
             Self::Not => "not",
             Self::BitNot => "bitnot",
+            Self::HalfBits => "halfbits",
             Self::IsNan => "is_nan",
         }
     }
@@ -572,10 +575,10 @@ impl Kernel {
     ///
     /// Panics if `value` is not a node of the kernel.
     pub fn unary(&mut self, op: UnaryOp, value: NodeId) -> NodeId {
-        let element = if op.is_predicate() {
-            ElementType::Bool
-        } else {
-            self.nodes[value.0].element
+        let element = match op {
+            _ if op.is_predicate() => ElementType::Bool,
+            UnaryOp::HalfBits => ElementType::F32,
+            _ => self.nodes[value.0].element,
         };
         self.add_node(element, Expr::Unary(op, value))
     }

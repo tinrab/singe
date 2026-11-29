@@ -1,10 +1,10 @@
 use crate::{
     backend::registry::{
         AliasBehavior, BatchNormalizationAttributes, Conv2dAttributes, Conv3dAttributes,
-        DeclaredOutputSchema, LayerNormalizationAttributes, OperandRole, OperandSchema, Operation,
-        OperationAttributeKind, OperationAttributes, OperationSupport, OutputRole,
-        QuantizationAttributes, ScaledDotProductAttentionAttributes, operation_name,
-        operation_support, table,
+        DeclaredOutputSchema, GgmlQuantizationAttributes, LayerNormalizationAttributes,
+        OperandRole, OperandSchema, Operation, OperationAttributeKind, OperationAttributes,
+        OperationSupport, OutputRole, QuantizationAttributes, ScaledDotProductAttentionAttributes,
+        operation_name, operation_support, table,
     },
     data_type::DataType,
     device::Device,
@@ -230,7 +230,8 @@ pub fn operation_schema_for_attributes(
 
     match attributes {
         OperationAttributes::Cast(data_type) => schema.with_declared_data_type(*data_type),
-        OperationAttributes::Quantization(QuantizationAttributes { data_type, .. }) => {
+        OperationAttributes::Quantization(QuantizationAttributes { data_type, .. })
+        | OperationAttributes::GgmlQuantization(GgmlQuantizationAttributes { data_type, .. }) => {
             schema.with_declared_data_type(data_type.unwrap_or(DataType::F32))
         }
         OperationAttributes::CopyTo(device) => schema.with_declared_device(*device),

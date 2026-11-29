@@ -1,7 +1,7 @@
-// Lookups of learned vectors by index.
+//! Lookups of learned vectors by index.
 
 use crate::{
-    backend::registry::{Operation, OperationAttributes},
+    backend::registry::{GgmlFormat, Operation, OperationAttributes},
     data_type::DataType,
     dispatch::call_one,
     error::{Error, Result},
@@ -15,23 +15,38 @@ use crate::{
 #[derive(Debug, Clone)]
 pub struct Embedding {
     weight: StateKey,
+    /// The format of a table stored as `U8` rows of blocks, and the type its rows decode to.
+    ggml: Option<(GgmlFormat, DataType)>,
 }
 
 impl Embedding {
     /// Stores the embedding weight key without resolving its table or validating index metadata.
     #[must_use]
-    pub fn new(weight: StateKey) -> Self {
-        Self { weight }
+    pub const fn new(weight: StateKey) -> Self {
+        Self { weight, ggml: None }
+    }
+
+    /// Reads a table of `U8` rows of `format`'s blocks, selecting the rows of the input's indices before decoding them to `data_type`, as vLLM embeds GGUF tables.
+    #[must_use]
+    pub const fn ggml(weight: StateKey, format: GgmlFormat, data_type: DataType) -> Self {
+        Self {
+            weight,
+            ggml: Some((format, data_type)),
+        }
     }
 }
 
 impl Layer for Embedding {
     fn forward(&self, input: &Tensor, state: &ModelState) -> Result<Tensor> {
-        call_one(
+        let rows = call_one(
             Operation::Embedding,
             OperationAttributes::None,
             &[state.tensor(&self.weight)?, input],
-        )
+        )?;
+        match self.ggml {
+            Some((format, data_type)) => rows.dequantize_ggml(format, data_type),
+            None => Ok(rows),
+        }
     }
 }
 

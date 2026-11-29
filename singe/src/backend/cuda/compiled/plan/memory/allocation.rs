@@ -5,7 +5,7 @@ use singe_cuda::{error::Error as CudaError, graph::GraphNode};
 use crate::{
     backend::cuda::{
         allocator::CudaAllocator,
-        compiled::plan::memory::{GraphArena, GraphMemoryPlanner, MemoryPlanKey},
+        compiled::plan::memory::{GraphArena, GraphMemoryPlanner, MemoryPlanKey, fits_snugly},
         graph_value::CudaGraphValue,
     },
     data_type::DataType,
@@ -127,10 +127,9 @@ impl GraphMemoryPlanner {
         byte_size: usize,
     ) -> Option<GraphReusableBuffer> {
         let fits = |buffer: &GraphReusableBuffer| {
-            buffer
-                .tensor
-                .pending_allocation_bytes()
-                .filter(|&bytes| bytes >= byte_size && bytes.is_multiple_of(data_type.size_bytes()))
+            buffer.tensor.pending_allocation_bytes().filter(|&bytes| {
+                fits_snugly(bytes, byte_size) && bytes.is_multiple_of(data_type.size_bytes())
+            })
         };
         // Ties break by key and position, so compiling one graph twice picks the same buffers.
         let (_, key, index) = self

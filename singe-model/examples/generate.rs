@@ -1,7 +1,7 @@
 //! Generates text after each `--prompt` in one batch, printing it as it is generated.
 //!
 //! Runs any model the registry loads as a causal language model on plain text prompts; `--chat` reads each prompt as a user turn through the snapshot's chat template, without thinking.
-//! `--max-new-tokens N`, `--type f16|f32` for other than BF16, `--eager`, `--sample`, `--report` for what the compiled steps prepared, and `--tokens` to print each sequence's generated token ids after the text.
+//! `--max-new-tokens N`, `--type f16|f32` for other than BF16, `--eager`, `--sample`, `--report` for what the compiled steps prepared, `--memory` for the allocator's bytes in use after loading and preparing and its peak, and `--tokens` to print each sequence's generated token ids after the text.
 //! `--tune` compiles the steps with the records tuning each of them measures, with the settings `support::Arguments::tuning` reads, saved to `--save-tune-records PATH`; `--tune-records PATH` reads records instead of measuring.
 //! `--drafts N` decodes one prompt of a Qwen3.5 snapshot greedily with its multi-token prediction layer drafting `N` tokens before each step, and says how many the decoder kept.
 
@@ -15,7 +15,8 @@ use std::{
 use anyhow::{Result, anyhow, bail};
 use serde_json::{Map, Value};
 use singe::{
-    DataType,
+    DataType, Device,
+    backend::cuda,
     generation::{DecoderOptions, GenerationOptions, SpeculativeDecoder, generate_batch},
     random::Generator,
     tensor::SamplingOptions,
@@ -32,6 +33,19 @@ use singe_model::{
 };
 
 use crate::support::{Arguments, start_runtime};
+
+const MIB: f64 = 1024.0 * 1024.0;
+
+/// The allocator's bytes in use and its peak, beside what the loaded model held.
+fn memory_line(device: Device, loaded: usize) -> Result<String> {
+    let stats = cuda::allocator_stats(device)?;
+    Ok(format!(
+        "memory: loaded {:.0} MiB; active {:.0} MiB; peak {:.0} MiB",
+        loaded as f64 / MIB,
+        stats.active_bytes() as f64 / MIB,
+        stats.peak_bytes() as f64 / MIB
+    ))
+}
 
 /// Where each sequence's text goes as it arrives: straight to the terminal for one prompt, and a line at a time, tagged with its prompt's number, for several.
 struct Printer<'a> {
@@ -83,6 +97,7 @@ fn main() -> Result<()> {
         "eager",
         "sample",
         "report",
+        "memory",
         "tokens",
         "chat",
         "tune",
@@ -138,6 +153,12 @@ fn main() -> Result<()> {
     let model =
         model::load::<Box<dyn CausalLm>>(&source, LoadOptions::new(arguments.device(), data_type))?;
     let load = started.elapsed();
+    let memory = arguments.flag("memory") && arguments.device().is_cuda();
+    let loaded = if memory {
+        cuda::allocator_stats(arguments.device())?.active_bytes()
+    } else {
+        0
+    };
     let started = Instant::now();
     let decoder_options = DecoderOptions::new(prompts.len(), capacity);
     let mut decoder = match arguments.tuning()? {
@@ -148,6 +169,9 @@ fn main() -> Result<()> {
         "runtime: {runtime:?}; load: {load:?}; prepare: {:?}",
         started.elapsed()
     );
+    if memory {
+        eprintln!("{}", memory_line(arguments.device(), loaded)?);
+    }
 
     let options = GenerationOptions {
         max_new_tokens,
@@ -198,6 +222,10 @@ fn main() -> Result<()> {
         && let Some(report) = decoder.report()?
     {
         eprintln!("{report}");
+    }
+
+    if memory {
+        eprintln!("{}", memory_line(arguments.device(), loaded)?);
     }
 
     let generated = tokens.iter().map(Vec::len).sum::<usize>();
