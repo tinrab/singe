@@ -27,6 +27,7 @@ pub struct ChatCompletionRequest {
     /// `"none"`, `"auto"`, `"required"`, or `{"type": "function", "function": {"name"}}`; `auto` when `tools` are given and `none` otherwise.
     pub tool_choice: Option<Value>,
     pub parallel_tool_calls: Option<bool>,
+    pub thinking_token_budget: Option<usize>,
     /// The output's format: `{"type": "text"}`, `{"type": "json_object"}`, or `{"type": "json_schema", "json_schema": {"name", "schema", "strict"}}`, whose schema the output follows.
     pub response_format: Option<Value>,
     /// Arguments the chat template reads, such as Qwen3's `enable_thinking`.
@@ -196,8 +197,18 @@ pub struct FunctionCall {
 #[derive(Debug, Clone, Serialize)]
 pub struct DeltaToolCall {
     pub index: usize,
-    #[serde(flatten)]
-    pub call: ToolCall,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(rename = "type", skip_serializing_if = "Option::is_none")]
+    pub kind: Option<&'static str>,
+    pub function: DeltaFunctionCall,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct DeltaFunctionCall {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    pub arguments: String,
 }
 
 /// One server-sent event of a streamed chat completion.

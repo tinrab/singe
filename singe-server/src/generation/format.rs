@@ -1,7 +1,10 @@
 //! What the HTTP side of text generation needs of a model: its tokenizer, chat template, stop tokens, and sampling defaults.
 //! Rendering and tokenizing run here, off the model's thread.
 
-use std::sync::{Arc, Mutex, PoisonError};
+use std::{
+    borrow::Cow,
+    sync::{Arc, Mutex, PoisonError},
+};
 
 use serde_json::{Map, Value};
 use singe::{
@@ -97,6 +100,7 @@ impl TextFormat {
         let tool_syntax = template
             .as_ref()
             .and_then(|template| ToolSyntax::find(template, &tokenizer));
+        tracing::debug!(?reasoning, ?tool_syntax, "read the chat template");
         Ok(Self {
             tokenizer: Arc::new(tokenizer),
             template,
@@ -111,19 +115,20 @@ impl TextFormat {
         })
     }
 
+    pub fn compiler(&self) -> ApiResult<Arc<GrammarCompiler>> {
+        let mut grammars = self.grammars.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(compiler) = grammars.as_ref() {
+            return Ok(Arc::clone(compiler));
+        }
+
+        let compiler = Arc::new(GrammarCompiler::create(&self.tokenizer, &self.stop_tokens)?);
+        *grammars = Some(Arc::clone(&compiler));
+        drop(grammars);
+        Ok(compiler)
+    }
+
     pub fn grammar(&self, lark: &str) -> ApiResult<Grammar> {
-        let compiler = {
-            let mut grammars = self.grammars.lock().unwrap_or_else(PoisonError::into_inner);
-            if let Some(compiler) = grammars.as_ref() {
-                Arc::clone(compiler)
-            } else {
-                let compiler =
-                    Arc::new(GrammarCompiler::create(&self.tokenizer, &self.stop_tokens)?);
-                *grammars = Some(Arc::clone(&compiler));
-                compiler
-            }
-        };
-        Ok(compiler.compile(lark)?)
+        Ok(self.compiler()?.compile(lark)?)
     }
 
     /// Renders a conversation through the chat template, ending where the assistant's turn starts when `generation_prompt` asks.
@@ -140,7 +145,11 @@ impl TextFormat {
         let template = self.template.as_ref().ok_or_else(|| {
             ApiError::invalid("a conversation for a model without a chat template")
         })?;
-        Ok(template.render(messages, generation_prompt, arguments)?)
+        let messages = self.tool_syntax.as_ref().map_or_else(
+            || Cow::Borrowed(messages),
+            |syntax| syntax.template_messages(messages),
+        );
+        Ok(template.render(&messages, generation_prompt, arguments)?)
     }
 
     /// Encodes a prompt, adding the tokenizer's special tokens when `special_tokens` is set; a rendered conversation holds its special tokens already.

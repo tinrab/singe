@@ -14,8 +14,8 @@ use singe_model::{
     processor::chat::{Content, Message},
     structured::{
         grammar::json_grammar,
-        reasoning::{ReasoningMarkers, ReasoningStart},
-        tools::{self, Tool, ToolCallParser, ToolChoice, ToolOutput},
+        reasoning::{Reasoning, ReasoningStart},
+        tools::{Tool, ToolCallParser, ToolChoice, ToolOutput},
     },
 };
 
@@ -25,7 +25,7 @@ use crate::{
         chat::{
             AssistantMessage, ChatChoice, ChatCompletion, ChatCompletionChunk,
             ChatCompletionRequest, ChatLogprobs, ChatMessage, ChunkChoice, ContentPart, Delta,
-            DeltaToolCall, FunctionCall, MessageContent, ToolCall,
+            DeltaFunctionCall, DeltaToolCall, FunctionCall, MessageContent, ToolCall,
         },
         completion::MAX_LOGPROBS,
         now, warn_unknown,
@@ -68,6 +68,13 @@ pub async fn create(
     let model = served.get(&request.model)?;
     let (engine, format) = model.text(ENDPOINT)?;
     check_supported(&request)?;
+    let budget = request.thinking_token_budget;
+    if budget.is_some() && format.reasoning.is_none() {
+        return Err(ApiError::invalid_field(
+            "thinking_token_budget",
+            "a thinking budget for a chat template without reasoning markers",
+        ));
+    }
 
     let structure = structure(&request, format)?;
     let conversation = messages(&request.messages)?;
@@ -83,13 +90,22 @@ pub async fn create(
             .map(|markers| {
                 markers
                     .start_of(&prompt, &rendering.tokenizer)
-                    .map(|start| (markers, start))
+                    .map(|start| Reasoning {
+                        markers,
+                        start,
+                        budget,
+                    })
             })
             .transpose()?;
-        let constraint = grammar
-            .map(|grammar| rendering.grammar(&grammar))
-            .transpose()?
-            .map(|grammar| grammar.constraint(reasoning));
+        let constraint = match (grammar, reasoning) {
+            (Some(grammar), _) => Some(rendering.grammar(&grammar)?.constraint(reasoning)),
+            (None, Some(reasoning))
+                if reasoning.budget.is_some() && reasoning.start != ReasoningStart::Closed =>
+            {
+                Some(rendering.compiler()?.reasoning_constraint(reasoning))
+            }
+            (None, _) => None,
+        };
         Ok((prompt, reasoning, constraint))
     })
     .await?;
@@ -131,7 +147,7 @@ pub async fn create(
             .into_iter()
             .enumerate()
             .map(|(index, output)| {
-                let (content, tool_calls) = split_calls(structure.calls.as_ref(), output.text)?;
+                let (content, tool_calls) = split_calls(structure.calls.as_ref(), output.text);
                 let finish_reason =
                     finish_reason(output.reason, !tool_calls.is_empty(), structure.forced);
                 Ok(ChatChoice {
@@ -197,7 +213,7 @@ pub async fn create(
                                         Some(parser) => parser.push(&text),
                                         None => vec![ToolOutput::Text(text)],
                                     };
-                                    let deltas = deltas(outputs, &mut calls)?;
+                                    let deltas = deltas(outputs, &mut calls);
                                     send_deltas(&events, chunks, index, deltas, logprobs).await
                                 }
                                 Some(Piece::Reasoning { text, logprobs }) => {
@@ -214,7 +230,7 @@ pub async fn create(
                                     let outputs = parser
                                         .as_mut()
                                         .map_or_else(Vec::new, ToolCallParser::finish);
-                                    let deltas = deltas(outputs, &mut calls)?;
+                                    let deltas = deltas(outputs, &mut calls);
                                     let reason = finish_reason(reason, calls > 0, forced);
                                     send_deltas(&events, chunks, index, deltas, None).await
                                         && events
@@ -313,12 +329,12 @@ pub fn template_arguments(
 
 fn with_reasoning(
     generations: Vec<TextGeneration>,
-    reasoning: Option<(ReasoningMarkers, ReasoningStart)>,
+    reasoning: Option<Reasoning>,
 ) -> Vec<TextGeneration> {
     match reasoning {
-        Some((markers, start)) => generations
+        Some(reasoning) => generations
             .into_iter()
-            .map(|generation| generation.with_reasoning(markers, start))
+            .map(|generation| generation.with_reasoning(reasoning))
             .collect(),
         None => generations,
     }
@@ -357,38 +373,69 @@ async fn send_deltas(
     true
 }
 
-fn deltas(outputs: Vec<ToolOutput>, calls: &mut usize) -> ApiResult<Vec<Delta>> {
-    outputs
-        .into_iter()
-        .filter(|output| !matches!(output, ToolOutput::Text(text) if text.is_empty()))
-        .map(|output| {
-            Ok(match output {
-                ToolOutput::Text(text) => Delta {
+fn deltas(outputs: Vec<ToolOutput>, calls: &mut usize) -> Vec<Delta> {
+    let mut deltas: Vec<Delta> = Vec::new();
+    for output in outputs {
+        match output {
+            ToolOutput::Text(text) if text.is_empty() => {}
+            ToolOutput::Text(text) => match deltas.last_mut() {
+                Some(Delta {
+                    content: Some(content),
+                    ..
+                }) => content.push_str(&text),
+                _ => deltas.push(Delta {
                     content: Some(text),
                     ..Delta::default()
-                },
-                ToolOutput::Call(call) => {
-                    let index = *calls;
-                    *calls += 1;
-                    Delta {
+                }),
+            },
+            ToolOutput::CallStart(name) => {
+                deltas.push(Delta {
+                    tool_calls: Some(vec![DeltaToolCall {
+                        index: *calls,
+                        id: Some(call_id()),
+                        kind: Some("function"),
+                        function: DeltaFunctionCall {
+                            name: Some(name),
+                            arguments: String::new(),
+                        },
+                    }]),
+                    ..Delta::default()
+                });
+                *calls += 1;
+            }
+            ToolOutput::Arguments(text) => {
+                let index = calls.saturating_sub(1);
+                if let Some(Delta {
+                    tool_calls: Some(called),
+                    ..
+                }) = deltas.last_mut()
+                    && let [call] = called.as_mut_slice()
+                    && call.index == index
+                {
+                    call.function.arguments.push_str(&text);
+                } else {
+                    deltas.push(Delta {
                         tool_calls: Some(vec![DeltaToolCall {
                             index,
-                            call: tool_call(call)?,
+                            id: None,
+                            kind: None,
+                            function: DeltaFunctionCall {
+                                name: None,
+                                arguments: text,
+                            },
                         }]),
                         ..Delta::default()
-                    }
+                    });
                 }
-            })
-        })
-        .collect()
+            }
+        }
+    }
+    deltas
 }
 
-fn split_calls(
-    parser: Option<&ToolCallParser>,
-    text: String,
-) -> ApiResult<(String, Vec<ToolCall>)> {
+fn split_calls(parser: Option<&ToolCallParser>, text: String) -> (String, Vec<ToolCall>) {
     let Some(mut parser) = parser.cloned() else {
-        return Ok((text, Vec::new()));
+        return (text, Vec::new());
     };
     let mut outputs = parser.push(&text);
     outputs.extend(parser.finish());
@@ -397,23 +444,26 @@ fn split_calls(
     for output in outputs {
         match output {
             ToolOutput::Text(text) => content.push_str(&text),
-            ToolOutput::Call(call) => calls.push(tool_call(call)?),
+            ToolOutput::CallStart(name) => calls.push(ToolCall {
+                id: call_id(),
+                kind: "function",
+                function: FunctionCall {
+                    name,
+                    arguments: String::new(),
+                },
+            }),
+            ToolOutput::Arguments(text) => {
+                if let Some(call) = calls.last_mut() {
+                    call.function.arguments.push_str(&text);
+                }
+            }
         }
     }
-    Ok((content, calls))
+    (content, calls)
 }
 
-fn tool_call(call: tools::ToolCall) -> ApiResult<ToolCall> {
-    let arguments = serde_json::to_string(&call.arguments)
-        .map_err(|error| ApiError::internal(format!("failed to write tool arguments: {error}")))?;
-    Ok(ToolCall {
-        id: format!("call_{}", uuid::Uuid::new_v4().simple()),
-        kind: "function",
-        function: FunctionCall {
-            name: call.name,
-            arguments,
-        },
-    })
+fn call_id() -> String {
+    format!("call_{}", uuid::Uuid::new_v4().simple())
 }
 
 fn finish_reason(reason: FinishReason, called: bool, forced: bool) -> &'static str {
@@ -455,7 +505,7 @@ fn structure(request: &ChatCompletionRequest, format: &TextFormat) -> ApiResult<
         });
     };
 
-    let syntax = format.tool_syntax.ok_or_else(|| {
+    let syntax = format.tool_syntax.as_ref().ok_or_else(|| {
         ApiError::invalid_field(
             "tools",
             "tools for a chat template that writes no tool calls this server reads",
@@ -477,7 +527,7 @@ fn structure(request: &ChatCompletionRequest, format: &TextFormat) -> ApiResult<
     };
     Ok(Structure {
         grammar: Some(grammar),
-        calls: Some(ToolCallParser::new(syntax.format, tools)),
+        calls: Some(ToolCallParser::new(syntax.clone(), tools)),
         forced,
     })
 }
@@ -599,10 +649,11 @@ pub fn messages(messages: &[ChatMessage]) -> ApiResult<Vec<Message>> {
                     ));
                 }
             };
-            let text = match &message.content {
-                None => String::new(),
-                Some(MessageContent::Text(text)) => text.clone(),
-                Some(MessageContent::Parts(parts)) => parts
+            let content = match &message.content {
+                None => Content::Empty,
+                Some(MessageContent::Text(text)) => Content::Text(text.clone()),
+                Some(MessageContent::Parts(parts)) => Content::Text(
+                    parts
                     .iter()
                     .map(|part| match part {
                         ContentPart::Text { text } => Ok(text.as_str()),
@@ -615,8 +666,9 @@ pub fn messages(messages: &[ChatMessage]) -> ApiResult<Vec<Message>> {
                     })
                     .collect::<ApiResult<Vec<_>>>()?
                     .join("\n"),
+                ),
             };
-            let mut converted = Message::new(role, Content::Text(text));
+            let mut converted = Message::new(role, content);
             converted
                 .reasoning_content
                 .clone_from(&message.reasoning_content);

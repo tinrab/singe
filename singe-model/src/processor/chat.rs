@@ -49,12 +49,13 @@ impl Message {
     }
 }
 
-/// What a message says: text alone, or parts of text, images, audio, and video, as `transformers`' multimodal messages hold them.
+/// What a message says: text alone, parts of text, images, audio, and video, as `transformers`' multimodal messages hold them, or nothing, which a chat template reads as `none`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum Content {
     Text(String),
     Parts(Vec<Part>),
+    Empty,
 }
 
 /// A part of a message: text, or an image, audio, or video part that carries its data, for which a chat template writes the model's placeholder.
@@ -82,7 +83,7 @@ impl Content {
     #[must_use]
     pub fn parts(&self) -> &[Part] {
         match self {
-            Self::Text(_) => &[],
+            Self::Text(_) | Self::Empty => &[],
             Self::Parts(parts) => parts,
         }
     }

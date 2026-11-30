@@ -6,13 +6,12 @@ use crate::{
     error::{Error, Result},
     generation::{
         Bias, Choice, Chosen, ChosenLogprobs, Constraint, ConstraintSource, Decoder,
-        GenerationOptions, PenaltyCounts, SequenceOptions, choose,
-        choosing::{extend_mask, mask_width},
-        reading::HostReader,
+        GenerationOptions, Mask, PenaltyCounts, SequenceOptions, choose, reading::HostReader,
     },
     random::{self, Generator},
     shape::Shape,
     tensor::{DrawSource, SamplingOptions, Tensor},
+    utility::{to_i64, to_usize},
 };
 
 // One token a running batch chose.
@@ -96,6 +95,11 @@ pub struct RunningBatch<'a, D: Decoder + ?Sized> {
     token_reader: HostReader,
     logprob_token_reader: HostReader,
     logprob_value_reader: HostReader,
+}
+
+struct UploadedMask {
+    rows: Tensor,
+    words: Tensor,
 }
 
 struct UnreadStep {
@@ -595,7 +599,7 @@ impl<'a, D: Decoder + ?Sized> RunningBatch<'a, D> {
         &mut self,
         choosing: &[Option<usize>],
         logits: &Tensor,
-    ) -> Result<(Option<Tensor>, Vec<bool>)> {
+    ) -> Result<(Option<UploadedMask>, Vec<bool>)> {
         let mut stopping = vec![false; self.rows.len()];
         let constrained = self.rows.iter().zip(choosing).any(|(row, choosing)| {
             choosing.is_some() && row.as_ref().is_some_and(|row| row.constraint.is_some())
@@ -604,11 +608,10 @@ impl<'a, D: Decoder + ?Sized> RunningBatch<'a, D> {
             return Ok((None, stopping));
         }
 
-        let vocabulary = usize::try_from(vocabulary(logits))
-            .map_err(|_| Error::out_of_range("generation vocabulary"))?;
-        let width = mask_width(vocabulary);
-        let mut mask = Vec::with_capacity(self.rows.len() * width);
+        let vocabulary = to_usize(vocabulary(logits), "generation vocabulary")?;
         let mut allowed = vec![0_u32; vocabulary.div_ceil(32)];
+        let mut rows = Vec::new();
+        let mut words = Vec::new();
         for index in 0..self.rows.len() {
             let constrained = match self.rows[index].as_mut() {
                 Some(row) if choosing[index].is_some() => {
@@ -621,22 +624,26 @@ impl<'a, D: Decoder + ?Sized> RunningBatch<'a, D> {
             match constrained {
                 Ok(Some(only_stops)) => {
                     stopping[index] = only_stops;
-                    extend_mask(&mut mask, Some(&allowed), width);
+                    rows.push(to_i64(index, "generation mask row")?);
+                    words.extend(allowed.iter().map(|word| word.cast_signed()));
                 }
-                Ok(None) => extend_mask(&mut mask, None, width),
-                Err(error) => {
-                    self.fail(index, error)?;
-                    extend_mask(&mut mask, None, width);
-                }
+                Ok(None) => {}
+                Err(error) => self.fail(index, error)?,
             }
         }
 
-        let width = i64::try_from(width).map_err(|_| Error::out_of_range("generation mask"))?;
-        let shape = Shape::create([self.row_count()?, width])?;
-        Ok((
-            Some(Tensor::from_vec(logits.device(), shape, mask)?),
-            stopping,
-        ))
+        if rows.is_empty() {
+            return Ok((None, stopping));
+        }
+
+        let device = logits.device();
+        let count = to_i64(rows.len(), "generation mask rows")?;
+        let width = to_i64(allowed.len(), "generation mask")?;
+        let mask = UploadedMask {
+            rows: Tensor::from_vec(device, Shape::create([count])?, rows)?,
+            words: Tensor::from_vec(device, Shape::create([count, width])?, words)?,
+        };
+        Ok((Some(mask), stopping))
     }
 
     fn choose_rows(
@@ -699,7 +706,10 @@ impl<'a, D: Decoder + ?Sized> RunningBatch<'a, D> {
                     generated: &state.generated,
                     prompt: &state.prompt,
                 });
-        choice.mask = mask.as_ref();
+        choice.mask = mask.as_ref().map(|mask| Mask {
+            rows: &mask.rows,
+            words: &mask.words,
+        });
         choice.logprobs = logprobs;
         let chosen = choose(logits, &choice)?;
 
@@ -716,7 +726,7 @@ impl<'a, D: Decoder + ?Sized> RunningBatch<'a, D> {
     }
 
     fn row_count(&self) -> Result<i64> {
-        i64::try_from(self.rows.len()).map_err(|_| Error::out_of_range("generation rows"))
+        to_i64(self.rows.len(), "generation rows")
     }
 
     fn streams(
@@ -801,7 +811,7 @@ impl<'a, D: Decoder + ?Sized> RunningBatch<'a, D> {
             values.extend(iter::repeat_n(0.0_f32, width - row.len()));
         }
 
-        let width = i64::try_from(width).map_err(|_| Error::out_of_range("logit bias"))?;
+        let width = to_i64(width, "logit bias")?;
         let shape = Shape::create([self.row_count()?, width])?;
         Ok(Some((
             Tensor::from_vec(logits.device(), shape.clone(), tokens)?,
@@ -963,8 +973,8 @@ fn scatter_counts(counts: &Tensor, tokens: &[&[i64]]) -> Result<Tensor> {
 
     let device = counts.device();
     let shape = Shape::create([
-        i64::try_from(tokens.len()).map_err(|_| Error::out_of_range("generation rows"))?,
-        i64::try_from(width).map_err(|_| Error::out_of_range("counted tokens"))?,
+        to_i64(tokens.len(), "generation rows")?,
+        to_i64(width, "counted tokens")?,
     ])?;
     let indices = Tensor::from_vec(device, shape.clone(), indices)?;
     let ones = Tensor::from_vec(device, shape, ones)?;

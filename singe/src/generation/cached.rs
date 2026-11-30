@@ -17,7 +17,7 @@ use crate::{
     },
     shape::Shape,
     tensor::{DrawSource, Tensor},
-    utility::to_u64,
+    utility::{to_i64, to_u64},
 };
 
 // The steps past one token per row that a compiled decoder compiles, by the extra tokens they read: `smallest`, then twice as many each time, up to `largest` and to one less than a sequence's capacity, which is always the last.
@@ -198,7 +198,7 @@ enum Returns {
 }
 
 fn previous_tokens(device: Device, sequences: usize) -> Result<Tensor> {
-    let sequences = i64::try_from(sequences).map_err(|_| Error::out_of_range("sequences"))?;
+    let sequences = to_i64(sequences, "sequences")?;
     Tensor::zeroed_on(device, DataType::I64, Shape::create([sequences])?)
 }
 
@@ -243,13 +243,14 @@ fn fitted_pages<L: DecoderModel>(
         return Ok(pages);
     }
 
-    let sequences =
-        i64::try_from(options.sequences).map_err(|_| Error::out_of_range("sequences"))?;
+    let sequences = to_i64(options.sequences, "sequences")?;
     let tokens = options
         .cache_tokens
         .unwrap_or_else(|| sequences.saturating_mul(options.capacity));
-    let fitting = i64::try_from(i128::from(tokens) * i128::from(budget) / i128::from(bytes))
-        .map_err(|_| Error::out_of_range("cache tokens"))?;
+    let fitting = to_i64(
+        i128::from(tokens) * i128::from(budget) / i128::from(bytes),
+        "cache tokens",
+    )?;
     if fitting < options.capacity {
         return Err(Error::invalid_argument(format!(
             "a decoder cache for one sequence of {} tokens takes more than its budget of {budget} bytes",
@@ -434,8 +435,7 @@ impl<L: DecoderModel> CachedDecoder<L> {
                 previous_tokens(self.device, pages.sequences())?,
             ));
             if options.sampling.is_some() {
-                let sequences = i64::try_from(pages.sequences())
-                    .map_err(|_| Error::out_of_range("sequences"))?;
+                let sequences = to_i64(pages.sequences(), "sequences")?;
                 extra.push((
                     STREAMS.to_owned(),
                     Tensor::zeroed_on(self.device, DataType::I64, Shape::create([sequences, 2])?)?,
@@ -553,7 +553,7 @@ impl<L: DecoderModel> CachedDecoder<L> {
             return Ok(());
         }
 
-        let count = i64::try_from(from.len()).map_err(|_| Error::out_of_range("pages"))?;
+        let count = to_i64(from.len(), "pages")?;
         let indices =
             |pages: Vec<i64>| Tensor::from_vec(self.device, Shape::create([count])?, pages);
         let (from, to) = (indices(from)?, indices(to)?);

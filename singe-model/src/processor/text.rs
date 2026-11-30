@@ -408,6 +408,15 @@ impl TextTokenizer {
         serde_json::from_str(&text).map_err(Error::json_value("parse the serialized tokenizer"))
     }
 
+    #[must_use]
+    pub fn added_tokens(&self) -> Vec<(String, i64)> {
+        self.inner
+            .get_added_tokens_decoder()
+            .into_iter()
+            .map(|(id, token)| (token.content, i64::from(id)))
+            .collect()
+    }
+
     /// Returns the id of a token by its text, such as Whisper's `<|en|>`.
     ///
     /// # Errors

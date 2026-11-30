@@ -17,13 +17,14 @@ use singe::generation::{Constraint, ConstraintSource};
 use crate::{
     error::{Error, Result},
     processor::text::TextTokenizer,
-    structured::reasoning::{ReasoningMarkers, ReasoningStart},
+    structured::reasoning::{Reasoning, ReasoningGate},
 };
 
 const CACHED_GRAMMARS: usize = 256;
 
 pub struct GrammarCompiler {
     factory: ParserFactory,
+    environment: TokEnv,
     vocabulary: usize,
     eos: Arc<[TokenId]>,
     compiled: Mutex<HashMap<String, Grammar>>,
@@ -32,6 +33,7 @@ pub struct GrammarCompiler {
 #[derive(Clone)]
 pub struct Grammar {
     start: Arc<Mutex<Matcher>>,
+    environment: TokEnv,
     vocabulary: usize,
     eos: Arc<[TokenId]>,
 }
@@ -104,6 +106,7 @@ impl GrammarCompiler {
         };
         Ok(Self {
             factory,
+            environment,
             vocabulary,
             eos: eos.into(),
             compiled: Mutex::new(HashMap::new()),
@@ -133,6 +136,7 @@ impl GrammarCompiler {
 
         let grammar = Grammar {
             start: Arc::new(Mutex::new(matcher)),
+            environment: Arc::clone(&self.environment),
             vocabulary: self.vocabulary,
             eos: Arc::clone(&self.eos),
         };
@@ -145,14 +149,21 @@ impl GrammarCompiler {
         drop(compiled);
         Ok(grammar)
     }
+
+    #[must_use]
+    pub fn reasoning_constraint(&self, reasoning: Reasoning) -> ConstraintSource {
+        let environment = Arc::clone(&self.environment);
+        ConstraintSource::new(move || {
+            Ok(Box::new(ReasoningConstraint {
+                gate: ReasoningGate::new(reasoning, Arc::clone(&environment)),
+            }))
+        })
+    }
 }
 
 impl Grammar {
     #[must_use]
-    pub fn constraint(
-        &self,
-        reasoning: Option<(ReasoningMarkers, ReasoningStart)>,
-    ) -> ConstraintSource {
+    pub fn constraint(&self, reasoning: Option<Reasoning>) -> ConstraintSource {
         let grammar = self.clone();
         ConstraintSource::new(move || {
             let matcher = grammar
@@ -160,17 +171,11 @@ impl Grammar {
                 .lock()
                 .unwrap_or_else(PoisonError::into_inner)
                 .deep_clone();
-            let phase = match reasoning {
-                None | Some((_, ReasoningStart::Closed)) => Phase::Constrained,
-                Some((markers, ReasoningStart::Inside)) => Phase::Reasoning { end: markers.end },
-                Some((markers, ReasoningStart::Before)) => Phase::BeforeReasoning {
-                    start: markers.start,
-                    end: markers.end,
-                },
-            };
             Ok(Box::new(GrammarConstraint {
                 matcher,
-                phase,
+                gate: reasoning.map(|reasoning| {
+                    ReasoningGate::new(reasoning, Arc::clone(&grammar.environment))
+                }),
                 vocabulary: grammar.vocabulary,
                 eos: Arc::clone(&grammar.eos),
             }))
@@ -178,22 +183,25 @@ impl Grammar {
     }
 }
 
-enum Phase {
-    Constrained,
-    Reasoning { end: i64 },
-    BeforeReasoning { start: i64, end: i64 },
-}
-
 struct GrammarConstraint {
     matcher: Matcher,
-    phase: Phase,
+    gate: Option<ReasoningGate>,
     vocabulary: usize,
     eos: Arc<[TokenId]>,
 }
 
+struct ReasoningConstraint {
+    gate: ReasoningGate,
+}
+
 impl Constraint for GrammarConstraint {
     fn allowed(&mut self, stop_tokens: &[i64], allowed: &mut [u32]) -> singe::Result<bool> {
-        if let Phase::Reasoning { .. } = self.phase {
+        if let Some(gate) = self.gate.as_ref().filter(|gate| gate.is_spent()) {
+            set(allowed, gate.markers().end, true);
+            return Ok(true);
+        }
+
+        if self.gate.as_ref().is_some_and(ReasoningGate::is_inside) {
             for token in 0..self.vocabulary.min(allowed.len() * 32) {
                 allowed[token / 32] |= 1 << (token % 32);
             }
@@ -230,32 +238,37 @@ impl Constraint for GrammarConstraint {
             }
         }
 
-        if let Phase::BeforeReasoning { start, .. } = self.phase {
-            set(allowed, start, true);
+        if let Some(gate) = self.gate.as_ref().filter(|gate| gate.is_before()) {
+            set(allowed, gate.markers().start, true);
         }
         Ok(true)
     }
 
     fn accept(&mut self, token: i64) -> singe::Result<()> {
-        match self.phase {
-            Phase::Reasoning { end } => {
-                if token == end {
-                    self.phase = Phase::Constrained;
-                }
-                Ok(())
-            }
-            Phase::BeforeReasoning { start, end } if token == start => {
-                self.phase = Phase::Reasoning { end };
-                Ok(())
-            }
-            Phase::BeforeReasoning { .. } | Phase::Constrained => {
-                self.phase = Phase::Constrained;
-                let token = TokenId::try_from(token).map_err(|_| {
-                    singe::Error::constraint(format!("token {token} is outside the vocabulary"))
-                })?;
-                self.matcher.consume_token(token).map_err(constraint_error)
-            }
+        if self.gate.as_mut().is_some_and(|gate| gate.accept(token)) {
+            return Ok(());
         }
+
+        let token = TokenId::try_from(token).map_err(|_| {
+            singe::Error::constraint(format!("token {token} is outside the vocabulary"))
+        })?;
+        self.matcher.consume_token(token).map_err(constraint_error)
+    }
+}
+
+impl Constraint for ReasoningConstraint {
+    fn allowed(&mut self, _stop_tokens: &[i64], allowed: &mut [u32]) -> singe::Result<bool> {
+        if !self.gate.is_spent() {
+            return Ok(false);
+        }
+
+        set(allowed, self.gate.markers().end, true);
+        Ok(true)
+    }
+
+    fn accept(&mut self, token: i64) -> singe::Result<()> {
+        self.gate.accept(token);
+        Ok(())
     }
 }
 
@@ -345,7 +358,7 @@ fn with_style(schema: &Value, style: Value) -> Value {
     Value::Object(schema)
 }
 
-fn is_markup(content: &str) -> bool {
+pub(crate) fn is_markup(content: &str) -> bool {
     content.len() > 2
         && ((content.starts_with('<') && content.ends_with('>'))
             || (content.starts_with('[') && content.ends_with(']')))

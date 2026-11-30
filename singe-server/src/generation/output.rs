@@ -3,7 +3,7 @@
 use std::{collections::VecDeque, mem, time::Instant};
 
 use singe::generation::TokenLogprobs;
-use singe_model::structured::reasoning::{ReasoningMarkers, ReasoningStart};
+use singe_model::structured::reasoning::{Reasoning, ReasoningMarkers, ReasoningStart};
 
 use crate::{
     error::{ApiError, ApiResult},
@@ -105,10 +105,10 @@ impl TextGeneration {
     }
 
     #[must_use]
-    pub fn with_reasoning(mut self, markers: ReasoningMarkers, start: ReasoningStart) -> Self {
+    pub fn with_reasoning(mut self, reasoning: Reasoning) -> Self {
         self.reasoning = Some(ReasoningSplit {
-            markers,
-            inside: start == ReasoningStart::Inside,
+            markers: reasoning.markers,
+            inside: reasoning.start == ReasoningStart::Inside,
             started: false,
             held: String::new(),
             closed: false,

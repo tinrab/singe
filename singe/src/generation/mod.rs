@@ -13,7 +13,7 @@ mod speculative;
 pub use self::{
     batch::{FailedSequence, GeneratedToken, RunningBatch, TokenLogprobs},
     cached::{CachedDecoder, DecoderOptions, DecoderStepGraph, PromptChunking},
-    choosing::{Bias, Choice, Chosen, ChosenLogprobs, PenaltyCounts, PenaltySet, choose},
+    choosing::{Bias, Choice, Chosen, ChosenLogprobs, Mask, PenaltyCounts, PenaltySet, choose},
     constraint::{Constraint, ConstraintSource},
     decoder::{Decoder, GenerationOptions, SequenceOptions, generate, generate_batch},
     speculative::{DraftingModel, Speculation, SpeculativeDecoder},

@@ -1,5 +1,3 @@
-use std::iter;
-
 use crate::{
     data_type::DataType,
     error::{Error, Result},
@@ -7,9 +5,8 @@ use crate::{
     graph::capture,
     shape::Shape,
     tensor::{DrawSource, SamplingOptions, Tensor},
+    utility::to_usize,
 };
-
-const MASK_BITS: usize = 16;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PenaltySet {
@@ -62,6 +59,12 @@ pub struct PenaltyCounts<'a> {
 }
 
 #[derive(Debug, Clone, Copy)]
+pub struct Mask<'a> {
+    pub rows: &'a Tensor,
+    pub words: &'a Tensor,
+}
+
+#[derive(Debug, Clone, Copy)]
 pub struct Choice<'a> {
     pub first_tokens: &'a Tensor,
     pub suppressed_tokens: &'a [i64],
@@ -70,7 +73,7 @@ pub struct Choice<'a> {
     pub draws: DrawSource<'a>,
     pub bias: Option<Bias<'a>>,
     pub penalties: Option<PenaltyCounts<'a>>,
-    pub mask: Option<&'a Tensor>,
+    pub mask: Option<Mask<'a>>,
     pub logprobs: Option<i64>,
 }
 
@@ -147,55 +150,38 @@ fn float32(tensor: &Tensor) -> Result<Tensor> {
     }
 }
 
-fn masked(logits: &Tensor, mask: &Tensor) -> Result<Tensor> {
-    let &[rows, vocabulary] = logits.shape().dimensions() else {
+fn masked(logits: &Tensor, mask: Mask<'_>) -> Result<Tensor> {
+    let &[_, vocabulary] = logits.shape().dimensions() else {
         return Err(Error::invalid_argument("generation logits"));
     };
-    let &[_, words] = mask.shape().dimensions() else {
+    let &[rows, words] = mask.words.shape().dimensions() else {
         return Err(Error::invalid_argument("generation mask"));
     };
-    let element_bits = i64::try_from(MASK_BITS).map_err(|_| Error::out_of_range("mask bits"))?;
-    let powers = capture::literal(logits.device(), |device| {
+    let device = logits.device();
+    let shifts = capture::literal(device, |device| {
         Tensor::from_vec(
             device,
-            Shape::create([1, 1, element_bits])?,
-            iter::successors(Some(1.0_f32), |power| Some(power * 2.0))
-                .take(MASK_BITS)
-                .collect(),
+            Shape::create([1, 1, 32])?,
+            (0..32).collect::<Vec<i32>>(),
         )
     })?;
-    let bits = mask
+    let disallowed = mask
+        .words
         .unsqueeze(2)?
-        .div(&powers)?
-        .trunc()?
-        .remainder(&literal(mask, 2.0)?)?
-        .reshape([rows, words * element_bits])?
-        .narrow(1, 0, vocabulary)?;
-    let allowed = bits.greater(&literal(mask, 0.5)?)?;
+        .bitwise_right_shift(&shifts)?
+        .bitwise_and(&capture::scalar(device, 1_i32)?)?
+        .reshape([rows, words * 32])?
+        .narrow(1, 0, vocabulary)?
+        .equal(&capture::scalar(device, 0_i32)?)?;
+    let selected = logits.index_select(0, mask.rows)?;
     let excluded = literal(logits, f32::NEG_INFINITY)?
         .cast(logits.data_type())?
-        .expand(logits.shape().clone())?;
-    Tensor::where_select(&allowed, logits, &excluded)
-}
-
-pub(crate) const fn mask_width(vocabulary: usize) -> usize {
-    vocabulary.div_ceil(MASK_BITS)
-}
-
-pub(crate) fn extend_mask(mask: &mut Vec<f32>, allowed: Option<&[u32]>, width: usize) {
-    match allowed {
-        Some(allowed) => mask.extend(
-            allowed
-                .iter()
-                .flat_map(|word| {
-                    let [a, b, c, d] = word.to_le_bytes();
-                    [u16::from_le_bytes([a, b]), u16::from_le_bytes([c, d])]
-                })
-                .take(width)
-                .map(f32::from),
-        ),
-        None => mask.extend(iter::repeat_n(f32::from(u16::MAX), width)),
-    }
+        .expand(selected.shape().clone())?;
+    logits.index_copy(
+        0,
+        mask.rows,
+        &Tensor::where_select(&disallowed, &excluded, &selected)?,
+    )
 }
 
 fn penalized(logits: &Tensor, penalties: &PenaltyCounts<'_>) -> Result<Tensor> {
@@ -227,8 +213,7 @@ fn suppressed(logits: &Tensor, choice: &Choice<'_>) -> Result<Tensor> {
     let &[_, vocabulary, ..] = logits.shape().dimensions() else {
         return Err(Error::invalid_argument("generation logits"));
     };
-    let width =
-        usize::try_from(vocabulary).map_err(|_| Error::out_of_range("generation vocabulary"))?;
+    let width = to_usize(vocabulary, "generation vocabulary")?;
     // What each suppression adds to the logits, `[2, V]`: the first row for later tokens, the second for a sequence's first.
     let mut table = vec![0.0_f32; 2 * width];
     let mut mask = |token: i64, rows: &[usize]| {

@@ -11,6 +11,7 @@ use crate::{
         caches_from_inputs, named_cache_inputs,
     },
     tensor::Tensor,
+    utility::to_i64,
 };
 
 #[derive(Debug, Default)]
@@ -53,9 +54,8 @@ impl CompiledStepCache {
     {
         let (layer, real) = (model.layer(), model.state());
         let data_type = real.floating_type()?;
-        let sequences =
-            i64::try_from(pages.sequences()).map_err(|_| Error::out_of_range("sequences"))?;
-        let tokens = i64::try_from(rows).map_err(|_| Error::out_of_range("step rows"))?;
+        let sequences = to_i64(pages.sequences(), "sequences")?;
+        let tokens = to_i64(rows, "step rows")?;
         let (graph, _) = {
             #[cfg(feature = "cuda")]
             let _range = CudaNvtxRange::new(|| "singe decoder step capture");

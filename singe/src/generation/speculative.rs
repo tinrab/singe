@@ -9,6 +9,7 @@ use crate::{
     nn::{CacheSize, DecodeCache, DecodeStep, DecoderModel, Model, ModelState, PageTable},
     shape::Shape,
     tensor::Tensor,
+    utility::to_i64,
 };
 
 pub trait DraftingModel: DecoderModel {
@@ -77,7 +78,7 @@ fn pair(outputs: Vec<Tensor>) -> Result<(Tensor, Tensor)> {
 }
 
 fn leading((logits, hidden): (Tensor, Tensor), rows: usize) -> Result<(Tensor, Tensor)> {
-    let rows = i64::try_from(rows).map_err(|_| Error::out_of_range("step rows"))?;
+    let rows = to_i64(rows, "step rows")?;
     Ok((logits.narrow(0, 0, rows)?, hidden.narrow(0, 0, rows)?))
 }
 
@@ -108,7 +109,7 @@ impl<L: DraftingModel> SpeculativeDecoder<L> {
             PageTable::create(1, options.capacity, options.page_size)?.with_padding(largest)?;
         let layer = model.layer();
         let size = CacheSize {
-            trail: i64::try_from(drafts).map_err(|_| Error::out_of_range("drafts"))?,
+            trail: to_i64(drafts, "drafts")?,
             ..pages.cache_size()?
         };
         Ok(Self {
@@ -155,7 +156,7 @@ impl<L: DraftingModel> SpeculativeDecoder<L> {
                     Ok(vec![logits, hidden])
                 },
             )?;
-            let tokens = i64::try_from(rows).map_err(|_| Error::out_of_range("step rows"))?;
+            let tokens = to_i64(rows, "step rows")?;
             let hidden = Tensor::zeroed_on(
                 Device::Meta,
                 data_type,
@@ -225,8 +226,7 @@ impl<L: DraftingModel> SpeculativeDecoder<L> {
                 let Some(hidden) = hidden else {
                     return Ok(Vec::new());
                 };
-                let padding =
-                    i64::try_from(size - rows).map_err(|_| Error::out_of_range("step rows"))?;
+                let padding = to_i64(size - rows, "step rows")?;
                 let padded = if padding == 0 {
                     hidden.copy()?
                 } else {
@@ -257,10 +257,8 @@ impl<L: DraftingModel> SpeculativeDecoder<L> {
         for (index, chunk) in tokens.chunks(largest).enumerate() {
             let rows = hidden
                 .map(|hidden| {
-                    let start = i64::try_from(index * largest)
-                        .map_err(|_| Error::out_of_range("step rows"))?;
-                    let length =
-                        i64::try_from(chunk.len()).map_err(|_| Error::out_of_range("step rows"))?;
+                    let start = to_i64(index * largest, "step rows")?;
+                    let length = to_i64(chunk.len(), "step rows")?;
                     hidden.narrow(0, start, length)
                 })
                 .transpose()?;
@@ -281,8 +279,7 @@ impl<L: DraftingModel> SpeculativeDecoder<L> {
         // Drafts past the last real row wrote places this run writes again.
         self.draft_pages.truncate(0, real)?;
         let (logits, hidden) = self.run_all(followers, Some(hidden))?;
-        let last =
-            i64::try_from(followers.len()).map_err(|_| Error::out_of_range("step rows"))? - 1;
+        let last = to_i64(followers.len(), "step rows")? - 1;
         // Each draft stays on the device and feeds the next draft step there.
         let mut drafted = vec![logits.narrow(0, last, 1)?.argmax(-1)?];
         let mut hidden = hidden.narrow(0, last, 1)?;
@@ -322,8 +319,7 @@ impl<L: DraftingModel> SpeculativeDecoder<L> {
         self.pages.reset();
         self.draft_pages.reset();
         let capacity = self.pages.capacity();
-        let length =
-            |tokens: usize| i64::try_from(tokens).map_err(|_| Error::out_of_range("tokens"));
+        let length = |tokens: usize| to_i64(tokens, "tokens");
         let (logits, mut hidden) = self.run_all(prompt, None)?;
         let last = length(prompt.len())? - 1;
         let mut next = most_likely(&logits.narrow(0, last, 1)?)?[0];
