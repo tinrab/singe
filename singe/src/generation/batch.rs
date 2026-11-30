@@ -1,12 +1,14 @@
-use std::iter;
+use std::{iter, mem};
 
 use crate::{
     data_type::DataType,
     device::Device,
     error::{Error, Result},
     generation::{
-        Bias, Choice, Chosen, ChosenLogprobs, Decoder, GenerationOptions, PenaltyCounts,
-        SequenceOptions, choose, reading::HostReader,
+        Bias, Choice, Chosen, ChosenLogprobs, Constraint, ConstraintSource, Decoder,
+        GenerationOptions, PenaltyCounts, SequenceOptions, choose,
+        choosing::{extend_mask, mask_width},
+        reading::HostReader,
     },
     random::{self, Generator},
     shape::Shape,
@@ -22,6 +24,12 @@ pub struct GeneratedToken {
     // Whether this is the sequence's last, so its row is free again.
     pub finished: bool,
     pub logprobs: Option<TokenLogprobs>,
+}
+
+#[derive(Debug)]
+pub struct FailedSequence {
+    pub sequence: usize,
+    pub error: Error,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -44,12 +52,28 @@ struct RunningSequence {
     draws: u64,
     uncounted_prompt: Vec<i64>,
     uncounted_generated: Vec<i64>,
+    constraint: Option<Box<dyn Constraint>>,
 }
 
 impl RunningSequence {
     // Returns how many of its tokens its steps have read.
     fn tokens_read(&self) -> usize {
         self.tokens.len() - self.pending.len()
+    }
+
+    fn allowed(&mut self, allowed: &mut [u32]) -> Result<bool> {
+        let Some(constraint) = self.constraint.as_mut() else {
+            return Ok(false);
+        };
+        allowed.fill(0);
+        if !constraint.allowed(&self.options.stop_tokens, allowed)? {
+            return Ok(false);
+        }
+
+        if allowed.iter().all(|&word| word == 0) {
+            return Err(Error::constraint("no token may come next"));
+        }
+        Ok(true)
     }
 }
 
@@ -67,6 +91,7 @@ pub struct RunningBatch<'a, D: Decoder + ?Sized> {
     parked: Vec<RunningSequence>,
     joined: usize,
     unread: Option<UnreadStep>,
+    failed: Vec<FailedSequence>,
     penalties: Option<PenaltyState>,
     token_reader: HostReader,
     logprob_token_reader: HostReader,
@@ -77,6 +102,28 @@ struct UnreadStep {
     chosen: Tensor,
     logprobs: Option<ChosenLogprobs>,
     choosing: Vec<Option<usize>>,
+}
+
+struct DecodedStep {
+    logits: Tensor,
+    portions: Vec<usize>,
+    choosing: Vec<Option<usize>>,
+    positions: Vec<usize>,
+}
+
+enum NextStep {
+    Chosen(UnreadStep),
+    Decoded(DecodedStep),
+}
+
+impl NextStep {
+    fn chooses_for(&self, row: usize, sequence: &RunningSequence) -> bool {
+        let choosing = match self {
+            Self::Chosen(step) => &step.choosing,
+            Self::Decoded(step) => &step.choosing,
+        };
+        choosing[row] == Some(sequence.id)
+    }
 }
 
 impl<'a, D: Decoder + ?Sized> RunningBatch<'a, D> {
@@ -97,6 +144,7 @@ impl<'a, D: Decoder + ?Sized> RunningBatch<'a, D> {
             parked: Vec::new(),
             joined: 0,
             unread: None,
+            failed: Vec::new(),
             penalties: None,
             token_reader: HostReader::default(),
             logprob_token_reader: HostReader::default(),
@@ -148,6 +196,14 @@ impl<'a, D: Decoder + ?Sized> RunningBatch<'a, D> {
             return Err(error);
         }
 
+        let constraint = match options.constraint.as_ref().map(ConstraintSource::start) {
+            Some(Ok(constraint)) => Some(constraint),
+            Some(Err(error)) => {
+                self.decoder.release(index, &[])?;
+                return Err(error);
+            }
+            None => None,
+        };
         let id = self.joined;
         let uncounted_prompt = if options.penalties.is_neutral() {
             Vec::new()
@@ -165,6 +221,7 @@ impl<'a, D: Decoder + ?Sized> RunningBatch<'a, D> {
             draws: 0,
             uncounted_prompt,
             uncounted_generated: Vec::new(),
+            constraint,
         });
         self.joined += 1;
         Ok(Some(id))
@@ -200,6 +257,10 @@ impl<'a, D: Decoder + ?Sized> RunningBatch<'a, D> {
     #[must_use]
     pub fn is_empty(&self) -> bool {
         self.rows.iter().all(Option::is_none) && self.parked.is_empty()
+    }
+
+    pub fn take_failures(&mut self) -> Vec<FailedSequence> {
+        mem::take(&mut self.failed)
     }
 
     // Returns the sequences a full cache parked, which resume before any other joins.
@@ -349,7 +410,23 @@ impl<'a, D: Decoder + ?Sized> RunningBatch<'a, D> {
             )),
             None => None,
         };
-        let next = self.enqueue(Some(&previous), generator).ok().flatten();
+        // A constrained sequence's mask depends on the token before, so while one runs, the next step only decodes until the host has read these tokens.
+        let constrained = self
+            .rows
+            .iter()
+            .flatten()
+            .any(|row| row.constraint.is_some());
+        let next = if constrained {
+            self.decode(Some(&previous))
+                .ok()
+                .flatten()
+                .map(NextStep::Decoded)
+        } else {
+            self.enqueue(Some(&previous), generator)
+                .ok()
+                .flatten()
+                .map(NextStep::Chosen)
+        };
         let chosen = self.token_reader.finish::<i64>(reading)?;
         if chosen.len() != self.rows.len() {
             return Err(Error::missing_output("generated tokens"));
@@ -369,6 +446,7 @@ impl<'a, D: Decoder + ?Sized> RunningBatch<'a, D> {
         };
 
         let mut generated = Vec::new();
+        let mut rejected = Vec::new();
         for (index, (row, &token)) in self.rows.iter_mut().zip(&chosen).enumerate() {
             let Some(running) = row else {
                 continue;
@@ -381,6 +459,14 @@ impl<'a, D: Decoder + ?Sized> RunningBatch<'a, D> {
             running.tokens.push(token);
             let finished = running.generated == running.options.max_new_tokens
                 || running.options.stop_tokens.contains(&token);
+            if !finished
+                && let Some(constraint) = running.constraint.as_mut()
+                && let Err(error) = constraint.accept(token)
+            {
+                rejected.push((index, error));
+                continue;
+            }
+
             let logprobs = logprobs
                 .as_ref()
                 .zip(running.options.logprobs)
@@ -403,7 +489,15 @@ impl<'a, D: Decoder + ?Sized> RunningBatch<'a, D> {
             }
         }
 
-        self.unread = next;
+        for (index, error) in rejected {
+            self.fail(index, error)?;
+        }
+
+        self.unread = match next {
+            Some(NextStep::Chosen(step)) => Some(step),
+            Some(NextStep::Decoded(step)) => self.choose_step(step, generator).ok(),
+            None => None,
+        };
         Ok(generated)
     }
 
@@ -412,6 +506,12 @@ impl<'a, D: Decoder + ?Sized> RunningBatch<'a, D> {
         previous: Option<&UnreadStep>,
         generator: Option<&Generator>,
     ) -> Result<Option<UnreadStep>> {
+        self.decode(previous)?
+            .map(|step| self.choose_step(step, generator))
+            .transpose()
+    }
+
+    fn decode(&mut self, previous: Option<&UnreadStep>) -> Result<Option<DecodedStep>> {
         let reads = row_reads(&self.rows, previous);
         if reads.iter().all(|tokens| tokens.is_empty()) {
             return Ok(None);
@@ -453,18 +553,90 @@ impl<'a, D: Decoder + ?Sized> RunningBatch<'a, D> {
                 })
             })
             .collect::<Vec<_>>();
-        let chosen = self.choose_rows(&logits, &choosing, &positions, generator)?;
-        for (row, &portion) in self.rows.iter_mut().zip(&portions) {
+        Ok(Some(DecodedStep {
+            logits,
+            portions,
+            choosing,
+            positions,
+        }))
+    }
+
+    fn choose_step(
+        &mut self,
+        step: DecodedStep,
+        generator: Option<&Generator>,
+    ) -> Result<UnreadStep> {
+        let chosen = self.choose_rows(&step.logits, &step.choosing, &step.positions, generator)?;
+        for (row, &portion) in self.rows.iter_mut().zip(&step.portions) {
             if let Some(row) = row {
                 let read = portion.min(row.pending.len());
                 row.pending.drain(..read);
             }
         }
-        Ok(Some(UnreadStep {
+        Ok(UnreadStep {
             chosen: chosen.tokens,
             logprobs: chosen.logprobs,
-            choosing,
-        }))
+            choosing: step.choosing,
+        })
+    }
+
+    fn fail(&mut self, index: usize, error: Error) -> Result<()> {
+        if let Some(sequence) = self.rows[index].take() {
+            self.decoder.release(index, &sequence.tokens)?;
+            self.failed.push(FailedSequence {
+                sequence: sequence.id,
+                error,
+            });
+        }
+        Ok(())
+    }
+
+    fn masks(
+        &mut self,
+        choosing: &[Option<usize>],
+        logits: &Tensor,
+    ) -> Result<(Option<Tensor>, Vec<bool>)> {
+        let mut stopping = vec![false; self.rows.len()];
+        let constrained = self.rows.iter().zip(choosing).any(|(row, choosing)| {
+            choosing.is_some() && row.as_ref().is_some_and(|row| row.constraint.is_some())
+        });
+        if !constrained {
+            return Ok((None, stopping));
+        }
+
+        let vocabulary = usize::try_from(vocabulary(logits))
+            .map_err(|_| Error::out_of_range("generation vocabulary"))?;
+        let width = mask_width(vocabulary);
+        let mut mask = Vec::with_capacity(self.rows.len() * width);
+        let mut allowed = vec![0_u32; vocabulary.div_ceil(32)];
+        for index in 0..self.rows.len() {
+            let constrained = match self.rows[index].as_mut() {
+                Some(row) if choosing[index].is_some() => {
+                    row.allowed(&mut allowed).map(|constrains| {
+                        constrains.then(|| only_stops(&allowed, &row.options.stop_tokens))
+                    })
+                }
+                _ => Ok(None),
+            };
+            match constrained {
+                Ok(Some(only_stops)) => {
+                    stopping[index] = only_stops;
+                    extend_mask(&mut mask, Some(&allowed), width);
+                }
+                Ok(None) => extend_mask(&mut mask, None, width),
+                Err(error) => {
+                    self.fail(index, error)?;
+                    extend_mask(&mut mask, None, width);
+                }
+            }
+        }
+
+        let width = i64::try_from(width).map_err(|_| Error::out_of_range("generation mask"))?;
+        let shape = Shape::create([self.row_count()?, width])?;
+        Ok((
+            Some(Tensor::from_vec(logits.device(), shape, mask)?),
+            stopping,
+        ))
     }
 
     fn choose_rows(
@@ -475,6 +647,7 @@ impl<'a, D: Decoder + ?Sized> RunningBatch<'a, D> {
         generator: Option<&Generator>,
     ) -> Result<Chosen> {
         let device = logits.device();
+        let (mask, stopping) = self.masks(choosing, logits)?;
         let rows = self.row_count()?;
         let first = choosing
             .iter()
@@ -507,7 +680,7 @@ impl<'a, D: Decoder + ?Sized> RunningBatch<'a, D> {
         } else {
             Some(self.streams(&sampling, device, generator)?)
         };
-        let bias = self.bias(choosing, positions, logits)?;
+        let bias = self.bias(choosing, positions, &stopping, logits)?;
         let penalty_settings = self.prepare_penalties(&penalized, logits)?;
 
         let draws = streams
@@ -526,6 +699,7 @@ impl<'a, D: Decoder + ?Sized> RunningBatch<'a, D> {
                     generated: &state.generated,
                     prompt: &state.prompt,
                 });
+        choice.mask = mask.as_ref();
         choice.logprobs = logprobs;
         let chosen = choose(logits, &choice)?;
 
@@ -577,6 +751,7 @@ impl<'a, D: Decoder + ?Sized> RunningBatch<'a, D> {
         &self,
         choosing: &[Option<usize>],
         positions: &[usize],
+        stopping: &[bool],
         logits: &Tensor,
     ) -> Result<Option<(Tensor, Tensor)>> {
         let vocabulary = vocabulary(logits);
@@ -585,12 +760,13 @@ impl<'a, D: Decoder + ?Sized> RunningBatch<'a, D> {
             .iter()
             .zip(choosing)
             .zip(positions)
-            .map(|((row, choosing), &position)| {
+            .zip(stopping)
+            .map(|(((row, choosing), &position), &stopping)| {
                 let Some(row) = row.as_ref().filter(|_| choosing.is_some()) else {
                     return Vec::new();
                 };
                 let mut entries = row.options.logit_bias.clone();
-                if position < row.options.min_tokens {
+                if position < row.options.min_tokens && !stopping {
                     entries.extend(
                         row.options
                             .stop_tokens
@@ -793,6 +969,25 @@ fn scatter_counts(counts: &Tensor, tokens: &[&[i64]]) -> Result<Tensor> {
     let indices = Tensor::from_vec(device, shape.clone(), indices)?;
     let ones = Tensor::from_vec(device, shape, ones)?;
     counts.scatter_add(1, &indices, &ones)
+}
+
+fn only_stops(allowed: &[u32], stop_tokens: &[i64]) -> bool {
+    let set = |token: i64| {
+        usize::try_from(token).is_ok_and(|token| {
+            allowed
+                .get(token / 32)
+                .is_some_and(|word| word & (1 << (token % 32)) != 0)
+        })
+    };
+    let mut stops = stop_tokens.to_vec();
+    stops.sort_unstable();
+    stops.dedup();
+    let stops = stops.into_iter().filter(|&token| set(token)).count();
+    let total = allowed
+        .iter()
+        .map(|word| word.count_ones() as usize)
+        .sum::<usize>();
+    stops > 0 && stops == total
 }
 
 fn vocabulary(logits: &Tensor) -> i64 {

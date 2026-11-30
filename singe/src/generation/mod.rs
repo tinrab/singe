@@ -5,14 +5,16 @@ mod batch;
 mod cached;
 mod choosing;
 mod compiled;
+mod constraint;
 mod decoder;
 mod reading;
 mod speculative;
 
 pub use self::{
-    batch::{GeneratedToken, RunningBatch, TokenLogprobs},
+    batch::{FailedSequence, GeneratedToken, RunningBatch, TokenLogprobs},
     cached::{CachedDecoder, DecoderOptions, DecoderStepGraph, PromptChunking},
     choosing::{Bias, Choice, Chosen, ChosenLogprobs, PenaltyCounts, PenaltySet, choose},
+    constraint::{Constraint, ConstraintSource},
     decoder::{Decoder, GenerationOptions, SequenceOptions, generate, generate_batch},
     speculative::{DraftingModel, Speculation, SpeculativeDecoder},
 };

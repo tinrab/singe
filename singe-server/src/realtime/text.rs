@@ -166,6 +166,7 @@ async fn stream(
     let id = request.id;
     while let Some(piece) = generation.next().await? {
         let sent = match piece {
+            Piece::Reasoning { .. } => true,
             Piece::Text { text, .. } if text.is_empty() => true,
             Piece::Text { text, .. } => {
                 outgoing

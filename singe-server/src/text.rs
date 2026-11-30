@@ -73,6 +73,10 @@ impl Detokenizer {
         Ok(added)
     }
 
+    pub fn token_text(&self, token: i64) -> ApiResult<String> {
+        self.decode(&[token])
+    }
+
     /// Returns the text of the tokens whose text was held back, at the end of the sequence, such as a character a token left unfinished.
     ///
     /// # Errors

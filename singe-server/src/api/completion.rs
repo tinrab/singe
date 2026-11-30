@@ -2,6 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
+use singe_model::structured::grammar::{choice_grammar, json_grammar, regex_grammar};
 
 use crate::{
     api::{Stop, Usage},
@@ -58,6 +59,16 @@ pub struct GenerationFields {
     pub logit_bias: Option<Map<String, Value>>,
     /// The fewest tokens to generate before a stop token or stop string may end generation, at most the token limit.
     pub min_tokens: Option<usize>,
+    pub structured_outputs: Option<StructuredOutputs>,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default)]
+pub struct StructuredOutputs {
+    pub json: Option<Value>,
+    pub regex: Option<String>,
+    pub choice: Option<Vec<String>>,
+    pub grammar: Option<String>,
 }
 
 /// The `stream_options` of a streamed request.
@@ -124,6 +135,46 @@ impl GenerationFields {
     pub fn include_usage(&self) -> bool {
         self.stream_options
             .is_some_and(|options| options.include_usage)
+    }
+
+    pub fn structured_grammar(&self) -> ApiResult<Option<String>> {
+        let Some(structured) = &self.structured_outputs else {
+            return Ok(None);
+        };
+        let invalid = |message: &str| ApiError::invalid_field("structured_outputs", message);
+        let set = [
+            structured.json.is_some(),
+            structured.regex.is_some(),
+            structured.choice.is_some(),
+            structured.grammar.is_some(),
+        ];
+        if set.iter().filter(|&&set| set).count() != 1 {
+            return Err(invalid(
+                "not exactly one of json, regex, choice, and grammar",
+            ));
+        }
+
+        if let Some(schema) = &structured.json {
+            let schema = match schema {
+                Value::String(text) => serde_json::from_str(text)
+                    .map_err(|_| invalid("a json schema string that is not JSON"))?,
+                schema => schema.clone(),
+            };
+            return Ok(Some(json_grammar(&schema)));
+        }
+
+        if let Some(regex) = &structured.regex {
+            return Ok(Some(regex_grammar(regex)));
+        }
+
+        if let Some(choices) = &structured.choice {
+            if choices.is_empty() {
+                return Err(invalid("no choices"));
+            }
+
+            return Ok(Some(choice_grammar(choices)?));
+        }
+        Ok(structured.grammar.clone())
     }
 
     /// Refuses what the server reads but does not do yet, unless it is set to what does nothing.

@@ -66,9 +66,12 @@ A commit message is a single line.
 - [docs/RUST_STYLE_GUIDE.md](docs/RUST_STYLE_GUIDE.md) is the source of truth for Rust style.
 - Don't edit this file or the style guide unless asked.
 - Use typed errors with lowercase messages.
-- Don't write new doc comments (`///`, `//!`) unless a task asks for them; existing ones stay, updated only when their code changes.
-- Don't write regular line comments in place of doc comments.
-- Write an inline comment only where the code cannot say something itself.
+- Comments follow these rules in every crate, released ones included, ahead of the style guide's documentation section:
+    - Write no doc comments (`///`, `//!`) unless a task asks for them.
+      Keep existing ones, and update one when the code it describes changes.
+    - Put no `//` comment above an item, field, variant, or trait method; leave it uncommented instead.
+    - Inside a function body, comment only a block that is hard to read, to give a reason the code cannot show.
+      Don't restate what the code does.
 - Write each sentence of prose and comments on its own line.
 - Don't edit `uv.lock` by hand.
 - Temporary files, notes, and todo lists go in `wip/`.

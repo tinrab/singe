@@ -1,7 +1,7 @@
 //! What the HTTP side of text generation needs of a model: its tokenizer, chat template, stop tokens, and sampling defaults.
 //! Rendering and tokenizing run here, off the model's thread.
 
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 
 use serde_json::{Map, Value};
 use singe::{
@@ -13,6 +13,11 @@ use singe_model::{
     processor::{
         chat::{ChatTemplate, Message},
         text::TextTokenizer,
+    },
+    structured::{
+        grammar::{Grammar, GrammarCompiler},
+        reasoning::ReasoningMarkers,
+        tools::ToolSyntax,
     },
     task::text::text_generation::GenerationDefaults,
 };
@@ -39,6 +44,9 @@ pub struct TextFormat {
     pub defaults: GenerationDefaults,
     /// The model's own context, before the server's limit.
     pub context_length: Option<usize>,
+    pub reasoning: Option<ReasoningMarkers>,
+    pub tool_syntax: Option<ToolSyntax>,
+    grammars: Mutex<Option<Arc<GrammarCompiler>>>,
 }
 
 /// The sampling a request asks for; what it leaves out comes from the model's defaults.
@@ -81,15 +89,41 @@ impl TextFormat {
     ///
     /// Returns an error if the tokenizer, chat template, stop tokens, generation config, or context length cannot be read.
     pub fn load(source: &Source) -> singe_model::Result<Self> {
+        let tokenizer = TextTokenizer::load(source)?;
+        let template = ChatTemplate::load(source)?;
+        let reasoning = template
+            .as_ref()
+            .and_then(|template| ReasoningMarkers::find(template, &tokenizer));
+        let tool_syntax = template
+            .as_ref()
+            .and_then(|template| ToolSyntax::find(template, &tokenizer));
         Ok(Self {
-            tokenizer: Arc::new(TextTokenizer::load(source)?),
-            template: ChatTemplate::load(source)?,
+            tokenizer: Arc::new(tokenizer),
+            template,
             stop_tokens: source.stop_tokens()?,
             defaults: source
                 .optional_json("generation_config.json")?
                 .unwrap_or_default(),
             context_length: source.context_length()?,
+            reasoning,
+            tool_syntax,
+            grammars: Mutex::new(None),
         })
+    }
+
+    pub fn grammar(&self, lark: &str) -> ApiResult<Grammar> {
+        let compiler = {
+            let mut grammars = self.grammars.lock().unwrap_or_else(PoisonError::into_inner);
+            if let Some(compiler) = grammars.as_ref() {
+                Arc::clone(compiler)
+            } else {
+                let compiler =
+                    Arc::new(GrammarCompiler::create(&self.tokenizer, &self.stop_tokens)?);
+                *grammars = Some(Arc::clone(&compiler));
+                compiler
+            }
+        };
+        Ok(compiler.compile(lark)?)
     }
 
     /// Renders a conversation through the chat template, ending where the assistant's turn starts when `generation_prompt` asks.
@@ -167,6 +201,7 @@ impl TextFormat {
             min_tokens: sampling.min_tokens,
             penalties: self.penalties(sampling)?,
             logprobs: sampling.logprobs,
+            constraint: None,
         })
     }
 

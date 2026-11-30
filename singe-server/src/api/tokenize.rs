@@ -21,6 +21,7 @@ pub struct TokenizeRequest {
     /// Extra variables the chat template reads when it renders `messages`.
     #[serde(default)]
     pub chat_template_kwargs: Map<String, Value>,
+    pub tools: Option<Vec<Value>>,
 }
 
 /// The response to a tokenize request.

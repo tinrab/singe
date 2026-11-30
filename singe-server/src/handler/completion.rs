@@ -75,10 +75,11 @@ pub async fn create(
         return Err(ApiError::invalid_field("prompt", "no prompts"));
     }
 
+    let grammar = fields.structured_grammar()?;
     let encoding = Arc::clone(format);
-    let prompts = blocking(move || {
+    let (prompts, constraint) = blocking(move || {
         let vocabulary = encoding.tokenizer.vocabulary_size();
-        inputs
+        let prompts = inputs
             .into_iter()
             .map(|input| match input {
                 PromptInput::Text(text) => encoding.encode(&text, true),
@@ -95,7 +96,12 @@ pub async fn create(
                     Ok(tokens)
                 }
             })
-            .collect::<ApiResult<Vec<_>>>()
+            .collect::<ApiResult<Vec<_>>>()?;
+        let constraint = grammar
+            .map(|grammar| encoding.grammar(&grammar))
+            .transpose()?
+            .map(|grammar| grammar.constraint(None));
+        Ok((prompts, constraint))
     })
     .await?;
 
@@ -112,8 +118,9 @@ pub async fn create(
             prompt.len(),
             engine.limits(),
         )?;
-        let options =
+        let mut options =
             format.sequence(limit, &sampling, &fields.stop_token_ids, fields.ignore_eos)?;
+        options.constraint.clone_from(&constraint);
         prompt_tokens.push(prompt.len());
         generations.extend(submit_choices(
             engine,
@@ -203,6 +210,7 @@ pub async fn create(
                                     }
                                 }
                             }
+                            Ok(Some(Piece::Reasoning { .. })) => true,
                             Ok(Some(Piece::Finished(reason))) => {
                                 events
                                     .json(&chunk(index, String::new(), Some(reason.as_str()), None))

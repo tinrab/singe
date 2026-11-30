@@ -9,32 +9,55 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use futures::future::{join_all, try_join_all};
-use singe_model::processor::chat::{Content, Message};
+use serde_json::{Map, Value, json};
+use singe_model::{
+    processor::chat::{Content, Message},
+    structured::{
+        grammar::json_grammar,
+        reasoning::{ReasoningMarkers, ReasoningStart},
+        tools::{self, Tool, ToolCallParser, ToolChoice, ToolOutput},
+    },
+};
 
 use crate::{
     api::{
+        Usage,
         chat::{
             AssistantMessage, ChatChoice, ChatCompletion, ChatCompletionChunk,
             ChatCompletionRequest, ChatLogprobs, ChatMessage, ChunkChoice, ContentPart, Delta,
-            MessageContent,
+            DeltaToolCall, FunctionCall, MessageContent, ToolCall,
         },
         completion::MAX_LOGPROBS,
         now, warn_unknown,
     },
     error::{ApiError, ApiResult},
-    generation::output::{Piece, TextGeneration},
-    handler::{ApiJson, blocking, max_tokens, request_id, stream::stream, submit_choices, usage},
+    generation::{
+        engine::FinishReason,
+        format::TextFormat,
+        output::{LoggedToken, Piece, TextGeneration},
+    },
+    handler::{
+        ApiJson, blocking, max_tokens, request_id,
+        stream::{EventSender, stream},
+        submit_choices, usage,
+    },
     registry::Served,
 };
 
 const ENDPOINT: &str = "/v1/chat/completions";
+
+struct Structure {
+    grammar: Option<String>,
+    calls: Option<ToolCallParser>,
+    forced: bool,
+}
 
 /// Serves `POST /v1/chat/completions`: generates `n` replies of the assistant to `messages` as a chat completion's choices, or as server-sent chunks ending in `data: [DONE]` when `stream` is set.
 /// A client that leaves a stream cancels its requests on the engine.
 ///
 /// # Errors
 ///
-/// Returns a 404 error for an unknown model, 422 for a model that does not generate text, 400 for an invalid conversation, field, or token limit or a field it does not support, 429 when the engine's queue is full, and 503 while the model loads.
+/// Returns a 404 error for an unknown model, 422 for a model that does not generate text, 400 for an invalid conversation, field, tool, schema, or token limit or a field it does not support, 429 when the engine's queue is full, and 503 while the model loads.
 /// A stream that fails after it starts ends with the error as its last event.
 pub async fn create(
     State(served): State<Served>,
@@ -46,13 +69,28 @@ pub async fn create(
     let (engine, format) = model.text(ENDPOINT)?;
     check_supported(&request)?;
 
+    let structure = structure(&request, format)?;
     let conversation = messages(&request.messages)?;
-    let arguments = request.chat_template_kwargs.clone();
+    let arguments = template_arguments(&request.chat_template_kwargs, request.tools.as_deref());
     let generation_prompt = request.add_generation_prompt.unwrap_or(true);
     let rendering = Arc::clone(format);
-    let prompt = blocking(move || {
+    let grammar = structure.grammar.clone();
+    let (prompt, reasoning, constraint) = blocking(move || {
         let text = rendering.render(&conversation, generation_prompt, &arguments)?;
-        rendering.encode(&text, false)
+        let prompt = rendering.encode(&text, false)?;
+        let reasoning = rendering
+            .reasoning
+            .map(|markers| {
+                markers
+                    .start_of(&prompt, &rendering.tokenizer)
+                    .map(|start| (markers, start))
+            })
+            .transpose()?;
+        let constraint = grammar
+            .map(|grammar| rendering.grammar(&grammar))
+            .transpose()?
+            .map(|grammar| grammar.constraint(reasoning));
+        Ok((prompt, reasoning, constraint))
     })
     .await?;
 
@@ -64,20 +102,27 @@ pub async fn create(
     )?;
     let wants_logprobs = request.logprobs;
     let sampling = fields.sampling(wants_logprobs.then(|| request.top_logprobs.unwrap_or(0)))?;
-    let options = format.sequence(limit, &sampling, &fields.stop_token_ids, fields.ignore_eos)?;
+    let mut options =
+        format.sequence(limit, &sampling, &fields.stop_token_ids, fields.ignore_eos)?;
+    options.constraint = constraint;
     let prompt_tokens = prompt.len();
-    let mut generations = submit_choices(
+    let generations = submit_choices(
         engine,
         format,
         &prompt,
         &options,
         fields.choices(),
-        fields.skip_special_tokens.unwrap_or(true),
+        fields
+            .skip_special_tokens
+            .unwrap_or_else(|| structure.calls.is_none()),
         &request.stops(),
     )?;
-    let id = format!("chatcmpl-{}", request_id(&headers));
-    let created = now();
-    let name = model.name.clone();
+    let mut generations = with_reasoning(generations, reasoning);
+    let chunks = Chunks {
+        id: format!("chatcmpl-{}", request_id(&headers)),
+        created: now(),
+        model: model.name.clone(),
+    };
     let format = Arc::clone(format);
 
     if !fields.stream {
@@ -86,6 +131,9 @@ pub async fn create(
             .into_iter()
             .enumerate()
             .map(|(index, output)| {
+                let (content, tool_calls) = split_calls(structure.calls.as_ref(), output.text)?;
+                let finish_reason =
+                    finish_reason(output.reason, !tool_calls.is_empty(), structure.forced);
                 Ok(ChatChoice {
                     index,
                     logprobs: wants_logprobs
@@ -93,94 +141,104 @@ pub async fn create(
                         .transpose()?,
                     message: AssistantMessage {
                         role: "assistant",
-                        content: output.text,
+                        content: (!content.is_empty() || tool_calls.is_empty()).then_some(content),
+                        reasoning_content: (!output.reasoning.is_empty())
+                            .then_some(output.reasoning),
+                        tool_calls,
                     },
-                    finish_reason: output.reason.as_str(),
+                    finish_reason,
                 })
             })
             .collect::<ApiResult<Vec<_>>>()?;
         return Ok(Json(ChatCompletion {
-            id,
+            id: chunks.id,
             object: "chat.completion",
-            created,
-            model: name.clone(),
+            created: chunks.created,
+            model: chunks.model.clone(),
             choices,
-            usage: usage(&generations, &[prompt_tokens], &name),
+            usage: usage(&generations, &[prompt_tokens], &chunks.model),
         })
         .into_response());
     }
 
     let include_usage = fields.include_usage();
     Ok(stream(move |events| async move {
-        let chunk = |index: usize,
-                     delta: Delta,
-                     finish_reason: Option<&'static str>,
-                     logprobs: Option<ChatLogprobs>| ChatCompletionChunk {
-            id: id.clone(),
-            object: "chat.completion.chunk",
-            created,
-            model: name.clone(),
-            choices: vec![ChunkChoice {
-                index,
-                delta,
-                finish_reason,
-                logprobs,
-            }],
-            usage: None,
-        };
         let streams = generations
             .iter_mut()
             .enumerate()
             .map(|(index, generation)| {
                 let events = events.clone();
-                let chunk = &chunk;
+                let chunks = &chunks;
                 let format = &format;
+                let mut parser = structure.calls.clone();
+                let forced = structure.forced;
+                let chat_logprobs = move |logprobs: &[LoggedToken]| {
+                    wants_logprobs
+                        .then(|| format.chat_logprobs(logprobs))
+                        .transpose()
+                };
                 async move {
-                    let first = Delta {
-                        role: Some("assistant"),
-                        content: Some(String::new()),
-                    };
-                    if !events.json(&chunk(index, first, None, None)).await {
-                        return false;
-                    }
-
-                    loop {
-                        let sent = match generation.next().await {
-                            Ok(Some(Piece::Text { text, logprobs })) => {
-                                let logprobs = match wants_logprobs
-                                    .then(|| format.chat_logprobs(&logprobs))
-                                    .transpose()
-                                {
-                                    Ok(logprobs) => logprobs,
-                                    Err(error) => {
-                                        events.error(&error).await;
-                                        return false;
-                                    }
-                                };
-                                let delta = Delta {
-                                    role: None,
-                                    content: Some(text),
-                                };
-                                events.json(&chunk(index, delta, None, logprobs)).await
-                            }
-                            Ok(Some(Piece::Finished(reason))) => {
-                                events
-                                    .json(&chunk(
-                                        index,
-                                        Delta::default(),
-                                        Some(reason.as_str()),
-                                        None,
-                                    ))
-                                    .await
-                            }
-                            Ok(None) => return true,
-                            Err(error) => {
-                                events.error(&error).await;
-                                return false;
-                            }
+                    let mut calls = 0;
+                    let streamed: ApiResult<bool> = async {
+                        let first = Delta {
+                            role: Some("assistant"),
+                            content: Some(String::new()),
+                            ..Delta::default()
                         };
-                        if !sent {
-                            return false;
+                        if !events.json(&chunks.chunk(index, first, None, None)).await {
+                            return Ok(false);
+                        }
+
+                        loop {
+                            let sent = match generation.next().await? {
+                                Some(Piece::Text { text, logprobs }) => {
+                                    let logprobs = chat_logprobs(&logprobs)?;
+                                    let outputs = match parser.as_mut() {
+                                        Some(parser) => parser.push(&text),
+                                        None => vec![ToolOutput::Text(text)],
+                                    };
+                                    let deltas = deltas(outputs, &mut calls)?;
+                                    send_deltas(&events, chunks, index, deltas, logprobs).await
+                                }
+                                Some(Piece::Reasoning { text, logprobs }) => {
+                                    let delta = Delta {
+                                        reasoning_content: Some(text),
+                                        ..Delta::default()
+                                    };
+                                    let logprobs = chat_logprobs(&logprobs)?;
+                                    events
+                                        .json(&chunks.chunk(index, delta, None, logprobs))
+                                        .await
+                                }
+                                Some(Piece::Finished(reason)) => {
+                                    let outputs = parser
+                                        .as_mut()
+                                        .map_or_else(Vec::new, ToolCallParser::finish);
+                                    let deltas = deltas(outputs, &mut calls)?;
+                                    let reason = finish_reason(reason, calls > 0, forced);
+                                    send_deltas(&events, chunks, index, deltas, None).await
+                                        && events
+                                            .json(&chunks.chunk(
+                                                index,
+                                                Delta::default(),
+                                                Some(reason),
+                                                None,
+                                            ))
+                                            .await
+                                }
+                                None => return Ok(true),
+                            };
+                            if !sent {
+                                return Ok(false);
+                            }
+                        }
+                    }
+                    .await;
+                    match streamed {
+                        Ok(finished) => finished,
+                        Err(error) => {
+                            events.error(&error).await;
+                            false
                         }
                     }
                 }
@@ -189,23 +247,310 @@ pub async fn create(
             return;
         }
 
-        let usage = usage(&generations, &[prompt_tokens], &name);
-        if include_usage {
-            let usage = ChatCompletionChunk {
-                id: id.clone(),
-                object: "chat.completion.chunk",
-                created,
-                model: name.clone(),
-                choices: Vec::new(),
-                usage: Some(usage),
-            };
-            if !events.json(&usage).await {
-                return;
-            }
+        let usage = usage(&generations, &[prompt_tokens], &chunks.model);
+        if include_usage && !events.json(&chunks.usage(usage)).await {
+            return;
         }
 
         events.done().await;
     }))
+}
+
+struct Chunks {
+    id: String,
+    created: u64,
+    model: String,
+}
+
+impl Chunks {
+    fn chunk(
+        &self,
+        index: usize,
+        delta: Delta,
+        finish_reason: Option<&'static str>,
+        logprobs: Option<ChatLogprobs>,
+    ) -> ChatCompletionChunk {
+        ChatCompletionChunk {
+            id: self.id.clone(),
+            object: "chat.completion.chunk",
+            created: self.created,
+            model: self.model.clone(),
+            choices: vec![ChunkChoice {
+                index,
+                delta,
+                finish_reason,
+                logprobs,
+            }],
+            usage: None,
+        }
+    }
+
+    fn usage(&self, usage: Usage) -> ChatCompletionChunk {
+        ChatCompletionChunk {
+            id: self.id.clone(),
+            object: "chat.completion.chunk",
+            created: self.created,
+            model: self.model.clone(),
+            choices: Vec::new(),
+            usage: Some(usage),
+        }
+    }
+}
+
+#[must_use]
+pub fn template_arguments(
+    kwargs: &Map<String, Value>,
+    tools: Option<&[Value]>,
+) -> Map<String, Value> {
+    let mut arguments = kwargs.clone();
+    if let Some(tools) = tools.filter(|tools| !tools.is_empty()) {
+        arguments
+            .entry("tools")
+            .or_insert_with(|| Value::Array(tools.to_vec()));
+    }
+    arguments
+}
+
+fn with_reasoning(
+    generations: Vec<TextGeneration>,
+    reasoning: Option<(ReasoningMarkers, ReasoningStart)>,
+) -> Vec<TextGeneration> {
+    match reasoning {
+        Some((markers, start)) => generations
+            .into_iter()
+            .map(|generation| generation.with_reasoning(markers, start))
+            .collect(),
+        None => generations,
+    }
+}
+
+async fn send_deltas(
+    events: &EventSender,
+    chunks: &Chunks,
+    index: usize,
+    deltas: Vec<Delta>,
+    mut logprobs: Option<ChatLogprobs>,
+) -> bool {
+    if deltas.is_empty() {
+        return match logprobs {
+            Some(logprobs) if !logprobs.content.is_empty() => {
+                let delta = Delta {
+                    content: Some(String::new()),
+                    ..Delta::default()
+                };
+                events
+                    .json(&chunks.chunk(index, delta, None, Some(logprobs)))
+                    .await
+            }
+            _ => true,
+        };
+    }
+
+    for delta in deltas {
+        if !events
+            .json(&chunks.chunk(index, delta, None, logprobs.take()))
+            .await
+        {
+            return false;
+        }
+    }
+    true
+}
+
+fn deltas(outputs: Vec<ToolOutput>, calls: &mut usize) -> ApiResult<Vec<Delta>> {
+    outputs
+        .into_iter()
+        .filter(|output| !matches!(output, ToolOutput::Text(text) if text.is_empty()))
+        .map(|output| {
+            Ok(match output {
+                ToolOutput::Text(text) => Delta {
+                    content: Some(text),
+                    ..Delta::default()
+                },
+                ToolOutput::Call(call) => {
+                    let index = *calls;
+                    *calls += 1;
+                    Delta {
+                        tool_calls: Some(vec![DeltaToolCall {
+                            index,
+                            call: tool_call(call)?,
+                        }]),
+                        ..Delta::default()
+                    }
+                }
+            })
+        })
+        .collect()
+}
+
+fn split_calls(
+    parser: Option<&ToolCallParser>,
+    text: String,
+) -> ApiResult<(String, Vec<ToolCall>)> {
+    let Some(mut parser) = parser.cloned() else {
+        return Ok((text, Vec::new()));
+    };
+    let mut outputs = parser.push(&text);
+    outputs.extend(parser.finish());
+    let mut content = String::new();
+    let mut calls = Vec::new();
+    for output in outputs {
+        match output {
+            ToolOutput::Text(text) => content.push_str(&text),
+            ToolOutput::Call(call) => calls.push(tool_call(call)?),
+        }
+    }
+    Ok((content, calls))
+}
+
+fn tool_call(call: tools::ToolCall) -> ApiResult<ToolCall> {
+    let arguments = serde_json::to_string(&call.arguments)
+        .map_err(|error| ApiError::internal(format!("failed to write tool arguments: {error}")))?;
+    Ok(ToolCall {
+        id: format!("call_{}", uuid::Uuid::new_v4().simple()),
+        kind: "function",
+        function: FunctionCall {
+            name: call.name,
+            arguments,
+        },
+    })
+}
+
+fn finish_reason(reason: FinishReason, called: bool, forced: bool) -> &'static str {
+    if called && !forced && reason == FinishReason::Stop {
+        "tool_calls"
+    } else {
+        reason.as_str()
+    }
+}
+
+fn structure(request: &ChatCompletionRequest, format: &TextFormat) -> ApiResult<Structure> {
+    let tools = request
+        .tools
+        .iter()
+        .flatten()
+        .map(|tool| {
+            Tool::parse(tool).map_err(|error| ApiError::invalid_field("tools", error.to_string()))
+        })
+        .collect::<ApiResult<Vec<_>>>()?;
+    let choice = tool_choice(request.tool_choice.as_ref(), &tools)?;
+    let response = match (
+        response_grammar(request.response_format.as_ref())?,
+        request.generation.structured_grammar()?,
+    ) {
+        (Some(_), Some(_)) => {
+            return Err(ApiError::invalid_field(
+                "structured_outputs",
+                "structured_outputs beside a response_format",
+            ));
+        }
+        (response, structured) => response.or(structured),
+    };
+    let parallel = request.parallel_tool_calls.unwrap_or(true);
+    let Some(choice) = choice else {
+        return Ok(Structure {
+            grammar: response,
+            calls: None,
+            forced: false,
+        });
+    };
+
+    let syntax = format.tool_syntax.ok_or_else(|| {
+        ApiError::invalid_field(
+            "tools",
+            "tools for a chat template that writes no tool calls this server reads",
+        )
+    })?;
+    let forced = !matches!(choice, ToolChoice::Auto);
+    if forced && response.is_some() {
+        return Err(ApiError::invalid_field(
+            "response_format",
+            "a response_format beside a required or named tool_choice",
+        ));
+    }
+
+    let grammar = match response {
+        Some(response) => response,
+        None => syntax
+            .grammar(&tools, &choice, parallel, &format.stop_tokens)
+            .map_err(|error| ApiError::invalid_field("tool_choice", error.to_string()))?,
+    };
+    Ok(Structure {
+        grammar: Some(grammar),
+        calls: Some(ToolCallParser::new(syntax.format, tools)),
+        forced,
+    })
+}
+
+fn tool_choice(choice: Option<&Value>, tools: &[Tool]) -> ApiResult<Option<ToolChoice>> {
+    let choice = match choice {
+        None | Some(Value::Null) => {
+            return Ok((!tools.is_empty()).then_some(ToolChoice::Auto));
+        }
+        Some(Value::String(choice)) => match choice.as_str() {
+            "none" => return Ok(None),
+            "auto" if tools.is_empty() => return Ok(None),
+            "auto" => ToolChoice::Auto,
+            "required" => ToolChoice::Required,
+            other => {
+                return Err(ApiError::invalid_field(
+                    "tool_choice",
+                    format!("an unknown tool_choice `{other}`"),
+                ));
+            }
+        },
+        Some(choice) => {
+            let name = choice
+                .get("function")
+                .and_then(|function| function.get("name"))
+                .and_then(Value::as_str)
+                .filter(|_| choice["type"] == "function")
+                .ok_or_else(|| {
+                    ApiError::invalid_field(
+                        "tool_choice",
+                        "a tool_choice that is neither a string nor a named function",
+                    )
+                })?;
+            if !tools.iter().any(|tool| tool.name == name) {
+                return Err(ApiError::invalid_field(
+                    "tool_choice",
+                    format!("a function `{name}` that is not among the tools"),
+                ));
+            }
+            ToolChoice::Function(name.to_owned())
+        }
+    };
+    if tools.is_empty() {
+        return Err(ApiError::invalid_field(
+            "tool_choice",
+            "a required or named tool_choice without tools",
+        ));
+    }
+    Ok(Some(choice))
+}
+
+fn response_grammar(format: Option<&Value>) -> ApiResult<Option<String>> {
+    let Some(format) = format.filter(|format| !format.is_null()) else {
+        return Ok(None);
+    };
+    match format["type"].as_str() {
+        Some("text") => Ok(None),
+        Some("json_object") => Ok(Some(json_grammar(&json!({"type": "object"})))),
+        Some("json_schema") => {
+            let schema = &format["json_schema"]["schema"];
+            if !schema.is_object() && !schema.is_boolean() {
+                return Err(ApiError::invalid_field(
+                    "response_format",
+                    "a json_schema without a schema object",
+                ));
+            }
+            Ok(Some(json_grammar(schema)))
+        }
+        _ => Err(ApiError::invalid_field(
+            "response_format",
+            "a type other than text, json_object, or json_schema",
+        )),
+    }
 }
 
 fn check_supported(request: &ChatCompletionRequest) -> ApiResult<()> {
@@ -226,38 +571,14 @@ fn check_supported(request: &ChatCompletionRequest) -> ApiResult<()> {
             format!("more than {MAX_LOGPROBS} alternatives"),
         ));
     }
-
-    if request
-        .tools
-        .as_ref()
-        .is_some_and(|tools| !tools.is_empty())
-    {
-        return Err(ApiError::unsupported_field("tools"));
-    }
-
-    if request
-        .tool_choice
-        .as_ref()
-        .is_some_and(|choice| choice.as_str() != Some("none") && !choice.is_null())
-    {
-        return Err(ApiError::unsupported_field("tool_choice"));
-    }
-
-    if request
-        .response_format
-        .as_ref()
-        .is_some_and(|format| format["type"].as_str() != Some("text"))
-    {
-        return Err(ApiError::unsupported_field("response_format"));
-    }
     Ok(())
 }
 
-/// Returns a request's messages as the chat template reads them; a `developer` message is a `system` one, and text parts join with newlines.
+/// Returns a request's messages as the chat template reads them; a `developer` message is a `system` one, text parts join with newlines, and each tool call's `arguments` is an object.
 ///
 /// # Errors
 ///
-/// Returns a 400 error for no messages, an unknown role, image or audio parts, or tool calls.
+/// Returns a 400 error for no messages, an unknown role, image or audio parts, or a tool call whose arguments are not a JSON object.
 pub fn messages(messages: &[ChatMessage]) -> ApiResult<Vec<Message>> {
     if messages.is_empty() {
         return Err(ApiError::invalid_field(
@@ -268,14 +589,6 @@ pub fn messages(messages: &[ChatMessage]) -> ApiResult<Vec<Message>> {
     messages
         .iter()
         .map(|message| {
-            if message
-                .tool_calls
-                .as_ref()
-                .is_some_and(|calls| !calls.is_empty())
-            {
-                return Err(ApiError::unsupported_field("tool_calls"));
-            }
-
             let role = match message.role.as_str() {
                 "developer" => "system",
                 role @ ("system" | "user" | "assistant" | "tool") => role,
@@ -303,7 +616,44 @@ pub fn messages(messages: &[ChatMessage]) -> ApiResult<Vec<Message>> {
                     .collect::<ApiResult<Vec<_>>>()?
                     .join("\n"),
             };
-            Ok(Message::new(role, Content::Text(text)))
+            let mut converted = Message::new(role, Content::Text(text));
+            converted
+                .reasoning_content
+                .clone_from(&message.reasoning_content);
+            converted.tool_call_id.clone_from(&message.tool_call_id);
+            converted.name = message.name.clone().filter(|_| role == "tool");
+            converted.tool_calls = message
+                .tool_calls
+                .iter()
+                .flatten()
+                .map(template_call)
+                .collect::<ApiResult<Vec<_>>>()?;
+            Ok(converted)
         })
         .collect()
+}
+
+fn template_call(call: &Value) -> ApiResult<Value> {
+    if !call["function"].is_object() {
+        return Err(ApiError::invalid_field(
+            "messages",
+            "a tool call without a function",
+        ));
+    }
+
+    let mut call = call.clone();
+    let arguments = &mut call["function"]["arguments"];
+    if let Value::String(text) = arguments {
+        *arguments = serde_json::from_str(text).map_err(|_| {
+            ApiError::invalid_field("messages", "tool call arguments that are not JSON")
+        })?;
+    }
+
+    if !arguments.is_object() {
+        return Err(ApiError::invalid_field(
+            "messages",
+            "tool call arguments that are not a JSON object",
+        ));
+    }
+    Ok(call)
 }

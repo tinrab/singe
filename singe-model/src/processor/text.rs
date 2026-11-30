@@ -397,6 +397,17 @@ impl TextTokenizer {
         i64::try_from(self.inner.get_vocab_size(true)).unwrap_or(i64::MAX)
     }
 
+    pub fn to_json(&self) -> Result<Value> {
+        let text = self
+            .inner
+            .to_string(false)
+            .map_err(|source| Error::Tokenizer {
+                what: "serialize the tokenizer",
+                source,
+            })?;
+        serde_json::from_str(&text).map_err(Error::json_value("parse the serialized tokenizer"))
+    }
+
     /// Returns the id of a token by its text, such as Whisper's `<|en|>`.
     ///
     /// # Errors

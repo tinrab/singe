@@ -189,6 +189,9 @@ pub enum Error {
     #[error("the decoder cache has no free pages")]
     CacheFull,
 
+    #[error("the output constraint failed: {reason}")]
+    Constraint { reason: String },
+
     /// Named argument is invalid.
     #[error("invalid argument for `{name}`")]
     InvalidArgument {
@@ -623,6 +626,12 @@ impl Error {
             name: name.into(),
             value,
             rank,
+        }
+    }
+
+    pub fn constraint(reason: impl Into<String>) -> Self {
+        Self::Constraint {
+            reason: reason.into(),
         }
     }
 

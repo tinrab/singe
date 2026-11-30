@@ -83,6 +83,8 @@ pub enum Error {
         #[source]
         source: TokenizerError,
     },
+    #[error("grammar failed: {0}")]
+    Grammar(String),
 }
 
 pub type Result<T> = StdResult<T, Error>;

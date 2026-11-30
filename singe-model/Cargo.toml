@@ -26,6 +26,7 @@ rayon.workspace = true
 singe.workspace = true
 singe-onnx.workspace = true
 image.workspace = true
+llguidance.workspace = true
 minijinja.workspace = true
 minijinja-contrib.workspace = true
 regex.workspace = true

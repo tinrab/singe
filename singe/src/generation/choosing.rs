@@ -1,3 +1,5 @@
+use std::iter;
+
 use crate::{
     data_type::DataType,
     error::{Error, Result},
@@ -6,6 +8,8 @@ use crate::{
     shape::Shape,
     tensor::{DrawSource, SamplingOptions, Tensor},
 };
+
+const MASK_BITS: usize = 16;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PenaltySet {
@@ -66,6 +70,7 @@ pub struct Choice<'a> {
     pub draws: DrawSource<'a>,
     pub bias: Option<Bias<'a>>,
     pub penalties: Option<PenaltyCounts<'a>>,
+    pub mask: Option<&'a Tensor>,
     pub logprobs: Option<i64>,
 }
 
@@ -85,6 +90,7 @@ impl<'a> Choice<'a> {
             draws,
             bias: None,
             penalties: None,
+            mask: None,
             logprobs: None,
         }
     }
@@ -102,11 +108,14 @@ pub struct ChosenLogprobs {
     pub values: Tensor,
 }
 
-// Chooses a token for each row of `logits`, `[S, V]`, in vLLM's order: the bias, the penalties, the suppressed tokens, then each row's most likely token or a draw as `choice.sampling` asks.
+// Chooses a token for each row of `logits`, `[S, V]`, in vLLM's order: the mask, the bias, the penalties, the suppressed tokens, then each row's most likely token or a draw as `choice.sampling` asks.
 // A captured step chooses through this too, so a program chooses as a running batch does.
 pub fn choose(logits: &Tensor, choice: &Choice<'_>) -> Result<Chosen> {
     let rows = logits.dimension(0)?;
-    let mut adjusted = logits.clone();
+    let mut adjusted = match choice.mask {
+        Some(mask) => masked(logits, mask)?,
+        None => logits.clone(),
+    };
     if choice.bias.is_some() || choice.penalties.is_some() {
         adjusted = float32(&adjusted)?;
     }
@@ -135,6 +144,57 @@ fn float32(tensor: &Tensor) -> Result<Tensor> {
         Ok(tensor.clone())
     } else {
         tensor.cast(DataType::F32)
+    }
+}
+
+fn masked(logits: &Tensor, mask: &Tensor) -> Result<Tensor> {
+    let &[rows, vocabulary] = logits.shape().dimensions() else {
+        return Err(Error::invalid_argument("generation logits"));
+    };
+    let &[_, words] = mask.shape().dimensions() else {
+        return Err(Error::invalid_argument("generation mask"));
+    };
+    let element_bits = i64::try_from(MASK_BITS).map_err(|_| Error::out_of_range("mask bits"))?;
+    let powers = capture::literal(logits.device(), |device| {
+        Tensor::from_vec(
+            device,
+            Shape::create([1, 1, element_bits])?,
+            iter::successors(Some(1.0_f32), |power| Some(power * 2.0))
+                .take(MASK_BITS)
+                .collect(),
+        )
+    })?;
+    let bits = mask
+        .unsqueeze(2)?
+        .div(&powers)?
+        .trunc()?
+        .remainder(&literal(mask, 2.0)?)?
+        .reshape([rows, words * element_bits])?
+        .narrow(1, 0, vocabulary)?;
+    let allowed = bits.greater(&literal(mask, 0.5)?)?;
+    let excluded = literal(logits, f32::NEG_INFINITY)?
+        .cast(logits.data_type())?
+        .expand(logits.shape().clone())?;
+    Tensor::where_select(&allowed, logits, &excluded)
+}
+
+pub(crate) const fn mask_width(vocabulary: usize) -> usize {
+    vocabulary.div_ceil(MASK_BITS)
+}
+
+pub(crate) fn extend_mask(mask: &mut Vec<f32>, allowed: Option<&[u32]>, width: usize) {
+    match allowed {
+        Some(allowed) => mask.extend(
+            allowed
+                .iter()
+                .flat_map(|word| {
+                    let [a, b, c, d] = word.to_le_bytes();
+                    [u16::from_le_bytes([a, b]), u16::from_le_bytes([c, d])]
+                })
+                .take(width)
+                .map(f32::from),
+        ),
+        None => mask.extend(iter::repeat_n(f32::from(u16::MAX), width)),
     }
 }
 

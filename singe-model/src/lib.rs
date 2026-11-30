@@ -15,6 +15,7 @@ pub mod processor;
 pub mod quantization;
 pub mod schema;
 pub mod source;
+pub mod structured;
 pub mod task;
 pub mod tune;
 

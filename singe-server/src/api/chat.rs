@@ -22,11 +22,12 @@ pub struct ChatCompletionRequest {
     pub logprobs: bool,
     /// How many likeliest alternatives to return with each token's log probability, in [0, 20]; it needs `logprobs`.
     pub top_logprobs: Option<usize>,
-    /// Tools the model may call; a non-empty list is refused with 400.
+    /// Tools the model may call, each `{"type": "function", "function": {"name", "description", "parameters"}}`, passed to the chat template as `tools`.
     pub tools: Option<Vec<Value>>,
-    /// Which tool the model must call; anything but `"none"` or `null` is refused with 400.
+    /// `"none"`, `"auto"`, `"required"`, or `{"type": "function", "function": {"name"}}`; `auto` when `tools` are given and `none` otherwise.
     pub tool_choice: Option<Value>,
-    /// The output's format; anything but `{"type": "text"}` is refused with 400.
+    pub parallel_tool_calls: Option<bool>,
+    /// The output's format: `{"type": "text"}`, `{"type": "json_object"}`, or `{"type": "json_schema", "json_schema": {"name", "schema", "strict"}}`, whose schema the output follows.
     pub response_format: Option<Value>,
     /// Arguments the chat template reads, such as Qwen3's `enable_thinking`.
     #[serde(default)]
@@ -45,12 +46,14 @@ pub struct ChatMessage {
     pub role: String,
     /// The message's text; a missing content is empty text.
     pub content: Option<MessageContent>,
-    /// A name for the message's author, which the server ignores.
+    /// A name for the message's author, or the tool a `tool` message comes from.
     pub name: Option<String>,
-    /// Tool calls an assistant message made; a non-empty list is refused with 400.
+    /// Tool calls an assistant message made, whose `arguments` are a JSON object or a string holding one.
     pub tool_calls: Option<Vec<Value>>,
-    /// The tool call a `tool` message answers, which the server ignores.
+    /// The tool call a `tool` message answers.
     pub tool_call_id: Option<String>,
+    #[serde(alias = "reasoning")]
+    pub reasoning_content: Option<String>,
 }
 
 /// A message's content, as a string or as a list of parts.
@@ -126,9 +129,9 @@ pub struct ChatChoice {
     pub index: usize,
     /// The generated message.
     pub message: AssistantMessage,
-    /// Why generation ended: `stop` at a stop token or string, `length` at the token limit.
+    /// Why generation ended: `stop` at a stop token or string, `length` at the token limit, `tool_calls` after calls the model chose to make.
     pub finish_reason: &'static str,
-    /// The log probabilities of the message's tokens, when the request asks for them.
+    /// The log probabilities of the message's tokens, its reasoning and reasoning markers included, when the request asks for them.
     pub logprobs: Option<ChatLogprobs>,
 }
 
@@ -168,8 +171,33 @@ pub struct TopLogprob {
 pub struct AssistantMessage {
     /// Always `assistant`.
     pub role: &'static str,
-    /// The generated text.
-    pub content: String,
+    /// The generated text outside reasoning and tool calls, `null` when the model only called tools.
+    pub content: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reasoning_content: Option<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub tool_calls: Vec<ToolCall>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct ToolCall {
+    pub id: String,
+    #[serde(rename = "type")]
+    pub kind: &'static str,
+    pub function: FunctionCall,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct FunctionCall {
+    pub name: String,
+    pub arguments: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct DeltaToolCall {
+    pub index: usize,
+    #[serde(flatten)]
+    pub call: ToolCall,
 }
 
 /// One server-sent event of a streamed chat completion.
@@ -213,6 +241,10 @@ pub struct Delta {
     /// Text to append to the message's content.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub content: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reasoning_content: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tool_calls: Option<Vec<DeltaToolCall>>,
 }
 
 impl ChatCompletionRequest {

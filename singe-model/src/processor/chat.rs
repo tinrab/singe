@@ -15,11 +15,19 @@ use crate::{
     source::Source,
 };
 
-/// One message of a conversation: its role, such as `user` or `assistant`, and its content.
+/// One message of a conversation: its role, such as `user` or `assistant`, its content, and what a chat template reads of an assistant's reasoning and tool calls and of a tool's result.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Message {
     pub role: String,
     pub content: Content,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reasoning_content: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tool_calls: Vec<JsonValue>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tool_call_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
 }
 
 impl Message {
@@ -28,6 +36,10 @@ impl Message {
         Self {
             role: role.to_owned(),
             content,
+            reasoning_content: None,
+            tool_calls: Vec::new(),
+            tool_call_id: None,
+            name: None,
         }
     }
 
@@ -127,6 +139,11 @@ impl ChatTemplate {
         }))
     }
 
+    #[must_use]
+    pub fn source(&self) -> &str {
+        &self.template
+    }
+
     /// Returns these special tokens under `template` instead, for a processor that renders some conversations through a template of its own.
     #[must_use]
     pub fn with_template(&self, template: &str) -> Self {
@@ -136,7 +153,7 @@ impl ChatTemplate {
         }
     }
 
-    /// Renders `messages`, ending with the start of the assistant's turn when `generation_prompt` is set, with `arguments` such as `enable_thinking` passed to the template.
+    /// Renders `messages`, ending with the start of the assistant's turn when `generation_prompt` is set, with `arguments` such as `enable_thinking` or `tools` passed to the template.
     ///
     /// # Errors
     ///

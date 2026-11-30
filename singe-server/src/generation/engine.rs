@@ -438,6 +438,14 @@ fn run<M: TextModel>(
 
                     running.remove(&token.sequence);
                 }
+                for failed in batch.take_failures() {
+                    if let Some(request) = running.remove(&failed.sequence) {
+                        request
+                            .events
+                            .send(GenerationEvent::Failed(failed.error.to_string()))
+                            .ok();
+                    }
+                }
             }
             Err(error) => {
                 // A failed step changes nothing, so every running request fails with it and leaves; a full cache parks sequences instead of failing.

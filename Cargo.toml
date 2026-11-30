@@ -149,6 +149,11 @@ nom = "8.0.0"
 nom_locate = "5.0.0"
 rustc_apfloat = "0.2.3"
 image = "0.25.10"
+llguidance = { version = "=1.9.1", default-features = false, features = [
+    "lark",
+    "referencing",
+    "ahash",
+] }
 minijinja = { version = "3.1.0", features = ["json", "loop_controls", "serde"] }
 minijinja-contrib = { version = "3.1.0", features = ["pycompat"] }
 bomboni_core = "0.5.1"

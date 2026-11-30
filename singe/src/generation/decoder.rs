@@ -1,6 +1,6 @@
 use crate::{
     error::{Error, Result},
-    generation::{PenaltySet, RunningBatch},
+    generation::{ConstraintSource, PenaltySet, RunningBatch},
     random::Generator,
     tensor::{SamplingOptions, Tensor},
 };
@@ -146,6 +146,7 @@ pub struct SequenceOptions {
     pub min_tokens: usize,
     pub penalties: PenaltySet,
     pub logprobs: Option<usize>,
+    pub constraint: Option<ConstraintSource>,
 }
 
 impl SequenceOptions {

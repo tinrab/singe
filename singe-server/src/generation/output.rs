@@ -1,8 +1,9 @@
-//! A request's generated text, piece by piece: its tokens detokenized, cut at its stop strings, without the stop token's own text.
+//! A request's generated text, piece by piece: its tokens detokenized, cut at its stop strings, without the stop token's own text, and split from the reasoning before it.
 
 use std::{collections::VecDeque, mem, time::Instant};
 
 use singe::generation::TokenLogprobs;
+use singe_model::structured::reasoning::{ReasoningMarkers, ReasoningStart};
 
 use crate::{
     error::{ApiError, ApiResult},
@@ -20,6 +21,10 @@ pub enum Piece {
         /// The tokens it came from, in order, without stop tokens.
         logprobs: Vec<LoggedToken>,
     },
+    Reasoning {
+        text: String,
+        logprobs: Vec<LoggedToken>,
+    },
     /// The last piece, with why the text ended.
     Finished(FinishReason),
 }
@@ -33,11 +38,12 @@ pub struct LoggedToken {
     pub logprobs: TokenLogprobs,
 }
 
-/// A whole output: its text, its tokens' log probabilities, and why it ended.
+/// A whole output: its text, its reasoning, its tokens' log probabilities, and why it ended.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Output {
     /// The text.
     pub text: String,
+    pub reasoning: String,
     /// The log probabilities of the tokens it came from, empty unless the request asks for them.
     pub logprobs: Vec<LoggedToken>,
     /// Why it ended.
@@ -59,6 +65,16 @@ pub struct TextGeneration {
     cached_tokens: usize,
     started: Instant,
     first_token: Option<Instant>,
+    reasoning: Option<ReasoningSplit>,
+}
+
+#[derive(Debug)]
+struct ReasoningSplit {
+    markers: ReasoningMarkers,
+    inside: bool,
+    started: bool,
+    held: String,
+    closed: bool,
 }
 
 impl TextGeneration {
@@ -84,7 +100,20 @@ impl TextGeneration {
             cached_tokens: 0,
             started: Instant::now(),
             first_token: None,
+            reasoning: None,
         }
+    }
+
+    #[must_use]
+    pub fn with_reasoning(mut self, markers: ReasoningMarkers, start: ReasoningStart) -> Self {
+        self.reasoning = Some(ReasoningSplit {
+            markers,
+            inside: start == ReasoningStart::Inside,
+            started: false,
+            held: String::new(),
+            closed: false,
+        });
+        self
     }
 
     /// Returns the next piece, or `None` after the last.
@@ -115,13 +144,20 @@ impl TextGeneration {
                     }
 
                     let added = self.detokenizer.push(token)?;
-                    let (text, stopped) = self.match_stops(added);
-                    if !text.is_empty() {
-                        self.push_text(text);
-                    }
+                    let stopped = match self.reasoning.as_ref() {
+                        Some(split) if split.is_marker(token) => {
+                            let marker = self.detokenizer.token_text(token)?;
+                            let before = added.strip_suffix(&marker).unwrap_or(&added).to_owned();
+                            let stopped = self.give(before);
+                            if let Some(split) = self.reasoning.as_mut() {
+                                split.cross(token);
+                            }
+                            stopped
+                        }
+                        _ => self.give(added),
+                    };
                     if stopped {
-                        self.pending.push_back(Piece::Finished(FinishReason::Stop));
-                        self.stream = None;
+                        self.stop();
                     }
                 }
                 Some(GenerationEvent::Joined { cached_tokens }) => {
@@ -129,7 +165,8 @@ impl TextGeneration {
                 }
                 Some(GenerationEvent::Finished(reason)) => {
                     let rest = self.detokenizer.finish()?;
-                    let (mut text, stopped) = self.match_stops(rest);
+                    let stopped = self.give(rest);
+                    let mut text = String::new();
                     if !stopped {
                         text.push_str(&self.stops.finish());
                     }
@@ -152,6 +189,37 @@ impl TextGeneration {
                 }
             }
         }
+    }
+
+    fn give(&mut self, text: String) -> bool {
+        let text = match self.reasoning.as_mut() {
+            Some(split) if split.inside => {
+                let reasoning = split.reasoning(&text);
+                if !reasoning.is_empty() {
+                    self.pending.push_back(Piece::Reasoning {
+                        text: reasoning,
+                        logprobs: mem::take(&mut self.logprobs),
+                    });
+                }
+                return false;
+            }
+            Some(split) if split.closed => {
+                let text = text.trim_start().to_owned();
+                split.closed = text.is_empty();
+                text
+            }
+            _ => text,
+        };
+        let (text, stopped) = self.match_stops(text);
+        if !text.is_empty() {
+            self.push_text(text);
+        }
+        stopped
+    }
+
+    fn stop(&mut self) {
+        self.pending.push_back(Piece::Finished(FinishReason::Stop));
+        self.stream = None;
     }
 
     fn match_stops(&mut self, text: String) -> (String, bool) {
@@ -177,6 +245,7 @@ impl TextGeneration {
     pub async fn collect(&mut self) -> ApiResult<Output> {
         let mut output = Output {
             text: String::new(),
+            reasoning: String::new(),
             logprobs: Vec::new(),
             reason: FinishReason::Length,
         };
@@ -184,6 +253,10 @@ impl TextGeneration {
             match piece {
                 Piece::Text { text, logprobs } => {
                     output.text.push_str(&text);
+                    output.logprobs.extend(logprobs);
+                }
+                Piece::Reasoning { text, logprobs } => {
+                    output.reasoning.push_str(&text);
                     output.logprobs.extend(logprobs);
                 }
                 Piece::Finished(reason) => output.reason = reason,
@@ -223,5 +296,40 @@ impl TextGeneration {
             elapsed_ms = elapsed.as_millis(),
             "generated"
         );
+    }
+}
+
+impl ReasoningSplit {
+    fn is_marker(&self, token: i64) -> bool {
+        token == self.markers.start || token == self.markers.end
+    }
+
+    fn cross(&mut self, marker: i64) {
+        self.inside = marker == self.markers.start;
+        self.started = false;
+        self.held.clear();
+        self.closed = !self.inside;
+    }
+
+    fn reasoning(&mut self, text: &str) -> String {
+        let text = if self.started {
+            text
+        } else {
+            text.trim_start()
+        };
+        if text.is_empty() {
+            return String::new();
+        }
+
+        self.started = true;
+        let kept = text.trim_end();
+        if kept.is_empty() {
+            self.held.push_str(text);
+            return String::new();
+        }
+
+        let given = format!("{}{kept}", mem::take(&mut self.held));
+        self.held.push_str(&text[kept.len()..]);
+        given
     }
 }

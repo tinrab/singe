@@ -7,7 +7,10 @@ use axum::{Json, extract::State};
 use crate::{
     api::tokenize::{DetokenizeRequest, DetokenizeResponse, TokenizeRequest, TokenizeResponse},
     error::{ApiError, ApiResult},
-    handler::{ApiJson, blocking, chat::messages},
+    handler::{
+        ApiJson, blocking,
+        chat::{messages, template_arguments},
+    },
     registry::Served,
 };
 
@@ -32,7 +35,8 @@ pub async fn tokenize(
             let format = Arc::clone(format);
             let conversation = messages(&conversation)?;
             let generation_prompt = request.add_generation_prompt.unwrap_or(true);
-            let arguments = request.chat_template_kwargs;
+            let arguments =
+                template_arguments(&request.chat_template_kwargs, request.tools.as_deref());
             blocking(move || {
                 let text = format.render(&conversation, generation_prompt, &arguments)?;
                 format.encode(&text, false)
