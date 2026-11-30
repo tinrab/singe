@@ -1,13 +1,13 @@
 //! A general matrix product as a reduction over the contraction dimension, for the cases no library covers.
 
 use singe_codegen::{
+    gpu::{Gpu, PerMultiprocessor, STATIC_SHARED_BYTES},
     ir::{AxisId, AxisKind, BinaryOp, Combiner, ElementType, NodeId},
     schedule::{
         Schedule,
         contraction::{FusedContraction, MMA_SPLIT_TILES},
         reduction_vector, size_values,
     },
-    target::{PerMultiprocessor, STATIC_SHARED_BYTES, Target},
 };
 
 use crate::{
@@ -36,12 +36,7 @@ use crate::{
 /// # Errors
 ///
 /// Returns an error if the operands are not floating-point or their shapes do not multiply.
-pub fn matmul(
-    data_type: DataType,
-    lhs: &Layout,
-    rhs: &Layout,
-    gpu: Target,
-) -> Result<LoweredKernel> {
+pub fn matmul(data_type: DataType, lhs: &Layout, rhs: &Layout, gpu: Gpu) -> Result<LoweredKernel> {
     contraction(
         data_type,
         &Lhs::plain(data_type, lhs),
@@ -117,7 +112,7 @@ pub fn contraction(
     lhs: &Lhs<'_>,
     weight: &Weight<'_>,
     epilogue: Option<&Epilogue<'_>>,
-    gpu: Target,
+    gpu: Gpu,
 ) -> Result<LoweredKernel> {
     // Integer products wrap, as PyTorch's CPU computes them, and Boolean ones have no meaning.
     let dequantized = !matches!(weight, Weight::Plain(_));
@@ -559,7 +554,7 @@ pub const DEQUANTIZED_MMA_ROWS: u64 = 9;
 const MMA_SPLIT_BLOCKS: PerMultiprocessor = PerMultiprocessor::new(32, 5);
 
 /// Returns the default schedule of a matmul: tensor cores for products of half-precision factors that fill their tiles, and otherwise, for contractions of at least 256 points, a warp per output with the widest vectors and parallel tiles that share the weight across rows and the inputs across columns, which the decoder benchmark's linears ran fastest under, and otherwise the row default.
-fn matmul_schedule(builder: &DomainKernel, dequantized: bool, gpu: Target) -> Schedule {
+fn matmul_schedule(builder: &DomainKernel, dequantized: bool, gpu: Gpu) -> Schedule {
     let (mma_blocks, split_blocks) = (gpu.count(MMA_BLOCKS), gpu.count(MMA_SPLIT_BLOCKS));
     // Products of half-precision factors with at least 16 rows and columns run on tensor cores, in the largest tiles that still give the GPU `MMA_BLOCKS` blocks, or the smallest tiles.
     // A dequantized weight costs its decoding more than the product, so its tile spans every row, up to 128, and each block decodes its columns once.

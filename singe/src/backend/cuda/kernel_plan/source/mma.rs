@@ -1,7 +1,7 @@
 // A tensor-core matmul of half-precision operands, after LeetCUDA's staged `mma.sync` HGEMM, with `F32` accumulators, edge tiles, and batches.
 
 use singe_codegen::{
-    emit::cuda_c::spelling::store_expression, schedule::contraction, target::PerMultiprocessor,
+    emit::cuda_c::spelling::store_expression, gpu::PerMultiprocessor, schedule::contraction,
 };
 
 use serde::{Deserialize, Serialize};

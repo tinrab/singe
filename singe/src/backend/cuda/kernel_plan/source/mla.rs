@@ -5,7 +5,7 @@
 
 use std::f32::consts::LOG2_E;
 
-use singe_codegen::target::PerMultiprocessor;
+use singe_codegen::gpu::PerMultiprocessor;
 
 use crate::{
     backend::{

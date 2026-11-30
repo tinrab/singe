@@ -5,7 +5,7 @@ use std::{
 };
 
 use serde_json::{Value, json};
-use singe_cuda::architecture::GpuArchitecture;
+use singe_cuda::architecture::{ComputeCapability, GpuArchitecture};
 
 use crate::{
     backend::{
@@ -637,7 +637,7 @@ fn test_dependent_launch_is_safe_because_a_kernel_waits() {
     let Some((architecture, _lock)) = target() else {
         return;
     };
-    if architecture.compute_capability() < (9, 0) {
+    if architecture.compute_capability() < ComputeCapability::new(9, 0) {
         return;
     }
     // A large product a softmax and another product then read.

@@ -289,7 +289,7 @@ struct Binding {
 }
 
 /// One location a multicast access reaches: an allocation and the offset in it.
-pub(crate) struct Target {
+pub(crate) struct MulticastTarget {
     pub(crate) base: u64,
     pub(crate) offset: usize,
 }
@@ -1088,7 +1088,7 @@ impl Memory {
         size: usize,
         alignment: usize,
         actor: Option<Actor>,
-    ) -> Result<Vec<Target>> {
+    ) -> Result<Vec<MulticastTarget>> {
         if !address.is_multiple_of(alignment as u64) {
             return Err(ExecutionError::Memory("misaligned address".into()));
         }
@@ -1140,7 +1140,7 @@ impl Memory {
                             "device {device} has no memory bound at this multicast address"
                         ))
                     })?;
-                Ok(Target {
+                Ok(MulticastTarget {
                     base: binding.physical,
                     offset: usize::try_from(binding.offset + offset - binding.start)
                         .map_err(|_| ExecutionError::Memory("address overflow".into()))?,
@@ -1150,7 +1150,7 @@ impl Memory {
     }
 
     /// Reads `size` bytes of one multicast target.
-    pub(crate) fn read_target(&self, target: &Target, size: usize) -> Result<&[u8]> {
+    pub(crate) fn read_target(&self, target: &MulticastTarget, size: usize) -> Result<&[u8]> {
         let allocation = &self.allocations[&target.base];
         if !allocation
             .initialized
@@ -1162,7 +1162,7 @@ impl Memory {
     }
 
     /// Writes `bytes` into one multicast target.
-    pub(crate) fn write_target(&mut self, target: &Target, bytes: &[u8]) {
+    pub(crate) fn write_target(&mut self, target: &MulticastTarget, bytes: &[u8]) {
         let allocation = self
             .allocations
             .get_mut(&target.base)

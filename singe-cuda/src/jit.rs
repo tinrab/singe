@@ -741,7 +741,7 @@ mod tests {
     #[test]
     fn test_native_ptx_load_with_scalar_options_and_output_buffers() -> Result<()> {
         use crate::{
-            device::DeviceAttribute,
+            architecture::ComputeCapability,
             module::LaunchConfig,
             nvrtc::{CompileOptions, OutputKind, Program},
             stream::StreamOptions,
@@ -750,12 +750,7 @@ mod tests {
 
         let test_device = testing::bootstrap()?;
         let context = test_device.context();
-        let major = context
-            .device()
-            .attribute(DeviceAttribute::ComputeCapabilityMajor)?;
-        let minor = context
-            .device()
-            .attribute(DeviceAttribute::ComputeCapabilityMinor)?;
+        let ComputeCapability { major, minor } = context.device().compute_capability()?;
         let target = format!("--gpu-architecture=compute_{major}{minor}");
         let program = Program::from_source("extern \"C\" __global__ void noop() {}");
         program.compile(&CompileOptions::new().raw_option(&target))?;

@@ -1,10 +1,10 @@
 use singe_codegen::{
     abi::Bindings,
+    gpu::Gpu,
     ir::{
         Access, AxisKind, BinaryOp, Combiner, ElementType, Expr, Kernel, Literal, OperandRole, Size,
     },
     schedule::{Schedule, space::candidates},
-    target::Target,
 };
 
 use crate::{
@@ -490,7 +490,7 @@ fn test_column_schedules_match_the_interpreter_on_outer_reductions() {
             &lowered.kernel,
             &lowered.bindings.sizes,
             false,
-            Target::new((8, 0), None),
+            Gpu::default(),
         )
         .into_iter()
         .filter(|schedule| matches!(schedule, Schedule::Columns { .. }))
@@ -548,7 +548,7 @@ fn test_argument_reductions_match_the_interpreter_under_every_schedule() {
                 &lowered.kernel,
                 &lowered.bindings.sizes,
                 false,
-                Target::new((8, 0), None),
+                Gpu::default(),
             );
             assert!(!schedules.is_empty());
             for schedule in schedules {

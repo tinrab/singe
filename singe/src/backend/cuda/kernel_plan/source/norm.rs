@@ -4,7 +4,7 @@ use std::iter;
 
 use singe_codegen::{
     emit::cuda_c::spelling::{load_expression, store_expression},
-    target::PerMultiprocessor,
+    gpu::PerMultiprocessor,
 };
 
 use crate::{

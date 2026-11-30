@@ -25,7 +25,7 @@ use singe_codegen::{emit::EmitError, interpret::InterpretError, schedule::Schedu
 #[cfg(feature = "cuda")]
 use singe_cublas::error::Error as CublasError;
 #[cfg(feature = "cuda")]
-use singe_cuda::error::Error as CudaError;
+use singe_cuda::{architecture::ComputeCapability, error::Error as CudaError};
 #[cfg(feature = "cuda")]
 use singe_cudnn::error::Error as CudnnError;
 #[cfg(feature = "cuda")]
@@ -724,6 +724,10 @@ pub struct ExportFailure {
 pub enum ExportFailureReason {
     #[error("no allowed provider runs it")]
     NoProvider,
-    #[error("it needs compute capability {}.{}, which {target} lacks", minimum.0, minimum.1)]
-    ComputeCapability { minimum: (u32, u32), target: String },
+    #[cfg(feature = "cuda")]
+    #[error("it needs compute capability {minimum}, which {target} lacks")]
+    ComputeCapability {
+        minimum: ComputeCapability,
+        target: String,
+    },
 }

@@ -6,6 +6,7 @@ use singe_codegen::{
     ir::{ElementType, Kernel, Literal, OperandRole},
     schedule::{Schedule, ScheduleKind, parallel_tile, tile_schedule},
 };
+use singe_cuda::architecture::ComputeCapability;
 
 use crate::{
     backend::cuda::{
@@ -78,7 +79,7 @@ pub fn plan_kernel(
     let tile = context.language == KernelLanguage::TileIr
         && context
             .target
-            .is_none_or(|target| target.compute_capability() >= (8, 0));
+            .is_none_or(|target| target.compute_capability() >= ComputeCapability::new(8, 0));
     if matches!(
         schedule,
         Schedule::Elements { .. }

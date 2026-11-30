@@ -11,7 +11,6 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
 };
 
-use singe_codegen::target::Target;
 use singe_cufft::{plan::Plan, types::TransformType};
 
 use singe_cublas::{context::Context as CublasContext, lt::context::Context as CublasLtContext};
@@ -209,13 +208,6 @@ impl CudaRuntime {
 
     pub(crate) const fn multiprocessors(&self) -> u32 {
         self.multiprocessors
-    }
-
-    pub(crate) fn target(&self) -> Target {
-        Target::new(
-            self.architecture.compute_capability(),
-            Some(self.multiprocessors),
-        )
     }
 
     /// Returns the actual CUDA context retained by this runtime.

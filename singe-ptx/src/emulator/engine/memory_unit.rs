@@ -7,7 +7,9 @@ use crate::{
         execution_error::ExecutionError,
         integer,
         ir::{self, AddressConversion, Atomic, MemoryOperation, MulticastAccess},
-        memory::{Memory, Target, WINDOW_BYTES, Window, canonical_address, generic_address},
+        memory::{
+            Memory, MulticastTarget, WINDOW_BYTES, Window, canonical_address, generic_address,
+        },
         numeric::{self, mask},
     },
 };
@@ -133,11 +135,11 @@ impl Engine {
                     bytes * count,
                     Some(self.actor(lane)),
                 )?;
-                let element = |target: &Target, index: usize| Target {
+                let element = |target: &MulticastTarget, index: usize| MulticastTarget {
                     base: target.base,
                     offset: target.offset + index * bytes,
                 };
-                let read = |global: &Memory, location: &Target| -> Result<u128> {
+                let read = |global: &Memory, location: &MulticastTarget| -> Result<u128> {
                     let mut value = [0; 16];
                     value[..bytes].copy_from_slice(global.read_target(location, bytes)?);
                     Ok(u128::from_le_bytes(value))

@@ -1,11 +1,11 @@
 use crate::{
     emit::{EMITTER_VERSION, EmitError, EntryLinkage, IndexWidth, KernelSource, cuda_c},
+    gpu::Gpu,
     ir::{Access, AxisKind, BinaryOp, Combiner, ElementType, Kernel, OperandRole, Size, UnaryOp},
     schedule::{
         Launch, Schedule, ScheduleError, ThreadSchedule, element_schedule, reduction_vector,
         space::candidates,
     },
-    target::Target,
 };
 
 /// Builds `out[row] = x[row, :] / sum(exp(x[row, :]))` for BF16 rows of an argument width.
@@ -522,7 +522,7 @@ fn emitted_corpus() -> String {
     let mut corpus = String::new();
     for kernel in &kernels {
         let sizes = vec![64; kernel.argument_sizes().count()];
-        for schedule in candidates(kernel, &sizes, false, Target::new((8, 0), None))
+        for schedule in candidates(kernel, &sizes, false, Gpu::default())
             .into_iter()
             .filter_map(Schedule::thread)
         {

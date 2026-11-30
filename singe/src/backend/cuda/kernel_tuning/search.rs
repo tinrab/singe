@@ -14,7 +14,7 @@ use singe_codegen::{
 
 use crate::{
     backend::cuda::{
-        codegen::{KernelArtifact, KernelDescription, emit_kernel},
+        codegen::{KernelArtifact, KernelDescription, PlanningContext, emit_kernel},
         kernel_tuning::measure::{KernelBench, median},
         runtime::runtime_for_device,
         tuning::{CandidateFailure, Comparison, FailureStage},
@@ -104,7 +104,12 @@ pub fn tune(
     let reference = bench.outputs(&reference_kernel)?;
     let runtime = runtime_for_device(device)?;
     let mut schedules = vec![default];
-    for schedule in candidates(kernel, &bindings.sizes, options.tile, runtime.target()) {
+    for schedule in candidates(
+        kernel,
+        &bindings.sizes,
+        options.tile,
+        PlanningContext::for_runtime(&runtime).gpu(),
+    ) {
         if !schedules.contains(&schedule) {
             schedules.push(schedule);
         }

@@ -2,8 +2,8 @@ use std::slice;
 
 use singe_codegen::{
     emit::cuda_c::spelling::{combiner_tag, identity, load_expression, store_expression},
+    gpu::PerMultiprocessor,
     ir::Combiner,
-    target::PerMultiprocessor,
 };
 
 use crate::{

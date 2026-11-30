@@ -9,9 +9,9 @@ pub mod space;
 use thiserror::Error;
 
 use crate::{
+    gpu::MAX_SHARED_BYTES,
     ir::{AxisId, AxisKind, Expr, Kernel, Size},
     schedule::contraction::{Contraction, FusedContraction},
-    target::MAX_SHARED_BYTES,
 };
 
 /// How threads cover a kernel's iteration domain.

@@ -1,6 +1,6 @@
 use singe_codegen::emit::KernelSource;
 use singe_cuda::{
-    architecture::GpuArchitecture,
+    architecture::{ComputeCapability, GpuArchitecture},
     dim::Dim3,
     module::{KernelParameters, LaunchConfig},
 };
@@ -144,7 +144,7 @@ pub struct KernelArtifact {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 pub struct CompileRequirements {
     // The lowest compute capability whose instructions the code uses, such as 8.0 for half-precision `mma.sync`.
-    pub minimum_capability: Option<(u32, u32)>,
+    pub minimum_capability: Option<ComputeCapability>,
     // Whether the code uses instructions of one architecture only, which compile for the `a` variant of the device's target, such as `sm_120a`.
     pub architecture_specific: bool,
 }
@@ -152,13 +152,13 @@ pub struct CompileRequirements {
 impl CompileRequirements {
     // The requirements of code that runs `mma.sync` m16n8k16 on `F16` or `BF16` operands.
     pub const TENSOR_CORES: Self = Self {
-        minimum_capability: Some((8, 0)),
+        minimum_capability: Some(ComputeCapability::new(8, 0)),
         architecture_specific: false,
     };
 
     // The requirements of code that runs Blackwell's `tcgen05`, which only architecture-specific targets assemble.
     pub const TENSOR_ENGINE: Self = Self {
-        minimum_capability: Some((10, 0)),
+        minimum_capability: Some(ComputeCapability::new(10, 0)),
         architecture_specific: true,
     };
 }

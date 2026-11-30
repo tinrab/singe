@@ -11,6 +11,7 @@ use std::{
 };
 
 use singe_codegen::schedule::space::operand_lengths;
+use singe_cuda::architecture::ComputeCapability;
 
 use crate::{
     backend::{
@@ -650,7 +651,7 @@ impl<'a> Tuning<'a> {
             && runtime_for_device(self.device)?
                 .architecture()
                 .compute_capability()
-                >= (9, 0)
+                >= ComputeCapability::new(9, 0)
         {
             whole.push(WholeChoice {
                 key: dependent_launch_key(&analysis.ir),

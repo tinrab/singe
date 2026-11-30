@@ -1,5 +1,7 @@
 use std::{collections::HashMap, iter};
 
+use singe_cuda::architecture::ComputeCapability;
+
 use crate::{
     backend::{
         cuda::{
@@ -1219,7 +1221,7 @@ fn test_kernels_compile_for_their_requirements_or_say_why_not() {
     };
     // A capability no device has names the kernel and what it needs.
     let mut impossible = plan();
-    impossible.kernel.requirements.minimum_capability = Some((99, 0));
+    impossible.kernel.requirements.minimum_capability = Some(ComputeCapability::new(99, 0));
     let error = kernel_plan::run(&impossible, &[&input])
         .unwrap_err()
         .to_string();

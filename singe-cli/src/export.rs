@@ -42,7 +42,7 @@ use singe_model::{
 use tracing_subscriber::EnvFilter;
 
 #[derive(Clone, Copy, PartialEq, Eq, ValueEnum)]
-enum Target {
+enum ExportTarget {
     Cuda,
     Onnx,
 }
@@ -79,7 +79,7 @@ impl From<Level> for TuneLevel {
 pub struct ExportArguments {
     /// `cuda` writes a C++ program; `onnx` writes `model.onnx`.
     #[arg(long, value_enum)]
-    target: Target,
+    target: ExportTarget,
     /// An ONNX file, with its external data beside it.
     #[arg(long, conflicts_with = "model", required_unless_present = "model")]
     file: Option<PathBuf>,
@@ -413,8 +413,8 @@ pub fn export(arguments: &ExportArguments) -> Result<()> {
     }
 
     match arguments.target {
-        Target::Onnx => export_onnx(arguments),
-        Target::Cuda => export_cuda(arguments),
+        ExportTarget::Onnx => export_onnx(arguments),
+        ExportTarget::Cuda => export_cuda(arguments),
     }
 }
 

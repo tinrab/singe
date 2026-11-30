@@ -4,6 +4,7 @@
 //! Every candidate launches for the given argument sizes; an emitter may still reject one, which the tuner skips.
 
 use crate::{
+    gpu::Gpu,
     ir::{AxisId, AxisKind, BinaryOp, Expr, Kernel, Literal, NodeId},
     schedule::{
         MAX_TILE, Schedule,
@@ -11,14 +12,13 @@ use crate::{
         parallel_tile::tiled_axes,
         reduces_contiguously, reduction_vector, size_values, vector_width,
     },
-    target::Target,
 };
 
-/// Returns the schedules to measure for `kernel` when its argument sizes take the values in `arguments` on `target`, with tile schedules when `tile` holds.
+/// Returns the schedules to measure for `kernel` when its argument sizes take the values in `arguments` on `gpu`, with tile schedules when `tile` holds.
 ///
 /// Returns nothing when `arguments` does not match the kernel.
 #[must_use]
-pub fn candidates(kernel: &Kernel, arguments: &[u64], tile: bool, target: Target) -> Vec<Schedule> {
+pub fn candidates(kernel: &Kernel, arguments: &[u64], tile: bool, gpu: Gpu) -> Vec<Schedule> {
     let Ok(sizes) = size_values(kernel, arguments) else {
         return Vec::new();
     };
@@ -37,7 +37,7 @@ pub fn candidates(kernel: &Kernel, arguments: &[u64], tile: bool, target: Target
     let mut schedules = Vec::new();
     if has_reduction {
         // `mma.sync` tiles for contractions of half-precision factors, from 16 rows to tiles that cover the rows, with the contraction split between blocks; which split pays depends on how many blocks the GPU holds.
-        if target.tensor_cores
+        if gpu.tensor_cores
             && let Some(contraction) = FusedContraction::of(kernel)
         {
             let rows = sizes[kernel.axes[contraction.rows.0].extent.0];
@@ -54,7 +54,7 @@ pub fn candidates(kernel: &Kernel, arguments: &[u64], tile: bool, target: Target
                 }
 
                 for n in [32, 64, 128] {
-                    if contraction.shared_bytes(kernel, m, n, k) > target.max_shared_bytes {
+                    if contraction.shared_bytes(kernel, m, n, k) > gpu.max_shared_bytes {
                         continue;
                     }
 

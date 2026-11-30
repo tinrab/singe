@@ -10,6 +10,7 @@ mod writer;
 
 use std::sync::Arc;
 
+use singe_cuda::architecture::ComputeCapability;
 pub use singe_cuda::architecture::GpuArchitecture;
 
 use self::builder::build_program;
@@ -302,7 +303,7 @@ impl CudaExport {
         program.library_table = self.library_table;
         program.decoding.clone_from(&self.decoding);
         // A record decides, for targets that have the instructions.
-        if self.target.compute_capability() >= (9, 0)
+        if self.target.compute_capability() >= ComputeCapability::new(9, 0)
             && let Some(records) = planner.context().records()
             && records.get(&dependent_launch_key(&ir)) == Some(TunedChoice::DependentLaunch)
         {

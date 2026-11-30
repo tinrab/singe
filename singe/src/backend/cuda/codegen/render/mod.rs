@@ -2,7 +2,7 @@ use std::iter;
 
 use singe_codegen::{
     emit::{EntryLinkage, KernelSource, SourceLanguage, SourceParameter},
-    target::STATIC_SHARED_BYTES,
+    gpu::STATIC_SHARED_BYTES,
 };
 
 use crate::{

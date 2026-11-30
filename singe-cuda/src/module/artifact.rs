@@ -9,8 +9,8 @@ pub use oxide_artifacts::{
 };
 
 use crate::{
+    architecture::ComputeCapability,
     context::Context,
-    device::DeviceAttribute,
     error::{Error, Result, Status},
     jit::JitOptions,
     kernel::launch::{KernelSignature, PreparedLaunch},
@@ -184,10 +184,10 @@ impl ArtifactLibrary {
     /// Image-compatibility failures try the next candidate; if every candidate fails, the last such error is returned.
     /// Other loading or policy-finalization failures return immediately.
     pub fn load(&self, context: &Arc<Context>, name: &str) -> Result<Module> {
-        let capability = capability(context)?;
+        let capability = context.device().compute_capability()?;
         let mut candidates = Vec::new();
         for bundle in self.bundles.iter().filter(|bundle| bundle.name == name) {
-            let Some(target) = Target::parse(&bundle.target) else {
+            let Some(target) = ArtifactTarget::parse(&bundle.target) else {
                 continue;
             };
             for payload in &bundle.payloads {
@@ -225,32 +225,18 @@ impl ArtifactLibrary {
         }
         Err(last_error.unwrap_or_else(|| Error::NoCompatibleArtifact {
             name: name.to_owned().into(),
-            major: capability.0,
-            minor: capability.1,
+            capability,
         }))
     }
 }
 
-fn capability(context: &Context) -> Result<(u32, u32)> {
-    let major = context
-        .device()
-        .attribute(DeviceAttribute::ComputeCapabilityMajor)?;
-    let minor = context
-        .device()
-        .attribute(DeviceAttribute::ComputeCapabilityMinor)?;
-    Ok((
-        u32::try_from(major).map_err(|_| Error::out_of_range("compute capability major"))?,
-        u32::try_from(minor).map_err(|_| Error::out_of_range("compute capability minor"))?,
-    ))
-}
-
 #[derive(Debug, Clone, Copy)]
-struct Target {
-    capability: (u32, u32),
+struct ArtifactTarget {
+    capability: ComputeCapability,
     suffix: Option<char>,
 }
 
-impl Target {
+impl ArtifactTarget {
     fn parse(target: &str) -> Option<Self> {
         let target = target
             .strip_prefix("sm_")
@@ -268,18 +254,18 @@ impl Target {
             _ => return None,
         };
         Some(Self {
-            capability: (code / 10, code % 10),
+            capability: ComputeCapability::new(code / 10, code % 10),
             suffix,
         })
     }
 
-    fn is_candidate(self, device: (u32, u32), kind: ImageKind) -> bool {
+    fn is_candidate(self, device: ComputeCapability, kind: ImageKind) -> bool {
         match self.suffix {
             Some('a') => self.capability == device,
-            Some('f') => self.capability.0 == device.0 && self.capability <= device,
+            Some('f') => self.capability.major == device.major && self.capability <= device,
             _ => {
                 self.capability <= device
-                    && (kind == ImageKind::Ptx || self.capability.0 == device.0)
+                    && (kind == ImageKind::Ptx || self.capability.major == device.major)
             }
         }
     }
@@ -356,8 +342,8 @@ fn load_with_policy(
         architecture::GpuArchitecture,
         nvjitlink::{InputType, LinkOptions, Linker},
     };
-    let (major, minor) = capability(context)?;
-    let suffix = Target::parse(&image.metadata.target)
+    let ComputeCapability { major, minor } = context.device().compute_capability()?;
+    let suffix = ArtifactTarget::parse(&image.metadata.target)
         .and_then(|target| target.suffix)
         .map_or(String::new(), |suffix| suffix.to_string());
     let architecture: GpuArchitecture = format!("sm_{major}{minor}{suffix}").parse()?;

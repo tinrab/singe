@@ -9,7 +9,7 @@
 
 pub mod abi;
 pub mod emit;
+pub mod gpu;
 pub mod interpret;
 pub mod ir;
 pub mod schedule;
-pub mod target;

@@ -4,8 +4,8 @@ use singe_codegen::{
     emit::cuda_c::spelling::{
         combiner_tag, compute_type, identity, load_expression, store_expression,
     },
+    gpu::PerMultiprocessor,
     ir::{Combiner, ElementType},
-    target::PerMultiprocessor,
 };
 
 use crate::{

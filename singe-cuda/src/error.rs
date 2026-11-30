@@ -11,13 +11,13 @@ use oxide_artifacts::ArtifactError;
 use singe_cuda_sys::runtime;
 use thiserror::Error;
 
-use crate::kernel::launch::LaunchContractError;
 #[cfg(feature = "nvjitlink_13_4")]
 use crate::nvjitlink::Status as NvJitLinkStatus;
 #[cfg(feature = "nvrtc_13_4")]
 use crate::nvrtc::Status as NvrtcStatus;
 #[cfg(feature = "nvvm_13_4")]
 use crate::nvvm::Status as NvvmStatus;
+use crate::{architecture::ComputeCapability, kernel::launch::LaunchContractError};
 
 singe_core::wrapper_status! {
     library = "cuda",
@@ -345,16 +345,12 @@ pub enum Error {
     },
 
     /// No embedded artifact with the requested name matches the target compute capability.
-    #[error(
-        "no compatible embedded artifact named `{name}` for compute capability {major}.{minor}"
-    )]
+    #[error("no compatible embedded artifact named `{name}` for compute capability {capability}")]
     NoCompatibleArtifact {
         /// Requested embedded artifact name.
         name: Cow<'static, str>,
-        /// Target compute capability major component.
-        major: u32,
-        /// Target compute capability minor component.
-        minor: u32,
+        /// Target compute capability.
+        capability: ComputeCapability,
     },
 
     /// Embedded artifact selection, decoding, or loading failed.

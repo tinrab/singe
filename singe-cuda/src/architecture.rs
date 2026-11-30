@@ -7,6 +7,30 @@ use std::{
 
 use crate::error::Error;
 
+/// A compute capability, such as 8.6, which orders by major version, then minor.
+/// Display writes it as `major.minor`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct ComputeCapability {
+    /// The major version, such as 8 for 8.6.
+    pub major: u32,
+    /// The minor version, such as 6 for 8.6.
+    pub minor: u32,
+}
+
+impl ComputeCapability {
+    /// Returns the capability `major.minor`.
+    #[must_use]
+    pub const fn new(major: u32, minor: u32) -> Self {
+        Self { major, minor }
+    }
+}
+
+impl Display for ComputeCapability {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        write!(f, "{}.{}", self.major, self.minor)
+    }
+}
+
 macro_rules! architectures {
     ($($variant:ident => $target:literal),* $(,)?) => {
         /// CUDA compilation target names accepted by Singe's compiler wrappers.
@@ -28,15 +52,15 @@ macro_rules! architectures {
                 }
             }
 
-            // The compute capability the target names, such as 12.0 for `sm_120a`.
-            pub fn compute_capability(self) -> (u32, u32) {
+            /// Returns the compute capability the target names, such as 12.0 for `sm_120a`.
+            pub fn compute_capability(self) -> ComputeCapability {
                 let name = self.to_string();
                 let digits = name
                     .split_once('_')
                     .map_or(name.as_str(), |(_, version)| version)
                     .trim_end_matches(|character: char| character.is_ascii_alphabetic());
                 let (major, minor) = digits.split_at(digits.len() - 1);
-                (
+                ComputeCapability::new(
                     major.parse().expect("every target names a major version"),
                     minor.parse().expect("every target names a minor version"),
                 )

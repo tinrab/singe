@@ -11,6 +11,7 @@ use singe_cuda_sys::driver;
 use thiserror::Error;
 
 use crate::{
+    architecture::ComputeCapability,
     context::Context,
     device::DeviceAttribute,
     dim::Dim3,
@@ -182,8 +183,8 @@ pub struct LaunchRequirements {
     pub block: BlockRequirement,
     /// Kernel-specific dynamic shared-memory byte requirements per block.
     pub shared_memory: SharedMemoryRequirement,
-    /// Minimum device compute capability as `(major, minor)`, or `None` for no additional minimum.
-    pub min_compute_capability: Option<(u32, u32)>,
+    /// Minimum device compute capability, or `None` for no additional minimum.
+    pub min_compute_capability: Option<ComputeCapability>,
     /// Required cluster dimensions in blocks, or `None` for no signature-specific cluster shape.
     /// Native kernel requirements still apply.
     pub cluster: Option<Dim3>,
@@ -310,12 +311,12 @@ pub enum LaunchContractError {
         actual: usize,
     },
     /// The device's compute capability is below the kernel's required minimum.
-    #[error("compute capability {actual:?} is below {required:?}")]
+    #[error("compute capability {actual} is below {required}")]
     Architecture {
-        /// Minimum compute capability as `(major, minor)`.
-        required: (u32, u32),
-        /// Device compute capability as `(major, minor)`.
-        actual: (u32, u32),
+        /// Minimum compute capability.
+        required: ComputeCapability,
+        /// Device compute capability.
+        actual: ComputeCapability,
     },
     /// Configured cluster dimensions disagree with the signature or native kernel requirement.
     #[error("cluster dimensions {actual:?} do not satisfy {required:?}")]
@@ -810,16 +811,7 @@ fn validate_kernel_geometry(
     }
 
     if let Some(minimum) = required.min_compute_capability {
-        let actual = (
-            to_u32(
-                device.attribute(DeviceAttribute::ComputeCapabilityMajor)?,
-                "native attribute",
-            )?,
-            to_u32(
-                device.attribute(DeviceAttribute::ComputeCapabilityMinor)?,
-                "native attribute",
-            )?,
-        );
+        let actual = device.compute_capability()?;
         if actual < minimum {
             return Err(LaunchContractError::Architecture {
                 required: minimum,

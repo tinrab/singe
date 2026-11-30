@@ -8,7 +8,7 @@ use std::{
 };
 
 use sha2::{Digest, Sha256};
-use singe_codegen::target::STATIC_SHARED_BYTES;
+use singe_codegen::gpu::STATIC_SHARED_BYTES;
 use singe_cuda::{
     architecture::GpuArchitecture,
     jit::JitOptions,
@@ -115,13 +115,13 @@ impl CudaRuntime {
         }
 
         let requirements = kernel.requirements;
-        if let Some((major, minor)) = requirements.minimum_capability
-            && self.architecture().compute_capability() < (major, minor)
+        if let Some(minimum) = requirements.minimum_capability
+            && self.architecture().compute_capability() < minimum
         {
             return Err(Error::unsupported_operation_with_details(
                 "cuda kernel launch",
                 format!(
-                    "kernel `{name}` needs compute capability {major}.{minor}, but the device is {}",
+                    "kernel `{name}` needs compute capability {minimum}, but the device is {}",
                     self.architecture()
                 ),
             ));

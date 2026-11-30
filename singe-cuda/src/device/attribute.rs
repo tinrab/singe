@@ -4,8 +4,10 @@ use singe_cuda_sys::driver;
 
 use super::Device;
 use crate::{
+    architecture::ComputeCapability,
     error::{Error, Result},
     try_ffi,
+    utility::to_u32,
 };
 
 singe_core::native_enum! {
@@ -363,6 +365,24 @@ impl Device {
             ))?;
         }
         Ok(value)
+    }
+
+    /// Returns the device's compute capability, such as 12.0.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the driver cannot query either part of the capability.
+    pub fn compute_capability(self) -> Result<ComputeCapability> {
+        Ok(ComputeCapability::new(
+            to_u32(
+                self.attribute(DeviceAttribute::ComputeCapabilityMajor)?,
+                "compute capability major",
+            )?,
+            to_u32(
+                self.attribute(DeviceAttribute::ComputeCapabilityMinor)?,
+                "compute capability minor",
+            )?,
+        ))
     }
 }
 

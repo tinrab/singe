@@ -3,8 +3,8 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use singe_codegen::{abi::Bindings, ir::Kernel, schedule::Schedule, target::Target};
-use singe_cuda::architecture::GpuArchitecture;
+use singe_codegen::{abi::Bindings, gpu::Gpu, ir::Kernel, schedule::Schedule};
+use singe_cuda::architecture::{ComputeCapability, GpuArchitecture};
 
 use crate::{
     backend::cuda::{
@@ -53,11 +53,22 @@ impl PlanningContext {
         }
     }
 
-    pub fn gpu(&self) -> Target {
-        let capability = self
-            .target
-            .map_or((8, 6), GpuArchitecture::compute_capability);
-        Target::new(capability, self.multiprocessors)
+    #[must_use]
+    pub fn gpu(&self) -> Gpu {
+        // A GPU of unknown size plans as one of a single multiprocessor.
+        let multiprocessors = self.multiprocessors.unwrap_or(1).max(1);
+        let Some(architecture) = self.target else {
+            return Gpu {
+                multiprocessors,
+                ..Gpu::default()
+            };
+        };
+        let capability = architecture.compute_capability();
+        Gpu {
+            tensor_cores: capability >= ComputeCapability::new(8, 0),
+            multiprocessors,
+            max_shared_bytes: max_shared_bytes(capability),
+        }
     }
 
     // The records that hold for this context's target, which are none when they were measured on another architecture, which `check_records` refuses first.
@@ -161,4 +172,16 @@ impl KernelRecorder {
         drop(planned);
         Ok(())
     }
+}
+
+// The CUDA programming guide's shared memory per block for each compute capability, rounded down to 16 KiB.
+const fn max_shared_bytes(capability: ComputeCapability) -> u64 {
+    let kib = match (capability.major, capability.minor) {
+        (7, 5) => 64,
+        (8, 0 | 7) => 160,
+        (9, 0) | (10 | 11, _) => 224,
+        (major, _) if major < 7 => 48,
+        _ => 96,
+    };
+    kib * 1024
 }

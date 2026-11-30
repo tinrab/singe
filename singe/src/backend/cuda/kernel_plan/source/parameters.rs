@@ -4,8 +4,8 @@
 use std::fmt::Write as _;
 
 use serde::{Deserialize, Serialize};
-use singe_codegen::target::STATIC_SHARED_BYTES;
-use singe_cuda::architecture::GpuArchitecture;
+use singe_codegen::gpu::STATIC_SHARED_BYTES;
+use singe_cuda::architecture::{ComputeCapability, GpuArchitecture};
 
 use crate::{
     backend::cuda::{
@@ -177,7 +177,8 @@ pub enum KernelParameters {
 
 // The threads a target's SM holds at once, which bounds how many blocks of a size fit on one.
 fn threads_per_sm(target: GpuArchitecture) -> u32 {
-    match target.compute_capability() {
+    let ComputeCapability { major, minor } = target.compute_capability();
+    match (major, minor) {
         (7, 5) => 1024,
         (8, 6 | 7 | 9) | (10, 1) | (11, 0) | (12, _) => 1536,
         _ => 2048,
@@ -193,7 +194,7 @@ pub fn min_blocks_per_sm(target: Option<GpuArchitecture>, threads: usize) -> Opt
 
 // Whether `target` assembles 256-bit loads, as `ptxas` does from `sm_100` on, including `sm_120`.
 pub fn has_wide_loads(target: Option<GpuArchitecture>) -> bool {
-    target.is_some_and(|target| target.compute_capability() >= (10, 0))
+    target.is_some_and(|target| target.compute_capability() >= ComputeCapability::new(10, 0))
 }
 
 // Whether `target` assembles `tcgen05`, as `ptxas` does only for these targets and not for plain `sm_100` or `sm_103`, nor any `sm_120`.

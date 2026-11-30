@@ -27,7 +27,7 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use singe_codegen::target::{PerMultiprocessor, Target};
+use singe_codegen::gpu::{Gpu, PerMultiprocessor};
 use singe_cuda::module::KernelFunction;
 
 use crate::{
@@ -166,7 +166,7 @@ impl KernelPlanner {
         &self.context
     }
 
-    pub fn gpu(&self) -> Target {
+    pub fn gpu(&self) -> Gpu {
         self.context.gpu()
     }
 
