@@ -9,9 +9,9 @@ use singe_cuda::{
 
 pub use self::{
     cache::{
-        allocator_stats, autotune_cache_stats, clear_cache, cublaslt_matmul_algorithm_cache_stats,
-        free_memory, provider_cache_stats, reset_peak_memory, set_memory_limit,
-        tune_cublaslt_matmul,
+        MemoryInfo, allocator_stats, autotune_cache_stats, clear_cache,
+        cublaslt_matmul_algorithm_cache_stats, memory_info, provider_cache_stats,
+        reset_peak_memory, set_memory_limit, tune_cublaslt_matmul,
     },
     registry::{
         eager_execution_family, operation_execution_family, supports_operation,

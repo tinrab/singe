@@ -673,6 +673,14 @@ impl<L: DecoderModel> Decoder for CachedDecoder<L> {
         Ok(())
     }
 
+    fn cache_bytes(&self) -> Result<u64> {
+        cache_bytes(
+            self.model.layer(),
+            self.model.state().floating_type()?,
+            self.pages.cache_size()?,
+        )
+    }
+
     fn report(&self) -> Result<Option<String>> {
         let Some((steps, _)) = &self.compiled else {
             return Ok(None);

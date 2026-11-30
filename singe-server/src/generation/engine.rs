@@ -10,8 +10,6 @@ use std::{
     thread,
 };
 
-#[cfg(feature = "cuda_13_4")]
-use singe::backend::cuda::free_memory;
 use singe::{
     Device,
     generation::{
@@ -19,15 +17,23 @@ use singe::{
     },
     random::Generator,
 };
+#[cfg(feature = "cuda_13_4")]
+use singe::{
+    backend::cuda::{allocator_stats, memory_info, reset_peak_memory},
+    generation::PenaltySet,
+    tensor::SamplingOptions,
+};
 use singe_model::task::text::text_generation::TextGenerationPipeline;
 use tokio::sync::{
     mpsc::{self, error::TrySendError},
     watch,
 };
 
+#[cfg(feature = "cuda_13_4")]
+use crate::api::completion::MAX_LOGPROBS;
 use crate::{
     error::{ApiError, ApiResult, error_chain},
-    worker::{self, LoadError, ModelState},
+    worker::{self, LoadError, LoadTurn, ModelState},
 };
 
 /// A model the engine generates with: anything that gives a decoder over rows and a capacity.
@@ -51,16 +57,17 @@ impl TextModel for TextGenerationPipeline {
 }
 
 /// How a [`TextEngine`] runs its model.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct TextEngineOptions {
     /// The sequences a step runs at most.
     pub max_num_seqs: usize,
     /// The most tokens a sequence holds, prompt included.
     pub max_model_len: usize,
-    /// The tokens the shared cache holds across sequences.
-    pub cache_tokens: usize,
+    /// The tokens the shared cache holds across sequences, or else as many as the memory holds up to `max_num_seqs` sequences of `max_model_len`.
+    pub cache_tokens: Option<usize>,
     /// The tokens in one page of the cache.
     pub page_size: usize,
+    pub gpu_memory_utilization: f64,
     /// Runs compiled steps rather than eager ones.
     pub compile: bool,
     /// The requests that wait for a row at most; more are refused with 429.
@@ -69,13 +76,20 @@ pub struct TextEngineOptions {
     pub seed: u64,
 }
 
+impl TextEngineOptions {
+    const fn limits(&self) -> TextLimits {
+        TextLimits {
+            max_model_len: self.max_model_len,
+            page_size: self.page_size,
+        }
+    }
+}
+
 /// What a request may ask of an engine.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TextLimits {
     /// The most tokens a sequence holds, prompt included.
     pub max_model_len: usize,
-    /// The tokens the shared cache holds across sequences.
-    pub cache_tokens: usize,
     /// The tokens in one page of the cache.
     pub page_size: usize,
 }
@@ -91,20 +105,13 @@ impl TextLimits {
     ///
     /// # Errors
     ///
-    /// Returns a 400 error if they exceed `max_model_len`, or if their pages exceed `cache_tokens`, so the request could never run even alone.
+    /// Returns a 400 error if they exceed `max_model_len`; the cache holds at least one sequence of `max_model_len`, so any other request runs at least alone.
     pub fn check(&self, prompt: usize, max_tokens: usize) -> ApiResult<()> {
         let total = prompt + max_tokens;
         if total > self.max_model_len {
             return Err(ApiError::invalid(format!(
                 "a prompt of {prompt} tokens and {max_tokens} to generate exceed the model's {} tokens",
                 self.max_model_len
-            )));
-        }
-
-        if self.reservation(total) > self.cache_tokens {
-            return Err(ApiError::invalid(format!(
-                "a prompt of {prompt} tokens and {max_tokens} to generate exceed the cache's {} tokens",
-                self.cache_tokens
             )));
         }
         Ok(())
@@ -186,7 +193,7 @@ pub struct TextEngine {
 }
 
 impl TextEngine {
-    /// Spawns the engine's thread, named `singe-{name}`, which loads its model on `device` with `load`, then generates, on a stream of its own on a CUDA device.
+    /// Spawns the engine's thread, named `singe-{name}`, which loads its model on `device` with `load` once no other model loads there, sizes its cache, then generates, on a stream of its own on a CUDA device.
     /// A load that fails or panics, or a later failure that stops the engine, leaves it [`ModelState::Failed`].
     ///
     /// # Errors
@@ -211,11 +218,14 @@ impl TextEngine {
                     }
                 };
                 // A failure before the first step fails the load; a later one stops the engine.
-                let failure = panic::catch_unwind(AssertUnwindSafe(|| match load() {
-                    Ok(model) => run(&model, device, options, &mut receiver, &states)
-                        .err()
-                        .map(|error| error_chain(&error)),
-                    Err(error) => Some(error_chain(&*error)),
+                let failure = panic::catch_unwind(AssertUnwindSafe(|| {
+                    let turn = LoadTurn::wait(device);
+                    match load() {
+                        Ok(model) => run(&model, device, options, &mut receiver, &states, turn)
+                            .err()
+                            .map(|error| error_chain(&error)),
+                        Err(error) => Some(error_chain(&*error)),
+                    }
                 }))
                 .unwrap_or_else(|_| Some("the engine panicked".to_owned()));
                 if let Some(failure) = failure {
@@ -226,11 +236,7 @@ impl TextEngine {
             name: name.to_owned(),
             submissions,
             state,
-            limits: TextLimits {
-                max_model_len: options.max_model_len,
-                cache_tokens: options.cache_tokens,
-                page_size: options.page_size,
-            },
+            limits: options.limits(),
         })
     }
 
@@ -290,24 +296,147 @@ impl TextEngine {
     }
 }
 
-/// The share of the device memory free after loading, in percent, that the shared cache takes at most.
-#[cfg(feature = "cuda_13_4")]
-const CACHE_SHARE: u64 = 80;
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct CacheBudget {
+    limit: usize,
+    loaded: usize,
+    steps: usize,
+    cache: usize,
+}
 
 #[cfg(feature = "cuda_13_4")]
-fn cache_budget(device: Device) -> singe_model::Result<Option<u64>> {
+fn cache_budget<M: TextModel>(
+    model: &M,
+    device: Device,
+    profiled: DecoderOptions,
+    options: &TextEngineOptions,
+) -> singe_model::Result<Option<CacheBudget>> {
     if device.cuda_id().is_none() {
         return Ok(None);
     }
 
-    let free = u64::try_from(free_memory(device)?)
-        .map_err(|_| singe::Error::out_of_range("free device memory"))?;
-    Ok(Some(free / 100 * CACHE_SHARE))
+    // As vLLM's profiling run: what the steps hold and what the costliest step allocates on top, the allocator's peak, plus what grows outside the allocator, such as library workspaces and instantiated graphs.
+    let before = memory_info(device)?;
+    let active = allocator_stats(device)?.active_bytes();
+    reset_peak_memory(device)?;
+    let mut decoder = model.decoder(profiled, options.compile)?;
+    decoder.compile_steps()?;
+    profile(decoder.as_mut(), options.max_model_len)?;
+    let peak = allocator_stats(device)?.peak_bytes();
+    let during = memory_info(device)?;
+    let held = allocator_stats(device)?.active_bytes();
+    let sequence = to_usize(decoder.cache_bytes()?, "profiled cache bytes")?;
+    drop(decoder);
+
+    let outside = before
+        .free
+        .saturating_sub(during.free)
+        .saturating_sub(held.saturating_sub(active));
+    let steps = peak.saturating_sub(active).saturating_sub(sequence) + outside;
+    let loaded = before.total - before.free;
+    let limit = (before.total as f64 * options.gpu_memory_utilization) as usize;
+    let cache = limit.saturating_sub(loaded + steps);
+    if cache < sequence {
+        return Err(singe_model::Error::invalid(format!(
+            "a cache for one sequence of {} tokens, which takes {} MiB, where gpu_memory_utilization {} leaves {} MiB beside the {} MiB in use after loading and the {} MiB the steps take; lower max_model_len or max_num_seqs, or raise gpu_memory_utilization",
+            options.max_model_len,
+            sequence >> 20,
+            options.gpu_memory_utilization,
+            cache >> 20,
+            loaded >> 20,
+            steps >> 20,
+        )));
+    }
+
+    Ok(Some(CacheBudget {
+        limit,
+        loaded,
+        steps,
+        cache,
+    }))
 }
 
 #[cfg(not(feature = "cuda_13_4"))]
-const fn cache_budget(_device: Device) -> singe_model::Result<Option<u64>> {
+const fn cache_budget<M: TextModel>(
+    _model: &M,
+    _device: Device,
+    _profiled: DecoderOptions,
+    _options: &TextEngineOptions,
+) -> singe_model::Result<Option<CacheBudget>> {
     Ok(None)
+}
+
+#[cfg(feature = "cuda_13_4")]
+fn check_memory(device: Device, limit: usize) -> singe_model::Result<()> {
+    let memory = memory_info(device)?;
+    let used = memory.total - memory.free;
+    if used > limit {
+        tracing::warn!(
+            used_mib = used >> 20,
+            limit_mib = limit >> 20,
+            "the device holds more than gpu_memory_utilization allows",
+        );
+    }
+
+    Ok(())
+}
+
+#[cfg(not(feature = "cuda_13_4"))]
+const fn check_memory(_device: Device, _limit: usize) -> singe_model::Result<()> {
+    Ok(())
+}
+
+#[cfg(feature = "cuda_13_4")]
+fn profile(decoder: &mut dyn Decoder, max_model_len: usize) -> singe_model::Result<()> {
+    let defaults = GenerationOptions {
+        max_new_tokens: 1,
+        ..GenerationOptions::default()
+    };
+    let mut batch = RunningBatch::create(decoder, defaults)?;
+    let options = SequenceOptions {
+        max_new_tokens: 1,
+        sampling: Some(
+            SamplingOptions::new()
+                .with_top_k(Some(50))
+                .with_top_p(0.9)
+                .with_min_p(0.05),
+        ),
+        logit_bias: vec![(0, 1.0)],
+        penalties: PenaltySet {
+            repetition: 1.1,
+            frequency: 0.5,
+            presence: 0.5,
+        },
+        logprobs: Some(MAX_LOGPROBS),
+        ..SequenceOptions::default()
+    };
+    let prompt = vec![0; max_model_len - 1];
+    if batch
+        .join_with_options(&prompt, options, |_, _| Ok(()))?
+        .is_none()
+    {
+        return Err(singe_model::Error::invalid(
+            "a cache that cannot hold one sequence of max_model_len",
+        ));
+    }
+
+    let generator = Generator::new(0);
+    while !batch.is_empty() {
+        batch.advance(Some(&generator))?;
+        if let Some(failed) = batch.take_failures().pop() {
+            return Err(failed.error.into());
+        }
+    }
+    Ok(())
+}
+
+fn to_i64(value: usize, what: &str) -> singe_model::Result<i64> {
+    Ok(i64::try_from(value).map_err(|_| singe::Error::out_of_range(what.to_owned()))?)
+}
+
+#[cfg(feature = "cuda_13_4")]
+fn to_usize(value: u64, what: &str) -> singe_model::Result<usize> {
+    Ok(usize::try_from(value).map_err(|_| singe::Error::out_of_range(what.to_owned()))?)
 }
 
 fn run<M: TextModel>(
@@ -316,23 +445,60 @@ fn run<M: TextModel>(
     options: TextEngineOptions,
     submissions: &mut mpsc::Receiver<Submission>,
     states: &watch::Sender<ModelState>,
+    turn: LoadTurn,
 ) -> singe_model::Result<()> {
-    let to_i64 = |value: usize, what: &str| {
-        i64::try_from(value).map_err(|_| singe::Error::out_of_range(what.to_owned()))
-    };
+    let longest = options.limits().reservation(options.max_model_len);
     let decoder_options = DecoderOptions::new(
         options.max_num_seqs,
         to_i64(options.max_model_len, "max model length")?,
     )
     .with_page_size(to_i64(options.page_size, "page size")?)
-    .with_cache_tokens(to_i64(options.cache_tokens, "cache tokens")?)
     .with_shared_prefixes();
-    let decoder_options = cache_budget(device)?.map_or(decoder_options, |budget| {
-        decoder_options.with_cache_bytes(budget)
-    });
+    let budget = cache_budget(
+        model,
+        device,
+        decoder_options.with_cache_tokens(to_i64(longest, "cache tokens")?),
+        &options,
+    )?;
+    let wanted = options
+        .cache_tokens
+        .unwrap_or(longest * options.max_num_seqs);
+    let decoder_options = decoder_options.with_cache_tokens(to_i64(wanted, "cache tokens")?);
+    let decoder_options = match budget {
+        Some(budget) => decoder_options.with_cache_bytes(
+            u64::try_from(budget.cache).map_err(|_| singe::Error::out_of_range("cache bytes"))?,
+        ),
+        None => decoder_options,
+    };
     let mut decoder = model.decoder(decoder_options, options.compile)?;
     // Each prompt length's step compiles before the first request, which would otherwise wait for it.
     decoder.compile_steps()?;
+    // Releases the blocks compiling freed, which the allocator would otherwise keep beside the cache, before the next model on the device measures what is left.
+    if let Some(budget) = budget {
+        check_memory(device, budget.limit)?;
+    }
+
+    if let Some(pages) = decoder.free_pages() {
+        let tokens = pages * options.page_size;
+        if let Some(asked) = options.cache_tokens
+            && tokens < asked
+        {
+            return Err(singe_model::Error::invalid(format!(
+                "a cache_tokens of {asked}, where the memory under gpu_memory_utilization holds {tokens}"
+            )));
+        }
+
+        tracing::info!(
+            cache_tokens = tokens,
+            cache_mib = decoder.cache_bytes()? >> 20,
+            loaded_mib = budget.map(|budget| budget.loaded >> 20),
+            steps_mib = budget.map(|budget| budget.steps >> 20),
+            sequences_at_max_model_len = tokens / longest,
+            "sized the text cache",
+        );
+    }
+
+    drop(turn);
     // The batch's own options only bound `join`, which the engine doesn't call.
     let defaults = GenerationOptions {
         max_new_tokens: 1,
@@ -410,6 +576,7 @@ fn run<M: TextModel>(
             parked = batch.parked();
             tracing::info!(parked, "sequences parked until the cache has room");
         }
+
         match advanced {
             Ok(tokens) => {
                 for token in tokens {

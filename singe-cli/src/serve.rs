@@ -71,6 +71,8 @@ struct ModelArguments {
     #[arg(long)]
     cache_tokens: Option<usize>,
     #[arg(long)]
+    gpu_memory_utilization: Option<f64>,
+    #[arg(long)]
     max_queued_requests: Option<usize>,
     #[arg(long)]
     seed: Option<u64>,
@@ -136,6 +138,10 @@ impl ModelArguments {
                 }
 
                 config.cache_tokens = self.cache_tokens;
+                if let Some(utilization) = self.gpu_memory_utilization {
+                    config.gpu_memory_utilization = utilization;
+                }
+
                 config.seed = self.seed;
                 // Tuning inputs are for files, and the snapshot models beside them tune on a fixed prompt.
                 config.tune = TuneConfig {
@@ -161,6 +167,7 @@ impl ModelArguments {
             || self.max_model_len.is_some()
             || self.max_num_seqs.is_some()
             || self.cache_tokens.is_some()
+            || self.gpu_memory_utilization.is_some()
             || self.seed.is_some()
     }
 }

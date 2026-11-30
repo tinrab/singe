@@ -358,14 +358,19 @@ fn text_options(
         return Err(TextLimitError::NoSequences);
     }
 
+    let utilization = config.gpu_memory_utilization;
+    if !(utilization > 0.0 && utilization <= 1.0) {
+        return Err(TextLimitError::Utilization { utilization });
+    }
+
     let limits = TextLimits {
         max_model_len,
-        cache_tokens: 0,
         page_size: PAGE_SIZE,
     };
     let longest = limits.reservation(max_model_len);
-    let cache_tokens = config.cache_tokens.unwrap_or(longest * config.max_num_seqs);
-    if cache_tokens < longest {
+    if let Some(cache_tokens) = config.cache_tokens
+        && cache_tokens < longest
+    {
         return Err(TextLimitError::SmallCache {
             cache_tokens,
             max_model_len,
@@ -375,8 +380,9 @@ fn text_options(
     Ok(TextEngineOptions {
         max_num_seqs: config.max_num_seqs,
         max_model_len,
-        cache_tokens: limits.reservation(cache_tokens),
+        cache_tokens: config.cache_tokens.map(|tokens| limits.reservation(tokens)),
         page_size: PAGE_SIZE,
+        gpu_memory_utilization: utilization,
         compile: !config.eager,
         max_queued_requests: config.max_queued_requests,
         seed: config.seed.unwrap_or(0),
@@ -384,7 +390,7 @@ fn text_options(
 }
 
 /// A text generator's configured limits that do not fit together.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+#[derive(Debug, Clone, Copy, PartialEq, thiserror::Error)]
 pub enum TextLimitError {
     /// `max_model_len` exceeds the model's own context.
     #[error("max_model_len {length} exceeds the model's context of {context}")]
@@ -405,6 +411,8 @@ pub enum TextLimitError {
         /// The sequence length in effect.
         max_model_len: usize,
     },
+    #[error("gpu_memory_utilization {utilization} outside (0, 1]")]
+    Utilization { utilization: f64 },
 }
 
 /// Builds the application: every router over `served`, with `config`'s API keys on all but `/health`, its CORS origins and body limit, and `x-request-id` and request tracing on all.

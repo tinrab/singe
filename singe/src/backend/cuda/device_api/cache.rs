@@ -28,11 +28,17 @@ pub fn clear_cache(device: Device) -> Result<()> {
     CudaCachingAllocator::clear_cache_for_device(device)
 }
 
-pub fn free_memory(device: Device) -> Result<usize> {
-    clear_cache(device)?;
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MemoryInfo {
+    pub free: usize,
+    pub total: usize,
+}
+
+pub fn memory_info(device: Device) -> Result<MemoryInfo> {
+    CudaCachingAllocator::clear_cache_for_device(device)?;
     let runtime = runtime_for_device(device)?;
-    let (free, _) = DeviceMemory::<u8>::memory_info(runtime.context())?;
-    Ok(free)
+    let (free, total) = DeviceMemory::<u8>::memory_info(runtime.context())?;
+    Ok(MemoryInfo { free, total })
 }
 
 /// Returns cuBLASLt matmul algorithm cache entry counts for `device`.

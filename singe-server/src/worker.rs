@@ -4,6 +4,7 @@ use std::{
     error::Error,
     io,
     panic::{self, AssertUnwindSafe},
+    sync::{Condvar, Mutex, PoisonError},
     thread,
 };
 
@@ -33,6 +34,36 @@ pub enum ModelState {
 
 type Job<M> = Box<dyn FnOnce(&mut M) + Send>;
 
+static LOADING: Mutex<Vec<Device>> = Mutex::new(Vec::new());
+
+static LOADED: Condvar = Condvar::new();
+
+#[derive(Debug)]
+pub(crate) struct LoadTurn {
+    device: Device,
+}
+
+impl LoadTurn {
+    pub(crate) fn wait(device: Device) -> Self {
+        let loading = LOADING.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut loading = LOADED
+            .wait_while(loading, |loading| loading.contains(&device))
+            .unwrap_or_else(PoisonError::into_inner);
+        loading.push(device);
+        drop(loading);
+        Self { device }
+    }
+}
+
+impl Drop for LoadTurn {
+    fn drop(&mut self) {
+        let mut loading = LOADING.lock().unwrap_or_else(PoisonError::into_inner);
+        loading.retain(|&device| device != self.device);
+        drop(loading);
+        LOADED.notify_all();
+    }
+}
+
 /// A model `M` that a dedicated thread loads and then runs jobs on, one at a time, in the order they came.
 pub struct Worker<M> {
     name: String,
@@ -51,7 +82,7 @@ impl<M> Clone for Worker<M> {
 }
 
 impl<M: 'static> Worker<M> {
-    /// Spawns a thread named `singe-{name}` that loads its model on `device` with `load`, then runs jobs, up to `queue` of which wait at once.
+    /// Spawns a thread named `singe-{name}` that loads its model on `device` with `load` once no other model loads there, then runs jobs, up to `queue` of which wait at once.
     /// On a CUDA device the thread runs on a stream of its own, so its model's work runs beside other models' rather than behind it.
     /// A `load` that fails or panics leaves the worker [`ModelState::Failed`].
     ///
@@ -76,7 +107,10 @@ impl<M: 'static> Worker<M> {
                         return;
                     }
                 };
-                let mut model = match panic::catch_unwind(AssertUnwindSafe(load)) {
+                let turn = LoadTurn::wait(device);
+                let loaded = panic::catch_unwind(AssertUnwindSafe(load));
+                drop(turn);
+                let mut model = match loaded {
                     Ok(Ok(model)) => model,
                     Ok(Err(error)) => {
                         states.send_replace(ModelState::Failed(error_chain(&*error)));

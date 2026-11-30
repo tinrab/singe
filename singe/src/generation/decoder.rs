@@ -58,6 +58,10 @@ pub trait Decoder {
     fn compile_steps(&mut self) -> Result<()> {
         Ok(())
     }
+
+    fn cache_bytes(&self) -> Result<u64> {
+        Ok(0)
+    }
 }
 
 // A boxed decoder decodes as the one it holds, so a holder of decoders resets any of them alike.
@@ -104,6 +108,10 @@ impl<D: Decoder + ?Sized> Decoder for Box<D> {
 
     fn compile_steps(&mut self) -> Result<()> {
         (**self).compile_steps()
+    }
+
+    fn cache_bytes(&self) -> Result<u64> {
+        (**self).cache_bytes()
     }
 }
 

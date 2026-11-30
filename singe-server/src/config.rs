@@ -12,7 +12,7 @@ use singe_model::{Source, function::DimensionRange, tune::TuneConfig};
 use toml::de::Error as TomlError;
 
 /// A server's settings and models, as its TOML file has them; every field has a default.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct ServerConfig {
     /// The address to listen on, `127.0.0.1` by default.
@@ -64,7 +64,7 @@ impl ServerConfig {
 }
 
 /// One model to serve and how to load it.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ModelConfig {
     /// A model directory, or a Hugging Face repository the local cache holds, as `owner/name` or `owner/name@revision`.
@@ -99,10 +99,13 @@ pub struct ModelConfig {
     /// A text generator's: the sequences a step runs at most, 4 by default.
     #[serde(default = "default_max_num_seqs")]
     pub max_num_seqs: usize,
-    /// A text generator's: the tokens the shared cache holds, or else enough for every sequence at its longest.
-    /// On a GPU, the cache holds fewer where those would take more than 80% of the memory free after loading, and the model fails to load if that cannot hold one sequence at its longest.
+    /// A text generator's: the tokens the shared cache holds, or else as many as `gpu_memory_utilization` leaves room for, up to every sequence at its longest.
+    /// `gpu_memory_utilization`, 0.9 by default, is the share of a GPU's memory the device holds at most once the cache is allocated, counting other models and processes.
+    /// On a GPU, loading runs the model's largest step once to measure what it takes beside the cache, and fails if the cache cannot hold one sequence at its longest, or the tokens given here.
     /// A smaller cache admits requests by their prompts and pauses the newest sequences when it fills, so it holds more requests at once than it has room for at their longest.
     pub cache_tokens: Option<usize>,
+    #[serde(default = "default_gpu_memory_utilization")]
+    pub gpu_memory_utilization: f64,
     /// The requests that wait for the model at most, 64 by default; more are refused with 429.
     #[serde(default = "default_max_queued_requests")]
     pub max_queued_requests: usize,
@@ -158,6 +161,7 @@ impl ModelConfig {
             max_model_len: None,
             max_num_seqs: default_max_num_seqs(),
             cache_tokens: None,
+            gpu_memory_utilization: default_gpu_memory_utilization(),
             max_queued_requests: default_max_queued_requests(),
             seed: None,
             voice_activity: None,
@@ -227,6 +231,11 @@ impl ModelConfig {
                 self.cache_tokens.is_some() && !snapshot,
                 "snapshot",
             ),
+            (
+                "gpu_memory_utilization",
+                self.gpu_memory_utilization != default_gpu_memory_utilization() && !snapshot,
+                "snapshot",
+            ),
             ("seed", self.seed.is_some() && !snapshot, "snapshot"),
         ];
         if let Some(&(option, _, models)) = given.iter().find(|(_, misplaced, _)| *misplaced) {
@@ -258,6 +267,10 @@ fn default_device() -> String {
 
 const fn default_max_num_seqs() -> usize {
     4
+}
+
+const fn default_gpu_memory_utilization() -> f64 {
+    0.9
 }
 
 const fn default_max_queued_requests() -> usize {
