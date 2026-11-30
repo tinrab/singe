@@ -139,7 +139,7 @@ impl TuneConfig {
     ) -> Result<TuningRecordSet> {
         if let Some(path) = &self.records {
             let records = TuningRecordSet::read(path)?;
-            if let Some(mismatch) = records.mismatch(architecture, measurement) {
+            if let Some(mismatch) = records.mismatch(architecture, None, measurement) {
                 return Err(Error::invalid(format!(
                     "tuning records {} made {mismatch}",
                     path.display()

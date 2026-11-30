@@ -12,3 +12,4 @@ pub mod emit;
 pub mod interpret;
 pub mod ir;
 pub mod schedule;
+pub mod target;

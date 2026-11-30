@@ -73,9 +73,9 @@ pub use self::{
     device_api::{
         allocator_stats, autotune_cache_stats, clear_cache, cublaslt_matmul_algorithm_cache_stats,
         current_stream, device, device_count, eager_execution_family, execution_context,
-        is_available, operation_execution_family, provider_cache_stats, reset_peak_memory,
-        set_current_stream, set_memory_limit, supports_operation, supports_operation_input,
-        supports_operation_output, synchronize, tune_cublaslt_matmul,
+        free_memory, is_available, operation_execution_family, provider_cache_stats,
+        reset_peak_memory, set_current_stream, set_memory_limit, supports_operation,
+        supports_operation_input, supports_operation_output, synchronize, tune_cublaslt_matmul,
     },
     diagnostics::GraphFailureCategory,
     event::{CudaEvent, EventTiming},

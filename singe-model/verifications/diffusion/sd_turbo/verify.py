@@ -1,6 +1,6 @@
 """SD-Turbo, generating an image from a prompt and a seed in one step with `diffusers`' `StableDiffusionPipeline`, as `mod.rs` generates it in Singe.
 Both draw the noise from PyTorch's CPU generator seeded alike.
-Both run in F16: in F32 its weights alone take 5 GB, which leaves no headroom on an 8 GB GPU shared with other processes."""
+Both run in F16, which keeps the case within 8 GB beside other processes: in F32 its weights alone take 5 GB."""
 
 import numpy
 import torch

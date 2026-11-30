@@ -2,7 +2,10 @@
 
 use std::f32::consts::LOG2_E;
 
-use singe_codegen::emit::cuda_c::spelling::{load_expression, store_expression};
+use singe_codegen::{
+    emit::cuda_c::spelling::{load_expression, store_expression},
+    target::PerMultiprocessor,
+};
 
 use crate::{
     backend::{
@@ -104,10 +107,17 @@ const unsigned int keys = {keys}U;"
 // Shared rows are padded by one 16-byte chunk, so the rows an `ldmatrix` reads fall in different banks.
 pub const PAD: usize = 8;
 
+const SPLIT_BELOW_BLOCKS: PerMultiprocessor = PerMultiprocessor::new(16, 5);
+
 impl KernelPlanner {
+    fn untuned_attention(&self) -> AttentionParameters {
+        AttentionParameters::untuned(self.count(SPLIT_BELOW_BLOCKS))
+    }
+
     // The parameters attention of `inputs` may run with, the default first: `key_tile` holds the queries too on their way to registers, and two tiles fit static shared memory.
     pub(crate) fn attention_candidates(&self, dim: usize) -> Vec<AttentionParameters> {
-        let default = AttentionParameters::default();
+        let default = self.untuned_attention();
+        let split = default.split_below_blocks;
         let mut candidates = vec![default];
         for warps in [4, 2, 8] {
             for key_tile in [64, 32, 96, 128] {
@@ -115,7 +125,7 @@ impl KernelPlanner {
                     continue;
                 }
 
-                for split_below_blocks in [64, 0, 256] {
+                for split_below_blocks in [split, 0, 4 * split] {
                     candidates.push(AttentionParameters {
                         warps,
                         key_tile,
@@ -143,7 +153,7 @@ impl KernelPlanner {
                     ..default
                 }),
         );
-        candidates.retain(|candidate| candidate.fits(dim + PAD));
+        candidates.retain(|candidate| candidate.fits(dim + PAD, self.max_shared()));
         let mut unique = Vec::with_capacity(candidates.len());
         for candidate in candidates {
             if !unique.contains(&candidate) {
@@ -166,7 +176,7 @@ impl KernelPlanner {
                 Ok(parameters)
             }
             Some(_) => Err(Self::stale_parameters(key)),
-            None => Ok(AttentionParameters::default()),
+            None => Ok(self.untuned_attention()),
         }
     }
 

@@ -12,11 +12,12 @@ use crate::{
     },
     graph::{Graph, GraphExecutor, GraphPrepareOptions, SharedArena},
     nn::{
-        DecodeCache, DecodeStep, DecoderModel, Model, ModelState, PageLayout, PageTable,
+        CacheSize, DecodeCache, DecodeStep, DecoderModel, Model, ModelState, PageLayout, PageTable,
         TensorGroup, caches_from_inputs, named_cache_inputs,
     },
     shape::Shape,
     tensor::{DrawSource, Tensor},
+    utility::to_u64,
 };
 
 // The steps past one token per row that a compiled decoder compiles, by the extra tokens they read: `smallest`, then twice as many each time, up to `largest` and to one less than a sequence's capacity, which is always the last.
@@ -79,6 +80,8 @@ pub struct DecoderOptions {
     pub page_size: i64,
     // The tokens a cache holds across its sequences, or enough for every sequence's capacity at once.
     pub cache_tokens: Option<i64>,
+    // The most bytes the caches take, which holds them to fewer tokens than `cache_tokens` where those take more.
+    pub cache_bytes: Option<u64>,
     // The prompt steps a compiled decoder compiles beside the step of one token per row.
     pub prompt_chunks: PromptChunking,
     // Whether sequences that start with the same tokens share their cache pages, where every cache allows it.
@@ -93,6 +96,7 @@ impl DecoderOptions {
             capacity,
             page_size: 32,
             cache_tokens: None,
+            cache_bytes: None,
             prompt_chunks: PromptChunking::STANDARD,
             shared_prefixes: false,
         }
@@ -108,6 +112,12 @@ impl DecoderOptions {
     #[must_use]
     pub const fn with_cache_tokens(mut self, cache_tokens: i64) -> Self {
         self.cache_tokens = Some(cache_tokens);
+        self
+    }
+
+    #[must_use]
+    pub const fn with_cache_bytes(mut self, cache_bytes: u64) -> Self {
+        self.cache_bytes = Some(cache_bytes);
         self
     }
 
@@ -219,12 +229,57 @@ fn step_forward<L: DecoderModel>(
     Ok(vec![chosen.tokens])
 }
 
+fn fitted_pages<L: DecoderModel>(
+    layer: &L,
+    data_type: DataType,
+    options: &DecoderOptions,
+) -> Result<PageTable> {
+    let pages = options.page_table()?;
+    let Some(budget) = options.cache_bytes else {
+        return Ok(pages);
+    };
+    let bytes = cache_bytes(layer, data_type, pages.cache_size()?)?;
+    if bytes <= budget {
+        return Ok(pages);
+    }
+
+    let sequences =
+        i64::try_from(options.sequences).map_err(|_| Error::out_of_range("sequences"))?;
+    let tokens = options
+        .cache_tokens
+        .unwrap_or_else(|| sequences.saturating_mul(options.capacity));
+    let fitting = i64::try_from(i128::from(tokens) * i128::from(budget) / i128::from(bytes))
+        .map_err(|_| Error::out_of_range("cache tokens"))?;
+    if fitting < options.capacity {
+        return Err(Error::invalid_argument(format!(
+            "a decoder cache for one sequence of {} tokens takes more than its budget of {budget} bytes",
+            options.capacity
+        )));
+    }
+
+    DecoderOptions {
+        cache_tokens: Some(fitting),
+        ..*options
+    }
+    .page_table()
+}
+
+fn cache_bytes<L: DecoderModel>(layer: &L, data_type: DataType, size: CacheSize) -> Result<u64> {
+    let mut bytes = 0_u64;
+    for cache in layer.caches(data_type, Device::Meta, size)? {
+        for (_, tensor) in cache.named_tensors() {
+            bytes = bytes.saturating_add(to_u64(tensor.byte_size()?, "decoder cache bytes")?);
+        }
+    }
+    Ok(bytes)
+}
+
 impl<L: DecoderModel> CachedDecoder<L> {
     // Creates a decoder on the device `model`'s state is on, in the type of its weights.
     pub fn create(model: &Model<L>, options: DecoderOptions) -> Result<Self> {
         let device = model.state().device()?;
         let data_type = model.state().floating_type()?;
-        let mut pages = options.page_table()?;
+        let mut pages = fitted_pages(model.layer(), data_type, &options)?;
         let caches = model
             .layer()
             .caches(data_type, device, pages.cache_size()?)?;

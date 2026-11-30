@@ -21,9 +21,10 @@ use crate::{
     backend::{
         cuda::{
             self,
-            compiled::executable::GraphPrivateBuffers,
+            compiled::executable::{GraphPrivateBuffers, LibraryResource},
             context::CudaExecutionContext,
             device_views::kernel_stream_for_context,
+            graph_binding::push_unique_cuda_graph_dependency,
             graph_value::CudaGraphValue,
             stream::ensure_not_stream_capturing,
             tensor_region::{CudaTensorRegion, CudaTensorSource, PendingCudaTensor},
@@ -270,11 +271,13 @@ fn check_status(status: &Tensor) -> Result<()> {
 fn scratch_buffers(plan: &KernelPlan, device: Device) -> Result<Vec<Tensor>> {
     plan.scratch()
         .iter()
-        .map(|&bytes| {
-            let bytes = to_i64(bytes.max(1), "cuda kernel scratch bytes")?;
-            Tensor::zeroed_on(device, DataType::U8, &Shape::create([bytes])?)
-        })
+        .map(|buffer| zeroed_bytes(device, buffer.bytes))
         .collect()
+}
+
+fn zeroed_bytes(device: Device, bytes: u64) -> Result<Tensor> {
+    let bytes = to_i64(bytes.max(1), "cuda kernel scratch bytes")?;
+    Tensor::zeroed_on(device, DataType::U8, &Shape::create([bytes])?)
 }
 
 fn input_pointers<S: CudaTensorSource + ?Sized>(inputs: &[&S]) -> Result<Vec<*mut u8>> {
@@ -290,6 +293,35 @@ pub struct GraphStep<'a> {
     pub inputs: Vec<&'a dyn CudaTensorSource>,
 }
 
+pub struct StepGraph {
+    graph: NativeGraph,
+    taken: Vec<usize>,
+    after: Vec<GraphNode>,
+}
+
+impl StepGraph {
+    pub fn attach(
+        self,
+        parent: &mut NativeGraph,
+        dependencies: &[GraphNode],
+        private: &mut GraphPrivateBuffers,
+        resources: &mut Vec<LibraryResource>,
+    ) -> Result<GraphNode> {
+        let mut dependencies = dependencies.to_vec();
+        for node in self.after {
+            push_unique_cuda_graph_dependency(&mut dependencies, node);
+        }
+
+        let node = parent.add_child_graph_node(&dependencies, &self.graph)?;
+        for index in self.taken {
+            private.release_scratch(index, node.clone())?;
+        }
+
+        resources.push(LibraryResource::Graph(self.graph));
+        Ok(node)
+    }
+}
+
 /// Builds a native graph that launches `steps` in order, each writing `outputs`, which the last step's plan describes.
 ///
 /// Checking kernels report through the compiled graph's status word, and the scratch buffers kernels declare join its `private` buffers, which replays reuse one after another.
@@ -297,7 +329,7 @@ pub fn build_graph_steps(
     steps: &[GraphStep<'_>],
     outputs: &[&CudaGraphValue],
     private: &mut GraphPrivateBuffers,
-) -> Result<NativeGraph> {
+) -> Result<StepGraph> {
     let last = steps
         .last()
         .ok_or_else(|| Error::missing_node("build graph steps"))?;
@@ -328,6 +360,8 @@ pub fn build_graph_steps(
         destinations.push(output.region()?.region().as_ptr());
     }
 
+    let mut taken = Vec::new();
+    let mut after = Vec::new();
     let mut previous: Option<GraphNode> = None;
     for step in steps {
         if step.plan.kernel.is_empty() {
@@ -339,9 +373,37 @@ pub fn build_graph_steps(
         }
 
         let pointers = input_pointers(&step.inputs)?;
-        let scratch = scratch_buffers(step.plan, first.device())?;
-        let scratch_pointers = input_pointers(&scratch.iter().collect::<Vec<_>>())?;
-        private.scratch.extend(scratch);
+        let mut scratch = Vec::new();
+        for buffer in step.plan.scratch() {
+            let free = if buffer.zeroed {
+                None
+            } else {
+                private.take_scratch(buffer.bytes)
+            };
+            let index = if let Some((index, users)) = free {
+                for user in users {
+                    push_unique_cuda_graph_dependency(&mut after, user);
+                }
+                index
+            } else {
+                private
+                    .scratch
+                    .push(zeroed_bytes(first.device(), buffer.bytes)?);
+                private.scratch.len() - 1
+            };
+            if !buffer.zeroed {
+                taken.push(index);
+            }
+
+            scratch.push(index);
+        }
+
+        let scratch_pointers = input_pointers(
+            &scratch
+                .iter()
+                .map(|&index| &private.scratch[index])
+                .collect::<Vec<_>>(),
+        )?;
         for kernel in step.plan.kernels().filter(|kernel| !kernel.is_empty()) {
             let function = runtime.kernel(kernel)?;
             let config = kernel.launch_config()?;
@@ -370,7 +432,11 @@ pub fn build_graph_steps(
             previous = Some(node);
         }
     }
-    Ok(graph)
+    Ok(StepGraph {
+        graph,
+        taken,
+        after,
+    })
 }
 
 fn validate_graph_region(region: CudaTensorRegion<'_>, context: &Context) -> Result<()> {

@@ -17,7 +17,7 @@ use crate::{
 };
 
 /// Increments whenever an emitter's output for some kernel and schedule changes, so recorded timings stop matching.
-pub const EMITTER_VERSION: u32 = 10;
+pub const EMITTER_VERSION: u32 = 11;
 
 /// A reason an emitter cannot write a kernel.
 #[derive(Debug, Clone, PartialEq, Eq, Error)]

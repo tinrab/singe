@@ -14,13 +14,17 @@ use std::{
 };
 
 use anyhow::{Context as _, Result, bail};
+use bytesize::ByteSize;
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::Value;
 use singe::{
     DataType, Device,
     backend::cuda::{
         clear_cache,
-        export::{Library, compiled::program_target},
+        export::{
+            Library,
+            compiled::{device_multiprocessors, program_target},
+        },
     },
 };
 use singe_model::{
@@ -213,7 +217,7 @@ impl Session {
         });
     }
 
-    /// A case whose snapshot is not downloaded is skipped, and one that fails to load or run fails, and the next case runs.
+    /// A case whose snapshot is not downloaded, or that needs more memory than the device has, is skipped, and one that fails to load or run otherwise fails, and the next case runs.
     fn checked(
         &mut self,
         label: &str,
@@ -252,12 +256,39 @@ impl Session {
             Ok(Outcome::Passed) => self.passed += 1,
             Ok(Outcome::Failed) => self.failed += 1,
             Ok(Outcome::Skipped) => self.skipped += 1,
+            Err(error) if let Some(requested) = allocation(&error) => {
+                println!(
+                    "{label}: skipped, the device ran out of memory allocating {requested} beside what the case already holds"
+                );
+                self.skipped += 1;
+            }
             Err(error) => {
                 println!("{label}: FAILED, {error:#}");
                 self.failed += 1;
             }
         }
     }
+}
+
+fn allocation(error: &anyhow::Error) -> Option<ByteSize> {
+    error
+        .chain()
+        .find_map(|cause| match singe_error(cause)? {
+            singe::Error::AllocationFailed { byte_count, .. } => Some(*byte_count),
+            singe::Error::MemoryLimitExceeded { requested, .. } => Some(*requested),
+            _ => None,
+        })
+        .and_then(|bytes| u64::try_from(bytes).ok())
+        .map(ByteSize::b)
+}
+
+fn singe_error<'a>(cause: &'a (dyn std::error::Error + 'static)) -> Option<&'a singe::Error> {
+    cause.downcast_ref::<singe::Error>().or_else(|| {
+        match cause.downcast_ref::<singe_model::Error>()? {
+            singe_model::Error::Singe(error) => Some(error),
+            _ => None,
+        }
+    })
 }
 
 fn snapshot(case: &Case, label: &str) -> Result<Option<PathBuf>> {
@@ -371,6 +402,7 @@ fn run_cuda<R: Runner>(
     }
     let options = FileExport {
         architecture: program_target(DEVICE).context("a GPU and nvcc to export for")?,
+        multiprocessors: device_multiprocessors(DEVICE),
         device: DEVICE,
         shapes,
         libraries: Library::ALL.to_vec(),

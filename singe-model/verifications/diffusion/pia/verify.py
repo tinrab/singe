@@ -1,5 +1,5 @@
 """PIA, animating an image after a prompt, and after an empty one, with `diffusers`' `PIAPipeline` over Stable Diffusion 1.5 and PIA's condition adapter, as `mod.rs` animates it in Singe.
-Both draw the noise from PyTorch's CPU generator seeded alike, and both run in F16, since the UNet and its adapter do not fit the GPU in F32.
+Both draw the noise from PyTorch's CPU generator seeded alike, and both run in F16, since the UNet and its adapter in F32 need more than the 8 GB the case keeps within.
 Guidance stays low, as AnimateDiff's does: in F16, a higher guidance makes the clip chaotic enough that `diffusers` against itself with another attention kernel differs by more than the comparison allows."""
 
 import numpy

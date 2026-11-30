@@ -212,8 +212,8 @@ impl KernelBench {
             .abi
             .scratch
             .iter()
-            .map(|&bytes| {
-                let bytes = to_i64(bytes.max(1), "bench scratch bytes")?;
+            .map(|buffer| {
+                let bytes = to_i64(buffer.bytes.max(1), "bench scratch bytes")?;
                 Tensor::zeroed_on(self.device, DataType::U8, &Shape::create([bytes])?)
             })
             .collect::<Result<Vec<_>>>()?;

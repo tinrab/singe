@@ -133,6 +133,8 @@ impl Writer<'_> {
         if Schedule::from(self.schedule).takes_scratch() {
             self.source
                 .parameter("unsigned char* __restrict__", "scratch");
+            self.source
+                .parameter("unsigned int* __restrict__", "arrivals");
         }
 
         if self.width == IndexWidth::U32 {

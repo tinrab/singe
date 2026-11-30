@@ -11,7 +11,9 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use singe_cuda::graph::{ExecutableGraph as NativeExecutableGraph, Graph as NativeCudaGraph};
+use singe_cuda::graph::{
+    ExecutableGraph as NativeExecutableGraph, Graph as NativeCudaGraph, GraphNode,
+};
 use singe_cufft::plan::Plan;
 
 pub use self::{
@@ -55,6 +57,7 @@ use crate::{
     },
     shape::Shape,
     tensor::Tensor,
+    utility::to_u64,
 };
 
 // What a compiled graph keeps alive for the library work its nodes captured: child graphs, and the cuFFT plans whose tables and work areas captured transforms read.
@@ -119,6 +122,14 @@ pub struct GraphPrivateBuffers {
     pub(crate) status: Option<Tensor>,
     /// Scratch space for kernels such as `argsort`, which replays reuse one after another.
     pub(crate) scratch: Vec<Tensor>,
+    free_scratch: Vec<FreeScratch>,
+}
+
+#[derive(Debug)]
+struct FreeScratch {
+    index: usize,
+    bytes: u64,
+    users: Vec<GraphNode>,
 }
 
 impl GraphPrivateBuffers {
@@ -134,6 +145,31 @@ impl GraphPrivateBuffers {
         self.status
             .as_ref()
             .ok_or_else(|| Error::missing_node("status"))
+    }
+
+    pub(crate) fn take_scratch(&mut self, bytes: u64) -> Option<(usize, Vec<GraphNode>)> {
+        let position = self
+            .free_scratch
+            .iter()
+            .enumerate()
+            .filter(|(_, free)| free.bytes >= bytes)
+            .min_by_key(|(_, free)| free.bytes)
+            .map(|(position, _)| position)?;
+        let free = self.free_scratch.swap_remove(position);
+        Some((free.index, free.users))
+    }
+
+    pub(crate) fn release_scratch(&mut self, index: usize, user: GraphNode) -> Result<()> {
+        let buffer = self
+            .scratch
+            .get(index)
+            .ok_or_else(|| Error::missing_node("scratch"))?;
+        self.free_scratch.push(FreeScratch {
+            index,
+            bytes: to_u64(buffer.element_count(), "cuda kernel scratch bytes")?,
+            users: vec![user],
+        });
+        Ok(())
     }
 }
 

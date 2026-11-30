@@ -10,10 +10,15 @@ use std::{
 
 use crate::{
     backend::{
-        cuda::kernel_plan::source::{KernelInput, KernelPlan, KernelPlanner},
+        cuda::{
+            codegen::PlanningContext,
+            kernel_plan::source::{KernelInput, KernelPlan, KernelPlanner},
+            runtime::runtime_for_device,
+        },
         registry::{BitHash, Operation, OperationAttributes},
     },
     data_type::DataType,
+    device::Device,
     error::Result,
     graph::NumericalPolicy,
     layout::Layout,
@@ -40,8 +45,9 @@ pub enum PlanKind {
     PagedMlaAttention,
 }
 
-// What an eager plan depends on: the default planner plans from these alone, and the numerical policy reaches the parameter keys it reads.
+// What an eager plan depends on: the planner for the inputs' device plans from these alone, and the numerical policy reaches the parameter keys it reads.
 struct PlanKey {
+    device: Device,
     kind: PlanKind,
     attributes: OperationAttributes,
     numbers: Vec<i64>,
@@ -51,7 +57,8 @@ struct PlanKey {
 
 impl PartialEq for PlanKey {
     fn eq(&self, other: &Self) -> bool {
-        self.kind == other.kind
+        self.device == other.device
+            && self.kind == other.kind
             && self.attributes.bit_eq(&other.attributes)
             && self.numbers == other.numbers
             && self.inputs == other.inputs
@@ -63,6 +70,7 @@ impl Eq for PlanKey {}
 
 impl Hash for PlanKey {
     fn hash<H: Hasher>(&self, state: &mut H) {
+        self.device.hash(state);
         self.kind.hash(state);
         self.attributes.bit_hash(state);
         self.numbers.hash(state);
@@ -71,7 +79,7 @@ impl Hash for PlanKey {
     }
 }
 
-// Returns the plans `build` makes with the default planner from `inputs`' kernel inputs, made once for each kind, attributes, numbers, and input layouts.
+// Returns the plans `build` makes from `inputs`' kernel inputs with the planner for their device, made once for each device, kind, attributes, numbers, and input layouts.
 //
 // The kind, attributes, and numbers must be everything `build` reads besides the inputs.
 pub fn plans(
@@ -81,7 +89,9 @@ pub fn plans(
     inputs: &[&Tensor],
     build: impl FnOnce(&KernelPlanner, &[KernelInput]) -> Result<Vec<KernelPlan>>,
 ) -> Result<Arc<[KernelPlan]>> {
+    let device = inputs.first().map_or(Device::Cpu, |input| input.device());
     let key = PlanKey {
+        device,
         kind,
         attributes: attributes.clone(),
         numbers: numbers.to_vec(),
@@ -99,7 +109,11 @@ pub fn plans(
         .iter()
         .map(|input| KernelInput::from_source(*input))
         .collect::<Vec<_>>();
-    let plans = Arc::<[KernelPlan]>::from(build(&KernelPlanner::default(), &metadata)?);
+    let context = match device {
+        Device::Cuda(_) => PlanningContext::for_runtime(&*runtime_for_device(device)?),
+        _ => PlanningContext::default(),
+    };
+    let plans = Arc::<[KernelPlan]>::from(build(&KernelPlanner::new(context), &metadata)?);
     let mut cached = PLANS.locked("eager kernel plans")?;
     if cached.len() >= LIMIT {
         cached.clear();
@@ -110,7 +124,7 @@ pub fn plans(
     Ok(plans)
 }
 
-// Returns the one plan the default planner makes for `operation` on `inputs`.
+// Returns the one plan the planner for `inputs`' device makes for `operation` on them.
 pub fn plan(
     operation: Operation,
     attributes: &OperationAttributes,

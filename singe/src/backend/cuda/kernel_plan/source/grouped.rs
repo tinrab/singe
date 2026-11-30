@@ -94,11 +94,8 @@ impl KernelPlanner {
         };
         let output = ValueSpec::new(data_type, shape);
         let inputs = [input.clone(), weights.clone(), offsets.clone()];
-        let tensor_cores = matches!(data_type, DataType::F16 | DataType::Bf16)
-            && self
-                .context
-                .target
-                .is_none_or(|target| target.compute_capability() >= (8, 0));
+        let tensor_cores =
+            matches!(data_type, DataType::F16 | DataType::Bf16) && self.has_tensor_cores();
         if tensor_cores {
             let key = parameter_key("grouped_matmul", &inputs, "");
             let parameters = match self.tuned_parameters(&key) {

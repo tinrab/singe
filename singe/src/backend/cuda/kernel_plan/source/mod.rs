@@ -27,12 +27,16 @@ use std::{
     sync::{Arc, Mutex},
 };
 
+use singe_codegen::target::{PerMultiprocessor, Target};
 use singe_cuda::module::KernelFunction;
 
 use crate::{
     backend::{
         cuda::{
-            codegen::{BufferDescription, KernelArtifact, KernelDescription, PlanningContext},
+            codegen::{
+                BufferDescription, KernelArtifact, KernelDescription, PlanningContext,
+                ScratchBuffer,
+            },
             runtime::CudaRuntime,
             tensor_region::CudaTensorSource,
         },
@@ -129,23 +133,25 @@ impl KernelPlan {
         self.before.iter().chain(iter::once(&self.kernel))
     }
 
-    /// The bytes of each scratch buffer the plan's kernels share, `KernelArgument::Scratch(index)` naming the same buffer in each: the most any of them declares.
-    pub(crate) fn scratch(&self) -> Vec<u64> {
-        let mut sizes = Vec::new();
+    /// The scratch buffers the plan's kernels share, `KernelArgument::Scratch(index)` naming the same buffer in each: the most bytes any of them declares, zeroed when any of them relies on that.
+    pub(crate) fn scratch(&self) -> Vec<ScratchBuffer> {
+        let mut buffers = Vec::<ScratchBuffer>::new();
         for kernel in self.kernels() {
-            for (index, &bytes) in kernel.abi.scratch.iter().enumerate() {
-                if index == sizes.len() {
-                    sizes.push(bytes);
-                } else {
-                    sizes[index] = sizes[index].max(bytes);
+            for (index, &buffer) in kernel.abi.scratch.iter().enumerate() {
+                match buffers.get_mut(index) {
+                    Some(merged) => {
+                        merged.bytes = merged.bytes.max(buffer.bytes);
+                        merged.zeroed |= buffer.zeroed;
+                    }
+                    None => buffers.push(buffer),
                 }
             }
         }
-        sizes
+        buffers
     }
 }
 
-/// Plans generated kernels under one planning context; eager calls plan under the default one.
+/// Plans generated kernels under one planning context; eager calls plan under their inputs' device's.
 #[derive(Debug, Clone, Default)]
 pub struct KernelPlanner {
     context: PlanningContext,
@@ -158,6 +164,22 @@ impl KernelPlanner {
 
     pub(crate) const fn context(&self) -> &PlanningContext {
         &self.context
+    }
+
+    pub fn gpu(&self) -> Target {
+        self.context.gpu()
+    }
+
+    pub fn has_tensor_cores(&self) -> bool {
+        self.gpu().tensor_cores
+    }
+
+    pub(crate) fn count(&self, per: PerMultiprocessor) -> usize {
+        usize::try_from(self.gpu().count(per)).unwrap_or(usize::MAX)
+    }
+
+    pub(crate) fn max_shared(&self) -> usize {
+        usize::try_from(self.gpu().max_shared_bytes).unwrap_or(usize::MAX)
     }
 }
 
@@ -383,7 +405,12 @@ impl KernelPlanner {
                 }
                 Some(KernelParameters::General) => {
                     return self.lowered(
-                        kernel_lowering::matmul(lhs.data_type, &lhs.layout, &rhs.layout)?,
+                        kernel_lowering::matmul(
+                            lhs.data_type,
+                            &lhs.layout,
+                            &rhs.layout,
+                            self.gpu(),
+                        )?,
                         inputs,
                         &[operation],
                     );
@@ -408,7 +435,7 @@ impl KernelPlanner {
                 return Ok(plan);
             }
             return self.lowered(
-                kernel_lowering::matmul(lhs.data_type, &lhs.layout, &rhs.layout)?,
+                kernel_lowering::matmul(lhs.data_type, &lhs.layout, &rhs.layout, self.gpu())?,
                 inputs,
                 &[operation],
             );
@@ -612,6 +639,7 @@ impl KernelPlanner {
                     input,
                     parameters,
                     self.split_parameters("split_normalization", inputs, norm::DEFAULT_THREADS)?,
+                    self.count(norm::SPLIT_BELOW_ROWS),
                 )?
             {
                 return Ok(Some(plan));
@@ -639,6 +667,7 @@ impl KernelPlanner {
                     dim,
                     operation,
                     self.split_parameters("split_scan", inputs, scan::DEFAULT_SPLIT_THREADS)?,
+                    self.count(scan::SPLIT_BELOW_ROWS),
                 )?
             {
                 return Ok(Some(plan));
@@ -671,6 +700,7 @@ impl KernelPlanner {
                         inputs,
                         reduce::DEFAULT_SPLIT_THREADS,
                     )?,
+                    self.count(reduce::SPLIT_BLOCKS),
                 )?
             {
                 return Ok(Some(plan));
@@ -719,7 +749,7 @@ impl KernelPlanner {
             )
             .collect::<Vec<_>>();
         self.lowered(
-            kernel_lowering::contraction(data_type, lhs, weight, epilogue)?,
+            kernel_lowering::contraction(data_type, lhs, weight, epilogue, self.gpu())?,
             inputs,
             &operations,
         )

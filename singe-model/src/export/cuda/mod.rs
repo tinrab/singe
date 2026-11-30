@@ -43,6 +43,8 @@ use crate::{
 #[derive(Debug, Clone)]
 pub struct ExportOptions {
     pub architecture: GpuArchitecture,
+    /// The multiprocessors of the GPU the programs are for, which decide how their kernels split work.
+    pub multiprocessors: Option<u32>,
     pub libraries: Vec<Library>,
     pub data_type: DataType,
     /// The device the model loads on, which runs its captures eagerly.
@@ -78,6 +80,7 @@ impl ExportOptions {
     pub fn new(architecture: GpuArchitecture) -> Self {
         Self {
             architecture,
+            multiprocessors: None,
             libraries: Library::ALL.to_vec(),
             data_type: DataType::Bf16,
             device: Device::Cuda(0),
@@ -98,6 +101,7 @@ impl ExportOptions {
 
     fn export(&self) -> CudaExport {
         CudaExport::new(self.architecture)
+            .with_multiprocessors(self.multiprocessors)
             .with_libraries(self.libraries.clone())
             .with_fusion(self.fusion)
             .with_state_functions(self.state_functions)

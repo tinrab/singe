@@ -78,8 +78,8 @@ pub fn on_gpu(
         .abi
         .scratch
         .iter()
-        .map(|&bytes| {
-            let bytes = i64::try_from(bytes.max(1)).unwrap();
+        .map(|buffer| {
+            let bytes = i64::try_from(buffer.bytes.max(1)).unwrap();
             Tensor::zeroed_on(device, DataType::U8, Shape::create([bytes]).unwrap()).unwrap()
         })
         .collect::<Vec<_>>();

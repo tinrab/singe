@@ -5,7 +5,7 @@ use crate::{
         cuda::{
             codegen::{
                 CompileRequirements, KernelAbi, KernelArgument, KernelArtifact, KernelCode,
-                KernelLaunch,
+                KernelLaunch, ScratchBuffer,
             },
             kernel_plan::source::{
                 KernelInput, KernelPlan, LoadedKernelCache, describe, kernel_name,
@@ -30,7 +30,7 @@ pub struct KernelWriter {
     arguments: Vec<KernelArgument>,
     inputs: usize,
     outputs: usize,
-    scratch: Vec<u64>,
+    scratch: Vec<ScratchBuffer>,
     labels: ArgumentLabels,
     requirements: CompileRequirements,
     min_blocks: Option<u32>,
@@ -61,8 +61,27 @@ impl KernelWriter {
             .parameter(format!("const {ty}* __restrict__"), name))
     }
 
-    // Declares a scratch buffer of `elements` values of `data_type`, which launchers allocate zeroed; a kernel that relies on it starting zeroed must leave it zeroed.
+    // Declares a scratch buffer of `elements` values of `data_type`, which the plan's kernels write before they read it.
     pub fn scratch(&mut self, data_type: DataType, elements: usize, name: &str) -> Result<String> {
+        self.scratch_buffer(data_type, elements, name, false)
+    }
+
+    pub fn zeroed_scratch(
+        &mut self,
+        data_type: DataType,
+        elements: usize,
+        name: &str,
+    ) -> Result<String> {
+        self.scratch_buffer(data_type, elements, name, true)
+    }
+
+    fn scratch_buffer(
+        &mut self,
+        data_type: DataType,
+        elements: usize,
+        name: &str,
+        zeroed: bool,
+    ) -> Result<String> {
         let ty = value_type(data_type)?;
         let bytes = elements
             .checked_mul(data_type.size_bytes())
@@ -70,7 +89,7 @@ impl KernelWriter {
             .ok_or_else(|| Error::out_of_range("cuda kernel scratch bytes"))?;
         self.arguments
             .push(KernelArgument::Scratch(self.scratch.len()));
-        self.scratch.push(bytes);
+        self.scratch.push(ScratchBuffer { bytes, zeroed });
         Ok(self.source.parameter(format!("{ty}* __restrict__"), name))
     }
 

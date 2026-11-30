@@ -1,6 +1,6 @@
 use std::slice;
 
-use singe_codegen::interpret;
+use singe_codegen::{interpret, target::Target};
 
 use crate::{
     backend::{
@@ -748,6 +748,7 @@ fn test_contractions_with_packed_weights_match_dequantizing_then_multiplying() {
                 packed: Some(format),
             },
             None,
+            Target::new((8, 0), None),
         )
         .unwrap();
         assert_lowered_matches(

@@ -100,6 +100,7 @@ pub struct ModelConfig {
     #[serde(default = "default_max_num_seqs")]
     pub max_num_seqs: usize,
     /// A text generator's: the tokens the shared cache holds, or else enough for every sequence at its longest.
+    /// On a GPU, the cache holds fewer where those would take more than 80% of the memory free after loading, and the model fails to load if that cannot hold one sequence at its longest.
     /// A smaller cache admits requests by their prompts and pauses the newest sequences when it fills, so it holds more requests at once than it has room for at their longest.
     pub cache_tokens: Option<usize>,
     /// The requests that wait for the model at most, 64 by default; more are refused with 429.

@@ -7,17 +7,18 @@ use crate::{
     ir::{AxisId, AxisKind, BinaryOp, Expr, Kernel, Literal, NodeId},
     schedule::{
         MAX_TILE, Schedule,
-        contraction::{Contraction, FusedContraction},
+        contraction::{Contraction, FusedContraction, MMA_SPLIT_TILES},
         parallel_tile::tiled_axes,
         reduces_contiguously, reduction_vector, size_values, vector_width,
     },
+    target::Target,
 };
 
-/// Returns the schedules to measure for `kernel` when its argument sizes take the values in `arguments`, with tile schedules when `tile` holds.
+/// Returns the schedules to measure for `kernel` when its argument sizes take the values in `arguments` on `target`, with tile schedules when `tile` holds.
 ///
 /// Returns nothing when `arguments` does not match the kernel.
 #[must_use]
-pub fn candidates(kernel: &Kernel, arguments: &[u64], tile: bool) -> Vec<Schedule> {
+pub fn candidates(kernel: &Kernel, arguments: &[u64], tile: bool, target: Target) -> Vec<Schedule> {
     let Ok(sizes) = size_values(kernel, arguments) else {
         return Vec::new();
     };
@@ -35,6 +36,37 @@ pub fn candidates(kernel: &Kernel, arguments: &[u64], tile: bool) -> Vec<Schedul
         .any(|axis| axis.kind == AxisKind::Reduction);
     let mut schedules = Vec::new();
     if has_reduction {
+        // `mma.sync` tiles for contractions of half-precision factors, from 16 rows to tiles that cover the rows, with the contraction split between blocks; which split pays depends on how many blocks the GPU holds.
+        if target.tensor_cores
+            && let Some(contraction) = FusedContraction::of(kernel)
+        {
+            let rows = sizes[kernel.axes[contraction.rows.0].extent.0];
+            let k = 64;
+            let depth_tiles = contraction
+                .reduced
+                .iter()
+                .map(|&axis| sizes[kernel.axes[axis.0].extent.0])
+                .product::<u64>()
+                .div_ceil(u64::from(k));
+            for m in [16, 32, 64, 128] {
+                if m > 16 && u64::from(m / 2) >= rows {
+                    continue;
+                }
+
+                for n in [32, 64, 128] {
+                    if contraction.shared_bytes(kernel, m, n, k) > target.max_shared_bytes {
+                        continue;
+                    }
+
+                    for splits in [1, 2, 4, 8].into_iter().filter(|&splits| {
+                        splits == 1 || depth_tiles >= MMA_SPLIT_TILES * u64::from(splits)
+                    }) {
+                        schedules.push(Schedule::Mma { m, n, k, splits });
+                    }
+                }
+            }
+        }
+
         let width = points(AxisKind::Reduction);
         let span = width.max(1).next_power_of_two();
         let vectors = powers_of_two(reduction_vector(kernel, 16));
@@ -159,27 +191,6 @@ pub fn candidates(kernel: &Kernel, arguments: &[u64], tile: bool) -> Vec<Schedul
                 [128, 256, 32],
             ] {
                 schedules.push(Schedule::TileMatmul { m, n, k });
-            }
-        }
-
-        // `mma.sync` tiles for contractions of half-precision factors, from 16 rows to tiles that cover the rows, with the contraction split between blocks; which split pays depends on how many blocks the GPU holds.
-        if let Some(contraction) = FusedContraction::of(kernel) {
-            let rows = sizes[kernel.axes[contraction.rows.0].extent.0];
-            for m in [16, 32, 64, 128] {
-                if m > 16 && u64::from(m / 2) >= rows {
-                    continue;
-                }
-
-                for n in [32, 64, 128] {
-                    for splits in [1, 2, 4, 8] {
-                        schedules.push(Schedule::Mma {
-                            m,
-                            n,
-                            k: 64,
-                            splits,
-                        });
-                    }
-                }
             }
         }
     } else {

@@ -19,7 +19,7 @@ use crate::{
             compiled::{
                 build::prepare::channels_last_convolution_chains,
                 plan::{
-                    fusion::{FusionPlan, GroupKind, ModuleKind, plan_fusion},
+                    fusion::{FusionPlan, GroupKind, ModuleKind, fusible_weights, plan_fusion},
                     group::module_parameters,
                     kernel::KernelFeasibility,
                     lowering::{CudaGraphProvider, LoweringPlan, LoweringPolicy},
@@ -33,7 +33,7 @@ use crate::{
                 comparison::Comparison,
                 keys::{
                     dependent_launch_key, fused_attention_key, group_key, library_key,
-                    schedule_key, way_key,
+                    schedule_key, way_key, weight_key,
                 },
                 measure::{
                     Measurer, WholeGraphRunner, listed_library_choices, remove_abandoned_candidates,
@@ -162,10 +162,10 @@ impl Analysis {
         )?;
         let ir = channels_last_convolution_chains(compiled.shared_ir())?;
         let order = compiled.value_order().to_vec();
+        let runtime = runtime_for_device(device)?;
         let context = PlanningContext {
             generated_convolutions: true,
-            target: Some(runtime_for_device(device)?.architecture()),
-            ..PlanningContext::default()
+            ..PlanningContext::for_runtime(&runtime)
         };
         let lowering = LoweringPlan::create(
             &ir,
@@ -199,6 +199,7 @@ impl Analysis {
             &self.lowering,
             None,
             Some(&records),
+            self.planner.has_tensor_cores(),
         )
     }
 }
@@ -418,6 +419,39 @@ impl<'a, 'o> ChoiceSearch<'a, 'o> {
                 key,
                 &group.members,
                 &group.outputs,
+                candidates,
+                &LibraryChoices::default(),
+            );
+        }
+
+        let weights = fusible_weights(ir, &analysis.order, &analysis.users, &analysis.outputs)?;
+        for (matmul, weight) in weights {
+            if fusion
+                .groups()
+                .iter()
+                .any(|group| group.members.contains(&matmul))
+            {
+                continue;
+            }
+
+            let members = weight.members_with(matmul);
+            let key = weight_key(ir, &members)?;
+            if !self.keys.insert(key.clone()) {
+                continue;
+            }
+
+            let candidates = vec![
+                Candidate {
+                    choices: Vec::new(),
+                },
+                Candidate {
+                    choices: vec![(key.clone(), TunedChoice::Way(TunedWay::Generated))],
+                },
+            ];
+            self.decide(
+                key,
+                &members,
+                &[matmul],
                 candidates,
                 &LibraryChoices::default(),
             );

@@ -8,7 +8,10 @@ use anyhow::{Result, bail};
 #[cfg(feature = "cuda_13_4")]
 use singe::{
     Device,
-    backend::cuda::{export::compiled::program_target, tuning::TuningRecordSet},
+    backend::cuda::{
+        export::compiled::{device_multiprocessors, program_target},
+        tuning::TuningRecordSet,
+    },
 };
 use singe_model::{
     Source,
@@ -105,6 +108,11 @@ fn program(directory: &Path) -> Result<()> {
     }
 
     println!("architecture: {}", manifest.architecture);
+    match manifest.multiprocessors {
+        Some(multiprocessors) => println!("multiprocessors: {multiprocessors}"),
+        None => println!("multiprocessors: unknown, so kernels split work only to fill one"),
+    }
+
     if manifest.libraries.is_empty() {
         println!("libraries: none");
     } else {
@@ -171,10 +179,11 @@ fn records(path: &Path) -> Result<()> {
     match records.environment() {
         Some(environment) => {
             println!(
-                "measured: as {:?} on {} ({}), driver {}, NVRTC {}, cuBLAS {}, cuDNN {}, emitter {}",
+                "measured: as {:?} on {} ({}, {} multiprocessors), driver {}, NVRTC {}, cuBLAS {}, cuDNN {}, emitter {}",
                 environment.measurement,
                 environment.device,
                 environment.architecture,
+                environment.multiprocessors,
                 environment.driver,
                 environment.nvrtc,
                 environment.cublas,
@@ -182,7 +191,8 @@ fn records(path: &Path) -> Result<()> {
                 environment.emitter,
             );
             let here = program_target(Device::Cuda(0));
-            match records.mismatch(here, environment.measurement) {
+            let multiprocessors = device_multiprocessors(Device::Cuda(0));
+            match records.mismatch(here, multiprocessors, environment.measurement) {
                 Some(mismatch) => println!("here: does not hold, since it was made {mismatch}"),
                 None if here.is_none() => {
                     println!(

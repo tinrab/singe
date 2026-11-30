@@ -5,6 +5,8 @@
 
 use std::f32::consts::LOG2_E;
 
+use singe_codegen::target::PerMultiprocessor;
+
 use crate::{
     backend::{
         cuda::{
@@ -32,14 +34,24 @@ const PAD: usize = 8;
 const SPLIT_KEYS: usize = 64;
 const MAX_SPLITS: usize = 32;
 
+const TARGET_BLOCKS: PerMultiprocessor = PerMultiprocessor::new(32, 5);
+
 impl KernelPlanner {
+    fn untuned_mla(&self) -> MlaParameters {
+        MlaParameters::untuned(self.count(TARGET_BLOCKS))
+    }
+
     // The parameters latent attention with `width` query values may run with, the default first.
     pub(crate) fn mla_candidates(&self, latent: usize, width: usize) -> Vec<MlaParameters> {
-        let default = MlaParameters::default();
+        let default = self.untuned_mla();
         let mut candidates = vec![default];
         // Each warp computes eight keys of a tile, so a tile is as long as its warps make it.
         for warps in [4, 2, 8] {
-            for target_blocks in [128, 64, 256] {
+            for target_blocks in [
+                default.target_blocks,
+                default.target_blocks / 2,
+                2 * default.target_blocks,
+            ] {
                 candidates.push(MlaParameters {
                     warps,
                     key_tile: warps * 8,
@@ -61,7 +73,7 @@ impl KernelPlanner {
         let row = width + PAD;
         candidates.retain(|candidate| {
             latent.is_multiple_of(candidate.warps * 8)
-                && 2 * (2 * ROWS + candidate.key_tile * 2) * row <= 96 * 1024
+                && 2 * (2 * ROWS + candidate.key_tile * 2) * row <= self.max_shared()
         });
         let mut unique = Vec::with_capacity(candidates.len());
         for candidate in candidates {
@@ -123,7 +135,7 @@ impl KernelPlanner {
                 parameters
             }
             Some(_) => return Err(Self::stale_parameters(&key)),
-            None => MlaParameters::default(),
+            None => self.untuned_mla(),
         };
         if attention.masked || attention.sinks {
             return Err(Error::unsupported_operation(

@@ -382,6 +382,7 @@ pub struct ExportManifest {
     pub source: String,
     pub task: Option<String>,
     pub architecture: String,
+    pub multiprocessors: Option<u32>,
     pub libraries: Vec<String>,
     pub tuned: bool,
     pub steps: Vec<Step>,

@@ -1,6 +1,8 @@
 // A tensor-core matmul of half-precision operands, after LeetCUDA's staged `mma.sync` HGEMM, with `F32` accumulators, edge tiles, and batches.
 
-use singe_codegen::emit::cuda_c::spelling::store_expression;
+use singe_codegen::{
+    emit::cuda_c::spelling::store_expression, schedule::contraction, target::PerMultiprocessor,
+};
 
 use serde::{Deserialize, Serialize};
 
@@ -37,41 +39,6 @@ pub struct MmaTiling {
 }
 
 impl MmaTiling {
-    // The tiling for `batch` products of `rows` by `columns`, measured on an RTX 50-series GPU against cuBLAS on FlashInfer-Bench's GEMM shapes.
-    // Products with at least 64 tall tiles take 128 by 128 tiles over eight warps of 32 by 64, four 16-deep stages ahead, and the largest 256 by 128 tiles; the rest, as in decoding, take 64-row tiles, so more blocks share the weight.
-    #[must_use]
-    pub const fn for_product(batch: usize, rows: usize, columns: usize) -> Self {
-        if batch * rows.div_ceil(128) * columns.div_ceil(128) < 64 {
-            Self {
-                warps_m: 2,
-                warps_n: 4,
-                fragments_m: 2,
-                fragments_n: 4,
-                block_k: 32,
-                stages: 3,
-            }
-        } else if batch * rows.div_ceil(256) * columns.div_ceil(128) < 128 {
-            Self {
-                warps_m: 4,
-                warps_n: 2,
-                fragments_m: 2,
-                fragments_n: 8,
-                block_k: 16,
-                stages: 4,
-            }
-        } else {
-            // Products with at least 128 tiles of 256 by 128 take them, three 32-deep stages in about 90 KiB of dynamic shared memory, which halves how often each operand is loaded.
-            Self {
-                warps_m: 4,
-                warps_n: 2,
-                fragments_m: 4,
-                fragments_n: 8,
-                block_k: 32,
-                stages: 3,
-            }
-        }
-    }
-
     const fn block_m(self) -> usize {
         self.warps_m * self.fragments_m * 16
     }
@@ -85,7 +52,7 @@ impl MmaTiling {
     }
 
     // Whether this tiling's chunks divide among its threads and its stages fit a block's shared memory.
-    const fn fits(self, rhs_transposed: bool) -> bool {
+    const fn fits(self, rhs_transposed: bool, max_shared: usize) -> bool {
         let (block_m, block_n, threads) = (self.block_m(), self.block_n(), self.threads());
         let lhs_row = self.block_k + PAD;
         let (rhs_rows, rhs_row) = if rhs_transposed {
@@ -97,18 +64,19 @@ impl MmaTiling {
             && (block_m * self.block_k / 8).is_multiple_of(threads)
             && (self.block_k * block_n / 8).is_multiple_of(threads)
             && self.stages >= 2
-            && self.stages * (block_m * lhs_row + rhs_rows * rhs_row) * 2 <= MAX_SHARED
+            && self.stages * (block_m * lhs_row + rhs_rows * rhs_row) * 2 <= max_shared
     }
 }
 
-// The most dynamic shared memory a block's stages take.
-const MAX_SHARED: usize = 96 * 1024;
-
 // Products of fewer tiles than this split their depth, so they still fill the GPU.
-pub const SPLIT_BELOW_BLOCKS: usize = 64;
+const SPLIT_BELOW_BLOCKS: PerMultiprocessor = PerMultiprocessor::new(16, 5);
+
+const SQUARE_TILES_FROM: PerMultiprocessor = PerMultiprocessor::new(16, 5);
+
+const LARGEST_TILES_FROM: PerMultiprocessor = PerMultiprocessor::new(32, 5);
 
 // Shared rows are padded by one 16-byte chunk, so the eight rows an `ldmatrix` reads fall in different banks; LeetCUDA's swizzled layouts reach the same without the padding.
-const PAD: usize = 8;
+const PAD: usize = contraction::PAD as usize;
 
 // The operands' shapes: `batch` products of `[m, k]` by `[k, n]`, each operand either one per batch or one shared by all.
 pub struct Problem {
@@ -245,7 +213,11 @@ impl KernelPlanner {
         let Some(problem) = Problem::create(lhs, rhs)? else {
             return Ok(Vec::new());
         };
-        let default = MmaTiling::for_product(problem.batch, problem.m, problem.n);
+        let MmaParameters {
+            tiling: default,
+            split_below_blocks: split,
+            ..
+        } = self.untuned_mma(&problem);
         let tiling = |warps_m, warps_n, fragments_m, fragments_n, block_k, stages| MmaTiling {
             warps_m,
             warps_n,
@@ -266,10 +238,10 @@ impl KernelPlanner {
         ];
         let mut candidates = Vec::new();
         for tiling in tilings {
-            if !tiling.fits(problem.rhs_transposed) {
+            if !tiling.fits(problem.rhs_transposed, self.max_shared()) {
                 continue;
             }
-            for split_below_blocks in [SPLIT_BELOW_BLOCKS, 0, 256] {
+            for split_below_blocks in [split, 0, 4 * split] {
                 let candidate = MmaParameters {
                     tiling,
                     split_below_blocks,
@@ -287,14 +259,14 @@ impl KernelPlanner {
                 .flatten()
                 .map(|bound| MmaParameters {
                     tiling: default,
-                    split_below_blocks: SPLIT_BELOW_BLOCKS,
+                    split_below_blocks: split,
                     min_blocks: Some(bound),
                 }),
         );
         Ok(candidates)
     }
 
-    // Plans `lhs × rhs` on tensor cores under `tiling`, or the tiling `MmaTiling::for_product` picks.
+    // Plans `lhs × rhs` on tensor cores under `tiling`, or the one `untuned_mma` picks.
     pub(crate) fn mma_matmul_with(
         &self,
         lhs: &KernelInput,
@@ -306,7 +278,7 @@ impl KernelPlanner {
             rhs,
             tiling.map(|tiling| MmaParameters {
                 tiling,
-                split_below_blocks: SPLIT_BELOW_BLOCKS,
+                split_below_blocks: self.count(SPLIT_BELOW_BLOCKS),
                 min_blocks: None,
             }),
         )
@@ -316,13 +288,47 @@ impl KernelPlanner {
     fn mma_takes(&self, lhs: &KernelInput, rhs: &KernelInput) -> bool {
         matches!(lhs.data_type, DataType::F16 | DataType::Bf16)
             && rhs.data_type == lhs.data_type
-            && self
-                .context
-                .target
-                .is_none_or(|target| target.compute_capability() >= (8, 0))
+            && self.has_tensor_cores()
     }
 
-    // Plans `lhs × rhs` on tensor cores under `parameters`, or what `MmaTiling::for_product` picks.
+    fn untuned_mma(&self, problem: &Problem) -> MmaParameters {
+        let tiles = |rows| problem.batch * problem.m.div_ceil(rows) * problem.n.div_ceil(128);
+        let tiling = if tiles(128) < self.count(SQUARE_TILES_FROM) {
+            MmaTiling {
+                warps_m: 2,
+                warps_n: 4,
+                fragments_m: 2,
+                fragments_n: 4,
+                block_k: 32,
+                stages: 3,
+            }
+        } else if tiles(256) < self.count(LARGEST_TILES_FROM) {
+            MmaTiling {
+                warps_m: 4,
+                warps_n: 2,
+                fragments_m: 2,
+                fragments_n: 8,
+                block_k: 16,
+                stages: 4,
+            }
+        } else {
+            MmaTiling {
+                warps_m: 4,
+                warps_n: 2,
+                fragments_m: 4,
+                fragments_n: 8,
+                block_k: 32,
+                stages: 3,
+            }
+        };
+        MmaParameters {
+            tiling,
+            split_below_blocks: self.count(SPLIT_BELOW_BLOCKS),
+            min_blocks: None,
+        }
+    }
+
+    // Plans `lhs × rhs` on tensor cores under `parameters`, or what `untuned_mma` picks.
     pub(crate) fn mma_matmul_tuned(
         &self,
         lhs: &KernelInput,
@@ -342,11 +348,7 @@ impl KernelPlanner {
             tiling,
             split_below_blocks,
             min_blocks,
-        } = parameters.unwrap_or_else(|| MmaParameters {
-            tiling: MmaTiling::for_product(problem.batch, problem.m, problem.n),
-            split_below_blocks: SPLIT_BELOW_BLOCKS,
-            min_blocks: None,
-        });
+        } = parameters.unwrap_or_else(|| self.untuned_mma(&problem));
         let MmaTiling {
             warps_m,
             fragments_m,
@@ -365,7 +367,6 @@ impl KernelPlanner {
             } + PAD,
         );
         let (lhs_chunks, rhs_chunks) = (block_m * block_k / 8, block_k * block_n / 8);
-        // The stages live in dynamic shared memory, of which a block takes at most 96 KiB on every architecture from `sm_80` on.
         let rhs_rows = if problem.rhs_transposed {
             block_n
         } else {
@@ -376,7 +377,7 @@ impl KernelPlanner {
             || lhs_chunks % threads != 0
             || rhs_chunks % threads != 0
             || stages < 2
-            || shared > MAX_SHARED
+            || shared > self.max_shared()
         {
             return Err(Error::invalid_argument("cuda mma tiling"));
         }

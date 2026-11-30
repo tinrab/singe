@@ -25,6 +25,7 @@ pub use self::{
     comparison::Comparison,
     keys::{
         dependent_launch_key, fused_attention_key, group_key, library_key, schedule_key, way_key,
+        weight_key,
     },
     library::{ForcedLibrary, LibraryRecorder, build_forced},
     records::{

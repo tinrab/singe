@@ -51,12 +51,18 @@ pub enum KernelArgument {
     Size(u64),
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ScratchBuffer {
+    pub bytes: u64,
+    // Whether the kernel relies on the buffer starting zeroed and leaves it zeroed; kernels may share the other buffers.
+    pub zeroed: bool,
+}
+
 /// The arguments a generated kernel takes, in order.
 #[derive(Debug, Clone, PartialEq)]
 pub struct KernelAbi {
     pub arguments: Vec<KernelArgument>,
-    // The bytes of each scratch buffer, which launchers allocate zeroed and keep for the kernel alone; a kernel that relies on a buffer starting zeroed leaves it zeroed, so a graph can replay it.
-    pub scratch: Vec<u64>,
+    pub scratch: Vec<ScratchBuffer>,
 }
 
 impl KernelAbi {

@@ -6,6 +6,7 @@ use singe_codegen::{
         OperandRole, Size, SizeId, UnaryOp,
     },
     schedule::{Schedule, space::operand_lengths},
+    target::Target,
 };
 
 use crate::{
@@ -440,7 +441,7 @@ fn test_tensor_core_matmuls_match_the_interpreter() {
         (DataType::F32, contiguous(&[33, 17]), contiguous(&[17, 9])),
     ];
     for (data_type, lhs, rhs) in cases {
-        let lowered = matmul(data_type, &lhs, &rhs).unwrap();
+        let lowered = matmul(data_type, &lhs, &rhs, Target::new((8, 0), None)).unwrap();
         let lengths = operand_lengths(&lowered.kernel, &lowered.bindings.sizes).unwrap();
         let buffers = lowered
             .kernel

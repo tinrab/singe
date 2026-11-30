@@ -75,6 +75,8 @@ pub fn compile(compiled: &CompiledGraph, options: &GraphCudaOptions) -> Result<C
             options.lowering.clone(),
             |device| {
                 let target = options.target_architecture;
+                let execution = cuda::execution_context(device)?;
+                let runtime = execution.runtime();
                 let context = PlanningContext {
                     language: options.kernel_language,
                     records: options.tuning_records.clone(),
@@ -88,10 +90,8 @@ pub fn compile(compiled: &CompiledGraph, options: &GraphCudaOptions) -> Result<C
                             .as_ref()
                             .is_some_and(|records| records.chooses(TunedWay::Generated)),
                     destination: KernelDestination::Singe,
-                    target: Some(match target {
-                        Some(target) => target,
-                        None => cuda::execution_context(device)?.runtime().architecture(),
-                    }),
+                    target: Some(target.unwrap_or_else(|| runtime.architecture())),
+                    multiprocessors: Some(runtime.multiprocessors()),
                 };
                 context.check_records()?;
                 Ok(context)
@@ -121,6 +121,7 @@ pub fn compile(compiled: &CompiledGraph, options: &GraphCudaOptions) -> Result<C
             &lowering_plan,
             None,
             planner.context().records(),
+            planner.has_tensor_cores(),
         )?
     };
     // Lowering visits each fusion group's members together.

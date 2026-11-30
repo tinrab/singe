@@ -9,7 +9,6 @@ use crate::{
                     lower::GraphOperationLoweringRequest,
                     state::GraphLoweringState,
                 },
-                executable::LibraryResource,
                 plan::{
                     cudnn::{CudnnPagedValues, build_cudnn_paged_attention_graph},
                     lowering::CudaGraphProvider,
@@ -134,20 +133,20 @@ pub fn try_lower_cudnn_paged_attention(
         .iter()
         .map(|input| input as &dyn CudaTensorSource)
         .collect();
-    let index_graph = kernel_plan::build_graph_steps(
+    let index_node = kernel_plan::build_graph_steps(
         &[GraphStep {
             plan: &indices,
             inputs: index_sources,
         }],
         &[&offsets, &query_lengths, &key_lengths, &pages],
         &mut state.private,
+    )?
+    .attach(
+        &mut state.native_graph,
+        dependencies,
+        &mut state.private,
+        &mut state.library_resources,
     )?;
-    let index_node = state
-        .native_graph
-        .add_child_graph_node(dependencies, &index_graph)?;
-    state
-        .library_resources
-        .push(LibraryResource::Graph(index_graph));
     state.stats.record_kernel_child_graph_node();
     let library_node = attach_cudnn_graph(
         &mut state.native_graph,
@@ -179,7 +178,7 @@ pub fn try_lower_cudnn_paged_attention(
             stats_input,
         ],
     )?;
-    let result_graph = kernel_plan::build_graph_steps(
+    let result_node = kernel_plan::build_graph_steps(
         &[GraphStep {
             plan: &results,
             inputs: vec![
@@ -191,13 +190,13 @@ pub fn try_lower_cudnn_paged_attention(
         }],
         &[output, lse],
         &mut state.private,
+    )?
+    .attach(
+        &mut state.native_graph,
+        &[library_node],
+        &mut state.private,
+        &mut state.library_resources,
     )?;
-    let result_node = state
-        .native_graph
-        .add_child_graph_node(&[library_node], &result_graph)?;
-    state
-        .library_resources
-        .push(LibraryResource::Graph(result_graph));
     state.stats.record_kernel_child_graph_node();
     Ok(Some(result_node))
 }

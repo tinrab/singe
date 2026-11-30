@@ -7,7 +7,7 @@ use crate::{
             build::realized::record_realized_cuda_lowering,
             executable::{
                 CudaCompiledGraph, CudaCompiledGraphStats, CudnnGraphStep, CutensorGraphStep,
-                LibraryResource,
+                GraphPrivateBuffers, LibraryResource,
             },
             plan::{
                 cublas::CublasLtMatmulGraph,
@@ -17,56 +17,27 @@ use crate::{
         },
         cudnn_backend::CudnnBackendExecutable,
         graph_value::CudaGraphValue,
+        kernel_plan::StepGraph,
     },
     error::Result,
     graph::ir::{Graph, ValueId},
 };
 
-// Adds a generated kernel's or cuBLAS's child graph, which differ in what they count and report.
-fn attach_child_graph(
-    native_graph: &mut NativeCudaGraph,
-    dependencies: &[GraphNode],
-    stats: &mut CudaCompiledGraphStats,
-    realized_lowering: &mut RealizedLoweringPlan,
-    library_resources: &mut Vec<LibraryResource>,
-    ir: &Graph,
-    id: ValueId,
-    child_graph: NativeCudaGraph,
-    provider: CudaGraphProvider,
-) -> Result<GraphNode> {
-    let graph_node = native_graph.add_child_graph_node(dependencies, &child_graph)?;
-    library_resources.push(LibraryResource::Graph(child_graph));
-    if provider == CudaGraphProvider::Kernel {
-        stats.record_kernel_child_graph_node();
-    } else {
-        stats.record_cublas_child_graph_node();
-    }
-
-    record_realized_cuda_lowering(realized_lowering, id, ir, provider)?;
-    Ok(graph_node)
-}
-
 pub fn attach_kernel_graph(
     native_graph: &mut NativeCudaGraph,
     dependencies: &[GraphNode],
+    private: &mut GraphPrivateBuffers,
     stats: &mut CudaCompiledGraphStats,
     realized_lowering: &mut RealizedLoweringPlan,
     library_resources: &mut Vec<LibraryResource>,
     ir: &Graph,
     id: ValueId,
-    child_graph: NativeCudaGraph,
+    steps: StepGraph,
 ) -> Result<GraphNode> {
-    attach_child_graph(
-        native_graph,
-        dependencies,
-        stats,
-        realized_lowering,
-        library_resources,
-        ir,
-        id,
-        child_graph,
-        CudaGraphProvider::Kernel,
-    )
+    let graph_node = steps.attach(native_graph, dependencies, private, library_resources)?;
+    stats.record_kernel_child_graph_node();
+    record_realized_cuda_lowering(realized_lowering, id, ir, CudaGraphProvider::Kernel)?;
+    Ok(graph_node)
 }
 
 pub fn attach_cublaslt_graph(
@@ -97,17 +68,11 @@ pub fn attach_cublas_graph(
     id: ValueId,
     child_graph: NativeCudaGraph,
 ) -> Result<GraphNode> {
-    attach_child_graph(
-        native_graph,
-        dependencies,
-        stats,
-        realized_lowering,
-        library_resources,
-        ir,
-        id,
-        child_graph,
-        CudaGraphProvider::Cublas,
-    )
+    let graph_node = native_graph.add_child_graph_node(dependencies, &child_graph)?;
+    library_resources.push(LibraryResource::Graph(child_graph));
+    stats.record_cublas_child_graph_node();
+    record_realized_cuda_lowering(realized_lowering, id, ir, CudaGraphProvider::Cublas)?;
+    Ok(graph_node)
 }
 
 pub struct CudnnGraphAttachment {

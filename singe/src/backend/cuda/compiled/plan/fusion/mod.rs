@@ -20,7 +20,7 @@ use std::{
 use self::weight::{dequantized_weights, generated};
 pub use self::{
     module::{ModuleKind, RecognizedModule, RotaryAttention, RotaryCacheWrite, Rotation},
-    weight::{DequantizedWeight, WeightDecoding},
+    weight::{DequantizedWeight, WeightDecoding, fusible_weights},
 };
 use crate::{
     backend::{
@@ -197,6 +197,7 @@ pub fn plan_fusion<S: BuildHasher, T: BuildHasher>(
     lowering_plan: &LoweringPlan,
     library_matmuls: Option<&HashSet<ValueId>>,
     records: Option<&TuningRecordSet>,
+    tensor_cores: bool,
 ) -> Result<FusionPlan> {
     let weights = dequantized_weights(
         ir,
@@ -205,6 +206,8 @@ pub fn plan_fusion<S: BuildHasher, T: BuildHasher>(
         graph_outputs,
         lowering_plan,
         library_matmuls,
+        records,
+        tensor_cores,
     )?;
     let mut generated_matmuls = weights.keys().copied().collect::<HashSet<_>>();
     for &id in execution_order {

@@ -2,7 +2,10 @@
 
 use std::iter;
 
-use singe_codegen::emit::cuda_c::spelling::{load_expression, store_expression};
+use singe_codegen::{
+    emit::cuda_c::spelling::{load_expression, store_expression},
+    target::PerMultiprocessor,
+};
 
 use crate::{
     backend::{
@@ -18,20 +21,21 @@ use crate::{
 };
 
 // Normalizations of fewer rows than this split them, so each row's reduction spreads over several blocks.
-const SPLIT_BELOW_ROWS: usize = 64;
+pub const SPLIT_BELOW_ROWS: PerMultiprocessor = PerMultiprocessor::new(16, 5);
 
 // The fewest points a split row has; shorter rows reduce fast enough in one block.
 const SPLIT_FROM_WIDTH: usize = 1 << 16;
 pub const DEFAULT_THREADS: u32 = 256;
 
 impl KernelPlan {
-    // Plans `layer_norm` or `rms_norm` of contiguous floating `input`, with contiguous `parameters` shaped as the normalized dimensions, split across blocks, or returns `None` when there are enough rows for the row kernel or they are short.
+    // Plans `layer_norm` or `rms_norm` of contiguous floating `input`, with contiguous `parameters` shaped as the normalized dimensions, split across blocks, or returns `None` when there are `below_rows` rows or more for the row kernel or they are short.
     pub(crate) fn split_normalization(
         operation: Operation,
         attributes: &LayerNormalizationAttributes,
         input: &KernelInput,
         parameters: &[KernelInput],
         split: SplitParameters,
+        below_rows: usize,
     ) -> Result<Option<Self>> {
         let threads = split.threads;
         if !split.enabled {
@@ -65,11 +69,11 @@ impl KernelPlan {
         };
         let width = extent(&dimensions[dimensions.len() - normalized..])?;
         let rows = extent(&dimensions[..dimensions.len() - normalized])?;
-        if rows == 0 || rows >= SPLIT_BELOW_ROWS || width < SPLIT_FROM_WIDTH {
+        if rows == 0 || rows >= below_rows || width < SPLIT_FROM_WIDTH {
             return Ok(None);
         }
 
-        let chunks = (2 * SPLIT_BELOW_ROWS * 4).div_ceil(rows);
+        let chunks = (2 * below_rows * 4).div_ceil(rows);
         let chunk = width.div_ceil(chunks);
         let chunks = width.div_ceil(chunk);
         let element = element_type(data_type)?;

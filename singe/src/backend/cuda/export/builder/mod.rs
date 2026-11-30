@@ -116,6 +116,7 @@ struct Builder<'a> {
     placed: HashSet<ValueId>,
     steps: Vec<ProgramStep>,
     status: Option<BufferId>,
+    shared_scratch: Vec<BufferId>,
     providers: Vec<OperationProvider>,
     failures: Vec<ExportFailure>,
     inputs: Vec<ProgramValue>,
@@ -215,9 +216,26 @@ impl Builder<'_> {
     }
 
     fn scratch(&mut self, plan: &KernelPlan) -> Vec<BufferId> {
+        let mut shared = 0;
         plan.scratch()
             .into_iter()
-            .map(|bytes| self.add_buffer(BufferKind::Scratch, bytes))
+            .map(|buffer| {
+                if buffer.zeroed {
+                    return self.add_buffer(BufferKind::Scratch, buffer.bytes);
+                }
+
+                let index = shared;
+                shared += 1;
+                if let Some(&id) = self.shared_scratch.get(index) {
+                    let bytes = &mut self.buffers[id.0].bytes;
+                    *bytes = (*bytes).max(buffer.bytes);
+                    return id;
+                }
+
+                let id = self.add_buffer(BufferKind::Internal, buffer.bytes);
+                self.shared_scratch.push(id);
+                id
+            })
             .collect()
     }
 
@@ -617,6 +635,7 @@ pub fn build_program(
         &lowering,
         Some(&library_values),
         planner.context().records(),
+        planner.has_tensor_cores(),
     )?;
     let order = fusion.order().to_vec();
     let positions = order
@@ -645,6 +664,7 @@ pub fn build_program(
         placed: HashSet::new(),
         steps: Vec::new(),
         status: None,
+        shared_scratch: Vec::new(),
         providers: Vec::new(),
         failures: Vec::new(),
         merged: HashSet::new(),

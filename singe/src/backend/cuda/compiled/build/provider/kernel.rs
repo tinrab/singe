@@ -30,16 +30,17 @@ pub fn try_add_kernel_provider_node(
                 lowering.private,
             )
         },
-        |child_graph, lowering| {
+        |steps, lowering| {
             attach_kernel_graph(
                 lowering.native_graph,
                 request.dependencies,
+                lowering.private,
                 lowering.stats,
                 lowering.realized_lowering,
                 lowering.library_resources,
                 request.ir,
                 request.id,
-                child_graph,
+                steps,
             )
         },
     )

@@ -44,6 +44,7 @@ use crate::{
 #[derive(Debug, Clone)]
 pub struct CudaExport {
     target: GpuArchitecture,
+    multiprocessors: Option<u32>,
     libraries: Vec<LibraryFeature>,
     modules: Vec<ModuleKernel>,
     fusion: bool,
@@ -61,6 +62,7 @@ impl CudaExport {
     pub fn new(target: GpuArchitecture) -> Self {
         Self {
             target,
+            multiprocessors: None,
             libraries: LibraryFeature::ALL.to_vec(),
             modules: vec![ModuleKernel::All],
             fusion: true,
@@ -70,6 +72,22 @@ impl CudaExport {
             library_table: false,
             decoding: None,
         }
+    }
+
+    #[must_use]
+    pub const fn with_multiprocessors(mut self, multiprocessors: Option<u32>) -> Self {
+        self.multiprocessors = multiprocessors;
+        self
+    }
+
+    #[must_use]
+    pub fn multiprocessors(&self) -> Option<u32> {
+        self.multiprocessors.or_else(|| {
+            self.records
+                .as_ref()?
+                .environment()
+                .map(|environment| environment.multiprocessors)
+        })
     }
 
     // Writes, beside the program, a loop that generates through its choosing steps, as `CachedDecoder::choosing_step_graph` captures them, for the paged cache `DecoderStepGraph::layout` gives and the stop tokens `decoding` names.
@@ -267,6 +285,7 @@ impl CudaExport {
             generated_convolutions: true,
             destination: KernelDestination::Program,
             target: Some(self.target),
+            multiprocessors: self.multiprocessors(),
         };
         context.check_records()?;
         let planner = KernelPlanner::new(context);

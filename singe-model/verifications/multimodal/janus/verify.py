@@ -46,7 +46,7 @@ def image_text_to_text(snapshot, dtype):
 def text_to_image(snapshot, dtype):
     processor = AutoProcessor.from_pretrained(snapshot)
     model = JanusForConditionalGeneration.from_pretrained(snapshot, dtype=dtype).eval()
-    # Image generation reads none of these, and without them the F32 model fits 8 GB.
+    # Image generation reads none of these, and without them the F32 model needs less than 8 GB.
     # `generate` reads the vision tower's config for the image's code count, so its layers go and it stays.
     model.model.vision_model.encoder.layers = torch.nn.ModuleList()
     model.model.aligner = None

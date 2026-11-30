@@ -111,7 +111,9 @@ fn start(kernel: &Kernel, lanes: i64) -> (Writer<'_>, RegionId, Vec<Type>) {
             Parameter::Scalar(_, element) => tile_type(compute_scalar(element), &[]),
             Parameter::Size(_) => tile_type(ScalarType::I64, &[]),
             Parameter::Status => pointer_type(ScalarType::I32, &[]),
-            Parameter::Scratch => unreachable!("tile schedules take no scratch buffer"),
+            Parameter::Scratch | Parameter::Arrivals => {
+                unreachable!("tile schedules take no scratch buffer")
+            }
         })
         .collect::<Vec<_>>();
     let (region, block, arguments) = build_single_block_region(&mut module, &parameter_types);

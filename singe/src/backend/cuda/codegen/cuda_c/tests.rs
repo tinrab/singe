@@ -4,6 +4,7 @@ use singe_codegen::{
         Access, AxisKind, BinaryOp, Combiner, ElementType, Expr, Kernel, Literal, OperandRole, Size,
     },
     schedule::{Schedule, space::candidates},
+    target::Target,
 };
 
 use crate::{
@@ -485,10 +486,15 @@ fn test_column_schedules_match_the_interpreter_on_outer_reductions() {
             None,
         )
         .unwrap();
-        let columns = candidates(&lowered.kernel, &lowered.bindings.sizes, false)
-            .into_iter()
-            .filter(|schedule| matches!(schedule, Schedule::Columns { .. }))
-            .collect::<Vec<_>>();
+        let columns = candidates(
+            &lowered.kernel,
+            &lowered.bindings.sizes,
+            false,
+            Target::new((8, 0), None),
+        )
+        .into_iter()
+        .filter(|schedule| matches!(schedule, Schedule::Columns { .. }))
+        .collect::<Vec<_>>();
         assert!(!columns.is_empty(), "{operation:?} over {dimensions:?}");
         let count = usize::try_from(shape.iter().product::<i64>()).unwrap();
         let reduced = usize::try_from(
@@ -538,7 +544,12 @@ fn test_argument_reductions_match_the_interpreter_under_every_schedule() {
                 None,
             )
             .unwrap();
-            let schedules = candidates(&lowered.kernel, &lowered.bindings.sizes, false);
+            let schedules = candidates(
+                &lowered.kernel,
+                &lowered.bindings.sizes,
+                false,
+                Target::new((8, 0), None),
+            );
             assert!(!schedules.is_empty());
             for schedule in schedules {
                 assert_matches(&lowered.kernel, schedule, &lowered.bindings, &buffers, 0.0);

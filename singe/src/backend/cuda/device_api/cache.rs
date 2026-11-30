@@ -1,5 +1,5 @@
 use singe_cublas::lt::types::Epilogue;
-use singe_cuda::stream::StreamCaptureStatus;
+use singe_cuda::{memory::DeviceMemory, stream::StreamCaptureStatus};
 
 use crate::{
     backend::cuda::{
@@ -26,6 +26,13 @@ pub fn clear_cache(device: Device) -> Result<()> {
     let runtime = runtime_for_device(device)?;
     runtime.clear_cache()?;
     CudaCachingAllocator::clear_cache_for_device(device)
+}
+
+pub fn free_memory(device: Device) -> Result<usize> {
+    clear_cache(device)?;
+    let runtime = runtime_for_device(device)?;
+    let (free, _) = DeviceMemory::<u8>::memory_info(runtime.context())?;
+    Ok(free)
 }
 
 /// Returns cuBLASLt matmul algorithm cache entry counts for `device`.

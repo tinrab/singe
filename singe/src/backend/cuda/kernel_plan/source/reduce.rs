@@ -5,6 +5,7 @@ use singe_codegen::{
         combiner_tag, compute_type, identity, load_expression, store_expression,
     },
     ir::{Combiner, ElementType},
+    target::PerMultiprocessor,
 };
 
 use crate::{
@@ -24,9 +25,11 @@ use crate::{
 // The fewest elements a whole-tensor reduction splits across blocks; below it one block of a row kernel is as fast.
 const SPLIT_ELEMENTS: usize = 1 << 15;
 
-// The threads of each block of a split reduction, and the most blocks it launches, which bounds the partials the last block combines.
+// The threads of each block of a split reduction.
 pub const DEFAULT_SPLIT_THREADS: u32 = 256;
-const SPLIT_BLOCKS: usize = 1024;
+
+// The most blocks a split reduction launches, which bounds the partials the last block combines.
+pub const SPLIT_BLOCKS: PerMultiprocessor = PerMultiprocessor::new(256, 5);
 
 // The elements each thread folds before a block has enough work, so small inputs launch fewer blocks.
 const ELEMENTS_PER_THREAD: usize = 8;
@@ -39,6 +42,7 @@ impl KernelPlan {
         input: &KernelInput,
         output: &ValueSpec,
         split: SplitParameters,
+        max_blocks: usize,
     ) -> Result<Option<Self>> {
         let threads = split.threads;
         if !split.enabled {
@@ -73,13 +77,13 @@ impl KernelPlan {
         let tag = combiner_tag(combiner);
         let start = identity(combiner, element);
         let per_block = threads as usize * ELEMENTS_PER_THREAD;
-        let blocks = count.div_ceil(per_block).min(SPLIT_BLOCKS);
+        let blocks = count.div_ceil(per_block).min(max_blocks);
         let warps = threads / 32;
 
         let mut writer = KernelWriter::new();
         let values = writer.input(input.data_type, "values")?;
         let partials = writer.scratch(accumulator, blocks, "partials")?;
-        let arrivals = writer.scratch(DataType::U32, 1, "arrivals")?;
+        let arrivals = writer.zeroed_scratch(DataType::U32, 1, "arrivals")?;
         let result = writer.output(input.data_type, "output")?;
         let count = to_u64(count, "cuda split reduction count")?;
         let count = writer.size("count", count, "element count");

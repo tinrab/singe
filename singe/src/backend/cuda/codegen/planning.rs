@@ -3,13 +3,14 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use singe_codegen::{abi::Bindings, ir::Kernel, schedule::Schedule};
+use singe_codegen::{abi::Bindings, ir::Kernel, schedule::Schedule, target::Target};
 use singe_cuda::architecture::GpuArchitecture;
 
 use crate::{
     backend::cuda::{
         codegen::{description::KernelDescription, emission::KernelLanguage},
         kernel_tuning::PlannedKernel,
+        runtime::CudaRuntime,
         tuning::{ForcedLibrary, Measurement, TuningRecordSet, library_key},
     },
     error::{Error, Result},
@@ -38,11 +39,27 @@ pub struct PlanningContext {
     // Plans a generated kernel for a convolution that is not depthwise, which a library runs otherwise.
     pub generated_convolutions: bool,
     pub destination: KernelDestination,
-    // The architecture kernels are planned and compiled for, or `None` for the device that runs them; a recorded or tuned schedule applies only to the architecture it was measured on.
+    // The architecture kernels are planned and compiled for, or `None` where none is named; a recorded or tuned schedule applies only to the architecture it was measured on.
     pub target: Option<GpuArchitecture>,
+    pub multiprocessors: Option<u32>,
 }
 
 impl PlanningContext {
+    pub(crate) fn for_runtime(runtime: &CudaRuntime) -> Self {
+        Self {
+            target: Some(runtime.architecture()),
+            multiprocessors: Some(runtime.multiprocessors()),
+            ..Self::default()
+        }
+    }
+
+    pub fn gpu(&self) -> Target {
+        let capability = self
+            .target
+            .map_or((8, 6), GpuArchitecture::compute_capability);
+        Target::new(capability, self.multiprocessors)
+    }
+
     // The records that hold for this context's target, which are none when they were measured on another architecture, which `check_records` refuses first.
     pub(crate) fn records(&self) -> Option<&TuningRecordSet> {
         self.records.as_deref().filter(|_| self.records_hold())
@@ -73,7 +90,9 @@ impl PlanningContext {
     pub(crate) fn check_records(&self) -> Result<()> {
         self.records
             .as_deref()
-            .and_then(|records| records.mismatch(self.target, self.measurement()))
+            .and_then(|records| {
+                records.mismatch(self.target, self.multiprocessors, self.measurement())
+            })
             .map_or_else(
                 || Ok(()),
                 |what| {
@@ -86,9 +105,9 @@ impl PlanningContext {
 
     // Whether the records were measured on this context's target, the way what it plans runs.
     pub(crate) fn records_hold(&self) -> bool {
-        self.records
-            .as_deref()
-            .is_none_or(|records| records.holds_for(self.target, self.measurement()))
+        self.records.as_deref().is_none_or(|records| {
+            records.holds_for(self.target, self.multiprocessors, self.measurement())
+        })
     }
 
     // How the code this context plans runs, which is how records for it must have been measured.

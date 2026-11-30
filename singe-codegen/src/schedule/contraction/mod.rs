@@ -232,8 +232,7 @@ pub const MMA_STAGES: u32 = 2;
 /// The slots of a staged load's bytes, which the copies fill two tiles ahead of the tile being decoded; a block that decodes fragments keeps as many slots of the left factor's tile.
 pub const STAGED_SLOTS: u32 = 3;
 
-/// The dynamic shared memory an `Mma` block may take, which every GPU with BF16 tensor cores, from `sm_80` on, lets a block opt into.
-pub const MMA_SHARED_BYTES: u64 = 96 * 1024;
+pub const MMA_SPLIT_TILES: u64 = 4;
 
 /// The values that pad each row of an `Mma` tile in shared memory, so the eight rows an `ldmatrix` reads fall in different banks.
 pub const PAD: u32 = 8;
@@ -375,17 +374,16 @@ impl FusedContraction {
         } else {
             k * (n + PAD)
         };
-        let tiles = if self.decodes_fragments(kernel, k) {
-            u64::from(STAGED_SLOTS) * 2 * u64::from(m * (k + PAD))
-        } else {
-            u64::from(MMA_STAGES) * 2 * u64::from(m * (k + PAD) + rhs)
-        };
+        if !self.decodes_fragments(kernel, k) {
+            return u64::from(MMA_STAGES) * 2 * u64::from(m * (k + PAD) + rhs);
+        }
+
         let staged = self
             .staged_loads(kernel, k)
             .iter()
             .map(|load| u64::from(STAGED_SLOTS) * u64::from(n) * 16 * u64::from(load.chunks))
             .sum::<u64>();
-        tiles + staged
+        u64::from(STAGED_SLOTS) * 2 * u64::from(m * (k + PAD)) + staged
     }
 }
 

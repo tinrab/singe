@@ -118,7 +118,15 @@ pub fn library_key(ir: &Graph, id: ValueId) -> Result<String> {
 //
 // Returns an error if a node or one of its values is missing.
 pub fn group_key(ir: &Graph, members: &[ValueId]) -> Result<String> {
-    let mut key = format!("group|{:?}|", NumericalPolicy::current());
+    members_key("group", ir, members)
+}
+
+pub fn weight_key(ir: &Graph, members: &[ValueId]) -> Result<String> {
+    members_key("weight", ir, members)
+}
+
+fn members_key(kind: &str, ir: &Graph, members: &[ValueId]) -> Result<String> {
+    let mut key = format!("{kind}|{:?}|", NumericalPolicy::current());
     for &member in members {
         operation_key(ir, member, &mut key)?;
         key.push(';');

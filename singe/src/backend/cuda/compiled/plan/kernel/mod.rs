@@ -1,7 +1,5 @@
 use std::{collections::HashMap, mem, sync::Mutex};
 
-use singe_cuda::graph::Graph as NativeCudaGraph;
-
 use crate::{
     backend::{
         cuda::{
@@ -12,7 +10,7 @@ use crate::{
             },
             graph_binding::validate_graph_node_value_tensor,
             graph_value::CudaGraphValue,
-            kernel_plan::{self, GraphStep, KernelInput, KernelPlan, KernelPlanner},
+            kernel_plan::{self, GraphStep, KernelInput, KernelPlan, KernelPlanner, StepGraph},
             provider_selection::is_elementwise,
             tensor_region::CudaTensorSource,
         },
@@ -180,7 +178,7 @@ pub fn build_node_kernel_graph(
     output: &CudaGraphValue,
     cache: &HashMap<ValueId, CudaGraphValue>,
     private: &mut GraphPrivateBuffers,
-) -> Result<NativeCudaGraph> {
+) -> Result<StepGraph> {
     let operation = ir.required_operation_for_value(id)?;
     let opcode = operation
         .opcode()

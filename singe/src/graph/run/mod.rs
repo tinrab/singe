@@ -123,6 +123,7 @@ impl Graph {
 }
 
 impl Graph {
+    #[cfg(feature = "onnx")]
     pub(crate) fn run_keeping_values(
         &self,
         inputs: &HashMap<String, Tensor>,

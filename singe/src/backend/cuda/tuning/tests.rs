@@ -365,6 +365,10 @@ fn test_records_are_read_only_where_they_were_measured() {
             |environment| environment.cudnn = "other".to_owned(),
             "with cuDNN",
         ),
+        (
+            |environment| environment.multiprocessors += 1,
+            "for multiprocessors",
+        ),
     ] {
         let mut environment = TuningEnvironment::current(DEVICE, Measurement::GraphReplay).unwrap();
         change(&mut environment);

@@ -15,7 +15,9 @@ use singe::{
     backend::cuda::{
         export::{
             GpuArchitecture, Library,
-            compiled::{build_written_loop, build_written_runner, program_target},
+            compiled::{
+                build_written_loop, build_written_runner, device_multiprocessors, program_target,
+            },
         },
         tuning::TuningRecordSet,
     },
@@ -90,6 +92,9 @@ pub struct ExportArguments {
     /// The GPU architecture, such as `sm_120`, or `native` for the GPU of `--device`.
     #[arg(long, default_value = "native")]
     arch: String,
+    /// The multiprocessors of the GPU the program is for; `--arch native` reads them from `--device`.
+    #[arg(long)]
+    multiprocessors: Option<u32>,
     /// The GPU that tuning and `--check` run on.
     #[arg(long, default_value_t = 0)]
     device: i32,
@@ -422,6 +427,7 @@ fn export_onnx(arguments: &ExportArguments) -> Result<()> {
 
     if arguments.output.build
         || arguments.arch != "native"
+        || arguments.multiprocessors.is_some()
         || arguments.device != 0
         || arguments.no_fusion
         || arguments.state_functions
@@ -429,7 +435,7 @@ fn export_onnx(arguments: &ExportArguments) -> Result<()> {
         || arguments.output.time.is_some()
     {
         bail!(
-            "--build, --time, --arch, --device, --no-fusion, --state-functions, and --libraries apply to --target cuda"
+            "--build, --time, --arch, --multiprocessors, --device, --no-fusion, --state-functions, and --libraries apply to --target cuda"
         );
     }
 
@@ -511,6 +517,13 @@ fn architecture(arguments: &ExportArguments, device: Device) -> Result<GpuArchit
     Ok(arguments.arch.parse()?)
 }
 
+fn multiprocessors(arguments: &ExportArguments, device: Device) -> Option<u32> {
+    if arguments.multiprocessors.is_none() && arguments.arch == "native" {
+        return device_multiprocessors(device);
+    }
+    arguments.multiprocessors
+}
+
 enum ExportInput<'a> {
     File(&'a Path),
     Snapshot { name: &'a str, task: Task },
@@ -525,6 +538,7 @@ fn export_cuda(arguments: &ExportArguments) -> Result<()> {
     let architecture = architecture(arguments, device)?;
     let options = FileExport {
         architecture,
+        multiprocessors: multiprocessors(arguments, device),
         device,
         shapes: shapes(arguments)?,
         libraries: libraries(arguments.libraries.as_deref())?,
@@ -600,13 +614,14 @@ fn report(arguments: &ExportArguments, exported: &FileExported) {
         .map(|step| step.name.as_str())
         .collect::<Vec<_>>();
     println!(
-        "wrote {} program for {} to {}: steps {}",
+        "wrote {} program for {} {} to {}: steps {}",
         if manifest.tuned {
             "a tuned"
         } else {
             "an untuned"
         },
         manifest.architecture,
+        gpu_size(manifest.multiprocessors),
         arguments.output.directory.display(),
         steps.join(", ")
     );
@@ -614,6 +629,13 @@ fn report(arguments: &ExportArguments, exported: &FileExported) {
     if let Some(timing) = &exported.timing {
         println!("{timing}");
     }
+}
+
+fn gpu_size(multiprocessors: Option<u32>) -> String {
+    multiprocessors.map_or_else(
+        || "of unknown size".to_owned(),
+        |multiprocessors| format!("with {multiprocessors} multiprocessors"),
+    )
 }
 
 fn print_findings(
@@ -657,6 +679,7 @@ fn export_loop(
     }
 
     let mut options = cuda_export::ExportOptions::new(file.architecture);
+    options.multiprocessors = file.multiprocessors;
     options.device = file.device;
     options.libraries = file.libraries;
     options.fusion = file.fusion;

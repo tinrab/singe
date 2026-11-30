@@ -3,6 +3,7 @@ use std::slice;
 use singe_codegen::{
     emit::cuda_c::spelling::{combiner_tag, identity, load_expression, store_expression},
     ir::Combiner,
+    target::PerMultiprocessor,
 };
 
 use crate::{
@@ -268,7 +269,7 @@ for (unsigned long long pick = 0; pick < {k}ULL; ++pick) {{
 }
 
 // Scans of fewer rows than this split each row across blocks, so a few long rows still fill the GPU.
-const SPLIT_BELOW_ROWS: usize = 64;
+pub const SPLIT_BELOW_ROWS: PerMultiprocessor = PerMultiprocessor::new(16, 5);
 
 // The fewest points a split row has; shorter rows scan fast enough in one block.
 const SPLIT_FROM_WIDTH: usize = 1 << 15;
@@ -279,12 +280,13 @@ pub const DEFAULT_SPLIT_THREADS: u32 = 256;
 const SPLIT_HELD: usize = 8;
 
 impl KernelPlan {
-    // Plans `cumsum` or `cumprod` of a contiguous floating input along its last axis as a decoupled look-back, or returns `None` when there are enough rows for the row kernel or they are short: each block scans one small chunk of a row, reading what the chunks before it total as they publish it.
+    // Plans `cumsum` or `cumprod` of a contiguous floating input along its last axis as a decoupled look-back, or returns `None` when there are `below_rows` rows or more for the row kernel or they are short: each block scans one small chunk of a row, reading what the chunks before it total as they publish it.
     pub(crate) fn split_scan(
         input: &KernelInput,
         dim: i64,
         operation: Operation,
         split: SplitParameters,
+        below_rows: usize,
     ) -> Result<Option<Self>> {
         let threads = split.threads;
         if !split.enabled {
@@ -305,7 +307,7 @@ impl KernelPlan {
 
         let width = to_usize(width, "cuda split scan width")?;
         let rows = shape.element_count() / width.max(1);
-        if rows == 0 || rows >= SPLIT_BELOW_ROWS || width < SPLIT_FROM_WIDTH {
+        if rows == 0 || rows >= below_rows || width < SPLIT_FROM_WIDTH {
             return Ok(None);
         }
 

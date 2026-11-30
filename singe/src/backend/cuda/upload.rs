@@ -14,7 +14,7 @@ use crate::{
 };
 
 // How many bytes each staging buffer holds, a multiple of every element size.
-// Small buffers filled by many threads read faster than large ones by few: on a 20-core laptop, a warm load of Qwen3-0.6B's 1.2 GB took 72 ms through twenty 512 KiB buffers, 135 ms through eight of 16 MiB, and 160 ms through two of 8 MiB filled by all cores in turn.
+// Small buffers filled by many threads read faster than large ones by few.
 const CHUNK_BYTES: usize = 512 << 10;
 
 pub struct CudaUpload {

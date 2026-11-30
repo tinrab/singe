@@ -1,5 +1,5 @@
 """AnimateDiff, generating a clip from a prompt and a seed with `diffusers`' `AnimateDiffPipeline` over Stable Diffusion 1.5 and its motion adapter, as `mod.rs` generates it in Singe.
-Both draw the noise from PyTorch's CPU generator seeded alike, and both run in F16, since the UNet and its adapter do not fit the GPU in F32.
+Both draw the noise from PyTorch's CPU generator seeded alike, and both run in F16, since the UNet and its adapter in F32 need more than the 8 GB the case keeps within.
 Guidance stays low: at 256² in F16, `diffusers` against itself with another attention kernel differs by 33 dB at guidance 3 and by 47.5 dB at 1.5, so a higher guidance makes the clip too chaotic to compare."""
 
 import numpy

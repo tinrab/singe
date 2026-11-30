@@ -8,8 +8,8 @@ use std::{
 use half::{bf16, f16};
 use singe_codegen::{
     abi::Bindings,
-    ir::{ElementType, Kernel, OperandRole},
-    schedule::{Schedule, space::candidates},
+    ir::{AxisKind, ElementType, Kernel, OperandRole},
+    schedule::{Schedule, size_values, space::candidates},
 };
 
 use crate::{
@@ -46,6 +46,8 @@ impl Default for TuneOptions {
 
 /// The fewest rounds a comparison is judged on, since `Comparison` reads quartiles across rounds.
 const MIN_ROUNDS: usize = 5;
+
+const COMPILE_BATCH: usize = 16;
 
 /// What a search found for one candidate schedule.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -100,39 +102,49 @@ pub fn tune(
     let mut bench = KernelBench::create(device, kernel, bindings)?;
     let reference_kernel = emit_kernel(kernel, default, bindings, &KernelDescription::default())?;
     let reference = bench.outputs(&reference_kernel)?;
+    let runtime = runtime_for_device(device)?;
     let mut schedules = vec![default];
-    for schedule in candidates(kernel, &bindings.sizes, options.tile) {
+    for schedule in candidates(kernel, &bindings.sizes, options.tile, runtime.target()) {
         if !schedules.contains(&schedule) {
             schedules.push(schedule);
         }
     }
 
-    let runtime = runtime_for_device(device)?;
     let mut outcomes = vec![Outcome::Skipped; schedules.len()];
     let mut timed = vec![(0, reference_kernel)];
     let emitted = schedules
         .iter()
         .map(|&schedule| emit_kernel(kernel, schedule, bindings, &KernelDescription::default()))
         .collect::<Vec<_>>();
-    // CUDA C++ candidates compile together; a candidate that fails says why below, when it compiles alone.
-    let _ = runtime.prepare_kernels(emitted.iter().flatten());
     let output_elements = kernel
         .operands
         .iter()
         .filter(|operand| operand.role == OperandRole::Output)
         .map(|operand| operand.element)
         .collect::<Vec<_>>();
-    for (index, generated) in emitted.into_iter().enumerate().skip(1) {
+    let sizes = size_values(kernel, &bindings.sizes)?;
+    let reduced = kernel
+        .axes
+        .iter()
+        .filter(|axis| axis.kind == AxisKind::Reduction)
+        .map(|axis| sizes[axis.extent.0])
+        .fold(1_u64, u64::saturating_mul);
+    for (index, generated) in emitted.iter().enumerate().skip(1) {
         // Checking stops at half the budget, which leaves the rest for timing what matched.
         if started.elapsed() > options.budget / 2 {
             break;
         }
 
+        // CUDA C++ candidates compile together in batches; a candidate that fails says why below, when it compiles alone.
+        if (index - 1).is_multiple_of(COMPILE_BATCH) {
+            let _ = runtime.prepare_kernels(emitted[index..].iter().take(COMPILE_BATCH).flatten());
+        }
+
         let generated = match generated {
-            Ok(generated) => generated,
+            Ok(generated) => generated.clone(),
             Err(error) => {
                 outcomes[index] =
-                    Outcome::Failed(CandidateFailure::from_error(FailureStage::Export, &error));
+                    Outcome::Failed(CandidateFailure::from_error(FailureStage::Export, error));
                 continue;
             }
         };
@@ -141,7 +153,7 @@ pub fn tune(
                 outcomes[index] =
                     Outcome::Failed(CandidateFailure::from_error(FailureStage::Run, &error));
             }
-            Ok(values) if !agrees(&output_elements, &values, &reference) => {
+            Ok(values) if !agrees(&output_elements, &values, &reference, reduced) => {
                 outcomes[index] = Outcome::Disagreed;
             }
             Ok(_) => timed.push((index, generated)),
@@ -213,17 +225,23 @@ fn rounds_that_fit(
     (kept, fewest)
 }
 
-/// Returns whether every output in `values` agrees with `reference` within its element type's tolerance: exact for integers and `bool`, and relative to the larger of one and the reference's magnitude for floats.
-fn agrees(elements: &[ElementType], values: &[Vec<u8>], reference: &[Vec<u8>]) -> bool {
+/// Returns whether every output in `values` agrees with `reference`, both from a kernel that reduces `reduced` terms into each output: exact for integers and `bool`, and for floats within a tolerance relative to the larger of one and the reference's magnitude.
+fn agrees(
+    elements: &[ElementType],
+    values: &[Vec<u8>],
+    reference: &[Vec<u8>],
+    reduced: u64,
+) -> bool {
+    let reordering = |epsilon: f64| 2.0 * epsilon * (reduced as f64).sqrt();
     elements
         .iter()
         .zip(values.iter().zip(reference))
         .all(|(&element, (value, reference))| {
             let tolerance = match element {
-                ElementType::F16 => 2e-3,
-                ElementType::Bf16 => 1.6e-2,
-                ElementType::F32 => 1e-4,
-                ElementType::F64 => 1e-10,
+                ElementType::F16 => 2e-3 + reordering(f64::from(f32::EPSILON)),
+                ElementType::Bf16 => 1.6e-2 + reordering(f64::from(f32::EPSILON)),
+                ElementType::F32 => 1e-4 + reordering(f64::from(f32::EPSILON)),
+                ElementType::F64 => 1e-10 + reordering(f64::EPSILON),
                 _ => return value == reference,
             };
             let (value, reference) = (decode(element, value), decode(element, reference));

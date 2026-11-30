@@ -8,6 +8,7 @@ use std::{
 };
 
 use sha2::{Digest, Sha256};
+use singe_codegen::target::STATIC_SHARED_BYTES;
 use singe_cuda::{
     architecture::GpuArchitecture,
     jit::JitOptions,
@@ -29,7 +30,7 @@ use crate::{
     utility::{Locked, to_i32},
 };
 
-/// The most host threads that compile generated kernels at once; NVRTC contends beyond this on the development machine.
+/// The most host threads that compile generated kernels at once.
 const COMPILE_THREADS: usize = 8;
 
 impl CudaRuntime {
@@ -48,7 +49,7 @@ impl CudaRuntime {
     /// Compiles the kernels that are not cached yet on up to [`COMPILE_THREADS`] host threads, under the current [`ComputePrecision`].
     ///
     /// NVRTC takes 8 to 50 ms per kernel, so a graph's kernels compile together instead of one after another as lowering reaches them.
-    /// Kernels NVRTC has not compiled before compile about three times faster on eight threads; kernels its driver cache holds compile slightly slower in parallel, because cache hits serialize.
+    /// Kernels NVRTC has not compiled before compile faster in parallel; kernels its driver cache holds compile slightly slower in parallel, because cache hits serialize.
     ///
     /// # Errors
     ///
@@ -166,7 +167,7 @@ impl CudaRuntime {
         };
         let function = module.function(name)?;
         // Kernels whose blocks take more than the default 48 KiB of dynamic shared memory must say so before they launch.
-        if kernel.launch.shared_bytes > 48 * 1024 {
+        if u64::from(kernel.launch.shared_bytes) > STATIC_SHARED_BYTES {
             function.set_max_dynamic_shared_memory_bytes(to_i32(
                 kernel.launch.shared_bytes,
                 "cuda kernel shared memory",

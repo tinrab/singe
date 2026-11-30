@@ -10,6 +10,8 @@ use std::{
     thread,
 };
 
+#[cfg(feature = "cuda_13_4")]
+use singe::backend::cuda::free_memory;
 use singe::{
     Device,
     generation::{
@@ -210,7 +212,7 @@ impl TextEngine {
                 };
                 // A failure before the first step fails the load; a later one stops the engine.
                 let failure = panic::catch_unwind(AssertUnwindSafe(|| match load() {
-                    Ok(model) => run(&model, options, &mut receiver, &states)
+                    Ok(model) => run(&model, device, options, &mut receiver, &states)
                         .err()
                         .map(|error| error_chain(&error)),
                     Err(error) => Some(error_chain(&*error)),
@@ -288,8 +290,29 @@ impl TextEngine {
     }
 }
 
+/// The share of the device memory free after loading, in percent, that the shared cache takes at most.
+#[cfg(feature = "cuda_13_4")]
+const CACHE_SHARE: u64 = 80;
+
+#[cfg(feature = "cuda_13_4")]
+fn cache_budget(device: Device) -> singe_model::Result<Option<u64>> {
+    if device.cuda_id().is_none() {
+        return Ok(None);
+    }
+
+    let free = u64::try_from(free_memory(device)?)
+        .map_err(|_| singe::Error::out_of_range("free device memory"))?;
+    Ok(Some(free / 100 * CACHE_SHARE))
+}
+
+#[cfg(not(feature = "cuda_13_4"))]
+const fn cache_budget(_device: Device) -> singe_model::Result<Option<u64>> {
+    Ok(None)
+}
+
 fn run<M: TextModel>(
     model: &M,
+    device: Device,
     options: TextEngineOptions,
     submissions: &mut mpsc::Receiver<Submission>,
     states: &watch::Sender<ModelState>,
@@ -304,6 +327,9 @@ fn run<M: TextModel>(
     .with_page_size(to_i64(options.page_size, "page size")?)
     .with_cache_tokens(to_i64(options.cache_tokens, "cache tokens")?)
     .with_shared_prefixes();
+    let decoder_options = cache_budget(device)?.map_or(decoder_options, |budget| {
+        decoder_options.with_cache_bytes(budget)
+    });
     let mut decoder = model.decoder(decoder_options, options.compile)?;
     // Each prompt length's step compiles before the first request, which would otherwise wait for it.
     decoder.compile_steps()?;

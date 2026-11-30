@@ -131,6 +131,11 @@ pub fn program_target(device: Device) -> Option<GpuArchitecture> {
     Some(runtime_for_device(device).ok()?.architecture())
 }
 
+#[must_use]
+pub fn device_multiprocessors(device: Device) -> Option<u32> {
+    Some(runtime_for_device(device).ok()?.multiprocessors())
+}
+
 // A program compiled into a loaded shared library, which its instances keep loaded.
 #[derive(Clone)]
 pub struct CompiledProgram {

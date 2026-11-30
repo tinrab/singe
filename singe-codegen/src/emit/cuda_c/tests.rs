@@ -5,6 +5,7 @@ use crate::{
         Launch, Schedule, ScheduleError, ThreadSchedule, element_schedule, reduction_vector,
         space::candidates,
     },
+    target::Target,
 };
 
 /// Builds `out[row] = x[row, :] / sum(exp(x[row, :]))` for BF16 rows of an argument width.
@@ -509,7 +510,7 @@ fn test_32_bit_indices_narrow_argument_sizes_and_write_32_bit_literals() {
 }
 
 // The emitter's version and the FNV-1a hash of the text it writes for `emitted_corpus`; both change together.
-const RECORDED_EMISSION: (u32, u64) = (10, 520_183_809_769_659_205);
+const RECORDED_EMISSION: (u32, u64) = (11, 520_183_809_769_659_205);
 
 // Every kernel above under every candidate schedule and both index widths, so a change to any emitted text changes the corpus.
 fn emitted_corpus() -> String {
@@ -521,7 +522,7 @@ fn emitted_corpus() -> String {
     let mut corpus = String::new();
     for kernel in &kernels {
         let sizes = vec![64; kernel.argument_sizes().count()];
-        for schedule in candidates(kernel, &sizes, false)
+        for schedule in candidates(kernel, &sizes, false, Target::new((8, 0), None))
             .into_iter()
             .filter_map(Schedule::thread)
         {

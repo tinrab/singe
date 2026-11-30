@@ -10,6 +10,7 @@ use crate::{
         cuda::{
             compiled::plan::lowering::{CudaGraphProvider, LoweringPlan},
             provider_selection::{KernelChoice, Operand, matmul_kernel},
+            tuning::{TunedChoice, TunedWay, TuningRecordSet, weight_key},
         },
         kernel_lowering::WordView,
         registry::{
@@ -58,6 +59,11 @@ impl DequantizedWeight {
         &self.members
     }
 
+    #[must_use]
+    pub fn members_with(&self, matmul: ValueId) -> Vec<ValueId> {
+        self.members.iter().copied().chain([matmul]).collect()
+    }
+
     /// Returns the stored tensors the dequantization reads, in the order the fused kernel takes them.
     #[must_use]
     pub fn inputs(&self) -> Vec<ValueId> {
@@ -76,7 +82,7 @@ impl DequantizedWeight {
     }
 }
 
-/// Returns the matmuls of `ir` whose right operand a dequantization feeds alone and that run as generated kernels on `device`, with their weights; the members are nodes lowering skips.
+/// Returns the matmuls of `ir` whose right operand a dequantization feeds alone and that run as generated kernels reading it compressed, with their weights; the members are nodes lowering skips.
 ///
 /// # Errors
 ///
@@ -88,8 +94,34 @@ pub fn dequantized_weights<S: BuildHasher, T: BuildHasher>(
     graph_outputs: &HashSet<ValueId, T>,
     lowering_plan: &LoweringPlan,
     library_matmuls: Option<&HashSet<ValueId>>,
+    records: Option<&TuningRecordSet>,
+    tensor_cores: bool,
 ) -> Result<HashMap<ValueId, DequantizedWeight>> {
     let mut weights = HashMap::new();
+    for (matmul, weight) in fusible_weights(ir, execution_order, users, graph_outputs)? {
+        let fused = fused(
+            ir,
+            matmul,
+            &weight,
+            lowering_plan,
+            library_matmuls,
+            records,
+            tensor_cores,
+        )?;
+        if fused {
+            weights.insert(matmul, weight);
+        }
+    }
+    Ok(weights)
+}
+
+pub fn fusible_weights<S: BuildHasher, T: BuildHasher>(
+    ir: &Graph,
+    execution_order: &[ValueId],
+    users: &HashMap<ValueId, Vec<ValueId>, S>,
+    graph_outputs: &HashSet<ValueId, T>,
+) -> Result<Vec<(ValueId, DequantizedWeight)>> {
+    let mut weights = Vec::new();
     for &id in execution_order {
         let Ok(operation) = ir.required_operation_for_value(id) else {
             continue;
@@ -115,11 +147,9 @@ pub fn dequantized_weights<S: BuildHasher, T: BuildHasher>(
             }
             WeightDecoding::Ggml { .. } => weight.transposed,
         };
-        if !along_contraction || !fused(ir, matmul, lowering_plan, library_matmuls)? {
-            continue;
+        if along_contraction {
+            weights.push((matmul, weight));
         }
-
-        weights.insert(matmul, weight);
     }
     Ok(weights)
 }
@@ -235,18 +265,34 @@ fn weight_matmul<S: BuildHasher, T: BuildHasher>(
 /// The most rows a quantized matmul of single-precision factors reads its weight compressed for without tuning, as llama.cpp's and transformers' GEMV paths take a decode step of up to 8 rows.
 const FUSED_ROWS: i64 = 8;
 
-/// The most rows a quantized matmul of half-precision factors reads its weight compressed for without tuning: up to 8 as dot products, then on tensor cores; above it, dequantizing the whole weight once for cuBLAS takes less time than decoding it in each block.
+/// The most rows a quantized matmul of half-precision factors reads its weight compressed for without tuning on a GPU with tensor cores: up to 8 as dot products, then on tensor cores.
 const FUSED_MMA_ROWS: i64 = 32;
 
-/// Whether matmul `id` of a dequantized weight runs fused, reading the weight compressed: a program's or tuning's choice, else a step of up to `FUSED_ROWS` rows, or `FUSED_MMA_ROWS` in half precision, whose product costs less than dequantizing the whole weight first.
+/// Whether matmul `id` of dequantized `weight` runs fused, reading the weight compressed: a program's choice, else a tuning record of the weight, else a step of up to `FUSED_ROWS` rows, or `FUSED_MMA_ROWS` in half precision where the GPU has `tensor_cores`, whose product costs less than dequantizing the whole weight first.
 fn fused(
     ir: &Graph,
     id: ValueId,
+    weight: &DequantizedWeight,
     lowering_plan: &LoweringPlan,
     library_matmuls: Option<&HashSet<ValueId>>,
+    records: Option<&TuningRecordSet>,
+    tensor_cores: bool,
 ) -> Result<bool> {
     if !lowering_plan.should_try_provider(id, CudaGraphProvider::Kernel) {
         return Ok(false);
+    }
+
+    if let Some(library_matmuls) = library_matmuls {
+        return Ok(!library_matmuls.contains(&id));
+    }
+
+    let records = records.filter(|records| !records.is_empty());
+    if let Some(records) = records {
+        let key = weight_key(ir, &weight.members_with(id))?;
+        if records.get(&key) == Some(TunedChoice::Way(TunedWay::Generated)) {
+            records.note_used();
+            return Ok(true);
+        }
     }
 
     let operation = ir.required_operation_for_value(id)?;
@@ -264,12 +310,20 @@ fn fused(
         ir.required_value_data_type(id)?,
         DataType::F16 | DataType::Bf16
     );
-    let limit = if half { FUSED_MMA_ROWS } else { FUSED_ROWS };
-    if library_matmuls.is_none() && rows <= limit {
+    let limit = if half && tensor_cores {
+        FUSED_MMA_ROWS
+    } else {
+        FUSED_ROWS
+    };
+    if rows <= limit {
         return Ok(true);
     }
 
-    generated(ir, id, lowering_plan, library_matmuls)
+    if records.is_some() {
+        return Ok(false);
+    }
+
+    generated(ir, id, lowering_plan, None)
 }
 
 /// Returns whether matmul `id` runs as a generated kernel: the lowering policy allows no library for it, or provider tuning, measuring its operands now when it has not, chose the generated kernel over the libraries.

@@ -1,9 +1,10 @@
 // The choices a hand-written kernel leaves open, stated outright so a tuning record never depends on a list that can change.
-// Each kernel's `Default` is what it does untuned, and a planner reads a record only if the record's choice is among those valid for the operands and target.
+// The planner gives each kernel's untuned choice, and reads a record only if the record's choice is among those valid for the operands and target.
 
 use std::fmt::Write as _;
 
 use serde::{Deserialize, Serialize};
+use singe_codegen::target::STATIC_SHARED_BYTES;
 use singe_cuda::architecture::GpuArchitecture;
 
 use crate::{
@@ -28,19 +29,17 @@ pub struct AttentionParameters {
     pub min_blocks: Option<u32>,
 }
 
-impl Default for AttentionParameters {
-    fn default() -> Self {
+impl AttentionParameters {
+    pub const fn untuned(split_below_blocks: usize) -> Self {
         Self {
             warps: 4,
             key_tile: 64,
             stages: 1,
-            split_below_blocks: 64,
+            split_below_blocks,
             min_blocks: None,
         }
     }
-}
 
-impl AttentionParameters {
     pub const fn query_rows(self) -> usize {
         self.warps * 16
     }
@@ -50,9 +49,9 @@ impl AttentionParameters {
         2 * self.stages * self.key_tile * row * 2
     }
 
-    // Whether the kernel's tiles of keys and values fit in the shared memory it may ask for, for rows of `dim` values and a pad, two bytes each.
-    pub const fn fits(self, row: usize) -> bool {
-        self.shared_bytes(row) <= MAX_DYNAMIC_SHARED
+    // Whether the kernel's tiles of keys and values fit in `max_shared` bytes of shared memory, for rows of `dim` values and a pad, two bytes each.
+    pub const fn fits(self, row: usize, max_shared: usize) -> bool {
+        self.shared_bytes(row) <= max_shared
     }
 }
 
@@ -66,12 +65,12 @@ pub struct MlaParameters {
     pub min_blocks: Option<u32>,
 }
 
-impl Default for MlaParameters {
-    fn default() -> Self {
+impl MlaParameters {
+    pub const fn untuned(target_blocks: usize) -> Self {
         Self {
             warps: 4,
             key_tile: 32,
-            target_blocks: 128,
+            target_blocks,
             min_blocks: None,
         }
     }
@@ -258,11 +257,7 @@ impl KernelPlanner {
 }
 
 // The widest static shared memory a kernel declares.
-pub const MAX_STATIC_SHARED: usize = 48 * 1024;
-
-// The most shared memory an attention kernel asks a launch for, which every target of `mma.sync` offers.
-// NVIDIA's own `sm_120` attention, in TensorRT, takes up to 73,728 bytes.
-pub const MAX_DYNAMIC_SHARED: usize = 96 * 1024;
+pub const MAX_STATIC_SHARED: usize = STATIC_SHARED_BYTES as usize;
 
 // The data types tensor-core kernels read, whose elements take two bytes.
 pub const fn half_precision(data_type: DataType) -> bool {

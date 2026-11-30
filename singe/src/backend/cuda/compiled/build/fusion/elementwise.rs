@@ -5,7 +5,6 @@ use crate::{
                 fusion::GraphFusionLowering, lower::GraphOperationLoweringRequest,
                 realized::record_realized_cuda_lowering,
             },
-            executable::LibraryResource,
             plan::{
                 fusion::{FusionGroup, GroupKind},
                 group::plan_group_kernel,
@@ -77,17 +76,17 @@ pub fn try_add_elementwise_fusion(
             .map(|value| *value as &dyn CudaTensorSource)
             .collect(),
     };
-    let child_graph = kernel_plan::build_graph_steps(
+    let graph_node = kernel_plan::build_graph_steps(
         &[step],
         &outputs.iter().collect::<Vec<_>>(),
         lowering.private,
+    )?
+    .attach(
+        lowering.native_graph,
+        &dependencies,
+        lowering.private,
+        lowering.library_resources,
     )?;
-    let graph_node = lowering
-        .native_graph
-        .add_child_graph_node(&dependencies, &child_graph)?;
-    lowering
-        .library_resources
-        .push(LibraryResource::Graph(child_graph));
     for (id, output) in produced.into_iter().zip(outputs) {
         lowering.cache.insert(id, output.clone());
         lowering.values.insert(id, output);

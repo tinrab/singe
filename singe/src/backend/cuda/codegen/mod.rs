@@ -23,6 +23,7 @@ pub use self::{
     emission::{KernelLanguage, emit_kernel, plan_kernel},
     kernel::{
         CompileRequirements, KernelAbi, KernelArgument, KernelArtifact, KernelCode, KernelLaunch,
+        ScratchBuffer,
     },
     planning::{KernelDestination, KernelRecorder, PlanningContext},
     render::{KernelOutput, ProgramLaunch},

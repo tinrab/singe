@@ -6,7 +6,6 @@ use crate::{
                     fusion::GraphFusionLowering, lower::GraphOperationLoweringRequest,
                     realized::record_realized_cuda_lowering,
                 },
-                executable::LibraryResource,
                 plan::{
                     fusion::FusionGroup, group::plan_group_kernel, lowering::CudaGraphProvider,
                 },
@@ -79,7 +78,7 @@ pub fn try_add_module_fusion(
                 &KernelInput::from_source(&output),
                 &KernelInput::from_source(source),
             )?;
-            let child_graph = kernel_plan::build_graph_steps(
+            let steps = kernel_plan::build_graph_steps(
                 &[GraphStep {
                     plan: &copy,
                     inputs: vec![source as &dyn CudaTensorSource],
@@ -92,12 +91,12 @@ pub fn try_add_module_fusion(
                 push_unique_cuda_graph_dependency(&mut before, dependency);
             }
 
-            let node = lowering
-                .native_graph
-                .add_child_graph_node(&before, &child_graph)?;
-            lowering
-                .library_resources
-                .push(LibraryResource::Graph(child_graph));
+            let node = steps.attach(
+                lowering.native_graph,
+                &before,
+                lowering.private,
+                lowering.library_resources,
+            )?;
             lowering.stats.record_kernel_child_graph_node();
             push_unique_cuda_graph_dependency(&mut dependencies, node);
         }
@@ -115,20 +114,20 @@ pub fn try_add_module_fusion(
                 .ok_or_else(|| Error::missing_input("try add module fusion"))
         })
         .collect::<Result<Vec<_>>>()?;
-    let child_graph = kernel_plan::build_graph_steps(
+    let graph_node = kernel_plan::build_graph_steps(
         &[GraphStep {
             plan: &plan,
             inputs: values,
         }],
         &outputs.iter().collect::<Vec<_>>(),
         lowering.private,
+    )?
+    .attach(
+        lowering.native_graph,
+        &dependencies,
+        lowering.private,
+        lowering.library_resources,
     )?;
-    let graph_node = lowering
-        .native_graph
-        .add_child_graph_node(&dependencies, &child_graph)?;
-    lowering
-        .library_resources
-        .push(LibraryResource::Graph(child_graph));
     for (id, output) in produced.into_iter().zip(outputs) {
         lowering.cache.insert(id, output.clone());
         lowering.values.insert(id, output);

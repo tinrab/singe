@@ -1,6 +1,9 @@
 use std::iter;
 
-use singe_codegen::emit::{EntryLinkage, KernelSource, SourceLanguage, SourceParameter};
+use singe_codegen::{
+    emit::{EntryLinkage, KernelSource, SourceLanguage, SourceParameter},
+    target::STATIC_SHARED_BYTES,
+};
 
 use crate::{
     backend::cuda::codegen::{
@@ -148,10 +151,15 @@ fn describe_arguments<'a>(
                     buffer_documentation("output", output, description.outputs.get(output))
                 }
                 KernelArgument::Status => "status word: a zeroed `unsigned int`, or null, into which the kernel writes the first status code it reports".to_owned(),
-                KernelArgument::Scratch(index) => format!(
-                    "scratch buffer {index}: {} zeroed bytes the kernel alone uses, which it leaves zeroed",
-                    artifact.abi.scratch.get(index).copied().unwrap_or(0)
-                ),
+                KernelArgument::Scratch(index) => {
+                    let buffer = artifact.abi.scratch.get(index);
+                    let bytes = buffer.map_or(0, |buffer| buffer.bytes);
+                    if buffer.is_some_and(|buffer| buffer.zeroed) {
+                        format!("scratch buffer {index}: {bytes} zeroed bytes the kernel alone uses, which it leaves zeroed")
+                    } else {
+                        format!("scratch buffer {index}: {bytes} bytes the kernel writes before it reads them")
+                    }
+                }
                 KernelArgument::Size(_) => {
                     sizes += 1;
                     labeled("size", sizes - 1, &description.sizes)
@@ -288,7 +296,7 @@ fn launcher(
             .collect::<Vec<_>>();
         let shared = artifact.launch.shared_bytes;
         // More than 48 KiB of dynamic shared memory needs the kernel's limit raised first.
-        let limit = if shared > 48 * 1024 {
+        let limit = if u64::from(shared) > STATIC_SHARED_BYTES {
             format!(
                 "    const cudaError_t limit = cudaFuncSetAttribute({}, cudaFuncAttributeMaxDynamicSharedMemorySize, {shared});\n    if (limit != cudaSuccess) return limit;\n",
                 source.entry().name()

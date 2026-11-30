@@ -19,7 +19,7 @@ use crate::{
     value::ValueSpec,
 };
 
-// The most rows this kernel takes unless a record chooses it for more; it matched cuBLAS up to four rows on FlashInfer-Bench's weights and fell behind at eight, where tensor cores reuse each load across more of them.
+// The most rows this kernel takes unless a record chooses it for more.
 const DEFAULT_MAX_ROWS: usize = 4;
 
 // The most rows a lane's registers hold running sums for.

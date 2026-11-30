@@ -38,6 +38,7 @@ use crate::{
 #[derive(Debug, Clone)]
 pub struct FileExport {
     pub architecture: GpuArchitecture,
+    pub multiprocessors: Option<u32>,
     pub device: Device,
     pub shapes: Shapes,
     pub libraries: Vec<Library>,
@@ -165,6 +166,7 @@ fn export_imported(
 
     let imported = import(path, &options.shapes, options.device)?;
     let mut export = CudaExport::new(options.architecture)
+        .with_multiprocessors(options.multiprocessors)
         .with_fusion(options.fusion)
         .with_state_functions(options.state_functions)
         .with_libraries(options.libraries.clone());
@@ -199,6 +201,7 @@ fn export_imported(
         source,
         task: task.map(|task| task.id().to_owned()),
         architecture: options.architecture.to_string(),
+        multiprocessors: export.multiprocessors(),
         libraries: options
             .libraries
             .iter()

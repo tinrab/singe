@@ -43,6 +43,7 @@ pub enum Measurement {
 pub struct TuningEnvironment {
     pub device: String,
     pub architecture: String,
+    pub multiprocessors: u32,
     pub driver: String,
     pub nvrtc: String,
     pub tileiras: String,
@@ -59,9 +60,11 @@ impl TuningEnvironment {
             .cuda_id()
             .ok_or_else(|| Error::invalid_argument("tuning device"))?;
         let properties = NativeCudaDevice::new(ordinal).properties()?;
+        let runtime = runtime_for_device(device)?;
         Ok(Self {
             device: properties.name,
-            architecture: runtime_for_device(device)?.architecture().to_string(),
+            architecture: runtime.architecture().to_string(),
+            multiprocessors: runtime.multiprocessors(),
             driver: driver::version()?.to_string(),
             nvrtc: nvrtc::version()?.to_string(),
             // A toolkit without `tileiras` still tunes CUDA C++ schedules.
@@ -283,14 +286,16 @@ impl TuningRecordSet {
         Ok(())
     }
 
-    // Whether these records hold where `measurement` is how work runs, on `architecture` when that is known, as records with no environment always do.
+    // Whether these records hold where `measurement` is how work runs, on `architecture` and a GPU of `multiprocessors` where those are known, as records with no environment always do.
     #[must_use]
     pub fn holds_for(
         &self,
         architecture: Option<GpuArchitecture>,
+        multiprocessors: Option<u32>,
         measurement: Measurement,
     ) -> bool {
-        self.mismatch(architecture, measurement).is_none()
+        self.mismatch(architecture, multiprocessors, measurement)
+            .is_none()
     }
 
     // What differs between where these records were made and where they are read, if anything does.
@@ -298,6 +303,7 @@ impl TuningRecordSet {
     pub fn mismatch(
         &self,
         architecture: Option<GpuArchitecture>,
+        multiprocessors: Option<u32>,
         measurement: Measurement,
     ) -> Option<String> {
         let environment = self.environment.as_ref()?;
@@ -324,10 +330,18 @@ impl TuningRecordSet {
             return differs("with cuDNN", &environment.cudnn, &cudnn_version());
         }
 
-        match architecture.map(|architecture| architecture.to_string()) {
-            Some(architecture) if environment.architecture != architecture => {
-                differs("for", &environment.architecture, &architecture)
-            }
+        if let Some(architecture) = architecture.map(|architecture| architecture.to_string())
+            && environment.architecture != architecture
+        {
+            return differs("for", &environment.architecture, &architecture);
+        }
+
+        match multiprocessors {
+            Some(multiprocessors) if environment.multiprocessors != multiprocessors => differs(
+                "for multiprocessors",
+                &environment.multiprocessors,
+                &multiprocessors,
+            ),
             _ => None,
         }
     }

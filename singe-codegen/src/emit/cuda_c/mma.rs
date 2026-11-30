@@ -61,8 +61,12 @@ impl Writer<'_> {
         } else {
             "bf16"
         };
-        let staged = contraction.staged_loads(self.kernel, k);
         let fragments = contraction.decodes_fragments(self.kernel, k);
+        let staged = if fragments {
+            contraction.staged_loads(self.kernel, k)
+        } else {
+            Vec::new()
+        };
         // A tile of 16 rows, or one whose warps decode their own fragments, lays its warps along the columns, and others two along each.
         let warps = mma_warps(m, n);
         let warps_across = if m == 16 || fragments { warps } else { 2 };
@@ -172,43 +176,12 @@ float accumulated[{row_fragments}][{column_fragments}][4] = {{}};"
             );
         } else {
             // Two stages of tiles: while tensor cores multiply one, the next one fills, its plain contiguous loads copied asynchronously.
-            // Staged loads copy their bytes two tiles ahead into slots of their own, so a fill decodes bytes already in shared memory.
-            if !staged.is_empty() {
-                self.source.lines(&format!(
-                    "
-const auto stage_bytes = [&](const {ix} first) {{
-if (first < end) {{
-const unsigned int slot = (first / {k}U) % {STAGED_SLOTS}U;"
-                ));
-                self.decompose_named("first", &self.tile_names(reduced, "t"));
-                for (index, load) in staged.iter().enumerate() {
-                    self.stage_copy(index, *load, columns, (n, threads), &column_base);
-                }
-
-                self.source.lines(
-                    "
-}
-asm volatile(\"cp.async.commit_group;\\n\" ::);
-};",
-                );
-            }
-
             self.source.lines(&format!(
                 "
 const auto fill = [&](const {ix} first, const unsigned int stage) {{
 unsigned short (*lhs_tile)[{lhs_row}] = lhs_stages[stage];
 unsigned short (*rhs_tile)[{rhs_row}] = rhs_stages[stage];"
             ));
-            if !staged.is_empty() {
-                self.source.lines(&format!(
-                    "
-asm volatile(\"cp.async.wait_group 2;\\n\" ::);
-__syncthreads();
-const unsigned int slot = (first / {k}U) % {STAGED_SLOTS}U;"
-                ));
-                self.decompose_named("first", &self.tile_names(reduced, "t"));
-            }
-
             let rhs_tile = if rhs_by_column {
                 TileFill {
                     factor: rhs,
@@ -226,40 +199,18 @@ const unsigned int slot = (first / {k}U) % {STAGED_SLOTS}U;"
                     inner: (TileAxis::Parallel(columns), n, column_base.as_str()),
                 }
             };
-            self.fill_tile(&lhs_tile, element, reduced, &depth, &[]);
-            // With staged loads, the left tile's copies commit in a group of their own, so that waiting for them leaves the bytes staged for later tiles in flight.
-            // A fill then finds its staged bytes behind two later groups, and the loop its left tile behind three; the prologue's empty group keeps those counts for the first fill.
-            if !staged.is_empty() {
-                self.source
-                    .line("asm volatile(\"cp.async.commit_group;\\n\" ::);");
-            }
-
-            self.fill_tile(&rhs_tile, element, reduced, &depth, &staged);
-            let (prefetch, prologue, pending) = if staged.is_empty() {
-                (
-                    "asm volatile(\"cp.async.commit_group;\\n\" ::);".to_owned(),
-                    String::new(),
-                    1,
-                )
-            } else {
-                (
-                    format!("stage_bytes(first + {}U);", 2 * k),
-                    format!(
-                        "stage_bytes(begin);\nstage_bytes(begin + {k}U);\nasm volatile(\"cp.async.commit_group;\\n\" ::);\n"
-                    ),
-                    3,
-                )
-            };
+            self.fill_tile(&lhs_tile, element, reduced, &depth);
+            self.fill_tile(&rhs_tile, element, reduced, &depth);
             self.source.lines(&format!(
                 "
-{prefetch}
+asm volatile(\"cp.async.commit_group;\\n\" ::);
 }};
-{prologue}fill(begin, 0U);
+fill(begin, 0U);
 unsigned int stage = 0U;
 for ({ix} first = begin; first < end; first += {k}U, stage ^= 1U) {{
 if (first + {k}U < end) {{
     fill(first + {k}U, stage ^ 1U);
-    asm volatile(\"cp.async.wait_group {pending};\\n\" ::);
+    asm volatile(\"cp.async.wait_group 1;\\n\" ::);
 }} else {{
     asm volatile(\"cp.async.wait_group 0;\\n\" ::);
 }}
@@ -315,7 +266,7 @@ for (unsigned int r = 0; r < 4U; ++r) {{
     const {ix} a{columns} = column_tile * {n}U + warp_column * {warp_columns}U + j * 8U + (lane % 4U) * 2U + r % 2U;
     if (a{rows} < {row_extent} && a{columns} < {column_extent}) {{
         const float v{sum} = accumulated[i][j][r];",
-            gather = Self::gather_splits(m, n, splits, row_fragments * column_fragments * 4, threads),
+            gather = Self::gather_splits(splits, row_fragments * column_fragments * 4, threads),
             rows = rows.0,
             columns = columns.0,
             sum = sum.0,
@@ -374,7 +325,7 @@ const unsigned int slot = (first / {k}U) % {STAGED_SLOTS}U;"
         self.line(&format!(
             "unsigned short (*lhs_tile)[{lhs_row}] = lhs_stages[slot];"
         ));
-        self.fill_tile(lhs_tile, element, reduced, depth, &[]);
+        self.fill_tile(lhs_tile, element, reduced, depth);
         self.source.lines(&format!(
             "
 }}
@@ -483,8 +434,8 @@ for (unsigned int step = 0; step < {steps}U; ++step) {{
     }
 
     // Returns the code by which each block of several splits stores its sums in the scratch buffer, and the last block of its tile to arrive adds every split's sums in split order, whichever block it is, and goes on to write the tile while the rest return.
-    // The last block sets the tile's arrival count back to zero, so the next launch finds the buffer as it started.
-    fn gather_splits(m: u32, n: u32, splits: u32, sums: u32, threads: u32) -> String {
+    // The last block sets the tile's arrival count back to zero, so the next launch finds the counts as they started.
+    fn gather_splits(splits: u32, sums: u32, threads: u32) -> String {
         if splits == 1 {
             return String::new();
         }
@@ -492,7 +443,6 @@ for (unsigned int step = 0; step < {steps}U; ++step) {{
         format!(
             "
 float* const partials = reinterpret_cast<float*>(scratch);
-unsigned int* const arrivals = reinterpret_cast<unsigned int*>(scratch + static_cast<unsigned long long>(gridDim.x) * {bytes}ULL);
 #pragma unroll
 for (unsigned int index = 0; index < {sums}U; ++index)
     __stcg(&partials[(static_cast<unsigned long long>(blockIdx.x) * {sums}U + index) * {threads}U + threadIdx.x], (&accumulated[0][0][0])[index]);
@@ -511,8 +461,7 @@ for (unsigned int index = 0; index < {sums}U; ++index) {{
         sum += __ldcg(&partials[((static_cast<unsigned long long>(tile) * {splits}U + other) * {sums}U + index) * {threads}U + threadIdx.x]);
     (&accumulated[0][0][0])[index] = sum;
 }}
-if (threadIdx.x == 0U) arrivals[tile] = 0U;",
-            bytes = m * n * 4,
+if (threadIdx.x == 0U) arrivals[tile] = 0U;"
         )
     }
 
@@ -523,7 +472,6 @@ if (threadIdx.x == 0U) arrivals[tile] = 0U;",
         element: ElementType,
         reduced: &[AxisId],
         depth: &str,
-        staged: &[StagedLoad],
     ) {
         let TileFill {
             factor,
@@ -585,7 +533,7 @@ for (unsigned int run = threadIdx.x; run < {runs}U; run += {threads}U) {{
         if inner_axis == TileAxis::Flat
             && let Some(varying) = self.run_axes(reduced)
         {
-            self.fill_runs(fill, &nodes, element, reduced, depth, &varying, staged);
+            self.fill_runs(fill, &nodes, element, reduced, depth, &varying);
             return;
         }
 
@@ -622,9 +570,9 @@ for (unsigned int point = threadIdx.x; point < {count}U; point += {threads}U) {{
     unsigned short bits = 0;
     if ({outer_index} < {outer_extent} && {inner_index} < {inner_extent}) {{"
         ));
-        self.stage_skews(staged);
         for &node in &nodes {
-            self.define_filled(node, staged);
+            let expression = self.expression(node);
+            self.define(node, &expression);
         }
 
         self.source.lines(&format!(
@@ -647,7 +595,6 @@ for (unsigned int point = threadIdx.x; point < {count}U; point += {threads}U) {{
         reduced: &[AxisId],
         depth: &str,
         varying: &[AxisId],
-        staged: &[StagedLoad],
     ) {
         let ix = self.index;
         let TileFill {
@@ -678,9 +625,9 @@ for (unsigned int run = threadIdx.x; run < {runs}U; run += {threads}U) {{
                 .iter()
                 .any(|axis| varying.contains(axis))
         });
-        self.stage_skews(staged);
         for node in fixed {
-            self.define_filled(node, staged);
+            let expression = self.expression(node);
+            self.define(node, &expression);
         }
 
         self.source.lines(&format!(
@@ -692,7 +639,8 @@ for (unsigned int run = threadIdx.x; run < {runs}U; run += {threads}U) {{
         ));
         self.decompose("within", varying);
         for node in moving {
-            self.define_filled(node, staged);
+            let expression = self.expression(node);
+            self.define(node, &expression);
         }
 
         self.source.lines(&format!(

@@ -4,8 +4,10 @@ use crate::{
     backend::{
         cuda::{
             self,
+            codegen::PlanningContext,
             compiled::executable::GraphCompileProviderDecision,
             kernel_plan::{self, KernelInput, KernelPlan, KernelPlanner, source::SplitParameters},
+            runtime::runtime_for_device,
         },
         registry::{
             LayerNormalizationAttributes, Operation, OperationAttributes, ReductionAttributes,
@@ -477,7 +479,8 @@ fn test_normalizations_of_few_long_rows_split_across_blocks() {
         let device_inputs = iter::once(&device_input)
             .chain(&device_parameters)
             .collect::<Vec<_>>();
-        let plan = KernelPlanner::default()
+        let runtime = runtime_for_device(Device::Cuda(0)).unwrap();
+        let plan = KernelPlanner::new(PlanningContext::for_runtime(&runtime))
             .create(
                 operation,
                 &attributes,
@@ -802,6 +805,7 @@ fn test_split_scans_of_few_long_rows_match_the_cpu() {
                 1,
                 operation,
                 SplitParameters::with_threads(256),
+                64,
             )
             .unwrap()
             .expect("few long rows split");

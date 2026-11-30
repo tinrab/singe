@@ -166,21 +166,17 @@ impl KernelPlanner {
             lowered.labels,
         );
         // `mma.sync` m16n8k16 needs `sm_80`; older targets run contractions on CUDA cores.
-        let schedule = if matches!(lowered.schedule, Schedule::Mma { .. })
-            && self
-                .context
-                .target
-                .is_some_and(|target| target.compute_capability() < (8, 0))
-        {
-            Schedule::Warps {
-                threads: 128,
-                vector: 1,
-                lanes: 32,
-                tiles: [1, 1],
-            }
-        } else {
-            lowered.schedule
-        };
+        let schedule =
+            if matches!(lowered.schedule, Schedule::Mma { .. }) && !self.has_tensor_cores() {
+                Schedule::Warps {
+                    threads: 128,
+                    vector: 1,
+                    lanes: 32,
+                    tiles: [1, 1],
+                }
+            } else {
+                lowered.schedule
+            };
         Ok(KernelPlan {
             before: Vec::new(),
             kernel: plan_kernel(

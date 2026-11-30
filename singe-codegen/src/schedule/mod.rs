@@ -10,7 +10,8 @@ use thiserror::Error;
 
 use crate::{
     ir::{AxisId, AxisKind, Expr, Kernel, Size},
-    schedule::contraction::{Contraction, FusedContraction, MMA_SHARED_BYTES},
+    schedule::contraction::{Contraction, FusedContraction},
+    target::MAX_SHARED_BYTES,
 };
 
 /// How threads cover a kernel's iteration domain.
@@ -439,7 +440,7 @@ impl Schedule {
         if let Self::Mma { m, n, k, splits } = self {
             let contraction =
                 FusedContraction::of(kernel).ok_or(ScheduleError::NotFusedContraction)?;
-            if contraction.shared_bytes(kernel, m, n, k) > MMA_SHARED_BYTES {
+            if contraction.shared_bytes(kernel, m, n, k) > MAX_SHARED_BYTES {
                 return Err(ScheduleError::MmaTile { m, n, k, splits });
             }
 
@@ -520,7 +521,7 @@ impl Schedule {
         })
     }
 
-    /// Returns whether kernels under this schedule take a scratch buffer, after their other parameters.
+    /// Returns whether kernels under this schedule take a scratch buffer and arrival counts, after their other parameters.
     #[must_use]
     pub const fn takes_scratch(self) -> bool {
         matches!(self, Self::Mma { splits, .. } if splits > 1)
@@ -536,13 +537,21 @@ impl Schedule {
         }
     }
 
-    /// Returns the bytes of the scratch buffer a kernel under this schedule takes when it launches `blocks` blocks: for an `Mma` schedule in several splits, each block's sums, then an arrival count per tile.
+    /// Returns the bytes of the scratch buffer a kernel under this schedule takes when it launches `blocks` blocks: for an `Mma` schedule in several splits, each block's sums.
     #[must_use]
     pub fn scratch_bytes(self, blocks: u32) -> Option<u64> {
         match self {
             Self::Mma { m, n, splits, .. } if splits > 1 => {
-                Some(u64::from(blocks) * u64::from(m * n) * 4 + u64::from(blocks / splits) * 4)
+                Some(u64::from(blocks) * u64::from(m * n) * 4)
             }
+            _ => None,
+        }
+    }
+
+    #[must_use]
+    pub fn arrival_bytes(self, blocks: u32) -> Option<u64> {
+        match self {
+            Self::Mma { splits, .. } if splits > 1 => Some(u64::from(blocks / splits) * 4),
             _ => None,
         }
     }

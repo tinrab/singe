@@ -14,7 +14,7 @@ use crate::{
             description::KernelDescription,
             kernel::{
                 CompileRequirements, KernelAbi, KernelArgument, KernelArtifact, KernelCode,
-                KernelLaunch,
+                KernelLaunch, ScratchBuffer,
             },
             planning::{KernelDestination, PlanningContext},
             tile,
@@ -172,6 +172,7 @@ pub fn emit_kernel(
                         .ok_or_else(|| Error::invalid_argument("kernel size binding"))?,
                 ),
                 Parameter::Scratch => KernelArgument::Scratch(0),
+                Parameter::Arrivals => KernelArgument::Scratch(1),
             })
         })
         .collect::<Result<Vec<_>>>()?;
@@ -180,7 +181,22 @@ pub fn emit_kernel(
         code,
         abi: KernelAbi {
             arguments,
-            scratch: schedule.scratch_bytes(launch.blocks).into_iter().collect(),
+            scratch: schedule
+                .scratch_bytes(launch.blocks)
+                .map(|bytes| ScratchBuffer {
+                    bytes,
+                    zeroed: false,
+                })
+                .into_iter()
+                .chain(
+                    schedule
+                        .arrival_bytes(launch.blocks)
+                        .map(|bytes| ScratchBuffer {
+                            bytes,
+                            zeroed: true,
+                        }),
+                )
+                .collect(),
         },
         launch: KernelLaunch {
             blocks: u64::from(launch.blocks),

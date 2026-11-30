@@ -11,7 +11,9 @@ use anyhow::{Context as _, Result, bail, ensure};
 use serde_json::{Value, json};
 use singe::{
     Device,
-    backend::cuda::export::compiled::{build_written_loop, build_written_runner, program_target},
+    backend::cuda::export::compiled::{
+        build_written_loop, build_written_runner, device_multiprocessors, program_target,
+    },
 };
 use singe_model::{
     Source,
@@ -31,6 +33,7 @@ const LENGTH: i64 = 64;
 pub fn run(case: &Case, snapshot: &Path, directory: &Path) -> Result<(bool, Vec<String>)> {
     let architecture = program_target(DEVICE).context("a GPU and nvcc to build the program for")?;
     let mut options = ExportOptions::new(architecture);
+    options.multiprocessors = device_multiprocessors(DEVICE);
     options.data_type = case.data_type;
     let task = match case.task.as_str() {
         "text-classification" => {

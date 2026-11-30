@@ -2,7 +2,12 @@
 
 use singe_codegen::{
     ir::{AxisId, AxisKind, BinaryOp, Combiner, ElementType, NodeId},
-    schedule::{Schedule, contraction::FusedContraction, reduction_vector, size_values},
+    schedule::{
+        Schedule,
+        contraction::{FusedContraction, MMA_SPLIT_TILES},
+        reduction_vector, size_values,
+    },
+    target::{PerMultiprocessor, STATIC_SHARED_BYTES, Target},
 };
 
 use crate::{
@@ -31,12 +36,18 @@ use crate::{
 /// # Errors
 ///
 /// Returns an error if the operands are not floating-point or their shapes do not multiply.
-pub fn matmul(data_type: DataType, lhs: &Layout, rhs: &Layout) -> Result<LoweredKernel> {
+pub fn matmul(
+    data_type: DataType,
+    lhs: &Layout,
+    rhs: &Layout,
+    gpu: Target,
+) -> Result<LoweredKernel> {
     contraction(
         data_type,
         &Lhs::plain(data_type, lhs),
         &Weight::Plain(rhs),
         None,
+        gpu,
     )
 }
 
@@ -106,6 +117,7 @@ pub fn contraction(
     lhs: &Lhs<'_>,
     weight: &Weight<'_>,
     epilogue: Option<&Epilogue<'_>>,
+    gpu: Target,
 ) -> Result<LoweredKernel> {
     // Integer products wrap, as PyTorch's CPU computes them, and Boolean ones have no meaning.
     let dequantized = !matches!(weight, Weight::Plain(_));
@@ -364,7 +376,7 @@ pub fn contraction(
 
     let output = builder.output(element, output_column);
     builder.kernel.store(output, value);
-    let schedule = matmul_schedule(&builder, dequantized);
+    let schedule = matmul_schedule(&builder, dequantized, gpu);
     Ok(builder.finish(ValueSpec::new(data_type, problem.output_shape), schedule))
 }
 
@@ -535,25 +547,24 @@ fn weight_value(
 }
 
 /// The fewest blocks a default tensor-core tile gives the GPU: smaller tiles read the weight more often, so they are worth it only below about one block per multiprocessor.
-const MMA_BLOCKS: u64 = 32;
+const MMA_BLOCKS: PerMultiprocessor = PerMultiprocessor::new(8, 5);
 
 /// The most shared memory the default tensor-core tile of a matmul takes; larger tiles leave fewer blocks on each multiprocessor, so only tuning chooses them.
-const MMA_DEFAULT_SHARED_BYTES: u64 = 48 * 1024;
+const MMA_DEFAULT_SHARED_BYTES: u64 = STATIC_SHARED_BYTES;
 
 /// The fewest rows a product of a dequantized weight runs on tensor cores for; fewer rows read the weight as dot products, decoding each weight once a row.
 pub const DEQUANTIZED_MMA_ROWS: u64 = 9;
 
 /// The most blocks a tensor-core product of a dequantized weight splits its contraction to reach: a few blocks leave each multiprocessor waiting on one fill at a time, and splits give it several, at the cost of adding their sums.
-const MMA_SPLIT_BLOCKS: u64 = 128;
-
-/// The fewest tiles of the contraction each split of a tensor-core product keeps.
-const MMA_SPLIT_TILES: u64 = 4;
+const MMA_SPLIT_BLOCKS: PerMultiprocessor = PerMultiprocessor::new(32, 5);
 
 /// Returns the default schedule of a matmul: tensor cores for products of half-precision factors that fill their tiles, and otherwise, for contractions of at least 256 points, a warp per output with the widest vectors and parallel tiles that share the weight across rows and the inputs across columns, which the decoder benchmark's linears ran fastest under, and otherwise the row default.
-fn matmul_schedule(builder: &DomainKernel, dequantized: bool) -> Schedule {
+fn matmul_schedule(builder: &DomainKernel, dequantized: bool, gpu: Target) -> Schedule {
+    let (mma_blocks, split_blocks) = (gpu.count(MMA_BLOCKS), gpu.count(MMA_SPLIT_BLOCKS));
     // Products of half-precision factors with at least 16 rows and columns run on tensor cores, in the largest tiles that still give the GPU `MMA_BLOCKS` blocks, or the smallest tiles.
     // A dequantized weight costs its decoding more than the product, so its tile spans every row, up to 128, and each block decodes its columns once.
-    if let Some(contraction) = FusedContraction::of(&builder.kernel)
+    if gpu.tensor_cores
+        && let Some(contraction) = FusedContraction::of(&builder.kernel)
         && let Ok(sizes) = size_values(&builder.kernel, &builder.bindings.sizes)
     {
         let extent = |axis: AxisId| sizes[builder.kernel.axes[axis.0].extent.0];
@@ -601,7 +612,7 @@ fn matmul_schedule(builder: &DomainKernel, dequantized: bool) -> Schedule {
                     fitting
                         .iter()
                         .copied()
-                        .find(|&n| blocks((m, n)) >= MMA_BLOCKS)
+                        .find(|&n| blocks((m, n)) >= mma_blocks)
                         .or_else(|| fitting.last().copied())
                         .map(|n| (m, n))
                 })
@@ -617,23 +628,24 @@ fn matmul_schedule(builder: &DomainKernel, dequantized: bool) -> Schedule {
                 (64, 32),
                 (32, 32),
             ];
-            Some(
-                tiles
-                    .into_iter()
-                    .find(|&tile| blocks(tile) >= MMA_BLOCKS)
-                    .unwrap_or((32, 32)),
-            )
+            let fitting = tiles
+                .into_iter()
+                .filter(|&tile| fits(tile))
+                .collect::<Vec<_>>();
+            fitting
+                .iter()
+                .copied()
+                .find(|&tile| blocks(tile) >= mma_blocks)
+                .or_else(|| fitting.last().copied())
         } else {
             None
         };
-        if let Some((m, n)) = tile
-            && fits((m, n))
-        {
+        if let Some((m, n)) = tile {
             let splits = if dequantized {
                 [8, 4, 2]
                     .into_iter()
                     .find(|&splits| {
-                        blocks((m, n)) * u64::from(splits) <= MMA_SPLIT_BLOCKS
+                        blocks((m, n)) * u64::from(splits) <= split_blocks
                             && depth_tiles >= MMA_SPLIT_TILES * u64::from(splits)
                     })
                     .unwrap_or(1)

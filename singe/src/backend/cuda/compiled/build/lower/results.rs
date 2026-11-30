@@ -15,7 +15,6 @@ use crate::{
                     realized::record_realized_cuda_lowering,
                     state::GraphLoweringState,
                 },
-                executable::LibraryResource,
                 plan::lowering::CudaGraphProvider,
             },
             cudnn_backend::CudnnPaging,
@@ -308,13 +307,13 @@ pub fn try_lower_kernel_result(
                 .map(|input| input as &dyn CudaTensorSource)
                 .collect(),
         };
-        let child_graph = kernel_plan::build_graph_steps(&[step], &outputs, &mut state.private)?;
-        let graph_node = state
-            .native_graph
-            .add_child_graph_node(&dependencies, &child_graph)?;
-        state
-            .library_resources
-            .push(LibraryResource::Graph(child_graph));
+        let graph_node = kernel_plan::build_graph_steps(&[step], &outputs, &mut state.private)?
+            .attach(
+                &mut state.native_graph,
+                &dependencies,
+                &mut state.private,
+                &mut state.library_resources,
+            )?;
         state.stats.record_kernel_child_graph_node();
         graph_node
     };

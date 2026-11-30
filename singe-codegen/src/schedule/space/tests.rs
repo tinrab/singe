@@ -7,6 +7,7 @@ use crate::{
         contraction::Contraction,
         space::{candidates, operand_lengths},
     },
+    target::Target,
 };
 
 /// Builds `out[i, j] = x[i, j] + y[j]` for F32 rows of eight.
@@ -69,7 +70,7 @@ fn row_sums() -> Kernel {
 
 #[test]
 fn test_spaces_follow_the_kernel_structure() {
-    let elements = candidates(&addition(), &[100], true);
+    let elements = candidates(&addition(), &[100], true, Target::new((8, 0), None));
     assert!(elements.contains(&Schedule::Elements {
         threads: 256,
         vector: 4
@@ -80,12 +81,12 @@ fn test_spaces_follow_the_kernel_structure() {
     )));
     assert!(elements.contains(&Schedule::Tiles { size: 1024 }));
     assert!(
-        !candidates(&addition(), &[100], false)
+        !candidates(&addition(), &[100], false, Target::new((8, 0), None))
             .iter()
             .any(|schedule| matches!(schedule, Schedule::Tiles { .. }))
     );
 
-    let rows = candidates(&row_sums(), &[512, 128], true);
+    let rows = candidates(&row_sums(), &[512, 128], true, Target::new((8, 0), None));
     assert!(rows.contains(&Schedule::Warps {
         threads: 256,
         vector: 8,
@@ -199,7 +200,7 @@ fn test_plain_contractions_get_tensor_core_tiles_over_their_rows_and_columns() {
     );
     assert!(contraction.batch.is_empty());
     let tensor_cores = |tile| {
-        candidates(&kernel, &[], tile)
+        candidates(&kernel, &[], tile, Target::new((8, 0), None))
             .into_iter()
             .any(|schedule| matches!(schedule, Schedule::TileMatmul { .. }))
     };
