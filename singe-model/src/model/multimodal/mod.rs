@@ -1,28 +1,14 @@
 //! Models `transformers` documents among its multimodal models.
 
-pub mod clip;
-pub mod colmodernvbert;
-pub mod florence2;
-pub mod grounding_dino;
-pub mod janus;
-pub mod mistral_contrastive;
-pub mod owlvit;
-pub mod siglip;
-pub mod smolvlm;
-pub mod vision_encoder_decoder;
-
-use crate::model::ModelEntry;
-
-pub(crate) const MODELS: &[&ModelEntry] = &[
-    &clip::MODEL,
-    &clip::TEXT_MODEL,
-    &colmodernvbert::MODEL,
-    &florence2::MODEL,
-    &grounding_dino::MODEL,
-    &janus::MODEL,
-    &mistral_contrastive::MODEL,
-    &owlvit::MODEL,
-    &siglip::MODEL,
-    &smolvlm::MODEL,
-    &vision_encoder_decoder::MODEL,
-];
+crate::model::models! {
+    clip = "model_clip" { MODEL, TEXT_MODEL },
+    colmodernvbert = "model_colmodernvbert",
+    florence2 = "model_florence2",
+    grounding_dino = "model_grounding_dino",
+    janus = "model_janus",
+    mistral_contrastive = "model_mistral_contrastive",
+    owlvit = "model_owlvit",
+    siglip = "model_siglip",
+    smolvlm = "model_smolvlm",
+    vision_encoder_decoder = "model_vision_encoder_decoder",
+}

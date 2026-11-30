@@ -17,16 +17,16 @@ use singe::{
 };
 
 use crate::{
-    assembly::{Attention, AttentionSpec, merge_heads, split_heads},
+    assembly::{
+        Attention, AttentionSpec, merge_heads, split_heads,
+        lagged::{self, StepEmbedding},
+    },
     error::{Error, Result},
     format::Loader,
     head::{
         Forecast, Forecaster, HeadLoader, PastSeries, PathSampling, Series, UniformSource, upload,
     },
-    model::{
-        ModelEntry,
-        time_series::lagged::{self, StepEmbedding},
-    },
+    model::ModelEntry,
     schema::Schema,
     source::Format,
 };

@@ -1,6 +1,8 @@
 //! One module per task, under the Hub's category of tasks, named for its id as the Hugging Face Hub and `transformers`' pipelines name it.
 //! Each task has a pipeline: its inputs and outputs, what turns them into the model's and back, and the head it asks the registry for, or the `diffusers` components it loads itself.
 //! A task `transformers` adds goes under the category of its nearest Hub task.
+//! A pipeline that loads a model's components itself needs that model's feature.
+//! Without it, the pipeline is an empty enum whose `load` refuses the task.
 
 pub mod audio;
 pub mod diffusion;
@@ -55,6 +57,44 @@ pub trait Pipeline: TaskPipeline + Sized {
 pub trait TaskPipeline {
     const TASK: Task;
 }
+
+#[cfg(not(all(feature = "model_shap_e", feature = "model_unet_2d_condition")))]
+macro_rules! pipeline_without {
+    ($pipeline:ident($input:ty, $parameters:ty, $output:ty), $feature:literal) => {
+        #[derive(Debug)]
+        pub enum $pipeline {}
+
+        impl $crate::task::Pipeline for $pipeline {
+            type Input = $input;
+
+            type Parameters = $parameters;
+
+            type Output = $output;
+
+            fn load(
+                _source: &$crate::source::Source,
+                _options: $crate::source::LoadOptions,
+            ) -> $crate::error::Result<Self> {
+                Err($crate::error::Error::unsupported(format!(
+                    "{} in a build without the `{}` feature",
+                    <Self as $crate::task::TaskPipeline>::TASK.id(),
+                    $feature
+                )))
+            }
+
+            fn run_one(
+                &self,
+                _input: &Self::Input,
+                _parameters: &Self::Parameters,
+            ) -> $crate::error::Result<Self::Output> {
+                match *self {}
+            }
+        }
+    };
+}
+
+#[cfg(not(all(feature = "model_shap_e", feature = "model_unet_2d_condition")))]
+pub(crate) use pipeline_without;
 
 macro_rules! tasks {
     ($($task:ident($id:literal, $pipeline:ty) = [$($head:ident),* $(,)?]),* $(,)?) => {

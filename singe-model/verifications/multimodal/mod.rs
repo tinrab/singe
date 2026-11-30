@@ -1,32 +1,20 @@
 // Verifications of the models under `model::multimodal`.
 
-mod clip;
-mod colmodernvbert;
-mod donut;
-mod florence2;
-mod grounding_dino;
-mod janus;
-mod mistral_contrastive;
-mod owlvit;
-mod siglip;
-mod smolvlm;
-mod trocr;
-
 use crate::support::verifications;
 
 verifications!(
     "multimodal",
     [
-        clip,
-        colmodernvbert,
-        donut,
-        florence2,
-        grounding_dino,
-        janus,
-        mistral_contrastive,
-        owlvit,
-        siglip,
-        smolvlm,
-        trocr
+        clip = "model_clip",
+        colmodernvbert = "model_colmodernvbert",
+        donut = "model_vision_encoder_decoder",
+        florence2 = "model_florence2",
+        grounding_dino = "model_grounding_dino",
+        janus = "model_janus",
+        mistral_contrastive = "model_mistral_contrastive",
+        owlvit = "model_owlvit",
+        siglip = "model_siglip",
+        smolvlm = "model_smolvlm",
+        trocr = "model_vision_encoder_decoder",
     ]
 );

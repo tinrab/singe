@@ -15,11 +15,11 @@ use singe::{
 };
 
 use crate::{
-    assembly::{PadMode, PaddedConv, Seanet, SeanetConfig, TrimmedTranspose},
+    assembly::{PadMode, PaddedConv, Seanet, SeanetConfig, TrimmedTranspose, quantizer},
     error::Result,
     format::Loader,
     head::{AudioCodec, Boxed, CodecLayers, HeadLoader},
-    model::{ModelEntry, audio::quantizer},
+    model::ModelEntry,
     schema::Schema,
     source::Format,
 };

@@ -1,47 +1,24 @@
 //! Models `transformers` documents among its text models.
 
-pub mod bart;
-pub mod bert;
-pub mod big_bird;
-pub mod bitnet;
-pub mod deberta_v2;
-pub mod deepseek_v3;
-pub mod distilbert;
-pub mod esm;
-pub mod falcon_h1;
-pub mod gemma2;
-pub mod gpt2;
-pub mod granite_moe_hybrid;
-pub mod llama;
-pub mod longformer;
-pub mod mamba;
-pub mod qwen3;
-pub mod qwen3_5;
-pub mod recurrent_gemma;
-pub mod roberta;
-pub mod t5;
-
-use crate::model::ModelEntry;
-
-pub(crate) const MODELS: &[&ModelEntry] = &[
-    &bart::MODEL,
-    &bert::MODEL,
-    &big_bird::MODEL,
-    &bitnet::MODEL,
-    &deberta_v2::MODEL,
-    &deepseek_v3::MODEL,
-    &distilbert::MODEL,
-    &esm::MODEL,
-    &falcon_h1::MODEL,
-    &gemma2::MODEL,
-    &gpt2::MODEL,
-    &granite_moe_hybrid::MODEL,
-    &llama::MODEL,
-    &longformer::MODEL,
-    &mamba::MODEL,
-    &qwen3::MODEL,
-    &qwen3_5::MODEL,
-    &recurrent_gemma::MODEL,
-    &roberta::MODEL,
-    &t5::MODEL,
-];
+crate::model::models! {
+    bart = "model_bart",
+    bert = "model_bert",
+    big_bird = "model_big_bird",
+    bitnet = "model_bitnet",
+    deberta_v2 = "model_deberta_v2",
+    deepseek_v3 = "model_deepseek_v3",
+    distilbert = "model_distilbert",
+    esm = "model_esm",
+    falcon_h1 = "model_falcon_h1",
+    gemma2 = "model_gemma2",
+    gpt2 = "model_gpt2",
+    granite_moe_hybrid = "model_granite_moe_hybrid",
+    llama = "model_llama",
+    longformer = "model_longformer",
+    mamba = "model_mamba",
+    qwen3 = "model_qwen3",
+    qwen3_5 = "model_qwen3_5",
+    recurrent_gemma = "model_recurrent_gemma",
+    roberta = "model_roberta",
+    t5 = "model_t5",
+}

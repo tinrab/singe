@@ -13,6 +13,7 @@ mod fallible_constructors;
 mod grouped_imports;
 mod lint_suppressions;
 mod log_and_return;
+mod model_features;
 mod mods_before_imports;
 mod module_layout;
 mod no_literal_to_string_into;
@@ -201,6 +202,12 @@ pub const RULES: &[Rule] = &[
         fixable: false,
         description: "Break long runs of sibling statements with blank lines where their purpose changes.",
         check: statement_spacing::check_runs,
+    },
+    Rule {
+        id: "require-model-features",
+        fixable: false,
+        description: "Declare each of singe-model's models with its `model_<module>` feature, the models it uses, and its category's and the crates' umbrella features.",
+        check: model_features::check,
     },
     Rule {
         id: "require-blank-after-block",

@@ -10,11 +10,14 @@ use singe::{
 };
 
 use crate::{
-    assembly::{ConformerEncoder, ConformerEncoderConfig, TransducerConfig, TransducerLayers},
+    assembly::{
+        ConformerEncoder, ConformerEncoderConfig, TransducerConfig, TransducerLayers,
+        TransducerModel,
+    },
     error::{Error, Result},
     format::Loader,
     head::{Boxed, CtcInput, CtcRecognizer, HeadLoader},
-    model::{ModelEntry, audio::transducer::TransducerModel},
+    model::ModelEntry,
     schema::Schema,
     source::{Format, Source},
 };

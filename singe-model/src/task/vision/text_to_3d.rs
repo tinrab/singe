@@ -4,17 +4,19 @@ use singe::{DataType, Error as SingeError, nn::TokenBatch};
 
 use crate::{
     error::Result,
-    head::TextEncoder,
-    model::{diffusion::shap_e::Mesh, multimodal::clip::load_text_with_projection},
+    head::{Mesh, TextEncoder},
     processor::text::TextTokenizer,
     source::{LoadOptions, Source},
     task::{
         Pipeline,
-        diffusion::{ShapE, ShapEParameters, prompt_tokens},
+        diffusion::{ShapEParameters, prompt_tokens},
         inputs::SeededPrompt,
     },
 };
+#[cfg(feature = "model_shap_e")]
+use crate::{model::multimodal::clip::load_text_with_projection, task::diffusion::ShapE};
 
+#[cfg(feature = "model_shap_e")]
 #[derive(Debug)]
 pub struct TextTo3dPipeline {
     shap_e: ShapE,
@@ -22,6 +24,7 @@ pub struct TextTo3dPipeline {
     tokenizer: TextTokenizer,
 }
 
+#[cfg(feature = "model_shap_e")]
 impl Pipeline for TextTo3dPipeline {
     type Input = SeededPrompt;
 
@@ -54,3 +57,9 @@ impl Pipeline for TextTo3dPipeline {
         self.shap_e.generate(&condition, input.seed, parameters)
     }
 }
+
+#[cfg(not(feature = "model_shap_e"))]
+crate::task::pipeline_without!(
+    TextTo3dPipeline(SeededPrompt, ShapEParameters, Mesh),
+    "model_shap_e"
+);

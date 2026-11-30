@@ -11,13 +11,17 @@ mod expert;
 mod feature_map;
 mod feed_forward;
 mod hifigan;
+pub(crate) mod lagged;
 mod normalization;
 mod post_norm_encoder;
 mod pre_norm_encoder;
+pub(crate) mod quantizer;
 mod recurrent;
 mod resnet;
 mod seanet;
 mod sinusoid;
+mod speech_model;
+mod speech_transducer;
 mod state_space;
 mod swin;
 mod transducer;
@@ -72,6 +76,8 @@ pub use self::{
         SinePositionSpec, SinusoidArithmetic, SinusoidOrder, relative_sinusoids, sine_positions,
         sinusoids,
     },
+    speech_model::SpeechModel,
+    speech_transducer::{AudioEncoder, TransducerModel},
     state_space::{Mamba2Layout, mamba2_mixer},
     swin::{Swin, SwinConfig, relative_index, shift_mask, swin_rules},
     transducer::{

@@ -11,15 +11,13 @@ use singe::{
 };
 
 use crate::{
+    assembly::lagged::{self, StepEmbedding},
     error::{Error, Result},
     format::Loader,
     head::{
         Forecast, Forecaster, HeadLoader, PastSeries, PathSampling, Series, UniformSource, upload,
     },
-    model::{
-        ModelEntry,
-        time_series::lagged::{self, StepEmbedding},
-    },
+    model::ModelEntry,
     schema::Schema,
     source::Format,
 };

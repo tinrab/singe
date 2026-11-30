@@ -13,11 +13,193 @@ categories = ["science"]
 include.workspace = true
 
 [features]
-default = []
+default = ["full"]
+full = ["models", "cuda_13_4", "onnx", "video", "nvdec"]
 cuda_13_4 = ["singe/cuda_13_4", "singe-testing/cuda_13_4"]
 onnx = ["singe/onnx"]
 video = ["dep:ffmpeg-next"]
 nvdec = ["video", "cuda_13_4", "dep:singe-cuda", "dep:singe-nvdec"]
+models = [
+    "models_audio",
+    "models_diffusion",
+    "models_multimodal",
+    "models_reinforcement_learning",
+    "models_tabular",
+    "models_text",
+    "models_time_series",
+    "models_video",
+    "models_vision",
+]
+models_audio = [
+    "model_audio_spectrogram_transformer",
+    "model_clap",
+    "model_csm",
+    "model_dac",
+    "model_encodec",
+    "model_fastspeech2_conformer",
+    "model_mimi",
+    "model_musicgen",
+    "model_parakeet",
+    "model_qwen3_asr",
+    "model_silero_vad",
+    "model_univnet",
+    "model_vits",
+    "model_wav2vec2",
+    "model_whisper",
+]
+model_audio_spectrogram_transformer = ["model_vit"]
+model_clap = []
+model_csm = ["model_mimi"]
+model_dac = []
+model_encodec = []
+model_fastspeech2_conformer = []
+model_mimi = []
+model_musicgen = ["model_encodec", "model_t5"]
+model_parakeet = []
+model_qwen3_asr = []
+model_silero_vad = []
+model_univnet = []
+model_vits = []
+model_wav2vec2 = []
+model_whisper = []
+models_diffusion = [
+    "model_autoencoder_kl",
+    "model_autoencoder_tiny",
+    "model_shap_e",
+    "model_unet_2d",
+    "model_unet_2d_condition",
+]
+model_autoencoder_kl = []
+model_autoencoder_tiny = []
+model_shap_e = ["model_clip"]
+model_unet_2d = []
+model_unet_2d_condition = []
+models_multimodal = [
+    "model_clip",
+    "model_colmodernvbert",
+    "model_florence2",
+    "model_grounding_dino",
+    "model_janus",
+    "model_mistral_contrastive",
+    "model_owlvit",
+    "model_siglip",
+    "model_smolvlm",
+    "model_vision_encoder_decoder",
+]
+model_clip = []
+model_colmodernvbert = ["model_smolvlm"]
+model_florence2 = []
+model_grounding_dino = []
+model_janus = []
+model_mistral_contrastive = []
+model_owlvit = ["model_clip"]
+model_siglip = ["model_clip"]
+model_smolvlm = []
+model_vision_encoder_decoder = ["model_vit"]
+models_reinforcement_learning = ["model_decision_transformer"]
+model_decision_transformer = ["model_gpt2"]
+models_tabular = ["model_mitra"]
+model_mitra = []
+models_text = [
+    "model_bart",
+    "model_bert",
+    "model_big_bird",
+    "model_bitnet",
+    "model_deberta_v2",
+    "model_deepseek_v3",
+    "model_distilbert",
+    "model_esm",
+    "model_falcon_h1",
+    "model_gemma2",
+    "model_gpt2",
+    "model_granite_moe_hybrid",
+    "model_llama",
+    "model_longformer",
+    "model_mamba",
+    "model_qwen3",
+    "model_qwen3_5",
+    "model_recurrent_gemma",
+    "model_roberta",
+    "model_t5",
+]
+model_bart = []
+model_bert = []
+model_big_bird = []
+model_bitnet = []
+model_deberta_v2 = []
+model_deepseek_v3 = []
+model_distilbert = []
+model_esm = []
+model_falcon_h1 = []
+model_gemma2 = []
+model_gpt2 = []
+model_granite_moe_hybrid = []
+model_llama = []
+model_longformer = []
+model_mamba = []
+model_qwen3 = []
+model_qwen3_5 = []
+model_recurrent_gemma = []
+model_roberta = []
+model_t5 = []
+models_time_series = [
+    "model_autoformer",
+    "model_patchtst",
+    "model_time_series_transformer",
+    "model_timesfm2_5",
+]
+model_autoformer = []
+model_patchtst = []
+model_time_series_transformer = []
+model_timesfm2_5 = []
+models_video = ["model_timesformer", "model_videomae", "model_vjepa2"]
+model_timesformer = []
+model_videomae = ["model_vit"]
+model_vjepa2 = []
+models_vision = [
+    "model_convnext",
+    "model_deformable_detr",
+    "model_depth_anything",
+    "model_detr",
+    "model_dinov2",
+    "model_efficientloftr",
+    "model_efficientnet",
+    "model_lightglue",
+    "model_mask2former",
+    "model_mobilenet_v2",
+    "model_rt_detr",
+    "model_sam",
+    "model_sam2",
+    "model_sam3",
+    "model_segformer",
+    "model_superglue",
+    "model_superpoint",
+    "model_swin2sr",
+    "model_upernet",
+    "model_vit",
+    "model_yolos",
+]
+model_convnext = []
+model_deformable_detr = ["model_detr"]
+model_depth_anything = ["model_dinov2"]
+model_detr = []
+model_dinov2 = []
+model_efficientloftr = []
+model_efficientnet = ["model_mobilenet_v2"]
+model_lightglue = ["model_superpoint"]
+model_mask2former = []
+model_mobilenet_v2 = []
+model_rt_detr = []
+model_sam = []
+model_sam2 = ["model_sam"]
+model_sam3 = ["model_clip"]
+model_segformer = []
+model_superglue = ["model_superpoint"]
+model_superpoint = []
+model_swin2sr = []
+model_upernet = ["model_convnext"]
+model_vit = []
+model_yolos = ["model_vit"]
 
 [dependencies]
 bytesize = { workspace = true, features = ["serde"] }
@@ -53,7 +235,7 @@ toml_edit.workspace = true
 
 [[example]]
 name = "generate"
-required-features = ["cuda_13_4"]
+required-features = ["cuda_13_4", "model_qwen3_5"]
 
 [[example]]
 name = "compare"
@@ -69,7 +251,7 @@ required-features = ["cuda_13_4"]
 
 [[example]]
 name = "profile"
-required-features = ["cuda_13_4"]
+required-features = ["cuda_13_4", "model_llama", "model_qwen3", "model_qwen3_5"]
 
 [[test]]
 name = "verifications"
@@ -81,4 +263,4 @@ required-features = ["cuda_13_4", "onnx"]
 [[bench]]
 name = "models"
 harness = false
-required-features = ["cuda_13_4"]
+required-features = ["cuda_13_4", "model_qwen3", "model_qwen3_5", "model_whisper"]

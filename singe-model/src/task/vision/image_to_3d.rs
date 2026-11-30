@@ -7,17 +7,15 @@ use singe::{
 
 use crate::{
     error::Result,
-    head::Boxed,
-    model::{diffusion::shap_e::Mesh, multimodal::clip::load_vision_states},
+    head::{Boxed, Mesh},
     processor::image::ImagePreprocessor,
     source::{LoadOptions, Source},
-    task::{
-        Pipeline,
-        diffusion::{ShapE, ShapEParameters},
-        inputs::SeededImage,
-    },
+    task::{Pipeline, diffusion::ShapEParameters, inputs::SeededImage},
 };
+#[cfg(feature = "model_shap_e")]
+use crate::{model::multimodal::clip::load_vision_states, task::diffusion::ShapE};
 
+#[cfg(feature = "model_shap_e")]
 #[derive(Debug)]
 pub struct ImageTo3dPipeline {
     shap_e: ShapE,
@@ -26,6 +24,7 @@ pub struct ImageTo3dPipeline {
     options: LoadOptions,
 }
 
+#[cfg(feature = "model_shap_e")]
 impl Pipeline for ImageTo3dPipeline {
     type Input = SeededImage;
 
@@ -50,3 +49,9 @@ impl Pipeline for ImageTo3dPipeline {
         self.shap_e.generate(&condition, input.seed, parameters)
     }
 }
+
+#[cfg(not(feature = "model_shap_e"))]
+crate::task::pipeline_without!(
+    ImageTo3dPipeline(SeededImage, ShapEParameters, Mesh),
+    "model_shap_e"
+);

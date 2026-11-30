@@ -53,13 +53,31 @@ pub struct Verification {
 }
 
 macro_rules! verifications {
-    ($category:literal, [$($model:ident),+ $(,)?]) => {
+    (@munch $category:literal [$($done:tt)*]) => {
+        $crate::support::verifications!(@emit $category $($done)*);
+    };
+    (@munch $category:literal [$($done:tt)*] $model:ident = [$($feature:literal),+ $(,)?] $(, $($rest:tt)*)?) => {
+        $crate::support::verifications!(@munch $category [$($done)* ($model [$($feature)+])] $($($rest)*)?);
+    };
+    (@munch $category:literal [$($done:tt)*] $model:ident = $feature:literal $(, $($rest:tt)*)?) => {
+        $crate::support::verifications!(@munch $category [$($done)* ($model [$feature])] $($($rest)*)?);
+    };
+    (@emit $category:literal $(($model:ident [$($feature:literal)+]))*) => {
+        $(
+            #[cfg(all($(feature = $feature),+))]
+            mod $model;
+        )*
+
         pub const VERIFICATIONS: &[$crate::support::Verification] = &[$(
+            #[cfg(all($(feature = $feature),+))]
             $crate::support::Verification {
                 name: concat!($category, "/", stringify!($model)),
                 verify: $model::verify,
-            }
-        ),+];
+            },
+        )*];
+    };
+    ($category:literal, [$($line:tt)*]) => {
+        $crate::support::verifications!(@munch $category [] $($line)*);
     };
 }
 

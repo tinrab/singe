@@ -7,16 +7,12 @@ use singe::{
     shape::spatial::{Spatial2d, Spatial2dI64},
 };
 
+#[cfg(feature = "model_unet_2d_condition")]
+use crate::model::diffusion::unet_2d_condition::{UnetMotion, load_motion};
 use crate::{
     error::{Error, Result},
     head::{Autoencoder, ConditionalDenoiser, TextEncoder},
-    model::{
-        self,
-        diffusion::{
-            shap_e::{Mesh, Prior, Renderer, load_prior, load_renderer},
-            unet_2d_condition::{UnetMotion, load_motion},
-        },
-    },
+    model,
     processor::{
         image::{Image, PixelRange, Resample, extent},
         random::TorchGenerator,
@@ -24,6 +20,11 @@ use crate::{
         text::TextTokenizer,
     },
     source::{LoadOptions, Source},
+};
+#[cfg(feature = "model_shap_e")]
+use crate::{
+    head::Mesh,
+    model::diffusion::shap_e::{Prior, Renderer, load_prior, load_renderer},
 };
 
 pub trait DenoisingDefaults {
@@ -327,9 +328,11 @@ impl<U> StableDiffusion<U> {
 }
 
 /// An `AnimateDiff` pipeline: Stable Diffusion's components, its `UNet` joined by the `motion_adapter` component.
+#[cfg(feature = "model_unet_2d_condition")]
 pub type AnimateDiff = StableDiffusion<UnetMotion>;
 
 /// Loads an `AnimateDiff` pipeline whose `unet` component the `motion_adapter` component extends.
+#[cfg(feature = "model_unet_2d_condition")]
 pub fn load_animatediff(source: &Source, options: LoadOptions) -> Result<AnimateDiff> {
     let unet = load_motion(
         &source.component("unet")?,
@@ -339,6 +342,7 @@ pub fn load_animatediff(source: &Source, options: LoadOptions) -> Result<Animate
     StableDiffusion::load_with(source, options, unet)
 }
 
+#[cfg(feature = "model_unet_2d_condition")]
 impl AnimateDiff {
     #[must_use]
     pub fn latent_channels(&self) -> i64 {
@@ -408,6 +412,7 @@ impl AnimateDiff {
 }
 
 /// Shap-E's prior, renderer, and scheduler, which its text and image pipelines share.
+#[cfg(feature = "model_shap_e")]
 #[derive(Debug)]
 pub struct ShapE {
     prior: Prior,
@@ -416,6 +421,7 @@ pub struct ShapE {
     options: LoadOptions,
 }
 
+#[cfg(feature = "model_shap_e")]
 impl ShapE {
     pub fn load(source: &Source, options: LoadOptions) -> Result<Self> {
         Ok(Self {

@@ -1,7 +1,7 @@
 //! Every model, one module each, under the category Hugging Face documents it in: `transformers`' docs sections, and [`diffusion`] for `diffusers`' models.
 //!
-//! A model declares itself in its module's `MODEL`, and its category's `MODELS` lists it; a model left out of the list leaves `MODEL` unused, which the lints refuse.
-//! A component only pipelines load, such as [`diffusion::shap_e`]'s, which no snapshot names as a model, has no entry.
+//! A model declares itself in its module's `MODEL`, and its category's `models!` compiles the module behind the feature `model_<module>`.
+//! A model that uses another lists that model's feature in its own.
 
 pub mod audio;
 pub mod diffusion;
@@ -66,6 +66,34 @@ impl ModelEntry {
     }
 }
 
+macro_rules! models {
+    (@munch [$($done:tt)*]) => {
+        $crate::model::models!(@emit $($done)*);
+    };
+    (@munch [$($done:tt)*] $model:ident = $feature:literal { $($entry:ident),* $(,)? } $(, $($rest:tt)*)?) => {
+        $crate::model::models!(@munch [$($done)* ($model $feature [$($entry)*])] $($($rest)*)?);
+    };
+    (@munch [$($done:tt)*] $model:ident = $feature:literal $(, $($rest:tt)*)?) => {
+        $crate::model::models!(@munch [$($done)* ($model $feature [MODEL])] $($($rest)*)?);
+    };
+    (@emit $(($model:ident $feature:literal [$($entry:ident)*]))*) => {
+        $(
+            #[cfg(feature = $feature)]
+            pub mod $model;
+        )*
+
+        pub(crate) const MODELS: &[&$crate::model::ModelEntry] = &[$($(
+            #[cfg(feature = $feature)]
+            &$model::$entry,
+        )*)*];
+    };
+    ($($line:tt)*) => {
+        $crate::model::models!(@munch [] $($line)*);
+    };
+}
+
+pub(crate) use models;
+
 const CATEGORIES: &[&[&ModelEntry]] = &[
     audio::MODELS,
     diffusion::MODELS,
@@ -92,7 +120,12 @@ pub fn find(source: &Source) -> Result<&'static ModelEntry> {
     let mut found = all().filter(|model| model.named(source.format(), source.kind()));
     let model = found
         .next()
-        .ok_or_else(|| Error::unsupported(format!("model kind {}", source.kind())))?;
+        .ok_or_else(|| {
+            Error::unsupported(format!(
+                "model kind {}, which no model compiled into this build claims, since each model needs its `model_<module>` feature",
+                source.kind()
+            ))
+        })?;
     if let Some(other) = found.next() {
         return Err(Error::unsupported(format!(
             "model kind {}, which both {} and {} claim",

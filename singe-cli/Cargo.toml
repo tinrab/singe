@@ -10,8 +10,12 @@ keywords = ["singe", "inference", "cli"]
 categories = ["command-line-utilities", "science"]
 
 [features]
-default = ["cuda_13_4"]
-cuda_13_4 = ["singe-model/cuda_13_4", "singe-model/nvdec", "singe-server/cuda_13_4"]
+default = ["full"]
+full = ["models", "cuda_13_4", "video", "nvdec"]
+cuda_13_4 = ["singe-model/cuda_13_4", "singe-server/cuda_13_4"]
+video = ["singe-model/video", "singe-server/video"]
+nvdec = ["video", "cuda_13_4", "singe-model/nvdec", "singe-server/nvdec"]
+models = ["singe-model/models", "singe-server/models"]
 
 [dependencies]
 anyhow.workspace = true
@@ -19,7 +23,7 @@ bytesize.workspace = true
 humantime.workspace = true
 clap = { workspace = true, features = ["env"] }
 singe = { workspace = true, features = ["onnx"] }
-singe-model = { workspace = true, features = ["onnx", "video"] }
+singe-model = { workspace = true, features = ["onnx"] }
 singe-server = { workspace = true, features = ["onnx"] }
 serde_json.workspace = true
 tokio = { workspace = true, features = ["rt-multi-thread"] }

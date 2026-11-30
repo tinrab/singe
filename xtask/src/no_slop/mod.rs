@@ -77,6 +77,7 @@ pub fn scan(options: &Options) -> Result<Report> {
             .unwrap_or(&file.path);
         let mut context = Context::new(path, &file.source, &file.syntax, file.is_test);
         context.crate_root = file.is_crate_root;
+        context.root = Some(&workspace.root);
 
         let mut local = Report::default();
         check_file(&context, &file.syntax, &workspace.config, &mut local);
@@ -113,6 +114,7 @@ pub fn scan(options: &Options) -> Result<Report> {
                         local = Report::default();
                         let mut context = Context::new(path, &candidate, &syntax, file.is_test);
                         context.crate_root = file.is_crate_root;
+                        context.root = Some(&workspace.root);
                         check_file(&context, &syntax, &workspace.config, &mut local);
                     } else {
                         report.summary.files_would_change += 1;

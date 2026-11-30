@@ -13,9 +13,13 @@ categories = ["science", "web-programming::http-server"]
 include.workspace = true
 
 [features]
-default = ["cuda_13_4"]
-cuda_13_4 = ["singe-model/cuda_13_4", "singe-model/nvdec"]
+default = ["full"]
+full = ["models", "cuda_13_4", "onnx", "video", "nvdec"]
+cuda_13_4 = ["singe-model/cuda_13_4"]
 onnx = ["singe-model/onnx"]
+video = ["singe-model/video"]
+nvdec = ["video", "cuda_13_4", "singe-model/nvdec"]
+models = ["singe-model/models"]
 
 [dependencies]
 axum.workspace = true
@@ -26,7 +30,7 @@ serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
 singe.workspace = true
-singe-model = { workspace = true, features = ["video"] }
+singe-model = { workspace = true, features = ["model_silero_vad"] }
 thiserror.workspace = true
 tokio = { workspace = true, features = [
     "fs",

@@ -1,16 +1,8 @@
 //! Models `transformers` documents among its time series models.
 
-pub mod autoformer;
-mod lagged;
-pub mod patchtst;
-pub mod time_series_transformer;
-pub mod timesfm2_5;
-
-use crate::model::ModelEntry;
-
-pub(crate) const MODELS: &[&ModelEntry] = &[
-    &autoformer::MODEL,
-    &patchtst::MODEL,
-    &time_series_transformer::MODEL,
-    &timesfm2_5::MODEL,
-];
+crate::model::models! {
+    autoformer = "model_autoformer",
+    patchtst = "model_patchtst",
+    time_series_transformer = "model_time_series_transformer",
+    timesfm2_5 = "model_timesfm2_5",
+}

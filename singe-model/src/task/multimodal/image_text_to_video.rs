@@ -9,13 +9,15 @@ use singe::{
     tensor::InterpolateMode,
 };
 
+#[cfg(feature = "model_unet_2d_condition")]
+use crate::task::diffusion::{AnimateDiff, load_animatediff};
 use crate::{
     error::{Error, Result},
     processor::{image::Image, random::TorchGenerator, scheduler::Sampler},
     source::{LoadOptions, Source},
     task::{
         Pipeline,
-        diffusion::{AnimateDiff, Denoising, StableDiffusionDefaults, denoise, load_animatediff},
+        diffusion::{Denoising, StableDiffusionDefaults, denoise},
         inputs::SeededImagePrompt,
     },
 };
@@ -41,6 +43,7 @@ const MOTION_SCALES: &[&[f32]] = &[
     &[0.5, 0.2],
 ];
 
+#[cfg(feature = "model_unet_2d_condition")]
 #[derive(Debug)]
 pub struct ImageTextToVideoPipeline(AnimateDiff);
 
@@ -67,6 +70,7 @@ impl Default for ImageTextToVideoParameters {
     }
 }
 
+#[cfg(feature = "model_unet_2d_condition")]
 impl ImageTextToVideoPipeline {
     fn condition(
         &self,
@@ -121,6 +125,7 @@ impl ImageTextToVideoPipeline {
     }
 }
 
+#[cfg(feature = "model_unet_2d_condition")]
 impl Pipeline for ImageTextToVideoPipeline {
     type Input = SeededImagePrompt;
 
@@ -171,3 +176,9 @@ impl Pipeline for ImageTextToVideoPipeline {
         parts.decode_clip(&latents)
     }
 }
+
+#[cfg(not(feature = "model_unet_2d_condition"))]
+crate::task::pipeline_without!(
+    ImageTextToVideoPipeline(SeededImagePrompt, ImageTextToVideoParameters, Vec<Image>),
+    "model_unet_2d_condition"
+);

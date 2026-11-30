@@ -15,6 +15,7 @@ mod image_text_to_text;
 mod keypoint;
 mod mask;
 mod masked_lm;
+mod mesh;
 mod music;
 mod question_answering;
 mod retrieval;
@@ -63,6 +64,7 @@ pub use self::{
         PromptableLayers, TrackedFrame, TrackingLayers, TrackingPrompt,
     },
     masked_lm::{MaskedLm, MaskedLmConfig, MaskedLmLayers},
+    mesh::Mesh,
     music::{MusicGeneration, MusicLayers, TextToMusic},
     question_answering::QuestionAnswerer,
     retrieval::{DocumentRetriever, late_interaction},

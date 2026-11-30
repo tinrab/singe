@@ -3,16 +3,19 @@
 use serde::Deserialize;
 use singe::{Tensor, shape::spatial::Spatial2d};
 
+#[cfg(feature = "model_unet_2d_condition")]
+use crate::task::diffusion::{AnimateDiff, load_animatediff};
 use crate::{
     error::{Error, Result},
     processor::{image::Image, random::TorchGenerator, scheduler::Sampler, video::Video},
     source::{LoadOptions, Source},
     task::{
         Pipeline,
-        diffusion::{AnimateDiff, Denoising, StableDiffusionDefaults, denoise, load_animatediff},
+        diffusion::{Denoising, StableDiffusionDefaults, denoise},
     },
 };
 
+#[cfg(feature = "model_unet_2d_condition")]
 #[derive(Debug)]
 pub struct VideoToVideoPipeline(AnimateDiff);
 
@@ -46,6 +49,7 @@ impl Default for VideoToVideoParameters {
     }
 }
 
+#[cfg(feature = "model_unet_2d_condition")]
 impl VideoToVideoPipeline {
     fn scheduler(&self, parameters: &VideoToVideoParameters) -> Result<Sampler> {
         let steps = parameters.denoising.num_inference_steps;
@@ -87,6 +91,7 @@ impl VideoToVideoPipeline {
     }
 }
 
+#[cfg(feature = "model_unet_2d_condition")]
 impl Pipeline for VideoToVideoPipeline {
     type Input = VideoToVideoInput;
 
@@ -122,3 +127,9 @@ impl Pipeline for VideoToVideoPipeline {
         parts.decode_clip(&latents)
     }
 }
+
+#[cfg(not(feature = "model_unet_2d_condition"))]
+crate::task::pipeline_without!(
+    VideoToVideoPipeline(VideoToVideoInput, VideoToVideoParameters, Vec<Image>),
+    "model_unet_2d_condition"
+);

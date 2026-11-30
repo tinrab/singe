@@ -7,8 +7,8 @@ use crate::{
     error::{Error, Result},
     head::{Seq2SeqInput, Seq2SeqLm},
     model,
-    model::multimodal::florence2::{Florence2Prompts, answers::ParsedAnswer},
     processor::{
+        florence2::{Florence2Prompts, answers::ParsedAnswer},
         image::{Image, ImagePreprocessor},
         text::TextTokenizer,
     },

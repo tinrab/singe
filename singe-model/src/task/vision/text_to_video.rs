@@ -3,17 +3,20 @@
 use serde::Deserialize;
 use singe::shape::spatial::Spatial2d;
 
+#[cfg(feature = "model_unet_2d_condition")]
+use crate::task::diffusion::{AnimateDiff, load_animatediff};
 use crate::{
     error::Result,
     processor::{image::Image, random::TorchGenerator, scheduler::Sampler},
     source::{LoadOptions, Source},
     task::{
         Pipeline,
-        diffusion::{AnimateDiff, Denoising, StableDiffusionDefaults, denoise, load_animatediff},
+        diffusion::{Denoising, StableDiffusionDefaults, denoise},
         inputs::SeededPrompt,
     },
 };
 
+#[cfg(feature = "model_unet_2d_condition")]
 #[derive(Debug)]
 pub struct TextToVideoPipeline(AnimateDiff);
 
@@ -38,6 +41,7 @@ impl Default for TextToVideoParameters {
     }
 }
 
+#[cfg(feature = "model_unet_2d_condition")]
 impl Pipeline for TextToVideoPipeline {
     type Input = SeededPrompt;
 
@@ -79,3 +83,9 @@ impl Pipeline for TextToVideoPipeline {
         parts.decode_clip(&latents)
     }
 }
+
+#[cfg(not(feature = "model_unet_2d_condition"))]
+crate::task::pipeline_without!(
+    TextToVideoPipeline(SeededPrompt, TextToVideoParameters, Vec<Image>),
+    "model_unet_2d_condition"
+);

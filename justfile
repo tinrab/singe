@@ -1,5 +1,5 @@
-TEST_FEATURES := "testing,cuda_13_4,onnx,cutile,k2,nvtiff_0_8,lt,xt,mg,mp,manager,macros,interop_cuda_core,interop_cudarc,singe-core/serde"
-LINT_FEATURES := "testing,cuda_13_4,onnx,k2,nvtiff_0_8,lt,xt,mg,mp,manager,macros,interop_cuda_core,interop_cudarc,singe-core/serde"
+TEST_FEATURES := "testing,cuda_13_4,onnx,cutile,k2,nvtiff_0_8,lt,xt,mg,mp,manager,macros,interop_cuda_core,interop_cudarc,singe-core/serde,singe-model/full,singe-server/full,singe-cli/full"
+LINT_FEATURES := "testing,cuda_13_4,onnx,k2,nvtiff_0_8,lt,xt,mg,mp,manager,macros,interop_cuda_core,interop_cudarc,singe-core/serde,singe-model/full,singe-server/full,singe-cli/full"
 SINGE_TEST_FEATURES := "testing,cuda_13_4,onnx"
 export RUSTFLAGS := "-Awarnings"
 export CUDNN_LOGLEVEL_DBG := "0"
@@ -105,6 +105,35 @@ check-singe-cpu: prepare-tests
             exit 1
         fi
         cargo check -p singe --no-default-features --all-targets "${feature_args[@]}"
+    done
+
+# Checks `singe-model` with no models, with each category's models alone, and with each category's smallest model alone.
+check-models:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    feature_sets=("")
+    for category in singe-model/src/model/*/; do
+        category="$(basename "$category")"
+        smallest="$(
+            for model in "singe-model/src/model/$category"/*; do
+                [[ "$model" == */mod.rs ]] && continue
+                echo "$(find "$model" -name '*.rs' -exec cat {} + | wc -l) $(basename "$model" .rs)"
+            done | sort -n | head -1 | cut -d ' ' -f 2
+        )"
+        feature_sets+=("models_$category" "model_$smallest")
+    done
+    for feature_set in "${feature_sets[@]}"; do
+        echo "singe-model with ${feature_set:-no models}"
+        cargo check -p singe-model --no-default-features --lib --features "$feature_set"
+    done
+
+# Checks `singe-model` with each model's feature alone, which `check-models` samples.
+check-models-each:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    for feature in $(rg -o '^model_[a-z0-9_]+' singe-model/Cargo.toml); do
+        echo "singe-model with $feature"
+        cargo check -p singe-model --no-default-features --lib --features "$feature"
     done
 
 # Tests the framework in its four CPU feature sets, then with CUDA; arguments filter the CUDA run, as `just test-singe --test nn attention`.

@@ -23,13 +23,14 @@ use singe::{
 use crate::{
     BatchOptions,
     assembly::{
-        FinalNorm, PYTORCH_NORM_EPS, PreNormEncoder, PreNormEncoderConfig, causal, same_1d,
+        FinalNorm, PYTORCH_NORM_EPS, PreNormEncoder, PreNormEncoderConfig, SpeechModel, causal,
+        same_1d,
     },
     decoder_cache::cached_decoder,
     error::Result,
     format::Loader,
     head::{CapturedStep, HeadLoader, LoopLimits, LoopStepSet, SpeechToText, Transcription},
-    model::{ModelEntry, audio::speech::SpeechModel},
+    model::ModelEntry,
     processor::text::TextTokenizer,
     schema::Schema,
     source::Format,

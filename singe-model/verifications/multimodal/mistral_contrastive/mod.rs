@@ -13,9 +13,11 @@ pub fn verify(session: &mut Session) {
     for case in ["zero-shot", "portrait", "small", "zero-shot-bf16"] {
         session.check::<ZeroShotImageClassificationPipeline>(case);
     }
+
     for case in ["image-features", "image-features-bf16"] {
         session.check::<ImageFeatureExtractionPipeline>(case);
     }
+
     for case in ["video-features", "video-features-bf16"] {
         session.check::<VideoFeatureExtractionPipeline>(case);
     }

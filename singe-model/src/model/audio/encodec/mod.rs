@@ -10,11 +10,11 @@ use singe::{
 };
 
 use crate::{
-    assembly::{Seanet, SeanetConfig},
+    assembly::{Seanet, SeanetConfig, quantizer},
     error::Result,
     format::Loader,
     head::{AudioCodec, Boxed, CodecLayers, HeadLoader},
-    model::{ModelEntry, audio::quantizer},
+    model::ModelEntry,
     schema::Schema,
     source::Format,
 };

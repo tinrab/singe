@@ -1,20 +1,14 @@
 // Verifications of the models under `model::time_series`.
 
-mod autoformer;
-mod informer;
-mod patchtst;
-mod time_series_transformer;
-mod timesfm2_5;
-
 use crate::support::verifications;
 
 verifications!(
     "time_series",
     [
-        autoformer,
-        informer,
-        patchtst,
-        time_series_transformer,
-        timesfm2_5
+        autoformer = "model_autoformer",
+        informer = "model_time_series_transformer",
+        patchtst = "model_patchtst",
+        time_series_transformer = "model_time_series_transformer",
+        timesfm2_5 = "model_timesfm2_5",
     ]
 );

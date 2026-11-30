@@ -73,6 +73,7 @@ pub fn verify(session: &mut Session) {
     for strategy in ["none", "simple", "first", "average", "max"] {
         session.check::<TokenClassificationPipeline>(&format!("entities-{strategy}"));
     }
+
     session.check::<FeatureExtractionPipeline>("features");
     session.check_onnx("features");
     session.check_cuda::<FeatureExtractionPipeline>(

@@ -10,6 +10,8 @@ use singe::{
     signal::LogMelSpectrogram,
 };
 
+#[cfg(feature = "model_parakeet")]
+use crate::model::audio::parakeet;
 use crate::{
     error::{Error, Result},
     format::transformers::SampleExtractor,
@@ -18,7 +20,6 @@ use crate::{
         forward::{External, ExternalHead, Forward},
     },
     head::{Boxed, Classifier, ContrastiveEncoder, upload},
-    model::audio::parakeet,
     processor::fbank::{
         AmplitudeMelOptions, FilterBankOptions, SpectrogramOptions, amplitude_log_mels,
         ast_features, clap_features,
@@ -126,6 +127,25 @@ impl CtcRecognizer {
     }
 }
 
+#[cfg(feature = "model_parakeet")]
+fn log_mel_external(source: &Source, model: External) -> Result<CtcRecognizer> {
+    // Parakeet's export reads log-mel features, whose frames a step holds exactly, since its attention reads every frame.
+    let features = parakeet::features(source)?;
+    Ok(CtcRecognizer {
+        model: Forward::External(model),
+        sample_rate: features.sample_rate,
+        input: CtcInput::LogMel(LogMelSpectrogram::create(features.log_mel())?),
+        convolutions: Vec::new(),
+    })
+}
+
+#[cfg(not(feature = "model_parakeet"))]
+fn log_mel_external(_source: &Source, _model: External) -> Result<CtcRecognizer> {
+    Err(Error::unsupported(
+        "an exported CTC recognizer of log-mel features in a build without the `model_parakeet` feature",
+    ))
+}
+
 #[derive(Deserialize)]
 struct CtcFields {
     conv_kernel: Option<Vec<i64>>,
@@ -135,15 +155,8 @@ struct CtcFields {
 impl ExternalHead for CtcRecognizer {
     fn external(source: &Source, function: Arc<dyn TensorFunction>) -> Result<Self> {
         let mut model = External::create(function, &["logits"])?;
-        // Parakeet's export reads log-mel features, whose frames a step holds exactly, since its attention reads every frame.
         if model.input("input_features").is_some() {
-            let features = parakeet::features(source)?;
-            return Ok(Self {
-                model: Forward::External(model),
-                sample_rate: features.sample_rate,
-                input: CtcInput::LogMel(LogMelSpectrogram::create(features.log_mel())?),
-                convolutions: Vec::new(),
-            });
+            return log_mel_external(source, model);
         }
 
         let fields: CtcFields = source.json("config.json")?;

@@ -1,16 +1,9 @@
 //! Models that `diffusers` defines: its autoencoders, its U-Nets, and Shap-E's prior and renderer.
 
-pub mod autoencoder_kl;
-pub mod autoencoder_tiny;
-pub mod shap_e;
-pub mod unet_2d;
-pub mod unet_2d_condition;
-
-use crate::model::ModelEntry;
-
-pub(crate) const MODELS: &[&ModelEntry] = &[
-    &autoencoder_kl::MODEL,
-    &autoencoder_tiny::MODEL,
-    &unet_2d::MODEL,
-    &unet_2d_condition::MODEL,
-];
+crate::model::models! {
+    autoencoder_kl = "model_autoencoder_kl",
+    autoencoder_tiny = "model_autoencoder_tiny",
+    shap_e = "model_shap_e" {},
+    unet_2d = "model_unet_2d",
+    unet_2d_condition = "model_unet_2d_condition",
+}

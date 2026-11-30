@@ -22,6 +22,7 @@ pub struct Context<'a> {
     pub comments: Vec<Comment<'a>>,
     /// Whether the file is a target's root, whose child modules live beside it.
     pub crate_root: bool,
+    pub root: Option<&'a Path>,
     test_file: bool,
     test_ranges: Vec<Range<usize>>,
     pub targets: Vec<Range<usize>>,
@@ -41,6 +42,7 @@ impl<'a> Context<'a> {
             source,
             comments: source::comments(source),
             crate_root: false,
+            root: None,
             test_file: test_file || test_attributes(&file.attrs),
             test_ranges: index.test_ranges,
             targets: index.targets,

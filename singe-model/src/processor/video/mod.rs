@@ -10,6 +10,8 @@ mod nvdec;
 use std::{fs, path::Path, result::Result as StdResult};
 
 use serde::{Deserialize, Deserializer, Serialize, de::Error as DeError};
+#[cfg(not(feature = "video"))]
+use singe::Device;
 
 use crate::{
     error::{Error, Result},
@@ -102,6 +104,20 @@ impl Video {
             .into_iter()
             .map(|index| self.frames[index].clone())
             .collect()
+    }
+}
+
+#[cfg(not(feature = "video"))]
+impl Video {
+    pub fn decode(
+        _bytes: &[u8],
+        _count: usize,
+        _decoder: VideoDecoder,
+        _device: Device,
+    ) -> Result<(Self, f64)> {
+        Err(Error::unsupported(
+            "video decoding in a build without the `video` feature",
+        ))
     }
 }
 

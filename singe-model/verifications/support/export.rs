@@ -19,10 +19,12 @@ use singe_model::{
     Source,
     export::cuda::{ExportOptions, export},
     format::transformers::classifier_config,
-    model::audio::whisper::{self, WhisperTask},
     processor::{audio::Audio, image::Image, text::TextTokenizer},
     task::Task,
 };
+
+#[cfg(feature = "model_whisper")]
+use singe_model::model::audio::whisper::{self, WhisperTask};
 
 use crate::support::{Case, DEVICE, compare, media};
 
@@ -137,6 +139,7 @@ fn generate(source: &Source, directory: &Path, input: &Value, parameters: &Value
 }
 
 /// The text the transcriber's loop gives for `input`, a clip of 16 kHz samples, after Whisper's prompt for an English transcription.
+#[cfg(feature = "model_whisper")]
 fn transcribe(
     source: &Source,
     directory: &Path,
@@ -170,6 +173,17 @@ fn transcribe(
         .current_dir(directory))?;
     let text = tokenizer.decode(&tokens, true)?.trim().to_owned();
     Ok(json!({ "text": text }))
+}
+
+#[cfg(not(feature = "model_whisper"))]
+fn transcribe(
+    _source: &Source,
+    _directory: &Path,
+    _input: &Value,
+    _parameters: &Value,
+    _index: usize,
+) -> Result<Value> {
+    bail!("an exported transcriber's check in a build without the `model_whisper` feature")
 }
 
 /// `input`, an image, through the autoencoder's encoder and then its decoder, in [-1, 1] as the pipeline scales it.
