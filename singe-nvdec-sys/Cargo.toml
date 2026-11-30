@@ -1,0 +1,25 @@
+[package]
+name = "singe-nvdec-sys"
+description = "Low-level FFI bindings for NVIDIA NVDEC, the hardware video decoder."
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+documentation = "https://docs.rs/singe-nvdec-sys"
+license-file.workspace = true
+readme = "README.md"
+keywords = ["cuda", "nvidia", "nvdec", "ffi", "video"]
+categories = ["external-ffi-bindings", "hardware-support", "multimedia::video"]
+include.workspace = true
+
+[package.metadata.docs.rs]
+rustdoc-args = ["--cfg", "docsrs", "--html-in-header", "dist/katex_header.html"]
+
+[features]
+default = ["nvdec_12_1"]
+
+nvdec_12_1 = ["singe-cuda-sys/driver_13_4"]
+
+[dependencies]
+singe-loader.workspace = true
+singe-cuda-sys.workspace = true

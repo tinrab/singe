@@ -5,6 +5,7 @@ pub mod colmodernvbert;
 pub mod florence2;
 pub mod grounding_dino;
 pub mod janus;
+pub mod mistral_contrastive;
 pub mod owlvit;
 pub mod siglip;
 pub mod smolvlm;
@@ -19,6 +20,7 @@ pub(crate) const MODELS: &[&ModelEntry] = &[
     &florence2::MODEL,
     &grounding_dino::MODEL,
     &janus::MODEL,
+    &mistral_contrastive::MODEL,
     &owlvit::MODEL,
     &siglip::MODEL,
     &smolvlm::MODEL,

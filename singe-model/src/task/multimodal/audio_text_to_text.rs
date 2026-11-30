@@ -41,6 +41,23 @@ impl Default for AudioTextToTextParameters {
     }
 }
 
+impl AudioTextToTextPipeline {
+    pub fn respond(
+        &self,
+        audio: &Audio,
+        instruction: &str,
+        options: &BatchOptions,
+    ) -> Result<String> {
+        let audio = audio.at_rate(self.model.sample_rate())?;
+        self.model.respond(
+            &self.tokenizer,
+            &audio.to_tensor(self.options.device)?,
+            instruction,
+            options,
+        )
+    }
+}
+
 impl Pipeline for AudioTextToTextPipeline {
     type Input = AudioInstruction;
 
@@ -57,11 +74,9 @@ impl Pipeline for AudioTextToTextPipeline {
     }
 
     fn run_one(&self, input: &Self::Input, parameters: &Self::Parameters) -> Result<Self::Output> {
-        let audio = input.audio.at_rate(self.model.sample_rate())?;
         Ok(GeneratedText {
-            generated_text: self.model.respond(
-                &self.tokenizer,
-                &audio.to_tensor(self.options.device)?,
+            generated_text: self.respond(
+                &input.audio,
                 &input.text,
                 &BatchOptions::new(parameters.max_new_tokens, parameters.compile),
             )?,

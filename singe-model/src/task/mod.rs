@@ -4,6 +4,7 @@
 
 pub mod audio;
 pub mod diffusion;
+pub mod embedder;
 pub mod inputs;
 pub mod multimodal;
 pub mod outputs;

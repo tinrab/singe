@@ -3,6 +3,7 @@
 use std::{pin::Pin, sync::Arc};
 
 use serde_json::Value;
+use singe::Device;
 use singe_model::{
     function::TensorFunction,
     model::audio::silero_vad::SileroVad,
@@ -13,6 +14,7 @@ use tokio::sync::watch;
 
 use crate::{
     error::{ApiError, ApiResult},
+    fetch::MediaFetcher,
     generation::{engine::TextEngine, format::TextFormat},
     realtime::{self, RealtimeRunner},
     worker::{ModelState, Worker},
@@ -58,6 +60,7 @@ pub struct ServedModel {
     pub engine: Engine,
     /// The model's tokenizer, for counting tokens and for `/tokenize`, when it has one.
     pub tokenizer: Option<Arc<TextTokenizer>>,
+    pub device: Device,
     /// The model's creation time in seconds since the Unix epoch, as `/v1/models` lists it.
     pub created: u64,
     /// The voice activity detector a speech recognizer's realtime sessions find turns with, when it has one.
@@ -169,8 +172,15 @@ pub fn endpoints(task: &str) -> Vec<&'static str> {
             "/detokenize",
             realtime::ENDPOINT,
         ],
-        Ok(Task::SentenceSimilarity) => &["/v1/embeddings"],
+        Ok(
+            Task::SentenceSimilarity
+            | Task::ZeroShotImageClassification
+            | Task::ZeroShotAudioClassification,
+        ) => &["/v1/embeddings"],
         Ok(Task::TextRanking) => &["/v1/rerank"],
+        Ok(Task::ImageTextToText | Task::VideoTextToText | Task::AudioTextToText) => {
+            &["/v1/chat/completions"]
+        }
         Ok(Task::AutomaticSpeechRecognition) => &["/v1/audio/transcriptions", realtime::ENDPOINT],
         Ok(Task::TextToAudio) => &["/v1/audio/speech", realtime::ENDPOINT],
         Ok(Task::TextToImage) => &["/v1/images/generations"],
@@ -189,6 +199,7 @@ pub struct DuplicateModel(pub String);
 
 struct ServedModelSet {
     models: Vec<Arc<ServedModel>>,
+    media: MediaFetcher,
     stopping: watch::Sender<bool>,
 }
 
@@ -200,11 +211,12 @@ pub struct Served {
 
 impl Served {
     /// Creates the set of served `models`, none of them stopping.
+    /// `media` fetches the media their requests name.
     ///
     /// # Errors
     ///
     /// Returns an error if two of `models` share a name.
-    pub fn create(models: Vec<ServedModel>) -> Result<Self, DuplicateModel> {
+    pub fn create(models: Vec<ServedModel>, media: MediaFetcher) -> Result<Self, DuplicateModel> {
         for (index, model) in models.iter().enumerate() {
             if models[..index].iter().any(|other| other.name == model.name) {
                 return Err(DuplicateModel(model.name.clone()));
@@ -213,6 +225,7 @@ impl Served {
         Ok(Self {
             inner: Arc::new(ServedModelSet {
                 models: models.into_iter().map(Arc::new).collect(),
+                media,
                 stopping: watch::Sender::new(false),
             }),
         })
@@ -222,6 +235,11 @@ impl Served {
     #[must_use]
     pub fn models(&self) -> &[Arc<ServedModel>] {
         &self.inner.models
+    }
+
+    #[must_use]
+    pub fn media(&self) -> &MediaFetcher {
+        &self.inner.media
     }
 
     /// Returns the model named `name`.

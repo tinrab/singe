@@ -3,13 +3,17 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
+use crate::api::chat::{ChatMessage, ContentPart};
+
 /// A request to `POST /v1/embeddings`.
 #[derive(Debug, Clone, Deserialize)]
 pub struct EmbeddingRequest {
     /// The served model's name, as `/v1/models` lists it.
     pub model: String,
-    /// The texts to embed, none of them empty.
-    pub input: EmbeddingInput,
+    /// The texts, token ids, or content parts to embed, none of them empty.
+    /// A request has this or `messages`, not both.
+    pub input: Option<EmbeddingInput>,
+    pub messages: Option<Vec<ChatMessage>>,
     /// How each vector is written, [`EncodingFormat::Float`] by default.
     pub encoding_format: Option<EncodingFormat>,
     /// Keeps the first this many dimensions of each vector, normalized again; it must not be zero.
@@ -21,18 +25,27 @@ pub struct EmbeddingRequest {
     pub unknown: Map<String, Value>,
 }
 
-/// The input an embedding request carries, in any of OpenAI's shapes.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+/// The input an embedding request carries, in any of OpenAI's shapes or as chat content parts.
+#[derive(Debug, Clone, Deserialize)]
 #[serde(untagged)]
 pub enum EmbeddingInput {
     /// One text.
     Text(String),
+    /// One text's token ids, embedded as given, without the tokenizer's special tokens.
+    Tokens(Vec<i64>),
+    /// Several texts' token ids.
+    TokenLists(Vec<Vec<i64>>),
     /// Several texts, embedded in order.
     Texts(Vec<String>),
-    /// One text's token ids, which the server refuses.
-    Tokens(Vec<i64>),
-    /// Several texts' token ids, which the server refuses.
-    TokenLists(Vec<Vec<i64>>),
+    Part(ContentPart),
+    Items(Vec<EmbeddingItem>),
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(untagged)]
+pub enum EmbeddingItem {
+    Text(String),
+    Part(ContentPart),
 }
 
 /// How an embedding's vector is written in the response.

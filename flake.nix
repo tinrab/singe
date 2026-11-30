@@ -474,6 +474,8 @@
             pkgs.rust-bindgen
             pkgs.cmake
             pkgs.pkg-config
+            pkgs.ffmpeg-headless
+            pkgs.nv-codec-headers-12
 
             pkgs.cudaPackages.nsight_systems
             pkgs.cudaPackages.nsight_compute
@@ -514,6 +516,8 @@
             export NVIMGCODEC_PATH="${pathOf cudaPackages.nvimgcodec}"
             export NVIMGCODEC_INCLUDE_PATH="${includeOf cudaPackages.nvimgcodec}"
             export NVIMGCODEC_EXTENSIONS_PATH="${nvimgcodecExtensionPath}"
+
+            export NVCODEC_INCLUDE_PATH="${pkgs.nv-codec-headers-12}/include/ffnvcodec"
 
             export NVML_ROOT="${cudaPackages.cuda_nvml_dev}"
             export NVML_PATH="${pathOf cudaPackages.cuda_nvml_dev}/stubs"

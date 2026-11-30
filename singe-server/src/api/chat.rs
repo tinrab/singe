@@ -76,24 +76,32 @@ pub enum ContentPart {
         /// The part's text.
         text: String,
     },
-    /// An `image_url` part, refused with 400 because text-generation models do not read images.
+    /// An `image_url` part.
+    /// Models that read images take it, and text-generation models refuse it with 400.
     ImageUrl {
         /// The image the part refers to.
-        image_url: ImageUrl,
+        image_url: MediaUrl,
     },
-    /// An `input_audio` part, refused with 400 because text-generation models do not read audio.
+    VideoUrl {
+        video_url: MediaUrl,
+    },
+    AudioUrl {
+        audio_url: MediaUrl,
+    },
+    /// An `input_audio` part.
+    /// Models that read audio take it, and text-generation models refuse it with 400.
     InputAudio {
         /// The audio the part carries.
         input_audio: InputAudio,
     },
 }
 
-/// The image of an `image_url` content part.
+/// The medium of an `image_url`, `video_url`, or `audio_url` content part.
 #[derive(Debug, Clone, Deserialize)]
-pub struct ImageUrl {
-    /// The image's URL, or a `data:` URL holding the image.
+pub struct MediaUrl {
+    /// An `http(s)` or `file://` URL the server fetches under its media policy, or a `data:` URL holding the medium.
     pub url: String,
-    /// OpenAI's level of detail to read the image at, such as `low` or `high`.
+    /// OpenAI's level of detail to read an image at, such as `low` or `high`.
     pub detail: Option<String>,
 }
 

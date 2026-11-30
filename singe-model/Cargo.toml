@@ -16,15 +16,20 @@ include.workspace = true
 default = []
 cuda_13_4 = ["singe/cuda_13_4", "singe-testing/cuda_13_4"]
 onnx = ["singe/onnx"]
+video = ["dep:ffmpeg-next"]
+nvdec = ["video", "cuda_13_4", "dep:singe-cuda", "dep:singe-nvdec"]
 
 [dependencies]
 bytesize = { workspace = true, features = ["serde"] }
+ffmpeg-next = { workspace = true, optional = true }
 humantime.workspace = true
 humantime-serde.workspace = true
 rand.workspace = true
 rayon.workspace = true
 singe.workspace = true
 singe-onnx.workspace = true
+singe-cuda = { workspace = true, optional = true }
+singe-nvdec = { workspace = true, optional = true }
 image.workspace = true
 llguidance.workspace = true
 minijinja.workspace = true

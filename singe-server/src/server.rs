@@ -34,6 +34,7 @@ use crate::{
     auth::{ApiKeySet, require_key},
     config::{ModelConfig, ModelSource, ServerConfig},
     error::error_chain,
+    fetch::MediaFetcher,
     generation::{
         engine::{TextEngine, TextEngineOptions, TextLimits},
         format::TextFormat,
@@ -200,6 +201,7 @@ pub fn load_model(config: &ModelConfig) -> Result<ServedModel, ServerError> {
         task: task.id().to_owned(),
         engine,
         tokenizer,
+        device,
         created: now(),
         voice_activity,
     })
@@ -266,6 +268,7 @@ fn load_external(
             task: TENSORS.to_owned(),
             engine: Engine::Tensors(worker),
             tokenizer: None,
+            device,
             created: now(),
             voice_activity: None,
         });
@@ -302,6 +305,7 @@ fn load_external(
         task: task.id().to_owned(),
         engine: Engine::Pipeline(worker),
         tokenizer,
+        device,
         created: now(),
         voice_activity,
     })
@@ -502,7 +506,9 @@ pub async fn serve(config: ServerConfig) -> Result<(), ServerError> {
         .iter()
         .map(load_model)
         .collect::<Result<Vec<_>, _>>()?;
-    let served = Served::create(models)?;
+    let media = MediaFetcher::new(config.media.clone())
+        .map_err(|error| ServerError::Config(error.message))?;
+    let served = Served::create(models, media)?;
     let app = app(served.clone(), &config)?;
     let address = format!("{}:{}", config.host, config.port);
     let listener = TcpListener::bind(&address)

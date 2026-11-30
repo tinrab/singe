@@ -14,6 +14,7 @@ use std::{
 
 use futures::future::BoxFuture;
 use serde_json::{Map, Value, json};
+use singe::Device;
 use singe_model::{
     head::SpeechPrompt,
     model::audio::silero_vad::{SileroVad, TurnDetector, TurnEvent, TurnSettings},
@@ -33,8 +34,9 @@ use singe_model::{
 };
 use singe_server::{
     api::{completion::GenerationFields, now},
-    config::{ModelConfig, ServerConfig},
+    config::{MediaConfig, ModelConfig, ServerConfig},
     error::{ApiError, ApiResult},
+    fetch::MediaFetcher,
     generation::{
         engine::TextEngine,
         format::TextFormat,
@@ -421,19 +423,23 @@ async fn main() -> Result<(), Box<dyn Error>> {
             );
         }
     };
-    let served = Served::create(vec![
-        recognizer,
-        chat,
-        synthesizer,
-        ServedModel {
-            name: "voice".to_owned(),
-            task: "voice".to_owned(),
-            engine: Engine::Realtime(Arc::new(voice)),
-            tokenizer: None,
-            created: now(),
-            voice_activity: None,
-        },
-    ])?;
+    let served = Served::create(
+        vec![
+            recognizer,
+            chat,
+            synthesizer,
+            ServedModel {
+                name: "voice".to_owned(),
+                task: "voice".to_owned(),
+                engine: Engine::Realtime(Arc::new(voice)),
+                tokenizer: None,
+                device: Device::Cpu,
+                created: now(),
+                voice_activity: None,
+            },
+        ],
+        MediaFetcher::new(MediaConfig::default())?,
+    )?;
     let listener = TcpListener::bind("127.0.0.1:8000").await?;
     println!("listening on ws://127.0.0.1:8000/v1/realtime/voice");
     axum::serve(listener, app(served, &ServerConfig::default())?).await?;

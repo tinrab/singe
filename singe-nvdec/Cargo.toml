@@ -1,0 +1,30 @@
+[package]
+name = "singe-nvdec"
+description = "Safe Rust wrappers for NVIDIA NVDEC, for decoding video on the GPU."
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+documentation = "https://docs.rs/singe-nvdec"
+license-file.workspace = true
+readme = "README.md"
+keywords = ["cuda", "nvidia", "nvdec", "video", "decoder"]
+categories = ["api-bindings", "hardware-support", "multimedia::video"]
+include.workspace = true
+
+[package.metadata.docs.rs]
+rustdoc-args = ["--cfg", "docsrs", "--html-in-header", "dist/katex_header.html"]
+
+[features]
+default = ["nvdec_12_1"]
+
+nvdec_12_1 = ["singe-cuda/runtime_13_4", "singe-nvdec-sys/nvdec_12_1"]
+
+[dependencies]
+singe-core.workspace = true
+singe-cuda.workspace = true
+singe-nvdec-sys.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+anyhow.workspace = true

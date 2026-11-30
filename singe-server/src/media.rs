@@ -12,6 +12,9 @@ use singe_model::processor::image::Image;
 
 use crate::error::{ApiError, ApiResult};
 
+/// The pixels an uploaded image holds at most.
+pub const MAX_PIXELS: u64 = 4096 * 4096;
+
 /// A multipart form's text fields and files, by name, with array names' `[]` dropped.
 #[derive(Debug, Default)]
 pub struct Form {

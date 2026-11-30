@@ -20,7 +20,7 @@ pub mod task;
 pub mod tune;
 
 pub use self::{
-    batch::BatchOptions,
+    batch::{BatchOptions, TokenSink},
     error::{Error, Result},
     source::{Format, LoadOptions, Source},
 };

@@ -345,6 +345,30 @@ def write_media():
         short.mkdir()
         for frame in sorted(spaghetti.glob("*.png"))[:8]:
             (short / frame.name).write_bytes(frame.read_bytes())
+    encoded = directory / "spaghetti.mp4"
+    if not encoded.exists():
+        import subprocess
+
+        # The clip's frames as H.264 in MP4, which both of Singe's video decoders read, at nearly lossless quality so the decoded frames stay close to the originals.
+        subprocess.run(
+            [
+                "ffmpeg",
+                "-loglevel",
+                "error",
+                "-framerate",
+                "30",
+                "-i",
+                str(spaghetti / "frame-%03d.png"),
+                "-c:v",
+                "libx264",
+                "-crf",
+                "8",
+                "-pix_fmt",
+                "yuv420p",
+                str(encoded),
+            ],
+            check=True,
+        )
     sphere = directory / "sphere.png"
     if not sphere.exists():
         from PIL import Image
@@ -613,13 +637,14 @@ def recorded(task, output):
 # Comparisons, as `support/compare.rs` makes them.
 
 
-# A half-precision case's looser match: the top label's or answer's score within `LOOSE_SCORE`, and the first `LOOSE_TOKENS` tokens of a generation.
+# A half-precision case's looser match: the top label's or answer's score within `LOOSE_SCORE`, sentence similarities within `LOOSE_SIMILARITY`, and the first `LOOSE_TOKENS` tokens of a generation.
 LOOSE_SCORE = 0.05
+LOOSE_SIMILARITY = 1e-2
 LOOSE_TOKENS = 8
 
 
 def compare_loose(task, want, got):
-    """A half-precision case's match, as `support/compare.rs` makes it: the same top label or answer with its score within `LOOSE_SCORE`, or the same first `LOOSE_TOKENS` generated tokens, and for other tasks the match `compare` makes."""
+    """A half-precision case's match, as `support/compare.rs` makes it: the same top label or answer with its score within `LOOSE_SCORE`, sentence similarities within `LOOSE_SIMILARITY`, or the same first `LOOSE_TOKENS` generated tokens, and for other tasks the match `compare` makes."""
 
     def top(value):
         while isinstance(value, list):
@@ -641,6 +666,11 @@ def compare_loose(task, want, got):
             want[key] == got[key] and error < LOOSE_SCORE,
             f"top {key} {got[key]!r}, score difference {error:.1e}",
         )
+    if task == "sentence-similarity":
+        error = largest_difference(want, got)
+        if error is None:
+            return False, f"{task} differs: {got}, expected {want}"
+        return error < LOOSE_SIMILARITY, f"largest score difference {error:.1e}"
     return compare(task, want, got)
 
 

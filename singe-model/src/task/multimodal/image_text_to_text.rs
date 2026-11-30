@@ -24,6 +24,7 @@ pub struct ImageTextToTextPipeline {
     tokenizer: TextTokenizer,
     template: ChatTemplate,
     stop_tokens: Vec<i64>,
+    media: MediaKind,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -33,7 +34,7 @@ pub(crate) enum MediaKind {
 }
 
 #[derive(Debug, Clone)]
-pub(crate) enum Media {
+pub enum Media {
     Images(Vec<Image>),
     Clip { video: Video, fps: f64 },
 }
@@ -75,20 +76,69 @@ impl ImageTextToTextPipeline {
             tokenizer: TextTokenizer::load(source)?,
             template,
             stop_tokens: source.stop_tokens()?,
+            media,
         })
     }
 
-    pub(crate) fn respond(
+    pub fn chat(
         &self,
         messages: &[Message],
-        parameters: &ImageTextToTextParameters,
-        media: &Media,
+        arguments: &Map<String, Value>,
+        options: &BatchOptions,
     ) -> Result<GeneratedSequence> {
-        let mut options = BatchOptions::new(parameters.max_new_tokens, parameters.compile);
-        options.generation.stop_tokens.clone_from(&self.stop_tokens);
-        let prompt = self
-            .template
-            .render(messages, true, &parameters.chat_template_kwargs)?;
+        let parts = messages.iter().flat_map(|message| message.content.parts());
+        let media = match self.media {
+            MediaKind::Images => Media::Images(
+                parts
+                    .filter_map(|part| match part {
+                        Part::Image { image } => Some(Image::from_data(image)),
+                        Part::Text { .. } | Part::Audio { .. } | Part::Video { .. } => None,
+                    })
+                    .collect::<Result<Vec<_>>>()?,
+            ),
+            MediaKind::Clip => {
+                let clips = parts
+                    .filter_map(|part| match part {
+                        Part::Video { video, fps } => Some((video, *fps)),
+                        Part::Text { .. } | Part::Image { .. } | Part::Audio { .. } => None,
+                    })
+                    .collect::<Vec<_>>();
+                let [(video, fps)] = clips.as_slice() else {
+                    return Err(Error::invalid("a conversation of other than one clip"));
+                };
+                if video.is_empty() {
+                    return Err(Error::Media("a clip without frames".to_owned()));
+                }
+                Media::Clip {
+                    video: Video {
+                        frames: video
+                            .iter()
+                            .map(|frame| Image::from_data(frame))
+                            .collect::<Result<_>>()?,
+                    },
+                    fps: *fps,
+                }
+            }
+        };
+        self.generate(messages, &media, arguments, options)
+    }
+
+    pub fn generate(
+        &self,
+        messages: &[Message],
+        media: &Media,
+        arguments: &Map<String, Value>,
+        options: &BatchOptions,
+    ) -> Result<GeneratedSequence> {
+        let mut options = options.clone();
+        let stops = &mut options.generation.stop_tokens;
+        for &token in &self.stop_tokens {
+            if !stops.contains(&token) {
+                stops.push(token);
+            }
+        }
+
+        let prompt = self.template.render(messages, true, arguments)?;
         let tokens = match media {
             Media::Images(images) => {
                 self.model
@@ -122,15 +172,10 @@ impl Pipeline for ImageTextToTextPipeline {
         messages: &Self::Input,
         parameters: &Self::Parameters,
     ) -> Result<Self::Output> {
-        let images = messages
-            .iter()
-            .flat_map(|message| message.content.parts())
-            .filter_map(|part| match part {
-                Part::Image { image } => Some(image),
-                Part::Text { .. } | Part::Audio { .. } | Part::Video { .. } => None,
-            })
-            .map(|image| Image::from_data(image))
-            .collect::<Result<Vec<_>>>()?;
-        self.respond(messages, parameters, &Media::Images(images))
+        self.chat(
+            messages,
+            &parameters.chat_template_kwargs,
+            &BatchOptions::new(parameters.max_new_tokens, parameters.compile),
+        )
     }
 }

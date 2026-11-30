@@ -533,7 +533,7 @@ impl Qwen3Asr {
                             i64::try_from(first).map_err(|_| SingeError::out_of_range("prompt"))?;
                         Qwen3AsrDecoderLayers::write_sources(decoder.caches(), row, first, encoded)
                     },
-                    |_, _| Ok(()),
+                    |_, token| options.emit(token),
                 )?)
             },
         )

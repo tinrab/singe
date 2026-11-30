@@ -6,6 +6,7 @@ mod donut;
 mod florence2;
 mod grounding_dino;
 mod janus;
+mod mistral_contrastive;
 mod owlvit;
 mod siglip;
 mod smolvlm;
@@ -22,6 +23,7 @@ verifications!(
         florence2,
         grounding_dino,
         janus,
+        mistral_contrastive,
         owlvit,
         siglip,
         smolvlm,

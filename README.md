@@ -33,6 +33,7 @@ Raw bindings and safe Rust wrapper crates for NVIDIA libraries.
 - [singe-nccl](./singe-nccl): NCCL, the NVIDIA Collective Communications Library, for exchanging data between GPUs.
 - [singe-npp](./singe-npp): NPP, the NVIDIA Performance Primitives, for image and signal processing on the GPU.
 - [singe-nvcomp](./singe-nvcomp): nvCOMP, for compressing and decompressing data on the GPU with LZ4, Snappy, Zstd, Deflate, Gzip, GDeflate, ANS, Cascaded, and Bitcomp.
+- [singe-nvdec](./singe-nvdec): NVDEC, for decoding H.264, HEVC, VP9, AV1, and other video codecs on the GPU's hardware decoders.
 - [singe-nvimagecodec](./singe-nvimagecodec): nvImageCodec, for decoding and encoding JPEG, JPEG 2000, TIFF, PNG, BMP, and other image formats on the GPU or CPU.
 - [singe-nvjpeg](./singe-nvjpeg): nvJPEG and nvJPEG2000, for decoding and encoding JPEG and JPEG 2000 images on the GPU.
 - [singe-nvml](./singe-nvml): NVML, the NVIDIA Management Library, for monitoring and managing GPUs.

@@ -6,6 +6,7 @@ pub mod completion;
 pub mod embedding;
 pub mod health;
 pub mod image;
+pub mod media_chat;
 pub mod model;
 pub mod rerank;
 pub mod stream;

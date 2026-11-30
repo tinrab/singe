@@ -354,7 +354,7 @@ impl Qwen35VisionLanguage {
                         )?;
                         Qwen35ImageDecoder::write_positions(decoder.caches(), row, &offsets)
                     },
-                    |_, _| Ok(()),
+                    |_, token| options.emit(token),
                 )?)
             },
         )

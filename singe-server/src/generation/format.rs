@@ -321,41 +321,51 @@ impl TextFormat {
 
     fn sampling(&self, sampling: &Sampling) -> ApiResult<Option<SamplingOptions>> {
         let defaults = self.defaults;
-        let temperature = sampling.temperature.or(defaults.temperature).unwrap_or(1.0);
-        if !(0.0..=2.0).contains(&temperature) {
-            return Err(ApiError::invalid_field(
-                "temperature",
-                "a temperature outside [0, 2]",
-            ));
-        }
-
-        if temperature <= GREEDY_TEMPERATURE {
-            return Ok(None);
-        }
-
-        let top_p = sampling.top_p.or(defaults.top_p).unwrap_or(1.0);
-        if !(top_p > 0.0 && top_p <= 1.0) {
-            return Err(ApiError::invalid_field("top_p", "a top_p outside (0, 1]"));
-        }
-
-        let min_p = sampling.min_p.or(defaults.min_p).unwrap_or(0.0);
-        if !(0.0..=1.0).contains(&min_p) {
-            return Err(ApiError::invalid_field("min_p", "a min_p outside [0, 1]"));
-        }
-
-        // Zero or a negative top-k keeps every token, as vLLM reads it.
-        let top_k = sampling
-            .top_k
-            .or_else(|| defaults.top_k.and_then(|top_k| i64::try_from(top_k).ok()))
-            .filter(|&top_k| top_k > 0);
-        Ok(Some(
-            SamplingOptions::new()
-                .with_temperature(temperature)
-                .with_top_p(top_p)
-                .with_top_k(top_k)
-                .with_min_p(min_p),
-        ))
+        sampling_options(
+            sampling.temperature.or(defaults.temperature).unwrap_or(1.0),
+            sampling.top_p.or(defaults.top_p).unwrap_or(1.0),
+            sampling
+                .top_k
+                .or_else(|| defaults.top_k.and_then(|top_k| i64::try_from(top_k).ok())),
+            sampling.min_p.or(defaults.min_p).unwrap_or(0.0),
+        )
     }
+}
+
+pub(crate) fn sampling_options(
+    temperature: f32,
+    top_p: f32,
+    top_k: Option<i64>,
+    min_p: f32,
+) -> ApiResult<Option<SamplingOptions>> {
+    if !(0.0..=2.0).contains(&temperature) {
+        return Err(ApiError::invalid_field(
+            "temperature",
+            "a temperature outside [0, 2]",
+        ));
+    }
+
+    if temperature <= GREEDY_TEMPERATURE {
+        return Ok(None);
+    }
+
+    if !(top_p > 0.0 && top_p <= 1.0) {
+        return Err(ApiError::invalid_field("top_p", "a top_p outside (0, 1]"));
+    }
+
+    if !(0.0..=1.0).contains(&min_p) {
+        return Err(ApiError::invalid_field("min_p", "a min_p outside [0, 1]"));
+    }
+
+    // Zero or a negative top-k keeps every token, as vLLM reads it.
+    let top_k = top_k.filter(|&top_k| top_k > 0);
+    Ok(Some(
+        SamplingOptions::new()
+            .with_temperature(temperature)
+            .with_top_p(top_p)
+            .with_top_k(top_k)
+            .with_min_p(min_p),
+    ))
 }
 
 fn reported(logprob: f32) -> f32 {

@@ -69,6 +69,11 @@ MAMBA = "state-spaces/mamba-130m-hf"
 MASK2FORMER = "facebook/mask2former-swin-tiny-coco-instance"
 MIMI = "kyutai/mimi"
 MINILM = "sentence-transformers/all-MiniLM-L6-v2"
+MISTRAL_MULTIMODAL_EMBED = { repository = "mistralai/Mistral-Multimodal-Embed-1B", files = [
+    "*.json",
+    "*.safetensors",
+    "*.py",
+] }
 # MiniLM pooling by the mean over the square root of the length, which no published model with safetensors does, without normalizing, which would hide the pooling's scale.
 MINILM_SQRT_POOLING = { base = "MINILM", replace = { "1_Pooling/config.json" = "text/bert/mean-sqrt-pooling.json", "modules.json" = "text/bert/mean-sqrt-modules.json" } }
 MITRA_CLASSIFIER = "autogluon/mitra-classifier"

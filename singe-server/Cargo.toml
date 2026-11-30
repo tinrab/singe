@@ -14,20 +14,22 @@ include.workspace = true
 
 [features]
 default = ["cuda_13_4"]
-cuda_13_4 = ["singe-model/cuda_13_4"]
+cuda_13_4 = ["singe-model/cuda_13_4", "singe-model/nvdec"]
 onnx = ["singe-model/onnx"]
 
 [dependencies]
 axum.workspace = true
 futures.workspace = true
 image.workspace = true
+reqwest.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
 singe.workspace = true
-singe-model.workspace = true
+singe-model = { workspace = true, features = ["video"] }
 thiserror.workspace = true
 tokio = { workspace = true, features = [
+    "fs",
     "macros",
     "net",
     "rt-multi-thread",

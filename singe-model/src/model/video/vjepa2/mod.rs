@@ -17,7 +17,9 @@ use crate::{
     },
     error::Result,
     format::Loader,
-    head::{Boxed, Classifier, ClassifierConfig, HeadLoader, VideoClassifier, VideoEncoder},
+    head::{
+        Boxed, Classifier, ClassifierConfig, HeadLoader, PooledLayer, VideoClassifier, VideoEncoder,
+    },
     model::ModelEntry,
     schema::Schema,
     source::Format,
@@ -332,6 +334,12 @@ impl Layer for Vjepa2Encoder {
     }
 }
 
+impl PooledLayer for Vjepa2Encoder {
+    fn pooled(&self, hidden: &Tensor, _state: &ModelState) -> SingeResult<Tensor> {
+        hidden.mean(&[1], false)
+    }
+}
+
 /// V-JEPA 2 and its classifier: from clips `[B, T, C, H, W]` to each clip's scores, `[B, labels]`.
 #[derive(Debug, Clone)]
 pub struct Vjepa2ClassifierLayers {
@@ -388,7 +396,8 @@ pub fn load_classifier(loader: &mut Loader<'_>) -> Result<VideoClassifier> {
 pub fn load_encoder(loader: &mut Loader<'_>) -> Result<VideoEncoder> {
     let config: Vjepa2Config = loader.config(transformers::config)?;
     let model = Schema::model(loader.options().data_type, |schema| {
-        Vjepa2Encoder::create(schema, &config).map(|layers| Boxed::<dyn Layer>(Box::new(layers)))
+        Vjepa2Encoder::create(schema, &config)
+            .map(|layers| Boxed::<dyn PooledLayer>(Box::new(layers)))
     })?;
     let is_bare = loader
         .source()
@@ -397,5 +406,5 @@ pub fn load_encoder(loader: &mut Loader<'_>) -> Result<VideoEncoder> {
         .any(|class| class == "VJEPA2Model");
     let prefix = if is_bare { "" } else { "vjepa2" };
     let model = loader.load_whole(&model, &transformers::encoder_rules(prefix))?;
-    Ok(VideoEncoder(model))
+    Ok(VideoEncoder::new(model, None))
 }

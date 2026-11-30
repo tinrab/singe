@@ -1,4 +1,5 @@
-//! `video-feature-extraction`: a clip to its encoder's token states, or their mean, as `VJEPA2Model.get_vision_features` gives them; `transformers` has no pipeline for it.
+//! `video-feature-extraction`: a clip to its encoder's token states, or the clip's vector, as `VJEPA2Model.get_vision_features` and Mistral Multimodal Embed's `get_video_features` give them.
+//! `transformers` has no pipeline for it.
 
 use serde::Deserialize;
 use singe::DataType;
@@ -22,11 +23,12 @@ pub struct VideoFeatureExtractionPipeline {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(default)]
 pub struct VideoFeatureExtractionParameters {
-    /// The frames to sample evenly, or every frame of the clip when `None`.
+    /// The frames to sample evenly.
+    /// When `None`, a model that reads a fixed number of frames takes that many, spread evenly over a longer clip, and other models take every frame.
     pub num_frames: Option<usize>,
     /// The multiple of `num_frames` the samples spread evenly over, 1 by default.
     pub frame_sampling_rate: usize,
-    /// Whether to return the mean of the tokens' states rather than each token's.
+    /// Whether to return the clip's pooled vector rather than each token's state.
     pub pool: bool,
 }
 
@@ -45,7 +47,7 @@ impl Pipeline for VideoFeatureExtractionPipeline {
 
     type Parameters = VideoFeatureExtractionParameters;
 
-    /// Each token's state, or one row of their mean when pooled.
+    /// Each token's state, or the clip's vector as one row when pooled.
     type Output = Vec<Vec<f32>>;
 
     fn load(source: &Source, options: LoadOptions) -> Result<Self> {
@@ -63,17 +65,23 @@ impl Pipeline for VideoFeatureExtractionPipeline {
                 .into_iter()
                 .cloned()
                 .collect(),
-            None => video.frames.clone(),
+            None => self
+                .model
+                .frames()
+                .map_or_else(|| video.frames.clone(), |count| video.spread(count)),
         };
         // `[T, C, H, W]` of processed frames, as a batch of one clip.
         let pixels = self
             .processor
             .preprocess_batch(&frames, self.options.device, self.options.data_type)?
             .unsqueeze(0)?;
-        let mut states = self.model.0.forward(&pixels)?.squeeze(0)?;
-        if parameters.pool {
-            states = states.mean(&[0], true)?;
-        }
+        let model = self.model.model();
+        let states = model.forward(&pixels)?;
+        let states = if parameters.pool {
+            model.layer().pooled(&states, model.state())?
+        } else {
+            states.squeeze(0)?
+        };
 
         let &[_, width] = states.shape().dimensions() else {
             return Err(Error::invalid("a video encoder's states, [N, D]"));

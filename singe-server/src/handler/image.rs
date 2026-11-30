@@ -24,7 +24,7 @@ use crate::{
     },
     error::{ApiError, ApiResult},
     handler::{ApiJson, blocking, downcast, fresh_seed},
-    media::{Form, ImageOutput, decode_image, parse_size},
+    media::{Form, ImageOutput, MAX_PIXELS, decode_image, parse_size},
     registry::Served,
 };
 
@@ -34,9 +34,6 @@ const EDITS: &str = "/v1/images/edits";
 
 /// The most images one request asks for.
 const MAX_IMAGES: usize = 10;
-
-/// The pixels an uploaded image holds at most.
-const MAX_PIXELS: u64 = 4096 * 4096;
 
 /// Serves `POST /v1/images/generations`: generates `n` images, 1 to 10, from `prompt` with a text-to-image model, each with the seed after the last's, as base64 PNG, JPEG, or WebP.
 ///

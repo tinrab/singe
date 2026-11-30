@@ -190,7 +190,7 @@ pub fn program(
                 &["last_hidden_state", "pooler_output"],
                 |layer, pixels, state| {
                     let hidden = layer.forward(pixels, state)?;
-                    let pooled = layer.pooled(&hidden)?;
+                    let pooled = layer.pooled(&hidden, state)?;
                     Ok(vec![hidden, pooled])
                 },
             )
@@ -474,7 +474,8 @@ fn nominal_size(resize: Option<Resize>) -> Result<Spatial2dI64> {
         Some(
             Resize::ShortestEdge(side)
             | Resize::Longest(side)
-            | Resize::LongestEven { edge: side, .. },
+            | Resize::LongestEven { edge: side, .. }
+            | Resize::LongestMultiple { edge: side, .. },
         ) => Ok(Spatial2d::square(side)),
         Some(Resize::Bounded {
             shortest, multiple, ..

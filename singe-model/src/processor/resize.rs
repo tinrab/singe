@@ -123,13 +123,161 @@ fn byte(sum: i32, precision: u32) -> u8 {
 /// A filter's kernel and the width in input positions it spans at scale 1.
 type Filter = (fn(f64) -> f64, f64);
 
-/// Returns the filter `resample` names, or `None` for nearest.
+/// Returns the filter `resample` names, or `None` for nearest and area resampling, which resize without a filter.
 fn filter(resample: Resample) -> Option<Filter> {
     match resample {
-        Resample::Nearest => None,
+        Resample::Nearest | Resample::Area => None,
         Resample::Bilinear => Some((triangle, 2.0)),
         Resample::Bicubic => Some((keys_cubic, 4.0)),
         Resample::Lanczos => Some((lanczos, 6.0)),
+    }
+}
+
+struct AreaTap {
+    output: usize,
+    input: usize,
+    weight: f32,
+}
+
+fn area_taps(input: usize, output: usize, scale: f64) -> Vec<AreaTap> {
+    let mut taps = Vec::with_capacity(input * 2);
+    for index in 0..output {
+        let start = index as f64 * scale;
+        let end = start + scale;
+        let cell = scale.min(input as f64 - start);
+        let last = (end.floor() as usize).min(input - 1);
+        let first = (start.ceil() as usize).min(last);
+        if first as f64 - start > 1e-3 {
+            taps.push(AreaTap {
+                output: index,
+                input: first - 1,
+                weight: ((first as f64 - start) / cell) as f32,
+            });
+        }
+
+        for column in first..last {
+            taps.push(AreaTap {
+                output: index,
+                input: column,
+                weight: (1.0 / cell) as f32,
+            });
+        }
+
+        if end - last as f64 > 1e-3 {
+            taps.push(AreaTap {
+                output: index,
+                input: last,
+                weight: ((end - last as f64).min(1.0).min(cell) / cell) as f32,
+            });
+        }
+    }
+    taps
+}
+
+fn area_shrunk(
+    values: &[f32],
+    (in_height, in_width): (usize, usize),
+    (out_height, out_width): (usize, usize),
+    scales: (f64, f64),
+) -> Vec<f32> {
+    let columns = area_taps(in_width, out_width, scales.1);
+    let rows = area_taps(in_height, out_height, scales.0);
+    let stride = out_width * 3;
+    let mut resized = vec![0.0_f32; out_height * stride];
+    resized
+        .par_chunks_mut(stride)
+        .enumerate()
+        .for_each(|(out_row, out)| {
+            let mut line = vec![0.0_f32; stride];
+            for tap in rows.iter().filter(|tap| tap.output == out_row) {
+                let row = &values[tap.input * in_width * 3..(tap.input + 1) * in_width * 3];
+                line.fill(0.0);
+                for column in &columns {
+                    for channel in 0..3 {
+                        line[column.output * 3 + channel] +=
+                            row[column.input * 3 + channel] * column.weight;
+                    }
+                }
+
+                for (sum, value) in out.iter_mut().zip(&line) {
+                    *sum += tap.weight * value;
+                }
+            }
+        });
+    resized
+}
+
+fn area_linear(input: usize, output: usize, scale: f64, clamps: bool) -> Vec<(usize, f32)> {
+    let inverse = 1.0 / scale;
+    (0..output)
+        .map(|index| {
+            let start = (index as f64 * scale).floor() as i64;
+            let mut fraction = ((index + 1) as f64 - (start + 1) as f64 * inverse) as f32;
+            fraction = if fraction <= 0.0 {
+                0.0
+            } else {
+                fraction - fraction.floor()
+            };
+            let mut start = start.max(0) as usize;
+            if clamps && start + 1 >= input {
+                start = input - 1;
+                fraction = 0.0;
+            }
+            (start, fraction)
+        })
+        .collect()
+}
+
+fn area_grown(
+    values: &[f32],
+    (in_height, in_width): (usize, usize),
+    (out_height, out_width): (usize, usize),
+    scales: (f64, f64),
+) -> Vec<f32> {
+    let columns = area_linear(in_width, out_width, scales.1, true);
+    let rows = area_linear(in_height, out_height, scales.0, false);
+    let horizontal = |row: usize| -> Vec<f32> {
+        let line = &values[row * in_width * 3..(row + 1) * in_width * 3];
+        let mut out = vec![0.0_f32; out_width * 3];
+        for (index, &(start, fraction)) in columns.iter().enumerate() {
+            for channel in 0..3 {
+                let left = line[start * 3 + channel] * (1.0 - fraction);
+                out[index * 3 + channel] = if start + 1 < in_width {
+                    left + line[(start + 1) * 3 + channel] * fraction
+                } else {
+                    left
+                };
+            }
+        }
+        out
+    };
+    let stride = out_width * 3;
+    let mut resized = vec![0.0_f32; out_height * stride];
+    resized
+        .par_chunks_mut(stride)
+        .zip(rows.par_iter())
+        .for_each(|(out, &(start, fraction))| {
+            let top = horizontal(start.min(in_height - 1));
+            let bottom = horizontal((start + 1).min(in_height - 1));
+            for ((slot, top), bottom) in out.iter_mut().zip(&top).zip(&bottom) {
+                *slot = top * (1.0 - fraction) + bottom * fraction;
+            }
+        });
+    resized
+}
+
+pub(crate) fn area(values: &[f32], input: (usize, usize), output: (usize, usize)) -> Vec<f32> {
+    if input == output {
+        return values.to_vec();
+    }
+
+    // OpenCV inverts the inverse scale, which it computes from the sizes first.
+    let scale = |input: usize, output: usize| 1.0 / (output as f64 / input as f64);
+    let scales = (scale(input.0, output.0), scale(input.1, output.1));
+    if scales.0 >= 1.0 && scales.1 >= 1.0 {
+        area_shrunk(values, input, output, scales)
+    } else {
+        area_grown(values, input, output, scales)
     }
 }
 
@@ -149,6 +297,18 @@ fn nearest(input: usize, output: usize) -> Vec<usize> {
 pub(crate) fn pixels(image: &Image, height: u32, width: u32, resample: Resample) -> Vec<u8> {
     let (in_height, in_width) = (image.height as usize, image.width as usize);
     let (out_height, out_width) = (height as usize, width as usize);
+    if resample == Resample::Area {
+        let values = image
+            .pixels
+            .iter()
+            .map(|&value| f32::from(value))
+            .collect::<Vec<_>>();
+        return area(&values, (in_height, in_width), (out_height, out_width))
+            .into_iter()
+            .map(|value| value.round_ties_even().clamp(0.0, 255.0) as u8)
+            .collect();
+    }
+
     let Some((filter, span)) = filter(resample) else {
         let rows = nearest(in_height, out_height);
         let columns = nearest(in_width, out_width);

@@ -218,7 +218,7 @@ impl Janus {
                     |decoder, row, _| {
                         JanusDecoder::write_sources_at(decoder.caches(), row, &places, rows)
                     },
-                    |_, _| Ok(()),
+                    |_, token| options.emit(token),
                 )
             },
         )?;

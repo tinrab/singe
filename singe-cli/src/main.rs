@@ -1,6 +1,7 @@
 //! `singe`: command-line tools for Singe models.
 
 mod arguments;
+mod embed;
 mod export;
 mod flashpack;
 mod gguf;
@@ -9,10 +10,12 @@ mod serve;
 
 use std::process::ExitCode;
 
-use clap::{Parser, Subcommand};
+use anyhow::anyhow;
+use clap::{CommandFactory, FromArgMatches, Parser, Subcommand};
 
 use crate::{
-    export::ExportArguments, flashpack::FlashpackCommand, gguf::GgufCommand, serve::ServeArguments,
+    embed::EmbedArguments, export::ExportArguments, flashpack::FlashpackCommand, gguf::GgufCommand,
+    serve::ServeArguments,
 };
 
 /// Command-line tools for Singe models.
@@ -27,6 +30,8 @@ struct Cli {
 enum Command {
     /// Serves models over HTTP, from the command line or a config file.
     Serve(Box<ServeArguments>),
+    /// Writes a model's vectors of texts, images, videos, and audio to standard output, in the order the command line gives them.
+    Embed(Box<EmbedArguments>),
     /// Writes a model as a CUDA C++ program, autotuned with `--tune`, or a snapshot as an ONNX file.
     Export(Box<ExportArguments>),
     /// Describes what a model would serve, without loading its weights, or what a tuning records file holds.
@@ -45,8 +50,14 @@ enum Command {
 }
 
 fn main() -> ExitCode {
-    let result = match Cli::parse().command {
+    let matches = Cli::command().get_matches();
+    let cli = Cli::from_arg_matches(&matches).unwrap_or_else(|error| error.exit());
+    let result = match cli.command {
         Command::Serve(arguments) => serve::serve(*arguments),
+        Command::Embed(arguments) => matches
+            .subcommand_matches("embed")
+            .ok_or_else(|| anyhow!("embed's arguments are missing"))
+            .and_then(|matches| embed::embed(&arguments, matches)),
         Command::Export(arguments) => export::export(&arguments),
         Command::Inspect { model } => inspect::inspect(&model),
         Command::Tasks => {

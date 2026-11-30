@@ -1,18 +1,38 @@
-use std::result::Result as StdResult;
+use std::{
+    fmt::{Debug, Formatter, Result as FmtResult},
+    result::Result as StdResult,
+    sync::Arc,
+};
 
 use singe::{
-    Error as SingeError,
+    Error as SingeError, Result as SingeResult,
     generation::{CachedDecoder, DecoderOptions, GenerationOptions},
     nn::{DecoderModel, Model},
 };
 
 use crate::decoder_cache::{DecoderCache, DecoderKey, bucketed_capacity, cached_decoder};
 
+#[derive(Clone)]
+pub struct TokenSink(Arc<dyn Fn(i64) -> SingeResult<()> + Send + Sync>);
+
+impl TokenSink {
+    pub fn new(sink: impl Fn(i64) -> SingeResult<()> + Send + Sync + 'static) -> Self {
+        Self(Arc::new(sink))
+    }
+}
+
+impl Debug for TokenSink {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> FmtResult {
+        formatter.write_str("TokenSink")
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct BatchOptions {
     pub generation: GenerationOptions,
     pub rows: usize,
     pub compile: bool,
+    pub sink: Option<TokenSink>,
 }
 
 impl BatchOptions {
@@ -25,7 +45,12 @@ impl BatchOptions {
             },
             rows: 1,
             compile,
+            sink: None,
         }
+    }
+
+    pub(crate) fn emit(&self, token: i64) -> SingeResult<()> {
+        self.sink.as_ref().map_or(Ok(()), |sink| (sink.0)(token))
     }
 
     /// Returns a copy of these options with `generation`'s stop, suppressed, and first-step suppressed tokens added to their own, such as those a model's snapshot names.

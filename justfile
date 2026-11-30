@@ -50,6 +50,7 @@ generate:
         singe-nvcomp-sys
         singe-nvjpeg-sys
         singe-nvtiff-sys
+        singe-nvdec-sys
         singe-nvimagecodec-sys
         singe-nvml-sys
         singe-npp-sys
@@ -212,7 +213,7 @@ check-linking: prepare-tests
     )
     found=0
     for binary in $(jq -r "select(.executable != null) | .executable" <<< "$binaries"); do
-        if linked=$(readelf -d "$binary" | grep NEEDED | grep -E "lib(cuda|cudart|nvidia|nvrtc|nvJitLink|nvvm|nvtx|cublas|cudnn|cufft|cufile|cupti|curand|cusolver|cusparse|cutensor|cudss|nccl|npp|nvcomp|nvimgcodec|nvjpeg|nvtiff)"); then
+        if linked=$(readelf -d "$binary" | grep NEEDED | grep -E "lib(cuda|cudart|nvidia|nvrtc|nvJitLink|nvvm|nvtx|cublas|cudnn|cufft|cufile|cupti|curand|cusolver|cusparse|cutensor|cudss|nccl|npp|nvcomp|nvcuvid|nvimgcodec|nvjpeg|nvtiff)"); then
             echo "$binary links $linked"
             found=1
         fi
@@ -307,6 +308,7 @@ docs-json:
         singe-nccl-sys
         singe-npp-sys
         singe-nvcomp-sys
+        singe-nvdec-sys
         singe-nvimagecodec-sys
         singe-nvtiff-sys
         singe-nvml-sys
@@ -349,6 +351,8 @@ clean:
         singe-nvcomp-sys
         singe-nvtiff
         singe-nvtiff-sys
+        singe-nvdec
+        singe-nvdec-sys
         singe-nvimagecodec
         singe-nvimagecodec-sys
         singe-nvml

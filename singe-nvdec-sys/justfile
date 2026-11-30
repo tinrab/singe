@@ -1,0 +1,58 @@
+nvcodec_include_path := "$NVCODEC_INCLUDE_PATH"
+cuda_path := "$CUDA_PATH"
+
+generate:
+    #!/usr/bin/env bash
+    set -euxo pipefail
+
+    # The headers declare each function as a pointer type, `tcuvidName`, for FFmpeg's loader; declaring them as functions lets bindgen bind them directly.
+    headers=$(mktemp -d)
+    trap 'rm -rf "$headers"' EXIT
+    for header in dynlink_cuviddec.h dynlink_nvcuvid.h; do
+        sed -E 's/^typedef CUresult CUDAAPI tcuvid([A-Za-z0-9_]+)\(/CUresult CUDAAPI cuvid\1(/' \
+            {{nvcodec_include_path}}/${header} > "$headers/${header}"
+    done
+    printf '#include <cuda.h>\n#include "dynlink_cuviddec.h"\n#include "dynlink_nvcuvid.h"\n' > "$headers/nvdec.h"
+
+    bindgen "$headers/nvdec.h" \
+        --allowlist-item "^cuvid.*" \
+        --allowlist-item "^CUVID.*" \
+        --allowlist-item "^CUvideo.*" \
+        --allowlist-item "^cudaVideo.*" \
+        --allowlist-item "^PFNVID.*" \
+        --allowlist-item "^CUAUDIOFORMAT$" \
+        --allowlist-item "^CUSEIMESSAGE.*" \
+        --allowlist-item "^NVDECAPI_(MAJOR|MINOR)_VERSION$" \
+        --blocklist-item "^CU(result|context|ctx_st|stream|stream_st|deviceptr|deviceptr_v2)$" \
+        --blocklist-item "^cudaError_enum$" \
+        --blocklist-item "^cuvidCreateVideoSourceW$" \
+        --no-doc-comments \
+        --no-size_t-is-usize \
+        --no-layout-tests \
+        --with-derive-default \
+        --with-derive-eq \
+        --with-derive-hash \
+        --with-derive-ord \
+        --use-core \
+        --default-enum-style=newtype \
+        -- \
+            -I {{cuda_path}}/include \
+            -I "$headers" \
+        > bindings.rs
+
+    NVDEC_MAJOR=$(grep "NVDECAPI_MAJOR_VERSION:" bindings.rs | awk '{ print $6 }' | sed 's/.$//')
+    NVDEC_MINOR=$(grep "NVDECAPI_MINOR_VERSION:" bindings.rs | awk '{ print $6 }' | sed 's/.$//')
+    NVDEC_VERSION=$((NVDEC_MAJOR * 100 + NVDEC_MINOR))
+    if [ -z "${NVDEC_VERSION}" ]; then
+        echo "NVDEC_VERSION is empty"
+        exit 1
+    fi
+
+    mv bindings.rs ./src/sys_${NVDEC_VERSION}.rs
+
+    # Each declared function loads its symbol at run time, through singe-loader.
+    sed -i 's/^unsafe extern "C" {$/singe_loader::functions! { crate::LIBRARY;/' ./src/sys_*.rs
+
+clean:
+    rm -rf ./dist
+    rm -f ./src/sys_*.rs

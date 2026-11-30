@@ -2,7 +2,7 @@ use std::{path::Path, sync::Arc};
 
 use serde::Deserialize;
 use singe::{
-    DataType, Result as SingeResult, Tensor,
+    DataType, Error as SingeError, Result as SingeResult, Tensor,
     nn::{Layer, Model, ModelState, Pooling, PoolingInput, PoolingMode, TokenBatch},
 };
 
@@ -15,21 +15,31 @@ use crate::{
 };
 
 /// A text encoder and the pooling that turns its hidden states into each sentence's vector, `[B, W]`.
+/// Without pooling, the encoder gives those vectors itself.
 #[derive(Debug)]
 pub struct SentenceLayers {
     encoder: Boxed<dyn Layer<TokenBatch>>,
-    pooling: Pooling,
+    pooling: Option<Pooling>,
 }
 
 impl SentenceLayers {
     /// Returns each token's hidden state, `[B, T, W]`, and each sentence's vector pooled from them, `[B, W]`.
+    /// An encoder that pools itself gives its vectors for both.
     ///
     /// # Errors
     ///
-    /// Returns an error if running the encoder or the pooling fails.
+    /// Returns an error if running the encoder or the pooling fails, or if an encoder without pooling does not give one vector per sentence.
     pub fn embeddings(&self, input: &TokenBatch, state: &ModelState) -> SingeResult<[Tensor; 2]> {
         let hidden = self.encoder.forward(input, state)?;
-        let pooled = self.pooling.forward(
+        let Some(pooling) = &self.pooling else {
+            if hidden.shape().dimensions().len() != 2 {
+                return Err(SingeError::invalid_argument(
+                    "a text encoder without pooling whose output is one vector per text",
+                ));
+            }
+            return Ok([hidden.clone(), hidden]);
+        };
+        let pooled = pooling.forward(
             &PoolingInput {
                 hidden: &hidden,
                 mask: &input.mask()?,
@@ -127,8 +137,11 @@ const POOLING: &str = "sentence_transformers.models.Pooling";
 const NORMALIZE: &str = "sentence_transformers.models.Normalize";
 
 /// Reads the pooling `modules.json` describes: a transformer first, then one pooling mode, then an optional normalization.
-fn pooling(source: &Source) -> Result<Pooling> {
-    let modules: Vec<Module> = source.json("modules.json")?;
+/// A snapshot without the file holds a model that pools itself, so it gets no pooling.
+fn pooling(source: &Source) -> Result<Option<Pooling>> {
+    let Some(modules) = source.optional_json::<Vec<Module>>("modules.json")? else {
+        return Ok(None);
+    };
     let Some((first, rest)) = modules.split_first() else {
         return Err(Error::unsupported(
             "sentence-transformers modules without a transformer",
@@ -179,5 +192,5 @@ fn pooling(source: &Source) -> Result<Pooling> {
 
     let mode =
         mode.ok_or_else(|| Error::unsupported("sentence-transformers modules without pooling"))?;
-    Ok(Pooling::new(mode, normalize))
+    Ok(Some(Pooling::new(mode, normalize)))
 }

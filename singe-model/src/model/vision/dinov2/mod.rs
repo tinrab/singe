@@ -70,7 +70,7 @@ impl Layer for Dinov2Layers {
 
 impl PooledLayer for Dinov2Layers {
     /// Returns each image's class token, `[B, D]`, which `transformers` returns as the pooled output.
-    fn pooled(&self, hidden: &Tensor) -> SingeResult<Tensor> {
+    fn pooled(&self, hidden: &Tensor, _state: &ModelState) -> SingeResult<Tensor> {
         hidden.narrow(1, 0, 1)?.squeeze(1)
     }
 }

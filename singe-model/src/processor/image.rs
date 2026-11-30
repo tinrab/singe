@@ -22,6 +22,12 @@ use crate::{
 /// The shortest edge from which a `ConvNeXt` processor warps images to a square instead of cropping them.
 const CONVNEXT_WARP: i64 = 384;
 
+const MISTRAL_CONTRASTIVE_GRID: i64 = 28;
+
+const CLIP_MEAN: [f64; 3] = [0.481_454_66, 0.457_827_5, 0.408_210_73];
+
+const CLIP_STD: [f64; 3] = [0.268_629_54, 0.261_302_58, 0.275_777_11];
+
 /// An RGB image, `height × width × 3` bytes in row-major order.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Image {
@@ -272,6 +278,7 @@ pub enum Resample {
     Bilinear,
     Bicubic,
     Lanczos,
+    Area,
 }
 
 impl Resample {
@@ -327,6 +334,10 @@ pub enum Resize {
         patch: i64,
         max_patches: i64,
     },
+    LongestMultiple {
+        edge: i64,
+        multiple: i64,
+    },
 }
 
 impl Resize {
@@ -355,6 +366,13 @@ impl Resize {
             Self::LongestEven { edge, least } => {
                 let scale = edge as f64 / height.max(width) as f64;
                 image.map(|side| ((side as f64 * scale).round_ties_even() as i64).max(least))
+            }
+            Self::LongestMultiple { edge, multiple } => {
+                let scale = edge as f64 / height.max(width) as f64;
+                image.map(|side| {
+                    let side = ((side as f64 * scale).round_ties_even() as i64).max(1);
+                    (side - 1) / multiple * multiple + multiple
+                })
             }
             Self::Patches { patch, max_patches } => {
                 let scaled = |scale: f64, side: i64| {
@@ -547,6 +565,11 @@ impl ImagePreprocessor {
             .as_str()
             .or_else(|| fields["feature_extractor_type"].as_str())
             .or_else(|| fields["video_processor_type"].as_str())
+            .or_else(|| {
+                fields["auto_map"]["AutoImageProcessor"]
+                    .as_str()
+                    .and_then(|path| path.rsplit('.').next())
+            })
             .unwrap_or_default();
         let config = PreprocessorConfig {
             fields: &fields,
@@ -559,9 +582,18 @@ impl ImagePreprocessor {
                 .then_some(Resize::Thumbnail { height, width }),
             None => config.resize()?,
         };
+        let resample = if config.is_mistral_contrastive() {
+            if config.flag("use_cv2_resize", true) {
+                Resample::Area
+            } else {
+                Resample::Bicubic
+            }
+        } else {
+            Resample::from_pil(fields["resample"].as_i64().unwrap_or(2))?
+        };
         Ok(Self {
             resize,
-            resample: Resample::from_pil(fields["resample"].as_i64().unwrap_or(2))?,
+            resample,
             crop: config.crop()?,
             rescale: config
                 .flag("do_rescale", true)
@@ -600,6 +632,10 @@ impl ImagePreprocessor {
     }
 
     fn one(&self, image: &Image, device: Device) -> Result<Tensor> {
+        if let (Resample::Area, Some(resize)) = (self.resample, self.resize) {
+            return self.area_resized(image, resize, device);
+        }
+
         let resized = self.resized(image)?;
         let padded = match self.pad {
             Some(padding) => resized.padded(padding)?,
@@ -607,12 +643,53 @@ impl ImagePreprocessor {
         };
         let image = padded.as_ref().unwrap_or(&*resized);
         let mut tensor = image.to_tensor(device)?;
-        if let Some(crop) = self.crop {
-            tensor = center_crop(&tensor, crop)?;
-        }
-
         if let Some(scale) = self.rescale {
             tensor = tensor.mul_scalar(scale)?;
+        }
+
+        self.finished(tensor, image, device)
+    }
+
+    fn area_resized(&self, image: &Image, resize: Resize, device: Device) -> Result<Tensor> {
+        if matches!(
+            self.pad,
+            Some(Padding::Symmetric { .. } | Padding::Centered { .. } | Padding::Square { .. })
+        ) {
+            return Err(Error::unsupported(
+                "area resampling with padding before rescaling",
+            ));
+        }
+
+        let size = resize.size(Spatial2d::new(
+            i64::from(image.height),
+            i64::from(image.width),
+        ));
+        // Dividing by 255 rather than multiplying by its inverse keeps the pixels torchvision's `to_tensor` gives.
+        let divisor = self.rescale.map_or(1.0, |scale| (1.0 / scale) as f32);
+        let values = image
+            .pixels
+            .iter()
+            .map(|&value| f32::from(value) / divisor)
+            .collect::<Vec<_>>();
+        let (height, width) = (extent(size.height)?, extent(size.width)?);
+        let resized = resize::area(
+            &values,
+            (image.height as usize, image.width as usize),
+            (height as usize, width as usize),
+        );
+        let tensor = Tensor::from_vec(
+            device,
+            Shape::create([i64::from(height), i64::from(width), 3])?,
+            resized,
+        )?
+        .permute(&[2, 0, 1])?
+        .unsqueeze(0)?;
+        self.finished(tensor, image, device)
+    }
+
+    fn finished(&self, mut tensor: Tensor, image: &Image, device: Device) -> Result<Tensor> {
+        if let Some(crop) = self.crop {
+            tensor = center_crop(&tensor, crop)?;
         }
 
         // An image whose channels are already equal stays as it is.
@@ -709,8 +786,29 @@ impl PreprocessorConfig<'_> {
         self.fields[name].as_bool().unwrap_or(default)
     }
 
+    fn is_mistral_contrastive(&self) -> bool {
+        self.class == "MistralContrastiveImageProcessor"
+    }
+
     fn resize(&self) -> Result<Option<Resize>> {
         let fields = self.fields;
+        if self.is_mistral_contrastive() {
+            let edge = fields["size"].as_i64().unwrap_or(448);
+            return match fields["transform"].as_str().unwrap_or("keep_ratio") {
+                "keep_ratio" => Ok(Some(Resize::LongestMultiple {
+                    edge,
+                    multiple: MISTRAL_CONTRASTIVE_GRID,
+                })),
+                "squash" => Ok(Some(Resize::Exact {
+                    height: edge,
+                    width: edge,
+                })),
+                other => Err(Error::unsupported(format!(
+                    "a Mistral contrastive transform {other}"
+                ))),
+            };
+        }
+
         if self.class.starts_with("Siglip2ImageProcessor") && self.flag("do_resize", true) {
             return Ok(Some(Resize::Patches {
                 patch: fields["patch_size"].as_i64().unwrap_or(16),
@@ -851,6 +949,14 @@ impl PreprocessorConfig<'_> {
 
     fn normalization(&self) -> Result<Option<Normalization>> {
         let fields = self.fields;
+        if self.is_mistral_contrastive() {
+            return Ok(Some(Normalization {
+                mean: CLIP_MEAN,
+                std: CLIP_STD,
+                repeats_std: false,
+            }));
+        }
+
         // A config naming neither leaves normalizing to its class, whose default this takes to be off, as SuperPoint's is.
         let normalizes = fields["image_mean"].is_array() || fields["do_normalize"].is_boolean();
         if !normalizes || !self.flag("do_normalize", true) {

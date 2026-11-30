@@ -11,7 +11,7 @@ categories = ["command-line-utilities", "science"]
 
 [features]
 default = ["cuda_13_4"]
-cuda_13_4 = ["singe-model/cuda_13_4", "singe-server/cuda_13_4"]
+cuda_13_4 = ["singe-model/cuda_13_4", "singe-model/nvdec", "singe-server/cuda_13_4"]
 
 [dependencies]
 anyhow.workspace = true
@@ -19,8 +19,9 @@ bytesize.workspace = true
 humantime.workspace = true
 clap = { workspace = true, features = ["env"] }
 singe = { workspace = true, features = ["onnx"] }
-singe-model = { workspace = true, features = ["onnx"] }
+singe-model = { workspace = true, features = ["onnx", "video"] }
 singe-server = { workspace = true, features = ["onnx"] }
+serde_json.workspace = true
 tokio = { workspace = true, features = ["rt-multi-thread"] }
 tracing-subscriber.workspace = true
 

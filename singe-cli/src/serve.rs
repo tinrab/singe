@@ -13,7 +13,7 @@ use tokio::runtime::Runtime;
 use tracing_subscriber::EnvFilter;
 
 use crate::{
-    arguments::TypeChoice,
+    arguments::LoadArguments,
     export::{TuneArguments, named_ranges, named_shapes, parse_dim, parse_input, parse_range},
 };
 
@@ -46,21 +46,27 @@ pub struct ServeArguments {
     /// Seconds running requests may finish after a signal to stop.
     #[arg(long)]
     shutdown_grace: Option<u64>,
+    /// Domains media URLs may name, each with its subdomains.
+    /// Without any, every domain is allowed.
+    #[arg(long = "allowed-media-domain", value_delimiter = ',')]
+    allowed_media_domains: Vec<String>,
+    /// Lets media URLs reach loopback, private, and link-local addresses.
+    #[arg(long)]
+    allow_private_media_addresses: bool,
+    /// A directory whose files `file://` media URLs may name.
+    #[arg(long)]
+    allowed_local_media_path: Option<PathBuf>,
+    /// The largest media file a request may name, in bytes.
+    #[arg(long)]
+    max_media_size: Option<usize>,
     #[command(flatten)]
     model: ModelArguments,
 }
 
 #[derive(Args)]
 struct ModelArguments {
-    /// The task to serve, or else each snapshot's default.
-    #[arg(long)]
-    task: Option<String>,
-    /// The type the weights load in.
-    #[arg(long = "type", value_enum)]
-    data_type: Option<TypeChoice>,
-    /// `cuda`, `cuda:N`, or `cpu`.
-    #[arg(long)]
-    device: Option<String>,
+    #[command(flatten)]
+    load: LoadArguments,
     /// Runs eager steps rather than compiled ones.
     #[arg(long)]
     eager: bool,
@@ -114,8 +120,8 @@ impl ModelArguments {
             ModelKind::Onnx => ModelConfig::file(PathBuf::from(model)),
         };
         config.name = name;
-        config.task.clone_from(&self.task);
-        if let Some(device) = &self.device {
+        config.task.clone_from(&self.load.task);
+        if let Some(device) = &self.load.device {
             config.device.clone_from(device);
         }
 
@@ -127,7 +133,7 @@ impl ModelArguments {
 
         match kind {
             ModelKind::Snapshot => {
-                if let Some(data_type) = self.data_type {
+                if let Some(data_type) = self.load.data_type {
                     config.data_type = data_type.choice();
                 }
 
@@ -162,7 +168,7 @@ impl ModelArguments {
     }
 
     fn has_snapshot_options(&self) -> bool {
-        self.data_type.is_some()
+        self.load.data_type.is_some()
             || self.eager
             || self.max_model_len.is_some()
             || self.max_num_seqs.is_some()
@@ -204,6 +210,23 @@ pub fn serve(arguments: ServeArguments) -> Result<()> {
 
     if let Some(grace) = arguments.shutdown_grace {
         config.shutdown_grace_seconds = grace;
+    }
+
+    let media = &mut config.media;
+    media
+        .allowed_domains
+        .extend(arguments.allowed_media_domains);
+    media.allow_private_addresses |= arguments.allow_private_media_addresses;
+    if let Some(path) = arguments.allowed_local_media_path {
+        media.allowed_local_path = Some(path);
+    }
+
+    if let Some(size) = arguments.max_media_size {
+        media.max_size = size;
+    }
+
+    if let Some(choice) = arguments.model.load.video_decoder {
+        media.video_decoder = choice.decoder();
     }
 
     let model = &arguments.model;

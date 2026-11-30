@@ -622,12 +622,14 @@ fn without_scores(value: &Value) -> Value {
     }
 }
 
-/// A half-precision case's looser match: the top label's or answer's score within this, and the first `LOOSE_TOKENS` tokens of a generation.
+/// A half-precision case's looser match: the top label's or answer's score within this, sentence similarities within `LOOSE_SIMILARITY`, and the first `LOOSE_TOKENS` tokens of a generation.
 const LOOSE_SCORE: f64 = 0.05;
+
+const LOOSE_SIMILARITY: f64 = 1e-2;
 
 const LOOSE_TOKENS: usize = 8;
 
-/// A half-precision case's match, as `support.py` makes it: the same top label or answer with its score within `LOOSE_SCORE`, or the same first `LOOSE_TOKENS` generated tokens, and for other tasks the match `outputs` makes.
+/// A half-precision case's match, as `support.py` makes it: the same top label or answer with its score within `LOOSE_SCORE`, sentence similarities within `LOOSE_SIMILARITY`, or the same first `LOOSE_TOKENS` generated tokens, and for other tasks the match `outputs` makes.
 pub fn loose(task: &str, want: &Value, got: &Value) -> (bool, String) {
     fn top(mut value: &Value) -> &Value {
         while let Value::Array(items) = value {
@@ -672,6 +674,13 @@ pub fn loose(task: &str, want: &Value, got: &Value) -> (bool, String) {
                 format!("top {key} {}, score difference {error:.1e}", got[key]),
             )
         }
+        "sentence-similarity" => match largest_difference(want, got) {
+            Some(error) => (
+                error < LOOSE_SIMILARITY,
+                format!("largest score difference {error:.1e}"),
+            ),
+            None => (false, format!("{task} differs: {got}, expected {want}")),
+        },
         _ => outputs(task, want, got),
     }
 }

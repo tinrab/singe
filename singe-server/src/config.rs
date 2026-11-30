@@ -8,7 +8,9 @@ use std::{
 
 use serde::{Deserialize, Serialize};
 use singe::{DataType, Device};
-use singe_model::{Source, function::DimensionRange, tune::TuneConfig};
+use singe_model::{
+    Source, function::DimensionRange, processor::video::VideoDecoder, tune::TuneConfig,
+};
 use toml::de::Error as TomlError;
 
 /// A server's settings and models, as its TOML file has them; every field has a default.
@@ -27,8 +29,37 @@ pub struct ServerConfig {
     pub max_body_size: usize,
     /// How long running requests may finish after a signal to stop.
     pub shutdown_grace_seconds: u64,
+    pub media: MediaConfig,
     /// The models to serve.
     pub models: Vec<ModelConfig>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct MediaConfig {
+    pub allowed_domains: Vec<String>,
+    pub allow_private_addresses: bool,
+    pub allowed_local_path: Option<PathBuf>,
+    pub max_size: usize,
+    pub image_timeout_seconds: u64,
+    pub video_timeout_seconds: u64,
+    pub audio_timeout_seconds: u64,
+    pub video_decoder: VideoDecoder,
+}
+
+impl Default for MediaConfig {
+    fn default() -> Self {
+        Self {
+            allowed_domains: Vec::new(),
+            allow_private_addresses: false,
+            allowed_local_path: None,
+            max_size: 64 << 20,
+            image_timeout_seconds: 5,
+            video_timeout_seconds: 30,
+            audio_timeout_seconds: 10,
+            video_decoder: VideoDecoder::Auto,
+        }
+    }
 }
 
 impl Default for ServerConfig {
@@ -40,6 +71,7 @@ impl Default for ServerConfig {
             allowed_origins: Vec::new(),
             max_body_size: 64 << 20,
             shutdown_grace_seconds: 30,
+            media: MediaConfig::default(),
             models: Vec::new(),
         }
     }

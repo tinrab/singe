@@ -13,7 +13,9 @@ use serde_json::{Value, json};
 use singe::Device;
 use singe_server::{
     api::now,
+    config::MediaConfig,
     error::{ApiError, ApiResult},
+    fetch::MediaFetcher,
     handler::{ApiJson, health_router, model_router, task_router},
     registry::{BoxFuture, Engine, Served, ServedModel, TaskRunner},
     worker::{ModelState, Worker},
@@ -91,14 +93,18 @@ async fn main() -> Result<(), Box<dyn Error>> {
     let counter = Worker::spawn("word-counter", Device::Cpu, 16, || {
         Ok(WordCounter { calls: Rc::new(0) })
     })?;
-    let served = Served::create(vec![ServedModel {
-        name: "word-counter".to_owned(),
-        task: "word-count".to_owned(),
-        engine: Engine::Custom(Arc::new(WordCount(counter.clone()))),
-        tokenizer: None,
-        created: now(),
-        voice_activity: None,
-    }])?;
+    let served = Served::create(
+        vec![ServedModel {
+            name: "word-counter".to_owned(),
+            task: "word-count".to_owned(),
+            engine: Engine::Custom(Arc::new(WordCount(counter.clone()))),
+            tokenizer: None,
+            device: Device::Cpu,
+            created: now(),
+            voice_activity: None,
+        }],
+        MediaFetcher::new(MediaConfig::default())?,
+    )?;
     let app = Router::new()
         .route("/count", post(count))
         .merge(task_router())

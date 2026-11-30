@@ -204,6 +204,10 @@ libraries! {
         linux [["libnvimgcodec.so." major]],
         windows [["nvimgcodec_" major ".dll"]];
 
+    nvcuvid => "NVDEC", major "1",
+        linux [["libnvcuvid.so." major]],
+        windows [["nvcuvid.dll"]];
+
     nvjpeg => "nvJPEG", major "13",
         linux [["libnvjpeg.so." major]],
         windows [["nvjpeg64_" major ".dll"]];

@@ -16,6 +16,7 @@ dependencies = [
     "onnx==1.23.2",
     "onnxruntime>=1.32.0",
     "onnxscript>=0.7.0",
+    "opencv-python-headless>=5.1.0.95",
     "pillow>=13.0.0",
     "protobuf>=7.36.1",
     "pyarrow>=24.0.0",

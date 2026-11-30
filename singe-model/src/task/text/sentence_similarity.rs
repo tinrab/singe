@@ -5,14 +5,20 @@ use std::iter;
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use singe::{Error as SingeError, Tensor, nn::Model};
+use singe::{
+    Device, Error as SingeError, Tensor,
+    nn::{Model, TokenBatch},
+};
 
 use crate::{
     error::Result,
     head::{SentenceEmbedder, SentenceLayers},
     processor::text::TextTokenizer,
     source::{LoadOptions, Source},
-    task::Pipeline,
+    task::{
+        Pipeline,
+        embedder::{Embedder, EmbeddingKind},
+    },
 };
 
 #[derive(Debug)]
@@ -108,6 +114,24 @@ impl Pipeline for SentenceSimilarityPipeline {
                 .map(|other| cosine(source, other))
                 .collect(),
         })
+    }
+}
+
+impl Embedder for SentenceSimilarityPipeline {
+    fn kinds(&self) -> Vec<EmbeddingKind> {
+        vec![EmbeddingKind::Text, EmbeddingKind::Tokens]
+    }
+
+    fn device(&self) -> Device {
+        self.options.device
+    }
+
+    fn embed_texts(&self, texts: &[&str]) -> Result<Tensor> {
+        self.embed(texts, None)
+    }
+
+    fn embed_tokens(&self, batch: &TokenBatch) -> Result<Tensor> {
+        self.model.embed(batch)
     }
 }
 

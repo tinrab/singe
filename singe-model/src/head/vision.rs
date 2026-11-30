@@ -16,7 +16,7 @@ use crate::{
         TensorFunction,
         forward::{External, ExternalHead, Forward},
     },
-    head::{Boxed, ClassifierConfig, ScoreFunction},
+    head::{Boxed, ClassifierConfig, PooledLayer, ScoreFunction},
     host,
     source::Source,
 };
@@ -106,8 +106,29 @@ impl Deref for VideoClassifier {
 }
 
 /// A clip encoder, as V-JEPA 2's is: from clips, `[B, T, C, H, W]`, to each token's state, `[B, N, D]`.
+/// Its pooling gives one vector per clip, as its model pools the states.
 #[derive(Debug)]
-pub struct VideoEncoder(pub Model<Boxed<dyn Layer>>);
+pub struct VideoEncoder {
+    model: Model<Boxed<dyn PooledLayer>>,
+    frames: Option<usize>,
+}
+
+impl VideoEncoder {
+    #[must_use]
+    pub const fn new(model: Model<Boxed<dyn PooledLayer>>, frames: Option<usize>) -> Self {
+        Self { model, frames }
+    }
+
+    #[must_use]
+    pub const fn model(&self) -> &Model<Boxed<dyn PooledLayer>> {
+        &self.model
+    }
+
+    #[must_use]
+    pub const fn frames(&self) -> Option<usize> {
+        self.frames
+    }
+}
 
 /// How a detector's label scores become detections.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -233,6 +254,7 @@ impl ExternalHead for ObjectDetector {
 pub struct ContrastiveEncoder {
     inputs: Model<Boxed<dyn Layer>>,
     texts: Model<Boxed<dyn Layer<TokenBatch>>>,
+    videos: Option<ContrastiveVideos>,
     /// The learned log of the cosines' scale.
     logit_scale: StateKey,
     /// What `SigLIP` adds to the scaled cosines, whose sigmoid then scores each text alone.
@@ -249,9 +271,16 @@ impl ContrastiveEncoder {
         Self {
             inputs,
             texts,
+            videos: None,
             logit_scale,
             logit_bias: None,
         }
+    }
+
+    #[must_use]
+    pub fn with_videos(mut self, model: Model<Boxed<dyn Layer>>, frames: usize) -> Self {
+        self.videos = Some(ContrastiveVideos { model, frames });
+        self
     }
 
     /// Adds `logit_bias` to the scaled cosines and scores them by sigmoid, as `SigLIP` does.
@@ -281,19 +310,40 @@ impl ContrastiveEncoder {
         &self.texts
     }
 
+    #[must_use]
+    pub const fn has_videos(&self) -> bool {
+        self.videos.is_some()
+    }
+
+    #[must_use]
+    pub fn video_frames(&self) -> Option<usize> {
+        self.videos.as_ref().map(|videos| videos.frames)
+    }
+
+    pub fn input_vectors(&self, inputs: &Tensor) -> Result<Tensor> {
+        Ok(unit_rows(&self.inputs.forward(inputs)?)?)
+    }
+
+    pub fn text_vectors(&self, texts: &TokenBatch) -> Result<Tensor> {
+        Ok(unit_rows(&self.texts.forward_group(texts)?)?)
+    }
+
+    pub fn video_vectors(&self, clips: &Tensor) -> Result<Tensor> {
+        let videos = self
+            .videos
+            .as_ref()
+            .ok_or_else(|| Error::unsupported("videos with a model without a video tower"))?;
+        Ok(unit_rows(&videos.model.forward(clips)?)?)
+    }
+
     /// Returns each input's scaled cosine with each text, `[B][N]`, as `logits_per_image` and `logits_per_audio` are.
     ///
     /// # Errors
     ///
     /// Returns an error if the logit scale holds no value, or if running either tower fails.
     pub fn logits(&self, inputs: &Tensor, texts: &TokenBatch) -> Result<Vec<Vec<f32>>> {
-        let normalized = |embeddings: Tensor| -> SingeResult<Tensor> {
-            let embeddings = embeddings.cast(DataType::F32)?;
-            let norms = embeddings.mul(&embeddings)?.sum(&[1], true)?.sqrt()?;
-            embeddings.div(&norms)
-        };
-        let images = normalized(self.inputs.forward(inputs)?)?;
-        let texts = normalized(self.texts.forward_group(texts)?)?;
+        let images = self.input_vectors(inputs)?;
+        let texts = self.text_vectors(texts)?;
         let scalar = |key: &StateKey| -> Result<f32> {
             self.inputs
                 .state()
@@ -313,6 +363,22 @@ impl ContrastiveEncoder {
             None => rows(&scaled),
         }
     }
+}
+
+#[derive(Debug)]
+struct ContrastiveVideos {
+    model: Model<Boxed<dyn Layer>>,
+    frames: usize,
+}
+
+fn unit_rows(embeddings: &Tensor) -> SingeResult<Tensor> {
+    let embeddings = embeddings.cast(DataType::F32)?;
+    let norms = embeddings
+        .mul(&embeddings)?
+        .sum(&[1], true)?
+        .sqrt()?
+        .clamp(1e-12, f32::MAX)?;
+    embeddings.div(&norms)
 }
 
 /// What a grounded detector reads: images and one text's tokens, with the positions and the mask the text's phrases give.

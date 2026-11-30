@@ -64,7 +64,9 @@ impl Pipeline for ImageFeatureExtractionPipeline {
             self.processor
                 .preprocess(image, self.options.device, self.options.data_type)?;
         let features = match (&self.model, &self.pooled, parameters.pool) {
-            (Forward::Native(model), _, true) => model.layer().pooled(&model.forward(&pixels)?)?,
+            (Forward::Native(model), _, true) => model
+                .layer()
+                .pooled(&model.forward(&pixels)?, model.state())?,
             (Forward::External(_), Some(pooled), true) => pooled.single(&pixels)?,
             (Forward::External(_), None, true) => {
                 return Err(Error::unsupported(

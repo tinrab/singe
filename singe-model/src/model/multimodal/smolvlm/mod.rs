@@ -175,7 +175,7 @@ impl SmolVlm {
                     |decoder, row, _| {
                         SmolVlmDecoder::write_sources_at(decoder.caches(), row, &places, rows)
                     },
-                    |_, _| Ok(()),
+                    |_, token| options.emit(token),
                 )
             },
         )?;

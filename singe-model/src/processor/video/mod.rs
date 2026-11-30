@@ -1,9 +1,15 @@
 //! Clips as models see them: frames, read from a directory of images in name order, as cases store a clip's decoded frames.
+//! The `video` feature decodes frames from a video file with `ffmpeg-next`, and the `nvdec` feature adds NVDEC decoding on the GPU.
 //! A model's processor samples frames and transforms each as an image.
+
+#[cfg(feature = "video")]
+mod decode;
+#[cfg(feature = "nvdec")]
+mod nvdec;
 
 use std::{fs, path::Path, result::Result as StdResult};
 
-use serde::{Deserialize, Deserializer, de::Error as DeError};
+use serde::{Deserialize, Deserializer, Serialize, de::Error as DeError};
 
 use crate::{
     error::{Error, Result},
@@ -13,6 +19,15 @@ use crate::{
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Video {
     pub frames: Vec<Image>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum VideoDecoder {
+    #[default]
+    Auto,
+    Cpu,
+    Nvdec,
 }
 
 impl Video {
@@ -76,6 +91,35 @@ impl Video {
             })
             .collect()
     }
+
+    #[must_use]
+    pub fn spread(&self, count: usize) -> Vec<Image> {
+        if self.frames.len() <= count {
+            return self.frames.clone();
+        }
+
+        spread(self.frames.len(), count)
+            .into_iter()
+            .map(|index| self.frames[index].clone())
+            .collect()
+    }
+}
+
+fn spread(total: usize, count: usize) -> Vec<usize> {
+    if total == 0 || count == 0 {
+        return Vec::new();
+    }
+
+    let last = (total - 1) as f64;
+    (0..count)
+        .map(|index| {
+            if count == 1 {
+                0
+            } else {
+                (index as f64 * last / (count - 1) as f64).round_ties_even() as usize
+            }
+        })
+        .collect()
 }
 
 /// A clip in JSON is its frames, each an image as JSON carries one.

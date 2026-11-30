@@ -1,6 +1,7 @@
 //! `zero-shot-audio-classification`: a clip and candidate labels to each label's score, best first: the softmax of the clip's scaled cosines with each label's hypothesis, as `transformers`' pipeline scores them with CLAP.
 
 use serde::Deserialize;
+use singe::{Device, Tensor, nn::TokenBatch};
 
 use crate::{
     error::Result,
@@ -9,7 +10,9 @@ use crate::{
     processor::{audio::Audio, text::TextTokenizer},
     source::{LoadOptions, Source},
     task::{
-        Pipeline, hypotheses,
+        Pipeline,
+        embedder::{Embedder, EmbeddingKind},
+        hypotheses,
         ranking::{LabelScore, ranked},
     },
 };
@@ -72,5 +75,36 @@ impl Pipeline for ZeroShotAudioClassificationPipeline {
             ScoreFunction::Softmax,
             usize::MAX,
         ))
+    }
+}
+
+impl Embedder for ZeroShotAudioClassificationPipeline {
+    fn kinds(&self) -> Vec<EmbeddingKind> {
+        vec![
+            EmbeddingKind::Text,
+            EmbeddingKind::Tokens,
+            EmbeddingKind::Audio,
+        ]
+    }
+
+    fn device(&self) -> Device {
+        self.options.device
+    }
+
+    fn embed_texts(&self, texts: &[&str]) -> Result<Tensor> {
+        let tokens = self
+            .tokenizer
+            .encode_batch(texts, None, self.options.device)?;
+        self.model.encoder.text_vectors(&tokens)
+    }
+
+    fn embed_tokens(&self, batch: &TokenBatch) -> Result<Tensor> {
+        self.model.encoder.text_vectors(batch)
+    }
+
+    fn embed_audio(&self, audio: &Audio) -> Result<Tensor> {
+        let audio = audio.at_rate(self.model.sample_rate())?;
+        let features = self.model.features(&audio.samples)?;
+        self.model.encoder.input_vectors(&features)
     }
 }
