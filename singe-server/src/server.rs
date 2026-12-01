@@ -176,10 +176,13 @@ pub fn load_model(config: &ModelConfig) -> Result<ServedModel, ServerError> {
         return Err(failed(format!("task {} has no pipeline yet", task.id())));
     }
 
-    let options = LoadOptions::new(
-        device,
-        config.data_type.resolve(&source).map_err(model_error)?,
-    );
+    let options = LoadOptions {
+        quantize: config.quantize,
+        ..LoadOptions::new(
+            device,
+            config.data_type.resolve(&source).map_err(model_error)?,
+        )
+    };
     let tokenizer = TextTokenizer::load(&source).ok().map(Arc::new);
     if tuning.is_some() && (task != Task::TextGeneration || config.eager) {
         let run = if config.eager { "eager " } else { "" };

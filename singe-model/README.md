@@ -18,7 +18,7 @@ Models built on [Singe](../singe), with the processors and pipelines that run th
 | Category               | Models                                                                                                                                                                                                                              |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Text                   | BART, BERT, BigBird, BitNet, DeBERTa-v2, DeepSeek-V3, DistilBERT, ESM, Falcon-H1, Gemma 2, GPT-2, Granite 4.0 hybrid, Llama, Longformer, Mamba, Qwen3, Qwen3.5, RecurrentGemma, RoBERTa, T5, LongT5, Switch Transformers            |
-| Audio                  | Audio Spectrogram Transformer, CLAP, CSM, DAC, EnCodec, FastSpeech2-Conformer, Mimi, MusicGen, Parakeet (CTC, RNN-T, TDT), Qwen3-ASR, Silero VAD, UnivNet, VITS, Wav2Vec2, Whisper                                                  |
+| Audio                  | Audio Spectrogram Transformer, CLAP, CSM, DAC, EnCodec, FastSpeech2-Conformer, Mimi, MusicGen, Parakeet (CTC, RNN-T, TDT), Qwen3-ASR, Silero VAD, UnivNet, VITS, Voxtral, Wav2Vec2, Whisper                                         |
 | Vision                 | ConvNeXt, ConvNeXt V2, DETR, Deformable DETR, Depth Anything, DINOv2, EfficientLoFTR, EfficientNet, LightGlue, Mask2Former, MobileNetV2, RT-DETR, SAM, SAM 2, SAM 3, SegFormer, SuperGlue, SuperPoint, Swin2SR, UperNet, ViT, YOLOS |
 | Video                  | TimeSformer, VideoMAE, V-JEPA 2                                                                                                                                                                                                     |
 | Multimodal             | CLIP, ColModernVBERT, Florence-2, Grounding DINO, Janus, Mistral Multimodal Embed, OWL-ViT, SigLIP, SigLIP 2, SmolVLM, vision encoder-decoders such as TrOCR and Donut                                                              |
@@ -29,13 +29,13 @@ Models built on [Singe](../singe), with the processors and pipelines that run th
 
 ## Formats
 
-| Format                                                   | Supported                                                                                                                                              |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| [Transformers](https://huggingface.co/docs/transformers) | Checkpoints from the [Hugging Face Hub](https://huggingface.co/docs/hub/models-the-hub), including FP8, compressed-tensors, AWQ, and GPTQ quantization |
-| [Diffusers](https://huggingface.co/docs/diffusers)       | Models and pipelines from the Hugging Face Hub                                                                                                         |
-| [GGUF](https://huggingface.co/docs/hub/gguf)             | Llama, Qwen2, and Qwen3 files with 4- to 8-bit quantization                                                                                            |
-| [ONNX](https://onnx.ai)                                  | Loading files and `onnx-community` repositories, and exporting models                                                                                  |
-| [Flashpack](https://github.com/fal-ai/flashpack)         | Loading and saving weights, through a port of Flashpack by FAL                                                                                         |
+| Format                                                   | Supported                                                                                                                                                                                                                        |
+| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Transformers](https://huggingface.co/docs/transformers) | Checkpoints from the [Hugging Face Hub](https://huggingface.co/docs/hub/models-the-hub), including FP8, compressed-tensors, AWQ, and GPTQ quantization; dense ones load with their decoder weights rounded to FP8, INT8, or INT4 |
+| [Diffusers](https://huggingface.co/docs/diffusers)       | Models and pipelines from the Hugging Face Hub                                                                                                                                                                                   |
+| [GGUF](https://huggingface.co/docs/hub/gguf)             | Llama, Qwen2, and Qwen3 files with 4- to 8-bit quantization                                                                                                                                                                      |
+| [ONNX](https://onnx.ai)                                  | Loading files and `onnx-community` repositories, and exporting models                                                                                                                                                            |
+| [Flashpack](https://github.com/fal-ai/flashpack)         | Loading and saving weights, through a port of Flashpack by FAL                                                                                                                                                                   |
 
 ## Example
 

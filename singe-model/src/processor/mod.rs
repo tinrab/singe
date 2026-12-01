@@ -5,7 +5,7 @@
 pub mod audio;
 pub mod base64;
 pub mod chat;
-mod conversion;
+pub(crate) mod conversion;
 pub mod fbank;
 pub mod florence2;
 pub mod image;

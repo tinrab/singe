@@ -44,6 +44,7 @@ models_audio = [
     "model_silero_vad",
     "model_univnet",
     "model_vits",
+    "model_voxtral",
     "model_wav2vec2",
     "model_whisper",
 ]
@@ -60,6 +61,7 @@ model_qwen3_asr = []
 model_silero_vad = []
 model_univnet = []
 model_vits = []
+model_voxtral = ["model_whisper"]
 model_wav2vec2 = []
 model_whisper = []
 models_diffusion = [

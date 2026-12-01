@@ -14,6 +14,7 @@ crate::model::models! {
     silero_vad = "model_silero_vad" {},
     univnet = "model_univnet",
     vits = "model_vits",
+    voxtral = "model_voxtral",
     wav2vec2 = "model_wav2vec2",
     whisper = "model_whisper",
 }

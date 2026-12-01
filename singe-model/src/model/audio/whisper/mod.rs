@@ -1,6 +1,6 @@
 //! Whisper: an encoder of log-mel features and a decoder that cross-attends to it, each with state of its own, `encoder` and `decoder`.
 
-mod transformers;
+pub(crate) mod transformers;
 
 use std::{collections::HashMap, slice};
 
@@ -61,17 +61,45 @@ pub struct WhisperConfig {
 }
 
 impl WhisperConfig {
+    #[must_use]
+    pub const fn encoder(&self) -> WhisperEncoderConfig {
+        WhisperEncoderConfig {
+            mels: self.mels,
+            width: self.width,
+            layers: self.encoder_layers,
+            heads: self.encoder_heads,
+            inner: self.encoder_inner,
+            positions: self.source_positions,
+            activation: self.activation,
+            f32_positions: false,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct WhisperEncoderConfig {
+    pub mels: i64,
+    pub width: i64,
+    pub layers: i64,
+    pub heads: i64,
+    pub inner: i64,
+    pub positions: i64,
+    pub activation: Activation,
+    pub f32_positions: bool,
+}
+
+impl WhisperEncoderConfig {
     /// Returns the mel frames the encoder reads, which its strided convolution halves.
     #[must_use]
     pub const fn frames(&self) -> i64 {
-        2 * self.source_positions
+        2 * self.positions
     }
 
-    const fn encoder(&self) -> PreNormEncoderConfig {
+    const fn blocks(&self) -> PreNormEncoderConfig {
         PreNormEncoderConfig {
             width: self.width,
-            heads: self.encoder_heads,
-            inner: self.encoder_inner,
+            heads: self.heads,
+            inner: self.inner,
             activation: self.activation,
             eps: PYTORCH_NORM_EPS,
             projection_biases: PROJECTION_BIASES,
@@ -94,9 +122,14 @@ pub struct WhisperEncoderLayers {
 
 impl WhisperEncoderLayers {
     /// Creates the encoder's state under `encoder.`, so it shares no name with the decoder's in a graph of both: `convolutions.0` and `convolutions.1`, `embeddings.positions`, `blocks.N`, and `norm`.
-    pub fn create(schema: &mut Schema<'_>, config: &WhisperConfig) -> SingeResult<Self> {
+    pub fn create(schema: &mut Schema<'_>, config: &WhisperEncoderConfig) -> SingeResult<Self> {
         let mut schema = schema.scope("encoder");
         let width = config.width;
+        let positions_type = if config.f32_positions {
+            DataType::F32
+        } else {
+            schema.data_type()
+        };
         let strided = |stride| Conv1dConfig {
             stride,
             ..same_1d(3, 1)
@@ -110,14 +143,15 @@ impl WhisperEncoderLayers {
             })?,
             first: schema.conv1d("convolutions.0", config.mels, width, 3, strided(1), true)?,
             second: schema.conv1d("convolutions.1", width, width, 3, strided(2), true)?,
-            positions: schema.parameter(
+            positions: schema.parameter_typed(
                 "embeddings.positions.weight",
-                [config.source_positions, width],
+                [config.positions, width],
+                positions_type,
             )?,
             encoder: PreNormEncoder::create(
                 &mut schema,
-                &config.encoder(),
-                config.encoder_layers,
+                &config.blocks(),
+                config.layers,
                 FinalNorm::Included,
             )?,
         })
@@ -131,8 +165,16 @@ impl Layer for WhisperEncoderLayers {
             .apply(&Activation::GeluExact, state)?
             .apply(&self.second, state)?
             .apply(&Activation::GeluExact, state)?
-            .transpose(1, 2)?
-            .add(state.tensor(&self.positions)?)?;
+            .transpose(1, 2)?;
+        let positions = state.tensor(&self.positions)?;
+        let hidden = if positions.data_type() == hidden.data_type() {
+            hidden.add(positions)?
+        } else {
+            hidden
+                .cast(positions.data_type())?
+                .add(positions)?
+                .cast(hidden.data_type())?
+        };
         self.encoder.encode(&hidden, None, state)
     }
 }
@@ -501,7 +543,7 @@ pub fn load(loader: &mut Loader<'_>) -> Result<Whisper> {
     let config: WhisperConfig = loader.config(transformers::config)?;
     let data_type = loader.options().data_type;
     let encoder = Schema::model(data_type, |schema| {
-        WhisperEncoderLayers::create(schema, &config)
+        WhisperEncoderLayers::create(schema, &config.encoder())
     })?;
     let decoder = Schema::model(data_type, |schema| {
         WhisperDecoderLayers::create(schema, &config)
@@ -509,7 +551,7 @@ pub fn load(loader: &mut Loader<'_>) -> Result<Whisper> {
     SpeechModel::load(
         loader,
         config,
-        (&encoder, &transformers::encoder_rules()),
+        (&encoder, &transformers::encoder_rules("model.encoder")),
         (&decoder, &transformers::decoder_rules()),
     )
 }

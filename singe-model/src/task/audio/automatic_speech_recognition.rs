@@ -39,7 +39,8 @@ pub struct AutomaticSpeechRecognitionPipeline {
 pub struct AutomaticSpeechRecognitionParameters {
     /// The tokens a transcription generates at most, or the model's own limit, if it has one, when `None`.
     pub max_new_tokens: Option<usize>,
-    /// The clip's language, or `None` to leave it to the model: Qwen3-ASR detects it, Whisper assumes English, and transducers and CTC models ignore it.
+    /// The clip's language, or `None` to leave it to the model: Qwen3-ASR and Voxtral detect it, Whisper assumes English, and transducers and CTC models ignore it.
+    /// Voxtral and Whisper take an ISO 639-1 code such as `en`, and Qwen3-ASR the language's English name.
     pub language: Option<String>,
     pub compile: bool,
 }

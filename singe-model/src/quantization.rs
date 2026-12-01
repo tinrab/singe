@@ -14,9 +14,12 @@
 //! Singe stores a quantized linear `{name}` as `{name}.weight`, its values `[out, in]`, or `[out, in / 2]` with two 4-bit values per byte along the input features, the low nibble first; `{name}.weight_scale`, an `F32` scale per group of input features of each output, `[out, in / group]`; and for asymmetric integers `{name}.weight_zero_point`, an `I8` zero point of the scale's shape.
 //! A weight is `(value - zero_point) * scale`.
 //! A GGUF file's quantized linear keeps its `U8` rows of blocks as `{name}.weight`, which `dequantize_ggml` decodes as the product reads them.
+//!
+//! A dense checkpoint loads quantized when [`crate::LoadOptions::quantize`] names a [`Quantize`]: each linear weight of the decoder blocks is rounded on the device as it loads, each group's largest magnitude mapped to the format's largest value, as vLLM's online quantization does.
 
 use std::{
     collections::{BTreeMap, BTreeSet},
+    str::FromStr,
     sync::Arc,
 };
 
@@ -111,6 +114,161 @@ impl QuantizationScheme {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Quantize {
+    Fp8,
+    Int8,
+    Int4,
+}
+
+impl Quantize {
+    #[must_use]
+    pub const fn scheme(self) -> QuantizationScheme {
+        match self {
+            Self::Fp8 => QuantizationScheme::Fp8 { group: None },
+            Self::Int8 => QuantizationScheme::Int8 {
+                group: None,
+                zero_point: ZeroPoint::None,
+            },
+            Self::Int4 => QuantizationScheme::Int4 {
+                group: Some(128),
+                zero_point: ZeroPoint::None,
+            },
+        }
+    }
+}
+
+impl FromStr for Quantize {
+    type Err = Error;
+
+    fn from_str(name: &str) -> Result<Self> {
+        match name {
+            "fp8" => Ok(Self::Fp8),
+            "int8" => Ok(Self::Int8),
+            "int4" => Ok(Self::Int4),
+            other => Err(Error::unsupported(format!(
+                "quantizing to `{other}`, where Singe rounds to fp8, int8 or int4"
+            ))),
+        }
+    }
+}
+
+pub(crate) fn quantize_decoders(config: &mut Value, scheme: QuantizationScheme) -> Result<()> {
+    match config {
+        Value::Object(fields) => {
+            let dense = fields.get("quantization").is_some_and(Value::is_null)
+                && fields
+                    .get("quantized_layers")
+                    .and_then(Value::as_object)
+                    .is_none_or(serde_json::Map::is_empty);
+            if dense {
+                fields.insert(
+                    "quantization".to_owned(),
+                    serde_json::to_value(scheme)
+                        .map_err(Error::json_value("record the quantization"))?,
+                );
+            }
+
+            fields
+                .values_mut()
+                .try_for_each(|value| quantize_decoders(value, scheme))
+        }
+        Value::Array(values) => values
+            .iter_mut()
+            .try_for_each(|value| quantize_decoders(value, scheme)),
+        _ => Ok(()),
+    }
+}
+
+pub(crate) fn rounded_plan(
+    mut plan: LoadPlan,
+    scheme: QuantizationScheme,
+    is_quantized: impl Fn(&str) -> bool,
+) -> Result<LoadPlan> {
+    for target in plan.targets() {
+        let Some(layer) = target.strip_suffix(".weight") else {
+            continue;
+        };
+        if !is_quantized(layer) {
+            continue;
+        }
+
+        let scale = format!("{layer}.weight_scale");
+        let name = stored(&mut plan, &target)?;
+        plan.insert(
+            target.clone(),
+            derived(name.clone(), move |weight| rounded(weight, scheme)),
+        )?;
+        plan.insert(scale, derived(name, move |weight| scales(weight, scheme)))?;
+    }
+    Ok(plan)
+}
+
+fn largest(scheme: QuantizationScheme) -> SingeResult<f64> {
+    match scheme {
+        QuantizationScheme::Fp8 { .. } => Ok(448.0),
+        QuantizationScheme::Int8 { .. } => Ok(127.0),
+        QuantizationScheme::Int4 { .. } => Ok(7.0),
+        QuantizationScheme::Ggml { .. } => {
+            Err(SingeError::invalid_argument("rounding to ggml blocks"))
+        }
+    }
+}
+
+fn grouped_scale(weight: &Tensor, scheme: QuantizationScheme) -> SingeResult<(Tensor, Tensor)> {
+    let &[rows, columns] = weight.shape().dimensions() else {
+        return Err(SingeError::invalid_argument(
+            "rounding a weight of rank other than two",
+        ));
+    };
+    let groups = scheme.groups(columns)?;
+    let grouped = weight
+        .cast(DataType::F32)?
+        .reshape([rows, groups, columns / groups])?;
+    // `quantize_with` takes only positive scales, so a group of zeros gets a tiny one.
+    let scale = grouped
+        .abs()?
+        .max_reduce(&[2], false)?
+        .clamp(1e-30, f32::MAX)?
+        .div_scalar(largest(scheme)?)?;
+    Ok((grouped, scale))
+}
+
+fn scales(weight: &Tensor, scheme: QuantizationScheme) -> SingeResult<Tensor> {
+    grouped_scale(weight, scheme).map(|(_, scale)| scale)
+}
+
+fn rounded(weight: &Tensor, scheme: QuantizationScheme) -> SingeResult<Tensor> {
+    let (grouped, scale) = grouped_scale(weight, scheme)?;
+    let dimensions = weight.shape().dimensions();
+    if matches!(scheme, QuantizationScheme::Fp8 { .. }) {
+        return grouped
+            .div(&scale.unsqueeze(2)?)?
+            .reshape(dimensions)?
+            .cast(DataType::F8E4M3);
+    }
+
+    let device = weight.device();
+    let width = grouped.shape().dimensions()[2];
+    let zero_point = Tensor::zeroed_on(device, DataType::I64, scale.shape().clone())?;
+    let values = grouped.reshape(dimensions)?.quantize_with(
+        &scale,
+        &zero_point,
+        Some(1),
+        Some(width),
+        DataType::I8,
+    )?;
+    match scheme {
+        QuantizationScheme::Int4 { .. } => signed_pairs(
+            &values
+                .cast(DataType::I32)?
+                .add(&capture::scalar(device, 8_i32)?)?,
+        ),
+        _ => Ok(values),
+    }
+}
+
 /// How the linear layers of a part of a model store their weights.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub enum LayerQuantization {
@@ -186,13 +344,20 @@ fn pair(value: &Value, name: &str) -> Result<Option<[i64; 2]>> {
     }
 }
 
-/// Refuses modules left unquantized other than the output head, which the decoders keep in the activation type anyway.
+/// Refuses modules left unquantized other than those that load dense anyway: the output head, and the encoders and projector in front of a multimodal model's decoder, by name or by a `re:` pattern of their prefix.
 fn refuse_skipped(config: &Value, name: &str) -> Result<()> {
+    const DENSE: &[&str] = &["audio_tower", "vision_tower", "multi_modal_projector"];
+
+    let is_dense = |module: &str| {
+        let module = module.strip_prefix("re:").unwrap_or(module);
+        let module = module.strip_prefix("model.").unwrap_or(module);
+        module.ends_with("lm_head") || DENSE.iter().any(|part| module.starts_with(part))
+    };
     let skipped = field(config, name)
         .and_then(Value::as_array)
         .into_iter()
         .flatten()
-        .filter(|module| module.as_str() != Some("lm_head"))
+        .filter(|module| !module.as_str().is_some_and(is_dense))
         .collect::<Vec<_>>();
     if skipped.is_empty() {
         Ok(())

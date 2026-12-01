@@ -1,7 +1,7 @@
 //! Values more than one command takes.
 
 use clap::{Args, ValueEnum};
-use singe_model::processor::video::VideoDecoder;
+use singe_model::{processor::video::VideoDecoder, quantization::Quantize};
 use singe_server::config::DataTypeChoice;
 
 #[derive(Args)]
@@ -12,6 +12,9 @@ pub struct LoadArguments {
     /// The type the weights load in.
     #[arg(long = "type", value_enum)]
     pub data_type: Option<TypeChoice>,
+    /// What a dense checkpoint's decoder weights are rounded to as they load.
+    #[arg(long, value_enum)]
+    pub quantize: Option<QuantizeChoice>,
     /// `cuda`, `cuda:N`, or `cpu`.
     #[arg(long)]
     pub device: Option<String>,
@@ -34,6 +37,26 @@ impl VideoDecoderChoice {
             Self::Auto => VideoDecoder::Auto,
             Self::Cpu => VideoDecoder::Cpu,
             Self::Nvdec => VideoDecoder::Nvdec,
+        }
+    }
+}
+
+#[derive(Clone, Copy, ValueEnum)]
+pub enum QuantizeChoice {
+    /// `F8E4M3` with a scale per output feature.
+    Fp8,
+    /// `I8` with a scale per output feature.
+    Int8,
+    /// Signed 4-bit integers with a scale per group of 128 input features.
+    Int4,
+}
+
+impl QuantizeChoice {
+    pub const fn quantize(self) -> Quantize {
+        match self {
+            Self::Fp8 => Quantize::Fp8,
+            Self::Int8 => Quantize::Int8,
+            Self::Int4 => Quantize::Int4,
         }
     }
 }

@@ -51,8 +51,7 @@ pub(crate) fn config(source: &Source) -> Result<WhisperConfig> {
     })
 }
 
-pub(crate) fn encoder_rules() -> RuleSet {
-    let encoder = "model.encoder";
+pub(crate) fn encoder_rules(encoder: &str) -> RuleSet {
     RuleSet::new()
         .rename_each(
             encoder,

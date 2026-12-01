@@ -16,7 +16,11 @@ use singe::{
     DataType, Device,
     backend::cuda::{export::Library, synchronize},
 };
-use singe_model::tune::{TuneConfig, TuneLevel};
+use singe_model::{
+    LoadOptions,
+    quantization::Quantize,
+    tune::{TuneConfig, TuneLevel},
+};
 use singe_testing::snapshot_if_set;
 
 /// The arguments every example takes: `--snapshot DIR`, or `--model NAME` with `SINGE_SNAPSHOT_<NAME>` set, and `--cpu`, and the rest by name, each with a value but the flags an example names.
@@ -192,6 +196,16 @@ impl Arguments {
             Some("f16") => DataType::F16,
             Some("bf16") => DataType::Bf16,
             Some(other) => bail!("unknown --type {other}"),
+        })
+    }
+
+    pub fn load_options(&self, data_type: DataType) -> Result<LoadOptions> {
+        Ok(LoadOptions {
+            quantize: self
+                .value("quantize")
+                .map(str::parse::<Quantize>)
+                .transpose()?,
+            ..LoadOptions::new(self.device(), data_type)
         })
     }
 }

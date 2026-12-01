@@ -16,6 +16,7 @@ use crate::{
     format::{NativeConfig, gguf::GgufFiles},
     function::TensorFunction,
     processor::text::special_token,
+    quantization::Quantize,
 };
 
 /// The layout of a model directory.
@@ -527,7 +528,7 @@ pub(crate) fn read_json<T: DeserializeOwned>(path: &Path) -> Result<T> {
     serde_json::from_str(&text).map_err(Error::json(path))
 }
 
-/// Where a load puts a model's weights, in what type, and whether it joins sibling projections.
+/// Where a load puts a model's weights, in what type, whether it joins sibling projections, and what it rounds a dense checkpoint's decoder weights to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct LoadOptions {
     pub device: Device,
@@ -535,6 +536,7 @@ pub struct LoadOptions {
     /// Whether each group of sibling projections is stored joined, so eager layers run it as one matmul.
     /// An export, which traces its graphs and runs no layer eagerly, keeps each weight apart.
     pub join_projections: bool,
+    pub quantize: Option<Quantize>,
 }
 
 impl LoadOptions {
@@ -544,6 +546,7 @@ impl LoadOptions {
             device,
             data_type,
             join_projections: true,
+            quantize: None,
         }
     }
 }

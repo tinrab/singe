@@ -13,7 +13,7 @@ use tokio::runtime::Runtime;
 use tracing_subscriber::EnvFilter;
 
 use crate::{
-    arguments::LoadArguments,
+    arguments::{LoadArguments, QuantizeChoice},
     export::{TuneArguments, named_ranges, named_shapes, parse_dim, parse_input, parse_range},
 };
 
@@ -137,6 +137,7 @@ impl ModelArguments {
                     config.data_type = data_type.choice();
                 }
 
+                config.quantize = self.load.quantize.map(QuantizeChoice::quantize);
                 config.eager = self.eager;
                 config.max_model_len = self.max_model_len;
                 config.max_num_seqs = self.max_num_seqs;
@@ -171,6 +172,7 @@ impl ModelArguments {
 
     fn has_snapshot_options(&self) -> bool {
         self.load.data_type.is_some()
+            || self.load.quantize.is_some()
             || self.eager
             || self.cache_tokens.is_some()
             || self.gpu_memory_utilization.is_some()

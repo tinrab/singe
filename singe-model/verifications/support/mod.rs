@@ -38,6 +38,7 @@ use singe_model::{
     },
     function::{self, DimensionRange, Shapes, program},
     processor::base64::file_value,
+    quantization::Quantize,
     task::{self, Pipeline, Task},
     tune::{TuneConfig, TuneLevel},
 };
@@ -134,6 +135,8 @@ struct Case {
     task: String,
     /// A case in half precision matches looser, by `compare::loose`.
     data_type: DataType,
+    #[serde(default)]
+    quantize: Option<Quantize>,
     inputs: Vec<Value>,
     #[serde(default)]
     parameters: Value,
@@ -347,8 +350,15 @@ fn run<R: Runner>(case: &Case, source: Source, label: &str) -> Result<Outcome> {
         bail!("a {} case run as {}", case.task, R::TASK);
     }
 
-    let (pipeline, load_time, load_gpu) =
-        profiled(|| R::load(&source, LoadOptions::new(DEVICE, case.data_type)))?;
+    let (pipeline, load_time, load_gpu) = profiled(|| {
+        R::load(
+            &source,
+            LoadOptions {
+                quantize: case.quantize,
+                ..LoadOptions::new(DEVICE, case.data_type)
+            },
+        )
+    })?;
     let pipeline = pipeline?;
     let inputs = case
         .inputs

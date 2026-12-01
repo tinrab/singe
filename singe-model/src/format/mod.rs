@@ -21,7 +21,7 @@ pub use self::rule::{Matched, RuleSet, join};
 use crate::{
     error::{Error, Result},
     head::Head,
-    quantization::StoredQuantization,
+    quantization::{self, StoredQuantization},
     source::{Format, LoadOptions, Source},
 };
 
@@ -68,6 +68,19 @@ pub(crate) fn safetensors_files(directory: &Path, stem: &str) -> Result<Vec<Path
     }
 
     Ok(files)
+}
+
+fn loads_quantized(config: &Value) -> bool {
+    match config {
+        Value::Object(fields) => {
+            ["quantization", "quantized_layers"]
+                .iter()
+                .any(|key| fields.get(*key).is_some_and(|scheme| !scheme.is_null()))
+                || fields.values().any(loads_quantized)
+        }
+        Value::Array(values) => values.iter().any(loads_quantized),
+        _ => false,
+    }
 }
 
 /// How a native directory stores each part's state: `{part}.safetensors`, or `{part}.flashpack`.
@@ -135,9 +148,21 @@ impl<'a> Loader<'a> {
             }
             _ => import(self.source)?,
         };
-        self.config = Some(
-            serde_json::to_value(&config).map_err(Error::json_value("record the model config"))?,
-        );
+        let mut value =
+            serde_json::to_value(&config).map_err(Error::json_value("record the model config"))?;
+        // A dense checkpoint loads quantized when the options ask; one stored quantized keeps its own scheme.
+        let config = match self.options.quantize {
+            Some(quantize)
+                if self.source.format() == Format::Transformers
+                    && self.source.quantization()?.is_none() =>
+            {
+                quantization::quantize_decoders(&mut value, quantize.scheme())?;
+                serde_json::from_value(value.clone())
+                    .map_err(Error::json_value("read the quantized model config"))?
+            }
+            _ => config,
+        };
+        self.config = Some(value);
         Ok(config)
     }
 
@@ -161,11 +186,20 @@ impl<'a> Loader<'a> {
             model.state().load_checkpoint(&checkpoint, &plan, options)?
         } else {
             let quantization = self.stored_quantization()?;
+            let quantize = self.options.quantize;
             let checkpoint = self.checkpoint()?;
             let (plan, matched) = rules.plan(checkpoint.names())?;
-            let plan = match quantization {
-                Some(quantization) => quantization.rewrite(plan, checkpoint)?,
-                None => plan,
+            let plan = match (quantization, quantize) {
+                (Some(quantization), _) => quantization.rewrite(plan, checkpoint)?,
+                (None, Some(quantize)) => {
+                    let state = model.state();
+                    quantization::rounded_plan(plan, quantize.scheme(), |layer| {
+                        state
+                            .named_tensor(&format!("{layer}.weight_scale"))
+                            .is_some()
+                    })?
+                }
+                (None, None) => plan,
             };
             let matched = matched.into_iter().map(str::to_owned).collect::<Vec<_>>();
             let state = model.state().load_checkpoint(checkpoint, &plan, options)?;
@@ -209,12 +243,9 @@ impl<'a> Loader<'a> {
         }
 
         // A GGUF file's blocks load dense into a layer the model did not make quantized.
-        let loads_quantized = self.config.as_ref().is_some_and(|config| {
-            ["quantization", "quantized_layers"]
-                .iter()
-                .any(|key| config.get(key).is_some_and(|scheme| !scheme.is_null()))
-        });
-        if !loads_quantized && !matches!(stored, StoredQuantization::Gguf { .. }) {
+        if !self.config.as_ref().is_some_and(loads_quantized)
+            && !matches!(stored, StoredQuantization::Gguf { .. })
+        {
             return Err(Error::unsupported(format!(
                 "a quantized checkpoint ({}) of a model that loads dense weights only",
                 quantization

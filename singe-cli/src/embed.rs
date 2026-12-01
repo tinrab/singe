@@ -27,7 +27,7 @@ use singe_server::{
 use tokio::runtime::Runtime;
 use tracing_subscriber::EnvFilter;
 
-use crate::arguments::{LoadArguments, TypeChoice, VideoDecoderChoice};
+use crate::arguments::{LoadArguments, QuantizeChoice, TypeChoice, VideoDecoderChoice};
 
 #[derive(Args)]
 pub struct EmbedArguments {
@@ -133,7 +133,11 @@ pub fn embed(arguments: &EmbedArguments, matches: &ArgMatches) -> Result<()> {
         .data_type
         .map_or(DataTypeChoice::Auto, TypeChoice::choice)
         .resolve(&source)?;
-    let pipeline = task::load(task, &source, LoadOptions::new(device, data_type))?;
+    let options = LoadOptions {
+        quantize: arguments.load.quantize.map(QuantizeChoice::quantize),
+        ..LoadOptions::new(device, data_type)
+    };
+    let pipeline = task::load(task, &source, options)?;
     let embedder = pipeline.embedder().ok_or_else(|| {
         anyhow!(
             "task {} embeds nothing; embedding takes sentence-similarity, zero-shot-image-classification, or zero-shot-audio-classification",

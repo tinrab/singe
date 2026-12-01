@@ -1,4 +1,4 @@
-//! Saves a model in Singe's format: `--snapshot DIR --task ID --directory OUT`, reading the weights a task's pipeline loads, in F32 unless `--type bf16|f16` asks otherwise.
+//! Saves a model in Singe's format: `--snapshot DIR --task ID --directory OUT`, reading the weights a task's pipeline loads, in F32 unless `--type bf16|f16` asks otherwise, and with a dense checkpoint's decoder weights rounded when `--quantize fp8|int8|int4` asks.
 //! The saved directory records the head that pipeline loads, loads with no import rules, and runs `--task` and the other tasks of that head.
 
 mod support;
@@ -7,7 +7,7 @@ use std::path::Path;
 
 use anyhow::{Context as _, Result};
 use singe::DataType;
-use singe_model::{LoadOptions, Source, format::WeightFormat, model, task::Task};
+use singe_model::{Source, format::WeightFormat, model, task::Task};
 
 use crate::support::Arguments;
 
@@ -34,7 +34,7 @@ fn main() -> Result<()> {
         &source,
         head,
         Path::new(directory),
-        LoadOptions::new(arguments.device(), data_type),
+        arguments.load_options(data_type)?,
         WeightFormat::Safetensors,
     )?;
     println!("saved {} in Singe's format to {directory}", model.name);

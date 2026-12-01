@@ -1,7 +1,7 @@
 //! Generates text after each `--prompt` in one batch, printing it as it is generated.
 //!
 //! Runs any model the registry loads as a causal language model on plain text prompts; `--chat` reads each prompt as a user turn through the snapshot's chat template, without thinking.
-//! `--max-new-tokens N`, `--type f16|f32` for other than BF16, `--eager`, `--sample`, `--report` for what the compiled steps prepared, `--memory` for the allocator's bytes in use after loading and preparing and its peak, and `--tokens` to print each sequence's generated token ids after the text.
+//! `--max-new-tokens N`, `--type f16|f32` for other than BF16, `--quantize fp8|int8|int4` to round a dense checkpoint's decoder weights, `--eager`, `--sample`, `--report` for what the compiled steps prepared, `--memory` for the allocator's bytes in use after loading and preparing and its peak, and `--tokens` to print each sequence's generated token ids after the text.
 //! `--tune` compiles the steps with the records tuning each of them measures, with the settings `support::Arguments::tuning` reads, saved to `--save-tune-records PATH`; `--tune-records PATH` reads records instead of measuring.
 //! `--drafts N` decodes one prompt of a Qwen3.5 snapshot greedily with its multi-token prediction layer drafting `N` tokens before each step, and says how many the decoder kept.
 
@@ -22,7 +22,7 @@ use singe::{
     tensor::SamplingOptions,
 };
 use singe_model::{
-    LoadOptions, Source,
+    Source,
     format::Loader,
     head::CausalLm,
     model::{self, text::qwen3_5},
@@ -150,8 +150,7 @@ fn main() -> Result<()> {
     let runtime = start_runtime(arguments.device())?;
     let started = Instant::now();
     let capacity = i64::try_from(longest + max_new_tokens)?;
-    let model =
-        model::load::<Box<dyn CausalLm>>(&source, LoadOptions::new(arguments.device(), data_type))?;
+    let model = model::load::<Box<dyn CausalLm>>(&source, arguments.load_options(data_type)?)?;
     let load = started.elapsed();
     let memory = arguments.flag("memory") && arguments.device().is_cuda();
     let loaded = if memory {
@@ -251,7 +250,7 @@ fn speculate(
     drafts: usize,
 ) -> Result<()> {
     let started = Instant::now();
-    let options = LoadOptions::new(arguments.device(), data_type);
+    let options = arguments.load_options(data_type)?;
     let model = qwen3_5::load_drafting(&mut Loader::new(source, options))?;
     // A check writes its drafts past the last token it keeps.
     let capacity = i64::try_from(prompt.len() + max_new_tokens + drafts)?;

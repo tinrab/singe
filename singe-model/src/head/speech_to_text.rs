@@ -51,7 +51,7 @@ pub trait SpeechToText: Debug {
     }
 
     /// Returns the steps an exported transcription loop runs within `limits`: an encode step that reads the clip, and the decoder's steps, choosing tokens as `generation` asks.
-    /// Whisper keeps only `generation`'s sampling and otherwise chooses as its own generation config says; a transducer returns an error.
+    /// Whisper keeps only `generation`'s sampling and otherwise chooses as its own generation config says; a transducer and Voxtral return an error.
     fn loop_steps(
         &self,
         limits: &LoopLimits,

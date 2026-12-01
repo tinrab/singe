@@ -1,4 +1,4 @@
-//! Profiles a text-generation snapshot's decoding step on the GPU through CUPTI, and prints each kernel's share of the GPU's time, the largest first: `--snapshot DIR`, `--steps N`, `--type f16|f32` in place of BF16, `--eager` for the step the model runs without compiling, `--tune` and the other tuning flags `generate` takes to compile it with the records tuning that step gives, `--library NAME` for each library it may call, every one if none is named, both for Llama, Qwen3, and Qwen3.5, and `--prompt N` to profile a prompt of `N` tokens from an empty cache in place of a one-token step.
+//! Profiles a text-generation snapshot's decoding step on the GPU through CUPTI, and prints each kernel's share of the GPU's time, the largest first: `--snapshot DIR`, `--steps N`, `--type f16|f32` in place of BF16, `--quantize fp8|int8|int4` to round a dense checkpoint's decoder weights, `--eager` for the step the model runs without compiling, `--tune` and the other tuning flags `generate` takes to compile it with the records tuning that step gives, `--library NAME` for each library it may call, every one if none is named, both for Llama, Qwen3, and Qwen3.5, and `--prompt N` to profile a prompt of `N` tokens from an empty cache in place of a one-token step.
 
 mod support;
 
@@ -13,7 +13,7 @@ use singe::{
     nn::{DecoderModel, Model},
 };
 use singe_model::{
-    LoadOptions, Source,
+    Source,
     format::Loader,
     head::CausalLm,
     model::{
@@ -82,7 +82,7 @@ fn main() -> Result<()> {
     let prompt_length = arguments.parsed::<usize>("prompt")?;
     let tokens = prompt_length.unwrap_or(1);
     let source = Source::open(arguments.snapshot())?;
-    let options = LoadOptions::new(arguments.device(), data_type);
+    let options = arguments.load_options(data_type)?;
     let tuning = arguments.tuning()?;
     let mut decoder = if tuning.is_some() || arguments.value("library").is_some() {
         let libraries = arguments.libraries()?;

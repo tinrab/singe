@@ -9,7 +9,8 @@ use std::{
 use serde::{Deserialize, Serialize};
 use singe::{DataType, Device};
 use singe_model::{
-    Source, function::DimensionRange, processor::video::VideoDecoder, tune::TuneConfig,
+    Source, function::DimensionRange, processor::video::VideoDecoder, quantization::Quantize,
+    tune::TuneConfig,
 };
 use toml::de::Error as TomlError;
 
@@ -120,6 +121,8 @@ pub struct ModelConfig {
     /// The type the weights load in.
     #[serde(default)]
     pub data_type: DataTypeChoice,
+    /// What a dense snapshot's decoder weights are rounded to as they load: `fp8`, `int8`, or `int4`.
+    pub quantize: Option<Quantize>,
     /// `cuda`, `cuda:N`, or `cpu`, `cuda:0` by default.
     #[serde(default = "default_device")]
     pub device: String,
@@ -187,6 +190,7 @@ impl ModelConfig {
             name: None,
             task: None,
             data_type: DataTypeChoice::default(),
+            quantize: None,
             device: default_device(),
             eager: false,
             max_model_len: None,
@@ -246,6 +250,7 @@ impl ModelConfig {
                 self.data_type != DataTypeChoice::Auto && !snapshot,
                 "snapshot",
             ),
+            ("quantize", self.quantize.is_some() && !snapshot, "snapshot"),
             ("eager", self.eager && !snapshot, "snapshot"),
             (
                 "max_model_len",

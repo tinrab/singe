@@ -177,6 +177,15 @@ VIDEOMAE = "MCG-NJU/videomae-base-finetuned-kinetics"
 VIT = "google/vit-base-patch16-224"
 VJEPA2 = "facebook/vjepa2-vitl-fpc16-256-ssv2"
 VJEPA2_BASE = "facebook/vjepa2-vitl-fpc64-256"
+# The `transformers` shards only; the repository also holds Mistral's `consolidated.safetensors`, the same weights again.
+VOXTRAL = { repository = "mistralai/Voxtral-Mini-3B-2507", files = [
+    "*.json",
+    "model-*.safetensors",
+] }
+VOXTRAL_FP8 = { repository = "RedHatAI/Voxtral-Mini-3B-2507-FP8-dynamic", files = [
+    "*.json",
+    "model*.safetensors",
+] }
 WAV2VEC2 = "facebook/wav2vec2-base-960h"
 WHISPER = "openai/whisper-tiny"
 XLM_ROBERTA = "FacebookAI/xlm-roberta-base"

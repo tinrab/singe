@@ -1,7 +1,8 @@
 //! The tokenizers `transformers` converts a snapshot's slow-tokenizer files to when it has no `tokenizer.json`: BERT's `WordPiece` from `vocab.txt`, CLIP's and `RoBERTa`'s byte-level BPE from `vocab.json` and `merges.txt`, and `XLM-RoBERTa`'s Unigram from `sentencepiece.bpe.model`.
 //! ESM's `vocab.txt` is no `WordPiece` vocabulary, so it builds the tokenizer `EsmTokenizer` tokenizes as, and `BigBird`'s `spiece.model` the one `BigBirdTokenizer` builds.
+//! Mistral's `tekken.json` becomes the byte-level BPE tokenizer `transformers`' `MistralConverter` builds.
 
-use std::{fs, str::FromStr};
+use std::{collections::HashMap, fs, str::FromStr};
 
 use serde_json::{Map, Value, json};
 use tokenizers::Tokenizer;
@@ -24,7 +25,9 @@ pub(crate) fn convert(source: &Source) -> Result<Tokenizer> {
             (model_type.as_deref() == Some("big_bird")).then(|| "BigBirdTokenizer".to_owned())
         })
         .unwrap_or_default();
-    if source.has("vocab.txt") && class == "EsmTokenizer" {
+    if source.has("tekken.json") {
+        tekken(source)
+    } else if source.has("vocab.txt") && class == "EsmTokenizer" {
         esm(source)
     } else if source.has("vocab.txt") {
         wordpiece(source)
@@ -36,7 +39,7 @@ pub(crate) fn convert(source: &Source) -> Result<Tokenizer> {
         big_bird(source)
     } else {
         Err(Error::unsupported(
-            "a snapshot without tokenizer.json, vocab.txt, merges.txt, sentencepiece.bpe.model, or BigBird's spiece.model",
+            "a snapshot without tokenizer.json, tekken.json, vocab.txt, merges.txt, sentencepiece.bpe.model, or BigBird's spiece.model",
         ))
     }
 }
@@ -407,6 +410,139 @@ fn big_bird(source: &Source) -> Result<Tokenizer> {
         "model": {"type": "Unigram", "unk_id": id(unknown)?, "vocab": vocabulary, "byte_fallback": false},
     });
     build(&tokenizer, "build BigBird's tokenizer from spiece.model")
+}
+
+fn tekken(source: &Source) -> Result<Tokenizer> {
+    let file: Value = source.json("tekken.json")?;
+    let invalid = |what: &str| Error::unsupported(format!("a tekken.json {what}"));
+    let config = &file["config"];
+    let pattern = config["pattern"]
+        .as_str()
+        .ok_or_else(|| invalid("without a pattern"))?;
+    let mut specials = file["special_tokens"]
+        .as_array()
+        .ok_or_else(|| invalid("without special_tokens"))?
+        .iter()
+        .map(|entry| Some((entry["rank"].as_u64()?, entry["token_str"].as_str()?)))
+        .collect::<Option<Vec<_>>>()
+        .ok_or_else(|| invalid("with a special token that has no rank or text"))?;
+    specials.sort_unstable();
+    if !specials
+        .iter()
+        .enumerate()
+        .all(|(index, (rank, _))| usize::try_from(*rank).is_ok_and(|rank| rank == index))
+    {
+        return Err(invalid(
+            "whose special tokens' ranks are not 0, 1, 2, and so on",
+        ));
+    }
+
+    let special_count = config["default_num_special_tokens"]
+        .as_u64()
+        .and_then(|count| usize::try_from(count).ok())
+        .unwrap_or(specials.len());
+    let special_tokens = specials
+        .iter()
+        .map(|(_, token)| (*token).to_owned())
+        .chain((specials.len()..special_count).map(|id| format!("<SPECIAL_{id}>")))
+        .collect::<Vec<_>>();
+    let entries = file["vocab"]
+        .as_array()
+        .ok_or_else(|| invalid("without a vocab"))?;
+    // The padded tail of the vocabulary past `default_vocab_size` is dropped, as `mistral_common` drops it.
+    let kept = config["default_vocab_size"]
+        .as_u64()
+        .and_then(|size| usize::try_from(size).ok())
+        .map_or(entries.len(), |size| {
+            size.saturating_sub(special_count).min(entries.len())
+        });
+    let tokens = entries[..kept]
+        .iter()
+        .map(|entry| entry["token_bytes"].as_str().and_then(base64::decode))
+        .collect::<Option<Vec<_>>>()
+        .ok_or_else(|| invalid("with a token that is not base64"))?;
+    let ranks = tokens
+        .iter()
+        .enumerate()
+        .map(|(rank, token)| (token.as_slice(), rank))
+        .collect::<HashMap<_, _>>();
+    let alphabet = byte_alphabet();
+    let spell = |bytes: &[u8]| -> String {
+        bytes
+            .iter()
+            .map(|&byte| alphabet[usize::from(byte)])
+            .collect()
+    };
+    let mut vocabulary = tokens
+        .iter()
+        .enumerate()
+        .map(|(rank, token)| (spell(token), json!(rank + special_count)))
+        .collect::<Map<_, _>>();
+    for (id, token) in special_tokens.iter().enumerate() {
+        vocabulary.insert(token.clone(), json!(id));
+    }
+
+    // Each token's merges are the splits into two tokens, by the ranks of the left then the right piece; tokens come in rank order, as `MistralConverter` sorts them.
+    let mut merges = Vec::new();
+    for token in tokens.iter().filter(|token| token.len() > 1) {
+        let mut splits = (1..token.len())
+            .filter_map(|index| {
+                let (left, right) = token.split_at(index);
+                Some((*ranks.get(left)?, *ranks.get(right)?, left, right))
+            })
+            .collect::<Vec<_>>();
+        splits.sort_unstable_by_key(|&(left, right, ..)| (left, right));
+        merges.extend(
+            splits
+                .into_iter()
+                .map(|(.., left, right)| vec![spell(left), spell(right)]),
+        );
+    }
+
+    let added = special_tokens
+        .iter()
+        .enumerate()
+        .map(|(id, token)| added_token(id, token, false))
+        .collect::<Vec<_>>();
+    let mut model = bpe_model(None, "", &vocabulary, &merges);
+    model["ignore_merges"] = json!(true);
+    let tokenizer = json!({
+        "version": "1.0",
+        "added_tokens": added,
+        "normalizer": null,
+        "pre_tokenizer": {
+            "type": "Sequence",
+            "pretokenizers": [
+                {"type": "Split", "pattern": {"Regex": pattern}, "behavior": "Isolated", "invert": false},
+                {"type": "ByteLevel", "add_prefix_space": false, "trim_offsets": true, "use_regex": false},
+            ],
+        },
+        "post_processor": {"type": "ByteLevel", "add_prefix_space": true, "trim_offsets": false, "use_regex": true},
+        "decoder": {"type": "ByteLevel", "add_prefix_space": true, "trim_offsets": true, "use_regex": true},
+        "model": model,
+    });
+    build(&tokenizer, "build Mistral's tokenizer from tekken.json")
+}
+
+/// Returns the characters GPT-2's byte-level encoding spells each byte with, by byte (`bytes_to_unicode`).
+pub(crate) fn byte_alphabet() -> Vec<char> {
+    let printable = |byte: u32| {
+        (u32::from(b'!')..=u32::from(b'~')).contains(&byte)
+            || (0xA1..=0xAC).contains(&byte)
+            || (0xAE..=0xFF).contains(&byte)
+    };
+    let mut next = 256;
+    (0..256_u32)
+        .map(|byte| {
+            let code = if printable(byte) {
+                byte
+            } else {
+                next += 1;
+                next - 1
+            };
+            char::from_u32(code).unwrap_or_default()
+        })
+        .collect()
 }
 
 /// Returns the id `vocabulary`, read from `file`, gives `token`, or an error naming `file` if it has none.

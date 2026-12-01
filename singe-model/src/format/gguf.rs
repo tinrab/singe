@@ -24,6 +24,7 @@ use crate::{
     Format, Source,
     error::{Error, Result},
     format::safetensors_files,
+    processor::conversion::byte_alphabet,
 };
 
 /// The architectures Singe reads from GGUF files, by their `general.architecture`, which is also their `transformers` model type, and the class of each.
@@ -412,27 +413,6 @@ fn tokenizer_config(header: &GgufHeader, tokens: &[String]) -> Value {
         "pad_token": token("padding_token_id"),
         "add_bos_token": header.get("tokenizer.ggml.add_bos_token").and_then(GgufValue::as_bool).unwrap_or(false),
     })
-}
-
-/// Returns the characters GPT-2's byte-level encoding spells each byte with, by byte (`bytes_to_unicode`).
-fn byte_alphabet() -> Vec<char> {
-    let printable = |byte: u32| {
-        (u32::from(b'!')..=u32::from(b'~')).contains(&byte)
-            || (0xA1..=0xAC).contains(&byte)
-            || (0xAE..=0xFF).contains(&byte)
-    };
-    let mut next = 256;
-    (0..256_u32)
-        .map(|byte| {
-            let code = if printable(byte) {
-                byte
-            } else {
-                next += 1;
-                next - 1
-            };
-            char::from_u32(code).unwrap_or_default()
-        })
-        .collect()
 }
 
 /// Writes the `transformers` snapshot `source`, a dense Llama, Qwen2 or Qwen3 model, as a GGUF file at `output`: its matrices in `matrices` (`F16`, `BF16` or `Q8_0`), its norms in `F32`, and its config and tokenizer as the metadata llama.cpp reads.

@@ -1,0 +1,108 @@
+{
+  "cases": [
+    {
+      "name": "transcription",
+      "snapshot": "VOXTRAL",
+      "task": "automatic-speech-recognition",
+      "data_type": "bf16",
+      "quantize": "fp8",
+      "inputs": ["media/clip.wav"],
+      "parameters": {
+        "language": "en",
+        "max_new_tokens": 128
+      },
+      "expected": [
+        {
+          "text": "Nor is Mr. Quilter's manner less interesting than his matter."
+        }
+      ]
+    },
+    {
+      "name": "detected",
+      "snapshot": "VOXTRAL",
+      "task": "automatic-speech-recognition",
+      "data_type": "bf16",
+      "quantize": "fp8",
+      "inputs": ["media/clip.wav"],
+      "parameters": {
+        "max_new_tokens": 128
+      },
+      "expected": [
+        {
+          "text": "Nor is Mr. Quilter's manner less interesting than his matter."
+        }
+      ]
+    },
+    {
+      "name": "long",
+      "snapshot": "VOXTRAL",
+      "task": "automatic-speech-recognition",
+      "data_type": "bf16",
+      "quantize": "fp8",
+      "inputs": ["media/clip-long.wav"],
+      "parameters": {
+        "language": "en",
+        "max_new_tokens": 256
+      },
+      "expected": [
+        {
+          "text": "Nor is Mr. Quilter's manner less interesting than his matter. Nor is Mr. Quilter's manner less interesting than his matter. Nor is Mr. Quilter's manner less interesting than his matter. Nor is Mr. Quilter's manner less interesting than his matter. Nor is Mr. Quilter's manner less interesting than his matter. Nor is Mr. Quilter's manner less interesting than his matter. Nor is Mr. Quilter's manner less interesting than his matter. Nor is Mr. Quilter's manner less interesting than his matter. Nor is Mr. Quilter's manner less interesting than his matter."
+        }
+      ]
+    },
+    {
+      "name": "int4",
+      "snapshot": "VOXTRAL",
+      "task": "automatic-speech-recognition",
+      "data_type": "bf16",
+      "quantize": "int4",
+      "inputs": ["media/clip.wav"],
+      "parameters": {
+        "language": "en",
+        "max_new_tokens": 128
+      },
+      "expected": [
+        {
+          "text": "Nor is Mr. Quilter's manner less interesting than his matter."
+        }
+      ]
+    },
+    {
+      "name": "instructed",
+      "snapshot": "VOXTRAL",
+      "task": "audio-text-to-text",
+      "data_type": "bf16",
+      "quantize": "fp8",
+      "inputs": [
+        {
+          "audio": "media/clip.wav",
+          "text": "What is the name of the person mentioned in the clip?"
+        }
+      ],
+      "parameters": {
+        "max_new_tokens": 64
+      },
+      "expected": [
+        {
+          "generated_text": "The name of the person mentioned in the clip is Mr. Quilter."
+        }
+      ]
+    },
+    {
+      "name": "stored_fp8",
+      "snapshot": "VOXTRAL_FP8",
+      "task": "automatic-speech-recognition",
+      "data_type": "bf16",
+      "inputs": ["media/clip.wav"],
+      "parameters": {
+        "language": "en",
+        "max_new_tokens": 128
+      },
+      "expected": [
+        {
+          "text": "Nor is Mr. Quilter's manner less interesting than his matter."
+        }
+      ]
+    }
+  ]
+}
