@@ -17,7 +17,7 @@ use singe::{
 };
 use singe_model::{
     Source,
-    export::cuda::{ExportOptions, export},
+    export::cuda::{ExportOptions, WeightsFile, export},
     format::transformers::classifier_config,
     processor::{audio::Audio, image::Image, text::TextTokenizer},
     task::Task,
@@ -37,6 +37,7 @@ pub fn run(case: &Case, snapshot: &Path, directory: &Path) -> Result<(bool, Vec<
     let mut options = ExportOptions::new(architecture);
     options.multiprocessors = device_multiprocessors(DEVICE);
     options.data_type = case.data_type;
+    options.weights = WeightsFile::Written;
     let task = match case.task.as_str() {
         "text-classification" => {
             options.sequence_length = LENGTH;

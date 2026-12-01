@@ -70,6 +70,10 @@ pub enum ProgramError {
         found: usize,
         expected: usize,
     },
+    #[error(
+        "{directory} has no model.weights, where the manifest records {expected} bytes of weights"
+    )]
+    MissingWeights { directory: PathBuf, expected: usize },
     #[error("{entry} returned {status} with status word {word} in {directory}: {failure}")]
     Status {
         entry: String,
@@ -278,16 +282,29 @@ fn manifest_value(value: &Value, output_names: &[String]) -> Result<ProgramValue
     })
 }
 
-fn read_weights(directory: &Path, manifest: &Value) -> Result<Vec<u8>, ProgramError> {
-    let weights = match fs::read(directory.join("model.weights")) {
-        Ok(weights) => weights,
-        Err(error) if error.kind() == io::ErrorKind::NotFound => Vec::new(),
-        Err(error) => return Err(error.into()),
-    };
+fn read_weights(
+    directory: &Path,
+    manifest: &Value,
+    held: Option<Arc<Vec<u8>>>,
+) -> Result<Arc<Vec<u8>>, ProgramError> {
     let expected = manifest["weights_bytes"]
         .as_u64()
         .and_then(|bytes| usize::try_from(bytes).ok())
         .ok_or_else(|| Error::invalid_argument("manifest weights_bytes"))?;
+    let weights = match held {
+        Some(weights) => weights,
+        None => match fs::read(directory.join("model.weights")) {
+            Ok(weights) => Arc::new(weights),
+            Err(error) if error.kind() == io::ErrorKind::NotFound && expected > 0 => {
+                return Err(ProgramError::MissingWeights {
+                    directory: directory.to_owned(),
+                    expected,
+                });
+            }
+            Err(error) if error.kind() == io::ErrorKind::NotFound => Arc::default(),
+            Err(error) => return Err(error.into()),
+        },
+    };
     if weights.len() != expected {
         return Err(ProgramError::Weights {
             directory: directory.to_owned(),
@@ -660,14 +677,25 @@ impl CompiledProgram {
         directory: PathBuf,
     ) -> Result<Self, ProgramError> {
         program.write_to(&directory, "model")?;
-        Self::load(directory, FileRetention::Removed)
+        Self::load(directory, FileRetention::Removed, None)
     }
 
     pub fn open(directory: PathBuf) -> Result<Self, ProgramError> {
-        Self::load(directory, FileRetention::Kept)
+        Self::load(directory, FileRetention::Kept, None)
     }
 
-    fn load(directory: PathBuf, files: FileRetention) -> Result<Self, ProgramError> {
+    pub fn open_with_weights(
+        directory: PathBuf,
+        weights: Arc<Vec<u8>>,
+    ) -> Result<Self, ProgramError> {
+        Self::load(directory, FileRetention::Kept, Some(weights))
+    }
+
+    fn load(
+        directory: PathBuf,
+        files: FileRetention,
+        weights: Option<Arc<Vec<u8>>>,
+    ) -> Result<Self, ProgramError> {
         let manifest = read_manifest(&directory, "model")?;
         let set = manifest["steps"].as_array();
         let steps = match set {
@@ -689,7 +717,7 @@ impl CompiledProgram {
             }
         }
 
-        let weights = read_weights(&directory, &manifest)?;
+        let weights = read_weights(&directory, &manifest, weights)?;
         let steps = steps
             .into_iter()
             .map(|(name, step)| ProgramInterface::read(name, &step))
@@ -700,7 +728,7 @@ impl CompiledProgram {
             built: Arc::new(Built {
                 steps,
                 library,
-                weights: Arc::new(weights),
+                weights,
                 directory,
                 files,
             }),

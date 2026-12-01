@@ -245,6 +245,12 @@ impl CudaProgram {
     //
     // Returns an error if rendering fails or a file cannot be written.
     pub fn write_to(&self, directory: impl AsRef<Path>, prefix: &str) -> Result<()> {
+        let directory = directory.as_ref();
+        let weights = self.write_code_to(directory, prefix)?;
+        write_weights(directory, prefix, &weights)
+    }
+
+    pub fn write_code_to(&self, directory: impl AsRef<Path>, prefix: &str) -> Result<Vec<u8>> {
         let files = self.render(prefix)?;
         let directory = directory.as_ref();
         fs::create_dir_all(directory)?;
@@ -265,8 +271,9 @@ impl CudaProgram {
             }
         }
 
-        replace_weights(directory, prefix, &files.weights)?;
-        remove_built(directory, prefix)
+        remove_if_present(&directory.join(weights_file(prefix)))?;
+        remove_built(directory, prefix)?;
+        Ok(files.weights)
     }
 }
 
@@ -277,6 +284,12 @@ impl CudaProgramSet {
     //
     // Returns an error if rendering fails or a file cannot be written.
     pub fn write_to(&self, directory: impl AsRef<Path>, prefix: &str) -> Result<()> {
+        let directory = directory.as_ref();
+        let weights = self.write_code_to(directory, prefix)?;
+        write_weights(directory, prefix, &weights)
+    }
+
+    pub fn write_code_to(&self, directory: impl AsRef<Path>, prefix: &str) -> Result<Vec<u8>> {
         let rendered = self.render(prefix)?;
         let directory = directory.as_ref();
         fs::create_dir_all(directory)?;
@@ -290,18 +303,21 @@ impl CudaProgramSet {
             fs::write(directory.join(name), contents)?;
         }
 
-        replace_weights(directory, prefix, &rendered.weights)?;
-        remove_built(directory, prefix)
+        remove_if_present(&directory.join(weights_file(prefix)))?;
+        remove_built(directory, prefix)?;
+        Ok(rendered.weights)
     }
 }
 
-fn replace_weights(directory: &Path, prefix: &str, weights: &[u8]) -> Result<()> {
-    let path = directory.join(format!("{prefix}.weights"));
-    if weights.is_empty() {
-        return remove_if_present(&path);
+fn weights_file(prefix: &str) -> String {
+    format!("{prefix}.weights")
+}
+
+fn write_weights(directory: &Path, prefix: &str, weights: &[u8]) -> Result<()> {
+    if !weights.is_empty() {
+        fs::write(directory.join(weights_file(prefix)), weights)?;
     }
 
-    fs::write(path, weights)?;
     Ok(())
 }
 

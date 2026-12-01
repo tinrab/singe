@@ -29,7 +29,7 @@ use singe_model::{
     Source,
     export::{
         cuda::{
-            self as cuda_export, ExportKind,
+            self as cuda_export, ExportKind, WeightsFile,
             file::{Build, FileExport, FileExported, export_file, export_snapshot},
         },
         onnx as onnx_export,
@@ -103,7 +103,7 @@ pub struct ExportArguments {
     data_type: Option<ExportType>,
     /// `--target onnx`: weights in `model.onnx` or beside it.
     #[arg(long, value_enum)]
-    weights: Option<WeightPlacementArgument>,
+    weight_placement: Option<WeightPlacementArgument>,
     /// Fixes a named dimension, as `batch_size=8`; several values, as `sequence_length=128,512`, export a step per combination.
     #[arg(long = "dim", value_parser = parse_dim)]
     dims: Vec<(String, Vec<i64>)>,
@@ -135,6 +135,9 @@ struct OutputArguments {
     /// Writes into an output directory that is not empty.
     #[arg(long)]
     force: bool,
+    /// `--target cuda`: writes the weights to `model.weights`, which running the program reads.
+    #[arg(long)]
+    weights: bool,
     /// Builds `libmodel.so` and the runner with nvcc.
     #[arg(long)]
     build: bool,
@@ -443,7 +446,13 @@ fn export_onnx(arguments: &ExportArguments) -> Result<()> {
         bail!("the generation options apply to --target cuda for generating models");
     }
 
-    let weights = match arguments.weights {
+    if arguments.output.weights {
+        bail!(
+            "--weights applies to --target cuda; --weight-placement places an ONNX file's weights"
+        );
+    }
+
+    let weights = match arguments.weight_placement {
         None => WeightPlacement::Automatic,
         Some(WeightPlacementArgument::Inline) => WeightPlacement::Inline,
         Some(WeightPlacementArgument::Beside) => WeightPlacement::Beside,
@@ -530,8 +539,8 @@ enum ExportInput<'a> {
 }
 
 fn export_cuda(arguments: &ExportArguments) -> Result<()> {
-    if arguments.weights.is_some() {
-        bail!("--weights applies to --target onnx");
+    if arguments.weight_placement.is_some() {
+        bail!("--weight-placement applies to --target onnx");
     }
 
     let device = Device::Cuda(arguments.device);
@@ -544,6 +553,11 @@ fn export_cuda(arguments: &ExportArguments) -> Result<()> {
         libraries: libraries(arguments.libraries.as_deref())?,
         fusion: !arguments.no_fusion,
         state_functions: arguments.state_functions,
+        weights: if arguments.output.weights {
+            WeightsFile::Written
+        } else {
+            WeightsFile::Omitted
+        },
         tuning: arguments.tune.config().get_enabled()?,
         timed_runs: arguments.output.time,
         build: if arguments.output.check {
@@ -684,6 +698,7 @@ fn export_loop(
     options.libraries = file.libraries;
     options.fusion = file.fusion;
     options.state_functions = file.state_functions;
+    options.weights = file.weights;
     options.tuning = file.tuning;
     options.check = file.build == Build::Check;
     if let Some(choice) = arguments.data_type {

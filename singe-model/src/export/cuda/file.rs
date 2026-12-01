@@ -3,6 +3,7 @@ use std::{
     env, fmt, fs, iter,
     path::{self, Path},
     process,
+    sync::Arc,
     time::Duration,
 };
 
@@ -22,7 +23,9 @@ use singe::{
 use crate::{
     error::{Error, Result},
     export::{
-        Compared, compare, matched_lines,
+        Compared, compare,
+        cuda::WeightsFile,
+        matched_lines,
         onnx::{self, ExportOptions},
     },
     function::{
@@ -45,6 +48,7 @@ pub struct FileExport {
     pub libraries: Vec<Library>,
     pub fusion: bool,
     pub state_functions: bool,
+    pub weights: WeightsFile,
     pub tuning: Option<TuneConfig>,
     pub timed_runs: Option<usize>,
     pub build: Build,
@@ -214,7 +218,8 @@ fn export_imported(
     }
 
     fs::create_dir_all(output).map_err(Error::io(output))?;
-    let steps = write_program(&imported, &step_graphs, &export, output)?;
+    let WrittenProgram { steps, held } =
+        write_program(&imported, &step_graphs, &export, output, options.weights)?;
     let manifest = ExportManifest {
         source,
         task: task.map(|task| task.id().to_owned()),
@@ -233,11 +238,11 @@ fn export_imported(
     let timing = options
         .timed_runs
         .filter(|_| options.build != Build::Write)
-        .map(|runs| time_program(output, &step_graphs, runs));
+        .map(|runs| time_program(output, held.clone(), &step_graphs, runs));
     let checks = match options.build {
         Build::Write => Vec::new(),
         Build::Library | Build::Check => {
-            let function = program::open(output)?;
+            let function = program::open(output, held)?;
             if imported.len() == 1 {
                 build_written_runner(output, "model")?;
             }
@@ -314,10 +319,14 @@ const UNTIMED_RUNS: usize = 20;
 
 fn time_program(
     output: &Path,
+    held: Option<Arc<Vec<u8>>>,
     step_graphs: &[(Graph, HashMap<String, Tensor>)],
     runs: usize,
 ) -> Result<ProgramTiming> {
-    let program = CompiledProgram::open(output.to_owned())?;
+    let program = match held {
+        Some(weights) => CompiledProgram::open_with_weights(output.to_owned(), weights)?,
+        None => CompiledProgram::open(output.to_owned())?,
+    };
     let ([step], [(_, inputs)]) = (program.steps(), step_graphs) else {
         return Err(Error::unsupported("timing a program of several steps"));
     };
@@ -336,12 +345,18 @@ fn time_program(
     ProgramTiming::of(instance.timed_runs(&operands, runs)?)
 }
 
+struct WrittenProgram {
+    steps: Vec<Step>,
+    held: Option<Arc<Vec<u8>>>,
+}
+
 fn write_program(
     imported: &[Imported],
     step_graphs: &[(Graph, HashMap<String, Tensor>)],
     export: &CudaExport,
     output: &Path,
-) -> Result<Vec<Step>> {
+    weights: WeightsFile,
+) -> Result<WrittenProgram> {
     let mut steps = imported
         .iter()
         .map(|imported| imported.step.clone())
@@ -353,8 +368,14 @@ fn write_program(
     if let [graph] = graphs.as_slice() {
         let program = export.export(graph)?;
         order(&mut steps[0], &program.inputs, &program.outputs)?;
-        program.write_to(output, "model")?;
-        return Ok(steps);
+        let held = match weights {
+            WeightsFile::Written => {
+                program.write_to(output, "model")?;
+                None
+            }
+            WeightsFile::Omitted => Some(Arc::new(program.write_code_to(output, "model")?)),
+        };
+        return Ok(WrittenProgram { steps, held });
     }
 
     let named = steps
@@ -372,8 +393,14 @@ fn write_program(
         order(step, &entry.program.inputs, &entry.program.outputs)?;
     }
 
-    set.write_to(output, "model")?;
-    Ok(steps)
+    let held = match weights {
+        WeightsFile::Written => {
+            set.write_to(output, "model")?;
+            None
+        }
+        WeightsFile::Omitted => Some(Arc::new(set.write_code_to(output, "model")?)),
+    };
+    Ok(WrittenProgram { steps, held })
 }
 
 fn order(step: &mut Step, inputs: &[ProgramValue], outputs: &[ProgramValue]) -> Result<()> {

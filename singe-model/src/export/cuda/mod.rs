@@ -69,6 +69,7 @@ pub struct ExportOptions {
     pub fusion: bool,
     /// Whether a program of one step gets functions that read and replace each state tensor.
     pub state_functions: bool,
+    pub weights: WeightsFile,
     /// Tunes the programs' choices on the local GPU, or reads records that did, with each step's captured inputs; `None` takes the lowering's own choices.
     pub tuning: Option<TuneConfig>,
     /// Builds each program and runs each step that kept its output on the inputs it was captured on, comparing what it gives with what Singe computed.
@@ -94,6 +95,7 @@ impl ExportOptions {
             image_patches: None,
             fusion: true,
             state_functions: false,
+            weights: WeightsFile::Omitted,
             tuning: None,
             check: false,
         }
@@ -124,6 +126,13 @@ impl ExportOptions {
             prompt: check_prompt(source),
         }
     }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum WeightsFile {
+    Written,
+    #[default]
+    Omitted,
 }
 
 /// What kind of program an export wrote, and the files that run it, each of which `model.json` or its own manifest says how to build.
@@ -164,8 +173,14 @@ impl Program {
         }
     }
 
-    /// Writes this program under its prefix in `directory`, and when `check` asks, builds it elsewhere and compares what each step gives on its captured inputs with what Singe computed.
-    fn write(self, export: CudaExport, directory: &Path, check: bool) -> Result<Vec<Compared>> {
+    /// Writes this program under its prefix in `directory`, with its weights when `weights` is [`WeightsFile::Written`], and when `check` asks, builds it elsewhere and compares what each step gives on its captured inputs with what Singe computed.
+    fn write(
+        self,
+        export: CudaExport,
+        directory: &Path,
+        weights: WeightsFile,
+        check: bool,
+    ) -> Result<Vec<Compared>> {
         let scratch = || {
             env::temp_dir().join(format!(
                 "singe-export-check-{}-{}",
@@ -176,7 +191,11 @@ impl Program {
         let compiled = match (self.decoding, self.steps.as_slice()) {
             (None, [step]) => {
                 let program = export.export(&step.graph)?;
-                program.write_to(directory, self.prefix)?;
+                if weights == WeightsFile::Written {
+                    program.write_to(directory, self.prefix)?;
+                } else {
+                    program.write_code_to(directory, self.prefix)?;
+                }
                 check
                     .then(|| CompiledProgram::create_in(&program, scratch()))
                     .transpose()?
@@ -191,7 +210,11 @@ impl Program {
                     .map(|step| (step.name, &step.graph))
                     .collect::<Vec<_>>();
                 let set = export.export_steps(&named)?;
-                set.write_to(directory, self.prefix)?;
+                if weights == WeightsFile::Written {
+                    set.write_to(directory, self.prefix)?;
+                } else {
+                    set.write_code_to(directory, self.prefix)?;
+                }
                 check
                     .then(|| CompiledProgram::create_set_in(&set, scratch()))
                     .transpose()?
@@ -335,7 +358,7 @@ pub fn export(
             export = export.with_tuning_records(records.clone());
         }
 
-        comparisons.extend(program.write(export, directory, options.check)?);
+        comparisons.extend(program.write(export, directory, options.weights, options.check)?);
     }
 
     Ok(Exported {

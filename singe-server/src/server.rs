@@ -319,7 +319,7 @@ fn load_external(
 
 #[cfg(feature = "cuda_13_4")]
 fn open_program(directory: &Path) -> singe_model::Result<Arc<dyn TensorFunction>> {
-    program::open(directory)
+    program::open(directory, None)
 }
 
 #[cfg(not(feature = "cuda_13_4"))]

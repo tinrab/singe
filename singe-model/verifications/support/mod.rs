@@ -30,7 +30,10 @@ use singe::{
 use singe_model::{
     LoadOptions, Source,
     export::{
-        cuda::file::{Build, FileExport, export_snapshot},
+        cuda::{
+            WeightsFile,
+            file::{Build, FileExport, export_snapshot},
+        },
         onnx::{self as onnx_export, ExportOptions},
     },
     function::{self, DimensionRange, Shapes, program},
@@ -435,6 +438,7 @@ fn run_cuda<R: Runner>(
         libraries: Library::ALL.to_vec(),
         fusion: true,
         state_functions: false,
+        weights: WeightsFile::Written,
         timed_runs: None,
         tuning: Some(TuneConfig {
             enabled: true,
@@ -453,7 +457,7 @@ fn run_cuda<R: Runner>(
         &directory,
         &options,
     )?;
-    let source = Source::open(snapshot)?.with_function(program::open(&directory)?);
+    let source = Source::open(snapshot)?.with_function(program::open(&directory, None)?);
     run::<R>(case, source, label)
 }
 

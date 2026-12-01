@@ -49,9 +49,12 @@ impl StepRunner for ProgramRunner {
     }
 }
 
-pub fn open(directory: &Path) -> Result<Arc<dyn TensorFunction>> {
+pub fn open(directory: &Path, weights: Option<Arc<Vec<u8>>>) -> Result<Arc<dyn TensorFunction>> {
     let manifest = ExportManifest::read(directory)?;
-    let program = CompiledProgram::open(directory.to_owned())?;
+    let program = match weights {
+        Some(weights) => CompiledProgram::open_with_weights(directory.to_owned(), weights)?,
+        None => CompiledProgram::open(directory.to_owned())?,
+    };
     if program.steps().len() != manifest.steps.len() {
         return Err(Error::invalid(format!(
             "a program of {} steps, where {} lists {}",

@@ -143,10 +143,10 @@ The measurements are saved to `tuning.json`, which `--tune-records` reuses in la
 
 ### CUDA C++
 
-`--target cuda` writes the program, with its weights in a file beside it:
+`--target cuda` writes the program's source, and `--weights` writes its weights beside it, to `model.weights`:
 
 ```sh
-singe export --target cuda --model Qwen/Qwen3.5-0.8B --task text-generation --output qwen-cuda --build --check
+singe export --target cuda --model Qwen/Qwen3.5-0.8B --task text-generation --output qwen-cuda --weights --build --check
 ```
 
 `--build` compiles the program with `nvcc`, and `--check` compares its outputs with Singe's.
