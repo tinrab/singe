@@ -81,6 +81,8 @@ pub enum ServerError {
     /// Two models share a name.
     #[error(transparent)]
     Duplicate(#[from] DuplicateModel),
+    #[error(transparent)]
+    Snapshot(Box<singe_model::Error>),
     /// A text generator's configured limits do not fit together.
     #[error("model {name}'s limits")]
     TextLimits {
@@ -151,7 +153,11 @@ pub fn load_model(config: &ModelConfig) -> Result<ServedModel, ServerError> {
         }
     };
     let model_error = |error: singe_model::Error| failed(error_chain(&error));
-    let source = Source::find(model).map_err(model_error)?;
+    // A snapshot that cannot be found names the model already, which is the served name when no other is given.
+    let source = Source::find(model).map_err(|error| match config.name {
+        Some(_) => model_error(error),
+        None => ServerError::Snapshot(Box::new(error)),
+    })?;
     let task = config
         .task
         .as_deref()

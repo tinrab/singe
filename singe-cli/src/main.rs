@@ -18,7 +18,7 @@ use crate::{
     serve::ServeArguments,
 };
 
-/// Command-line tools for Singe models.
+/// The command-line tool of Singe.
 #[derive(Parser)]
 #[command(name = "singe", version)]
 struct Cli {
@@ -28,23 +28,31 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Serves models over HTTP, from the command line or a config file.
+    /// Serve models over HTTP with OpenAI-compatible endpoints.
+    ///
+    /// Takes models from the command line, a config file, or both.
     Serve(Box<ServeArguments>),
-    /// Writes a model's vectors of texts, images, videos, and audio to standard output, in the order the command line gives them.
+    /// Compute embeddings of texts, images, videos, and audio files.
+    ///
+    /// Writes one vector per input to standard output, in the order the command line gives them.
     Embed(Box<EmbedArguments>),
-    /// Writes a model as a CUDA C++ program, autotuned with `--tune`, or a snapshot as an ONNX file.
+    /// Export a model as a CUDA C++ program or an ONNX file.
+    ///
+    /// `--tune` keeps the fastest kernels measured on the local GPU.
     Export(Box<ExportArguments>),
-    /// Describes what a model would serve, without loading its weights, or what a tuning records file holds.
+    /// Show a model's format, task, and endpoints without loading its weights.
+    ///
+    /// Also describes export directories, ONNX files, and tuning records files.
     Inspect {
         /// A model directory, a GGUF file, a Hugging Face repository the local cache holds (`owner/name:QUANT` for one of its GGUF files), an export directory, an ONNX file, or a tuning records file.
         model: String,
     },
-    /// Lists every task and the endpoints that serve it.
+    /// List every task and the endpoints that serve it.
     Tasks,
-    /// Writes models with flashpack weights.
+    /// Work with the Flashpack format by FAL.
     #[command(subcommand)]
     Flashpack(FlashpackCommand),
-    /// Writes models as GGUF files.
+    /// Convert models to GGUF files.
     #[command(subcommand)]
     Gguf(GgufCommand),
 }

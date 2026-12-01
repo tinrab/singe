@@ -55,6 +55,40 @@ pub enum Error {
     UnsupportedConfig(String),
     #[error("invalid input: {0}")]
     InvalidInput(String),
+    #[error(
+        "model {repository} is not in the Hugging Face cache at {}; download it with `hf download {repository}`",
+        cache.display()
+    )]
+    NotCached { repository: String, cache: PathBuf },
+    #[error(
+        "model {repository} is in the Hugging Face cache at {}, but not its revision {revision}; download it with `hf download {repository} --revision {revision}`",
+        cache.display()
+    )]
+    RevisionNotCached {
+        repository: String,
+        revision: String,
+        cache: PathBuf,
+    },
+    #[error(
+        "the model directory {} lacks the weight files {}",
+        directory.display(),
+        files.join(", ")
+    )]
+    MissingWeights {
+        directory: PathBuf,
+        files: Vec<String>,
+    },
+    #[error(
+        "model {repository}:{quantization}, whose cached snapshot holds no GGUF file ending in {}.gguf but {}; download one with `hf download {repository} --include '*{}*.gguf'`",
+        quantization.to_lowercase(),
+        held_files(.held),
+        quantization.to_uppercase()
+    )]
+    GgufNotCached {
+        repository: String,
+        quantization: String,
+        held: Vec<String>,
+    },
     #[error("checkpoint tensors no rule maps: {0:?}")]
     UnmappedTensors(Vec<String>),
     #[error("failed to render chat template")]
@@ -138,4 +172,12 @@ impl Error {
         let path = path.to_owned();
         move |source| Self::Image { path, source }
     }
+}
+
+fn held_files(held: &[String]) -> String {
+    if held.is_empty() {
+        return "none".to_owned();
+    }
+
+    held.join(", ")
 }

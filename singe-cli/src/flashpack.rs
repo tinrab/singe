@@ -13,7 +13,9 @@ use crate::arguments::TypeChoice;
 
 #[derive(Subcommand)]
 pub enum FlashpackCommand {
-    /// Loads a model and writes it in Singe's format, with each part's state in a flashpack file.
+    /// Convert a model to Singe's format with Flashpack weights.
+    ///
+    /// Loads the model, then writes each part's state to its own Flashpack file.
     Build(BuildArguments),
 }
 

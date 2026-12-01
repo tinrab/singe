@@ -10,7 +10,9 @@ use singe_model::{Source, format::gguf};
 
 #[derive(Subcommand)]
 pub enum GgufCommand {
-    /// Writes a dense Llama, Qwen2 or Qwen3 snapshot as a GGUF file, its norms in F32 and its matrices in `--type`.
+    /// Convert a dense Llama, Qwen2, or Qwen3 model to a GGUF file.
+    ///
+    /// Writes norms in F32 and matrices in `--type`.
     Build(BuildArguments),
 }
 

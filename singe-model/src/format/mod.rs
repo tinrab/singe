@@ -27,6 +27,7 @@ use crate::{
 
 /// Returns the safetensors files a snapshot stores its checkpoint in under `stem`: the shards `{stem}.safetensors.index.json` names, or else `{stem}.safetensors`.
 /// When only `{stem}.fp16.safetensors` exists, returns that file.
+/// Returns [`Error::MissingWeights`] when any of the files is missing.
 pub(crate) fn safetensors_files(directory: &Path, stem: &str) -> Result<Vec<PathBuf>> {
     #[derive(Deserialize)]
     struct Index {
@@ -34,26 +35,38 @@ pub(crate) fn safetensors_files(directory: &Path, stem: &str) -> Result<Vec<Path
     }
 
     let index = directory.join(format!("{stem}.safetensors.index.json"));
-    if !index.exists() {
+    let files = if index.exists() {
+        let text = fs::read_to_string(&index).map_err(Error::io(&index))?;
+        let index: Index = serde_json::from_str(&text).map_err(Error::json(&index))?;
+        index
+            .weight_map
+            .into_values()
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .map(|file| directory.join(file))
+            .collect::<Vec<_>>()
+    } else {
         // A snapshot that ships only half-precision weights stores them as the `fp16` variant.
         let single = directory.join(format!("{stem}.safetensors"));
         let half = directory.join(format!("{stem}.fp16.safetensors"));
-        return Ok(vec![if !single.exists() && half.exists() {
+        vec![if !single.exists() && half.exists() {
             half
         } else {
             single
-        }]);
+        }]
+    };
+    let missing = files
+        .iter()
+        .filter(|file| !file.exists())
+        .filter_map(|file| file.file_name()?.to_str().map(str::to_owned))
+        .collect::<Vec<_>>();
+    if !missing.is_empty() {
+        return Err(Error::MissingWeights {
+            directory: directory.to_owned(),
+            files: missing,
+        });
     }
 
-    let text = fs::read_to_string(&index).map_err(Error::io(&index))?;
-    let index: Index = serde_json::from_str(&text).map_err(Error::json(&index))?;
-    let files = index
-        .weight_map
-        .into_values()
-        .collect::<BTreeSet<_>>()
-        .into_iter()
-        .map(|file| directory.join(file))
-        .collect();
     Ok(files)
 }
 

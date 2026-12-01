@@ -130,10 +130,18 @@ impl Source {
     ///
     /// # Errors
     ///
-    /// Returns an error if `name` is neither a directory, a file, nor a repository, if the cache holds no snapshot of it or the snapshot no such GGUF file, or if [`Source::open`] fails on the directory.
+    /// Returns [`Error::Io`] if `name` is a path that cannot be read, which a name starting with `/`, `.`, or `~`, ending in `.gguf`, or with more than one `/` is.
+    /// Returns [`Error::NotCached`] or [`Error::RevisionNotCached`] if the cache holds no snapshot of the repository, and [`Error::GgufNotCached`] if the snapshot holds no such GGUF file.
+    /// Returns an error if `name` is neither a path nor a repository, or if [`Source::open`] fails on the directory.
     pub fn find(name: &str) -> Result<Self> {
-        if Path::new(name).exists() {
-            return Self::open(name);
+        let path = Path::new(name);
+        if path.exists() {
+            return Self::open(path);
+        }
+
+        if is_path(name) {
+            fs::metadata(path).map_err(Error::io(path))?;
+            return Self::open(path);
         }
 
         let (name, quantization) = match name.rsplit_once(':') {
@@ -143,21 +151,36 @@ impl Source {
         let (repository, revision) = name.split_once('@').unwrap_or((name, "main"));
         if !repository.contains('/') {
             return Err(Error::invalid(format!(
-                "model {name}, which is neither a directory nor a repository"
+                "model {name}, which is neither a path that exists nor a repository named as owner/name"
             )));
         }
 
-        let snapshot = cached_snapshot(repository, revision).ok_or_else(|| {
+        let cache = hugging_face_cache().ok_or_else(|| {
             Error::invalid(format!(
-                "model {name}, which the Hugging Face cache does not hold"
+                "model {name}, with no Hugging Face cache to look in, since none of HF_HUB_CACHE, HF_HOME, and HOME is set"
             ))
+        })?;
+        let snapshot = cached_snapshot(repository, revision).ok_or_else(|| {
+            if revision != "main" && cached_repository(&cache, repository).is_dir() {
+                Error::RevisionNotCached {
+                    repository: repository.to_owned(),
+                    revision: revision.to_owned(),
+                    cache,
+                }
+            } else {
+                Error::NotCached {
+                    repository: repository.to_owned(),
+                    cache,
+                }
+            }
         })?;
         let Some(quantization) = quantization else {
             return Self::open(snapshot);
         };
         let suffix = format!("{}.gguf", quantization.to_lowercase());
-        let files = gguf_files(&snapshot)?
-            .into_iter()
+        let held = gguf_files(&snapshot)?;
+        let files = held
+            .iter()
             .filter(|file| {
                 file.file_name()
                     .and_then(|file| file.to_str())
@@ -166,9 +189,14 @@ impl Source {
             .collect::<Vec<_>>();
         match files.as_slice() {
             [file] => Self::open_gguf(file),
-            [] => Err(Error::invalid(format!(
-                "model {name}:{quantization}, whose snapshot holds no GGUF file ending in {suffix}"
-            ))),
+            [] => Err(Error::GgufNotCached {
+                repository: repository.to_owned(),
+                quantization: quantization.to_owned(),
+                held: held
+                    .iter()
+                    .filter_map(|file| file.file_name()?.to_str().map(str::to_owned))
+                    .collect(),
+            }),
             _ => Err(Error::invalid(format!(
                 "model {name}:{quantization}, whose snapshot holds {} GGUF files ending in {suffix}",
                 files.len()
@@ -434,6 +462,19 @@ fn gguf_files(directory: &Path) -> Result<Vec<PathBuf>> {
     Ok(files)
 }
 
+fn cached_repository(cache: &Path, repository: &str) -> PathBuf {
+    cache.join(format!("models--{}", repository.replace('/', "--")))
+}
+
+fn is_path(name: &str) -> bool {
+    let repository = name.split(['@', ':']).next().unwrap_or(name);
+    name.starts_with(['/', '.', '~'])
+        || Path::new(repository)
+            .extension()
+            .is_some_and(|extension| extension.eq_ignore_ascii_case("gguf"))
+        || repository.matches('/').count() > 1
+}
+
 fn is_gguf(path: &Path) -> bool {
     path.extension()
         .is_some_and(|extension| extension == "gguf")
@@ -466,8 +507,7 @@ fn hugging_face_cache() -> Option<PathBuf> {
 /// Without such a ref, `revision` names the snapshot itself, as a commit hash does.
 #[must_use]
 pub fn cached_snapshot(repository: &str, revision: &str) -> Option<PathBuf> {
-    let directory =
-        hugging_face_cache()?.join(format!("models--{}", repository.replace('/', "--")));
+    let directory = cached_repository(&hugging_face_cache()?, repository);
     let commit = fs::read_to_string(directory.join("refs").join(revision))
         .map_or_else(|_| revision.to_owned(), |commit| commit.trim().to_owned());
     let snapshot = directory.join("snapshots").join(commit);
