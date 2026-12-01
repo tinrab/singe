@@ -285,7 +285,7 @@ fn test_inspection_faults_and_worker_unwind_resolve_pending_observations() {
         if unwind {
             assert!(matches!(error, ExecutionError::WorkerFailed));
         } else {
-            assert!(matches!(error, ExecutionError::Faulted));
+            assert!(matches!(error, ExecutionError::EveryDeviceFaulted));
         }
         assert!(failure.wait().is_err());
         assert!(launch.wait().is_err());
@@ -1844,7 +1844,7 @@ fn test_another_stream_fault_stops_a_transfer_and_preserves_completed_chunks() {
         fault.wait().unwrap_err().root_cause(),
         ExecutionError::Trap
     ));
-    assert!(matches!(write.wait(), Err(ExecutionError::Faulted)));
+    assert!(matches!(write.wait(), Err(ExecutionError::Faulted { .. })));
     let written = progress.load(Ordering::Acquire);
     assert!(written > 0 && written < total);
     *lock(&device.client.shared.hooks.transfer) = None;
@@ -2116,7 +2116,10 @@ fn test_breakpoint_notification_exhaustion_faults_at_the_issuer_and_preserves_wr
     };
     assert_eq!(location.function, "k");
     assert_eq!(location.instruction, 1);
-    assert!(matches!(observer.wait(), Err(ExecutionError::Faulted)));
+    assert!(matches!(
+        observer.wait(),
+        Err(ExecutionError::EveryDeviceFaulted)
+    ));
     drop(exhausted);
     assert_eq!(
         device
@@ -2329,6 +2332,7 @@ fn test_cancel_an_active_infinite_kernel_with_a_full_queue() {
 
 #[test]
 fn test_direct_and_worker_drivers_reproduce_values_faults_and_bounded_traces() {
+    #[derive(Clone)]
     struct Scenario {
         name: &'static str,
         source: &'static str,
@@ -2503,9 +2507,17 @@ fn test_direct_and_worker_drivers_reproduce_values_faults_and_bounded_traces() {
                 .collect(),
         },
     ];
-    for scenario in scenarios {
+    let schedules = [Schedule::RoundRobin, Schedule::Seeded(7)];
+    for (scenario, schedule) in scenarios
+        .into_iter()
+        .flat_map(|scenario| schedules.map(|schedule| (scenario.clone(), schedule)))
+    {
+        let options = EmulatorOptions {
+            schedule,
+            ..EmulatorOptions::default()
+        };
         for cancel_at in [None, Some(scenario.cancel_at)] {
-            let device = Emulator::create(EmulatorOptions::default())
+            let device = Emulator::create(options.clone())
                 .unwrap()
                 .device(0)
                 .unwrap();
@@ -2531,16 +2543,9 @@ fn test_direct_and_worker_drivers_reproduce_values_faults_and_bounded_traces() {
                     &flag,
                 )
                 .unwrap();
-            let mut engine = Engine::create(
-                &code,
-                &[global],
-                config,
-                &[],
-                &EmulatorOptions::default(),
-                &flag,
-                &mut memory,
-            )
-            .unwrap();
+            let mut engine =
+                Engine::create(&code, &[global], config, &[], &options, &flag, &mut memory)
+                    .unwrap();
             let mut count = 0;
             let direct = loop {
                 if cancel_at == Some(count) {
@@ -2850,7 +2855,10 @@ fn test_queued_mutations_fail_after_a_fault_but_downloads_observe_prior_writes()
     resume.send(()).unwrap();
     paused.wait().unwrap();
     assert!(launch.wait().is_err());
-    assert!(matches!(mutation.wait(), Err(ExecutionError::Faulted)));
+    assert!(matches!(
+        mutation.wait(),
+        Err(ExecutionError::Faulted { .. })
+    ));
     assert_eq!(inspection.wait().unwrap(), [2]);
     assert!(
         device

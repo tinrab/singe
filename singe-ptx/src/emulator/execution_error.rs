@@ -113,9 +113,15 @@ pub enum ExecutionError {
     /// The worker thread panicked or stopped before the command finished.
     #[error("worker failed")]
     WorkerFailed,
-    /// An earlier fault stopped the emulator before this command ran.
-    #[error("emulator is faulted")]
-    Faulted,
+    /// An earlier fault of `device` stopped this command before it ran.
+    #[error("device {device} is faulted")]
+    Faulted { device: usize },
+    /// Every device has faulted, which ends debugging.
+    #[error("every device is faulted")]
+    EveryDeviceFaulted,
+    /// The launch reached memory of `device`, which had faulted, as a kernel waiting on a faulted peer would.
+    #[error("memory of device {device} is unreachable, since that device faulted")]
+    PeerFaulted { device: usize },
     /// The allocation exceeds the device storage limit, or host memory could not be reserved.
     #[error("memory limit exceeded")]
     MemoryLimit,

@@ -478,6 +478,7 @@ type Assignment = Option<(Arc<Clique>, usize)>;
 struct SplitState {
     arrivals: Vec<Option<(c_int, c_int, usize)>>,
     results: Option<Vec<Assignment>>,
+    takers: usize,
 }
 
 /// One `ncclCommSplit` across the ranks of a clique, resolved once every rank has called it.
@@ -495,6 +496,12 @@ impl Split {
             }),
             complete: Condvar::new(),
         }
+    }
+
+    pub(crate) fn take(&self) -> usize {
+        let mut state = lock(&self.state);
+        state.takers += 1;
+        state.takers
     }
 
     /// Records a rank's color, key, and device; a negative color leaves the rank out of every new communicator.

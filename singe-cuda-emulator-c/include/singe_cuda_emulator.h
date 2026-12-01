@@ -10,15 +10,15 @@
  */
 typedef enum {
   /**
-   * The emulator runs with the topology asked for.
+   * The emulator runs with the settings asked for.
    */
   SINGE_CUDA_EMULATOR_STATUS_SUCCESS = 0,
   /**
-   * The topology is neither a device count, such as `4`, nor nodes and devices, such as `2x4`.
+   * The settings start with neither a device count, such as `4`, nor nodes and devices, such as `2x4`, or hold an option the emulator does not know.
    */
-  SINGE_CUDA_EMULATOR_STATUS_INVALID_TOPOLOGY = 1,
+  SINGE_CUDA_EMULATOR_STATUS_INVALID_SETTINGS = 1,
   /**
-   * A CUDA or NCCL call already started the emulator with another topology.
+   * A CUDA or NCCL call already started the emulator with other settings.
    */
   SINGE_CUDA_EMULATOR_STATUS_INSTALLED = 2,
   /**
@@ -32,17 +32,17 @@ extern "C" {
 #endif // __cplusplus
 
 /**
- * Starts the emulator with `topology` devices before the program's first CUDA or NCCL call.
+ * Starts the emulator with `settings` before the program's first CUDA or NCCL call.
  *
- * `topology` is a device count, such as `"4"`, or nodes and devices per node, such as `"2x4"`; null means one device.
- * Without this call, the first CUDA or NCCL call starts the emulator with the topology in `SINGE_EMULATOR`, or one device.
- * Installing again with the same topology succeeds and does nothing.
+ * `settings` takes the form `SINGE_EMULATOR` does: a device count, such as `"4"`, or nodes and devices per node, such as `"2x4"`, then options such as `",seed=7"`, `",seed=random"` or `",memory=weak"`; null means one device.
+ * Without this call, the first CUDA or NCCL call starts the emulator with the settings in `SINGE_EMULATOR`, or one device.
+ * Installing again with the same settings succeeds and does nothing.
  *
  * # Safety
  *
- * `topology` must be null or a nul-terminated string.
+ * `settings` must be null or a nul-terminated string.
  */
-SingeCudaEmulatorStatus singe_cuda_emulator_install(const char *topology);
+SingeCudaEmulatorStatus singe_cuda_emulator_install(const char *settings);
 
 /**
  * Writes the first fault of an emulated kernel or copy into `buffer` and returns its length, or 0 when nothing faulted.

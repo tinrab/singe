@@ -148,12 +148,12 @@ impl Engine {
         let mut bytes = [0; 16];
         if source_size != 0 {
             let source = self.address(lane, *source, Some(StateSpace::Global))?;
-            bytes[..source_size].copy_from_slice(memory.read(
+            bytes[..source_size].copy_from_slice(&memory.read_as(
                 source,
                 source_size,
                 size,
                 Some(StateSpace::Global),
-                Some(self.actor(lane)),
+                self.actor(lane),
             )?);
         }
 

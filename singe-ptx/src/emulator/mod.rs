@@ -18,6 +18,7 @@ mod math;
 mod memory;
 mod numeric;
 mod printf;
+mod random;
 mod runtime;
 mod snapshot;
 mod target;
@@ -37,8 +38,8 @@ pub use crate::emulator::{
     layout::{ModuleLayout, ModuleVariable, ParameterLayout, StorageLayout},
     runtime::{
         Agent, Breakpoint, BreakpointId, Buffer, BufferView, Device, Emulator, EmulatorOptions,
-        Event, ExecutionReport, HostMemory, Kernel, KernelArg, LaunchConfig, Module, PtxScalar,
-        Shutdown, ShutdownMode, Stream, Submission, Topology,
+        Event, ExecutionReport, HostMemory, Kernel, KernelArg, LaunchConfig, MemoryModel, Module,
+        PtxScalar, Schedule, Shutdown, ShutdownMode, Stream, Submission, Topology,
     },
     snapshot::{FrameSnapshot, LaneSnapshot, RegisterSnapshot},
 };

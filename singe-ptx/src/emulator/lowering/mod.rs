@@ -207,10 +207,14 @@ impl<'a> Head<'a> {
     }
 
     /// Consumes a `cta`, `gpu`, or `sys` scope qualifier.
-    fn take_scope(&mut self) -> bool {
-        ["cta", "gpu", "sys"]
-            .into_iter()
-            .any(|scope| self.take(scope))
+    fn scope(&mut self) -> Option<ir::Scope> {
+        [
+            ("cta", ir::Scope::Cta),
+            ("gpu", ir::Scope::Gpu),
+            ("sys", ir::Scope::Sys),
+        ]
+        .into_iter()
+        .find_map(|(name, scope)| self.take(name).then_some(scope))
     }
 
     fn space(&mut self) -> Option<StateSpace> {

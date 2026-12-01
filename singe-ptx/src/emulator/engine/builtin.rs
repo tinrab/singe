@@ -166,9 +166,9 @@ fn read_integer(
     space: Option<StateSpace>,
     actor: Actor,
 ) -> Result<u64> {
-    let bytes = global.read(address, size, size, space, Some(actor))?;
+    let bytes = global.read_as(address, size, size, space, actor)?;
     let mut value = [0; 8];
-    value[..size].copy_from_slice(bytes);
+    value[..size].copy_from_slice(&bytes);
     Ok(u64::from_le_bytes(value))
 }
 
@@ -184,7 +184,7 @@ fn read_string(
         let next = address
             .checked_add(text.len() as u64)
             .ok_or_else(|| ExecutionError::Memory("string address".into()))?;
-        let byte = global.read(generic_target(next)?, 1, 1, None, Some(actor))?[0];
+        let byte = global.read_as(generic_target(next)?, 1, 1, None, actor)?[0];
         if byte == 0 {
             break;
         }

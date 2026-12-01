@@ -8,8 +8,10 @@ mod initialization;
 mod integer_unit;
 mod matrix;
 mod memory_unit;
+mod scheduling;
 
 use std::{
+    borrow::Cow,
     mem,
     ops::Range,
     result::Result as StdResult,
@@ -29,11 +31,13 @@ use crate::{
         engine::{
             asynchronous::{AsyncLane, AsyncState},
             matrix::MatrixWaiting,
+            scheduling::WarpOrder,
         },
         execution_error::{ExecutionError, FaultLocation, StalledLane},
         ir::{
-            self, Address, AddressBase, BooleanOp, Combine, Destination, FrameRole, FunctionId,
-            MemoryRef, Operation, Predicate, Shuffle, Source, SpecialRegister, Vote,
+            self, Address, AddressBase, BooleanOp, CollectiveOperation, Combine, Destination,
+            FrameRole, FunctionId, MemoryRef, Operation, Predicate, Scope, Shuffle, Source,
+            SpecialRegister, Vote,
         },
         memory::{
             Actor, GridId, Memory, Owner, Window, canonical_address, specific,
@@ -218,6 +222,14 @@ impl DirtySet {
     }
 }
 
+pub(crate) struct GridCharge {
+    ctas: usize,
+    warps: usize,
+    lanes: usize,
+    result: usize,
+    core: usize,
+}
+
 pub(crate) struct Engine {
     asynchronous: AsyncState,
     code: Arc<ir::Executable>,
@@ -232,7 +244,7 @@ pub(crate) struct Engine {
     shared: Vec<Vec<Vec<u64>>>,
     lanes: Vec<Lane>,
     warps: Vec<Warp>,
-    next_warp: usize,
+    order: WarpOrder,
     report: ExecutionReport,
     result_charge: usize,
     steps: u64,
@@ -511,16 +523,12 @@ impl Engine {
         }
     }
 
-    fn reserve_grid(
+    pub(crate) fn grid_charge(
         code: &CompiledKernel,
         global_count: usize,
         config: LaunchConfig,
         options: &EmulatorOptions,
-        memory: &mut Memory,
-        device: usize,
-        grid: GridId,
-        storage: &initialization::StoragePlan,
-    ) -> Result<Self> {
+    ) -> Result<GridCharge> {
         let ctas = product(config.grid)?;
         let threads = product(config.block)?;
         let lane_count = ctas
@@ -538,18 +546,44 @@ impl Engine {
                     + 128usize.max(matrix::SCRATCH_BYTES_PER_LANE),
             )
             .ok_or(ExecutionError::ExecutionStateLimit)?;
-        let core_charge = lane_count
+        let storage = initialization::storage_plan(code, config)?;
+        let core = lane_count
             .checked_mul(lane_charge)
             .and_then(|v| v.checked_add(ctas.checked_mul(cta_charge)?))
             .and_then(|v| v.checked_add(result_charge))
             .and_then(|v| v.checked_add(size_of::<Self>() + size_of::<GridBuilder>()))
-            .filter(|v| *v <= options.execution_storage_bytes)
+            .filter(|v| {
+                v.checked_add(storage.charge)
+                    .is_some_and(|total| total <= options.execution_storage_bytes)
+            })
             .ok_or(ExecutionError::ExecutionStateLimit)?;
+        Ok(GridCharge {
+            ctas,
+            warps: ctas
+                .checked_mul(threads.div_ceil(WARP_SIZE))
+                .ok_or(ExecutionError::ExecutionStateLimit)?,
+            lanes: lane_count,
+            result: result_charge,
+            core,
+        })
+    }
+
+    fn reserve_grid(
+        code: &CompiledKernel,
+        global_count: usize,
+        config: LaunchConfig,
+        options: &EmulatorOptions,
+        memory: &mut Memory,
+        device: usize,
+        grid: GridId,
+        storage: &initialization::StoragePlan,
+    ) -> Result<Self> {
+        let charge = Self::grid_charge(code, global_count, config, options)?;
         if options.call_depth == 0 {
             return Err(ExecutionError::CallDepth);
         }
 
-        memory.reserve_execution(grid, core_charge)?;
+        memory.reserve_execution(grid, charge.core)?;
         memory.reserve_grid_allocations(grid, storage.charge)?;
         let mut engine = Self {
             asynchronous: AsyncState::default(),
@@ -564,43 +598,43 @@ impl Engine {
             shared: Vec::new(),
             lanes: Vec::new(),
             warps: Vec::new(),
-            next_warp: 0,
+            order: WarpOrder::create(options.schedule, grid.sequence()),
             report: ExecutionReport {
                 launch_id: grid.sequence(),
                 device,
                 ..Default::default()
             },
-            result_charge,
+            result_charge: charge.result,
             steps: 0,
-            dirty_ctas: DirtySet::create(ctas)?,
-            dirty_warps: DirtySet::create(ctas * threads.div_ceil(WARP_SIZE))?,
+            dirty_ctas: DirtySet::create(charge.ctas)?,
+            dirty_warps: DirtySet::create(charge.warps)?,
             breakpoint: None,
             #[cfg(test)]
             trace: Vec::new(),
         };
         engine
             .lanes
-            .try_reserve_exact(lane_count)
+            .try_reserve_exact(charge.lanes)
             .map_err(|_| ExecutionError::ExecutionStateLimit)?;
         engine
             .globals
-            .try_reserve_exact(ctas)
+            .try_reserve_exact(charge.ctas)
             .map_err(|_| ExecutionError::ExecutionStateLimit)?;
         engine
             .shared
-            .try_reserve_exact(ctas)
+            .try_reserve_exact(charge.ctas)
             .map_err(|_| ExecutionError::ExecutionStateLimit)?;
         engine
             .generations
-            .try_reserve_exact(ctas)
+            .try_reserve_exact(charge.ctas)
             .map_err(|_| ExecutionError::ExecutionStateLimit)?;
         engine
             .remaining_lanes
-            .try_reserve_exact(ctas)
+            .try_reserve_exact(charge.ctas)
             .map_err(|_| ExecutionError::ExecutionStateLimit)?;
         engine
             .warps
-            .try_reserve_exact(ctas * threads.div_ceil(WARP_SIZE))
+            .try_reserve_exact(charge.warps)
             .map_err(|_| ExecutionError::ExecutionStateLimit)?;
         Ok(engine)
     }
@@ -844,15 +878,15 @@ impl Engine {
     }
 
     fn read_memory<'a>(
-        &'a self,
+        &self,
         global: &'a Memory,
         lane: usize,
         address: u64,
         size: usize,
         align: usize,
         space: Option<StateSpace>,
-    ) -> Result<&'a [u8]> {
-        global.read(address, size, align, space, Some(self.actor(lane)))
+    ) -> Result<Cow<'a, [u8]>> {
+        global.read_as(address, size, align, space, self.actor(lane))
     }
 
     fn store_memory(
@@ -957,36 +991,25 @@ impl Engine {
         }
 
         let asynchronous_progress = self.advance_async(global, cancellation)?;
-        if !self.dirty_ctas.is_empty() || !self.dirty_warps.is_empty() {
+        let is_dirty = !self.dirty_ctas.is_empty() || !self.dirty_warps.is_empty();
+        if is_dirty {
             self.resolve_waiters(cancellation)?;
         }
 
-        let mut selected = None;
-        for _ in 0..self.warps.len() {
-            cancel(cancellation)?;
-            let id = self.next_warp;
-            self.next_warp = (id + 1) % self.warps.len();
-            let warp = &mut self.warps[id];
-            let size = warp.lanes.len();
-            for _ in 0..size {
-                let lane = warp.lanes.start + warp.cursor;
-                warp.cursor = (warp.cursor + 1) % size;
-                if !self.lanes[lane].frames.is_empty() && self.lanes[lane].waiting.is_none() {
-                    selected = Some((id, lane));
-                    break;
-                }
-            }
-            if selected.is_some() {
-                break;
-            }
-        }
-
+        let selected = self.order.select(
+            &mut self.warps,
+            &self.lanes,
+            self.steps,
+            asynchronous_progress || is_dirty,
+            cancellation,
+        )?;
         let Some((warp_id, leader)) = selected else {
             if asynchronous_progress {
                 return Ok(None);
             }
 
             if self.lanes.iter().all(|lane| lane.frames.is_empty()) {
+                global.publish_grid(self.grid);
                 return Ok(Some(self.take_report()));
             }
             return Err(ExecutionError::Stall(
@@ -1054,6 +1077,8 @@ impl Engine {
             )
             .map_err(|error| self.location(lane, error))?;
         }
+
+        global.drain_some();
         Ok(None)
     }
 
@@ -1087,12 +1112,21 @@ impl Engine {
                 Step::Advance
             }
             Operation::Async(operation) => {
+                // `mbarrier` arrivals release at CTA scope, and copies may read what the lane stored, so asynchronous operations publish to the CTA.
+                global.publish(self.actor(lane), Scope::Cta);
                 self.execute_async(global, lane, operation, cancellation)?
             }
             Operation::Control(operation) => {
                 self.execute_control(global, lane, operation, cancellation)?
             }
             Operation::Collective(operation) => {
+                if matches!(
+                    operation,
+                    CollectiveOperation::CtaBarrier { .. }
+                        | CollectiveOperation::WarpBarrier { .. }
+                ) {
+                    global.publish(self.actor(lane), Scope::Cta);
+                }
                 self.execute_collective(global, lane, operation, active_mask)?
             }
         };

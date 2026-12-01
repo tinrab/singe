@@ -55,7 +55,7 @@ impl Default for Topology {
 /// Limits for one emulator.
 ///
 /// The storage limits count memory the emulator manages, not the whole process.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EmulatorOptions {
     /// The emulated devices.
     /// Defaults to one node of one device.
@@ -85,6 +85,32 @@ pub struct EmulatorOptions {
     /// Hardware yields whatever the register held; NCCL's device code relies on that when it sets flag bits in uninitialized descriptors.
     /// Defaults to `false`.
     pub zero_uninitialized_registers: bool,
+    pub schedule: Schedule,
+    pub memory: MemoryModel,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Schedule {
+    #[default]
+    RoundRobin,
+    Seeded(u64),
+}
+
+impl Schedule {
+    #[must_use]
+    pub const fn seed(self) -> Option<u64> {
+        match self {
+            Self::RoundRobin => None,
+            Self::Seeded(seed) => Some(seed),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum MemoryModel {
+    #[default]
+    Sequential,
+    Weak,
 }
 
 impl Default for EmulatorOptions {
@@ -99,6 +125,8 @@ impl Default for EmulatorOptions {
             call_depth: 64,
             active_grids: 32,
             zero_uninitialized_registers: false,
+            schedule: Schedule::RoundRobin,
+            memory: MemoryModel::Sequential,
         }
     }
 }

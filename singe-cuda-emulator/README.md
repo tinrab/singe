@@ -121,6 +121,7 @@ LD_LIBRARY_PATH=target/emulator/lib:$LD_LIBRARY_PATH SINGE_EMULATOR=4 ./program
 ```
 
 `SINGE_EMULATOR` takes `4` or `2x4` as above and defaults to one GPU.
+Programs built with `--default-stream per-thread` get a default stream per host thread.
 Virtual GPUs are not available to C++ programs.
 Device `printf`, `assert`, `malloc`, Thrust, and CUB work.
 When a kernel faults, the cause is printed to stderr.
@@ -132,15 +133,17 @@ nvcc -cudart none -gencode arch=compute_80,code=compute_80 program.cu -o program
     target/emulator/lib/libsinge_cuda_emulator.a -lpthread -ldl -lm
 ```
 
-`target/emulator/include/singe_cuda_emulator.h` declares two optional functions: `singe_cuda_emulator_install("2x4")` sets the topology from code, and `singe_cuda_emulator_last_fault(buffer, size)` returns the fault's text.
+`target/emulator/include/singe_cuda_emulator.h` declares two optional functions: `singe_cuda_emulator_install("2x4")` sets what `SINGE_EMULATOR` would from code, and `singe_cuda_emulator_last_fault(buffer, size)` returns the fault's text.
 
 ## Limitations
 
 - Ranks must run in one process.
-- Emulated GPUs do not model weak memory ordering, and serve no NVIDIA library besides CUDA and NCCL.
+- Emulated GPUs serve no NVIDIA library besides CUDA and NCCL.
+- An emulated GPU holds a grid's lanes all at once, so a launch whose lane state does not fit 512 MiB fails with `cudaErrorLaunchOutOfResources`; a kernel with many registers reaches that at about 100,000 threads.
 - Virtual GPUs do not support NCCL multimem.
   A call that waits for the whole real GPU, such as `cuMemFree`, can hang while a rank waits for a peer that has not reached the same NCCL call.
 - C++ programs must not be built with `-rdc=true` or CUDA 12.
-  They cannot use managed memory, graphs, textures, IPC, or libraries that ship only machine code, such as cuBLAS, cuDNN, and cuFFT.
+  They cannot use managed memory, graphs built node by node, textures and CUDA arrays, IPC, or libraries that ship only machine code, such as cuBLAS, cuDNN, and cuFFT.
+  Stream capture records the work of one stream; event records and waits during a capture fail with `cudaErrorStreamCaptureUnsupported`.
 
 Any limitation is a possible WIP feature.

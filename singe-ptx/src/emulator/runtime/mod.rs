@@ -46,7 +46,10 @@ pub use crate::emulator::runtime::{
     device::{Device, Emulator, Event, Stream},
     host::{Agent, HostMemory},
     module::{Kernel, Module},
-    options::{EmulatorOptions, ExecutionReport, LaunchConfig, ShutdownMode, Topology},
+    options::{
+        EmulatorOptions, ExecutionReport, LaunchConfig, MemoryModel, Schedule, ShutdownMode,
+        Topology,
+    },
     scalar::PtxScalar,
 };
 use crate::emulator::{

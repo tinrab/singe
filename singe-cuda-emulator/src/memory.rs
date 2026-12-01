@@ -53,11 +53,11 @@ impl Machine {
         }
     }
 
-    /// Copies `count` bytes in `stream`'s order; host memory is read now and written when the copy runs.
+    /// Copies `count` bytes in `stream`'s order; host memory is read when the copy is submitted and written when it runs.
     ///
     /// # Safety
     ///
-    /// A host `source` must be valid for reads of `count` bytes now, and a host `destination` for writes of `count` bytes until the copy completes.
+    /// A host `source` must be valid for reads of `count` bytes whenever the copy is submitted, now or by a graph launch, and a host `destination` for writes of `count` bytes until each copy completes.
     pub(crate) unsafe fn copy(
         &self,
         destination: (u64, Side),
@@ -71,32 +71,33 @@ impl Machine {
         }
 
         let len = size(count)?;
-        let stream = self.stream(stream, device)?;
         let (to, from) = (destination.0, source.0);
-        let submission = match (destination.1, source.1) {
-            (Side::Host, Side::Host) => {
-                self.wait(stream.synchronize())?;
-                // SAFETY: the caller guarantees both host ranges are valid for `count` bytes.
-                unsafe { ptr::copy(from as *const u8, to as *mut u8, len) };
-                return Ok(());
-            }
-            (Side::Device, Side::Host) => {
-                // SAFETY: the caller guarantees the host source is valid for reads of `count` bytes now.
-                let bytes = unsafe { slice::from_raw_parts(from as *const u8, len) }.to_vec();
-                stream.host_task(move |memory| Poll::Ready(memory.write(to, &bytes)))
-            }
-            (Side::Host, Side::Device) => stream.host_task(move |memory| {
-                let bytes = memory.read(from, len)?;
-                // SAFETY: the caller guarantees the host destination stays valid for writes of `count` bytes until the copy completes.
-                unsafe { ptr::copy_nonoverlapping(bytes.as_ptr(), to as *mut u8, len) };
-                Poll::Ready(Ok(()))
-            }),
-            (Side::Device, Side::Device) => {
-                stream.host_task(move |memory| Poll::Ready(memory.copy(from, to, len)))
-            }
-        };
-        drop(submission.map_err(|error| submit_status(&error))?);
-        Ok(())
+        let sides = (destination.1, source.1);
+        self.enqueue(stream, device, move |stream| {
+            let submission = match sides {
+                (Side::Host, Side::Host) => stream.host_task(move |_| {
+                    // SAFETY: the caller guarantees both host ranges are valid for `count` bytes until the copy completes.
+                    unsafe { ptr::copy(from as *const u8, to as *mut u8, len) };
+                    Poll::Ready(Ok(()))
+                }),
+                (Side::Device, Side::Host) => {
+                    // SAFETY: the caller guarantees the host source is valid for reads of `count` bytes when the copy is submitted.
+                    let bytes = unsafe { slice::from_raw_parts(from as *const u8, len) }.to_vec();
+                    stream.host_task(move |memory| Poll::Ready(memory.write(to, &bytes)))
+                }
+                (Side::Host, Side::Device) => stream.host_task(move |memory| {
+                    let bytes = memory.read(from, len)?;
+                    // SAFETY: the caller guarantees the host destination stays valid for writes of `count` bytes until the copy completes.
+                    unsafe { ptr::copy_nonoverlapping(bytes.as_ptr(), to as *mut u8, len) };
+                    Poll::Ready(Ok(()))
+                }),
+                (Side::Device, Side::Device) => {
+                    stream.host_task(move |memory| Poll::Ready(memory.copy(from, to, len)))
+                }
+            };
+            drop(submission.map_err(|error| submit_status(&error))?);
+            Ok(())
+        })
     }
 
     /// Sets `count` bytes at `address` to `value` in `stream`'s order.
@@ -112,13 +113,15 @@ impl Machine {
             return Ok(());
         }
 
-        let bytes = vec![value; size(count)?];
-        let stream = self.stream(stream, device)?;
-        drop(
-            stream
-                .host_task(move |memory| Poll::Ready(memory.write(address, &bytes)))
-                .map_err(|error| submit_status(&error))?,
-        );
-        Ok(())
+        let len = size(count)?;
+        self.enqueue(stream, device, move |stream| {
+            let bytes = vec![value; len];
+            drop(
+                stream
+                    .host_task(move |memory| Poll::Ready(memory.write(address, &bytes)))
+                    .map_err(|error| submit_status(&error))?,
+            );
+            Ok(())
+        })
     }
 }

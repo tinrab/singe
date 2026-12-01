@@ -2,17 +2,19 @@ use std::{
     alloc::Layout,
     cell::Cell,
     collections::{BTreeMap, BTreeSet, HashMap, HashSet},
+    ffi::c_uint,
     io::{self, Write},
     ptr,
-    sync::{Mutex, MutexGuard, OnceLock, PoisonError},
+    sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError},
     task::Poll,
+    thread::{self, ThreadId},
     time::Instant,
 };
 
 use singe_cuda_sys::driver::{CUresult, CUstream};
 use singe_ptx::emulator::{
-    Device, Emulator, Event, ExecutionError, HostMemory, Kernel, Module, Stream, Submission,
-    SubmitError, Topology,
+    Device, Emulator, EmulatorOptions, Event, ExecutionError, HostMemory, Kernel, Module, Stream,
+    Submission, SubmitError,
 };
 
 #[cfg(feature = "c-library")]
@@ -24,6 +26,10 @@ pub(crate) type Status = Result<(), CUresult>;
 
 /// Primary context handles sit below every handle [`State::handle`] returns.
 const PRIMARY_BASE: usize = 0x100;
+
+const PER_THREAD_STREAM: usize = 2;
+
+pub(crate) type Node = Arc<dyn Fn(&Stream) -> Status + Send + Sync>;
 
 macro_rules! provide_symbols {
     ($name:expr, $($symbol:ident => $function:path),* $(,)?) => {{
@@ -42,8 +48,7 @@ pub(crate) use provide_symbols;
 pub(crate) struct Machine {
     pub(crate) emulator: Emulator,
     pub(crate) devices: Vec<Device>,
-    pub(crate) topology: Topology,
-    pub(crate) device_bytes: usize,
+    pub(crate) options: EmulatorOptions,
     pub(crate) state: Mutex<State>,
 }
 
@@ -71,7 +76,7 @@ pub(crate) struct State {
     pub(crate) queries: HashMap<u64, Event>,
     pub(crate) events: HashMap<usize, Option<Recorded>>,
     pub(crate) modules: HashMap<usize, Module>,
-    pub(crate) functions: HashMap<usize, Kernel>,
+    pub(crate) functions: HashMap<usize, (usize, Kernel)>,
     /// Device allocations from `cudaMalloc` and `cuMemAlloc`, by address, with their device and size.
     pub(crate) allocations: BTreeMap<u64, (usize, u64)>,
     pub(crate) physical: HashMap<u64, Physical>,
@@ -84,6 +89,12 @@ pub(crate) struct State {
     pub(crate) globals: BTreeMap<u64, u64>,
     pub(crate) pinned: HashMap<usize, Layout>,
     pub(crate) fault: Option<ExecutionError>,
+    pub(crate) per_thread: HashMap<(ThreadId, usize), usize>,
+    pub(crate) captures: HashMap<u64, Vec<Node>>,
+    pub(crate) graphs: HashMap<usize, Arc<[Node]>>,
+    pub(crate) executables: HashMap<usize, Arc<[Node]>>,
+    pub(crate) limits: HashMap<(usize, c_uint), u64>,
+    pub(crate) device_flags: HashMap<usize, c_uint>,
 }
 
 impl State {
@@ -195,17 +206,62 @@ impl Machine {
             .ok_or(CUresult::CUDA_ERROR_INVALID_CONTEXT)
     }
 
-    /// Returns the stream `handle` names; null and the legacy and per-thread handles name `device`'s default stream.
+    /// Returns the stream `handle` names; null and the legacy handle name `device`'s default stream, and the per-thread handle this thread's stream on `device`.
     pub(crate) fn named_stream(&self, handle: CUstream, device: usize) -> Result<Stream, CUresult> {
         if is_default_stream(handle) {
             return Ok(self.device(device)?.default_stream());
         }
 
-        self.state()
+        let mut state = self.state();
+        let key = if handle.addr() == PER_THREAD_STREAM {
+            let thread = (thread::current().id(), device);
+            if let Some(&key) = state.per_thread.get(&thread) {
+                key
+            } else {
+                // A per-thread stream blocks like a created stream: it waits for the legacy default stream, which waits for it.
+                let stream = self
+                    .device(device)?
+                    .create_stream()
+                    .map_err(|error| submit_status(&error))?;
+                let key = state.handle();
+                state.streams.insert(key, stream);
+                state.per_thread.insert(thread, key);
+                key
+            }
+        } else {
+            handle.addr()
+        };
+        state
             .streams
-            .get(&handle.addr())
+            .get(&key)
             .cloned()
             .ok_or(CUresult::CUDA_ERROR_INVALID_HANDLE)
+    }
+
+    pub(crate) fn enqueue(
+        &self,
+        handle: CUstream,
+        device: usize,
+        work: impl Fn(&Stream) -> Status + Send + Sync + 'static,
+    ) -> Status {
+        let id = self.named_stream(handle, device)?.id();
+        if let Some(nodes) = self.state().captures.get_mut(&id) {
+            nodes.push(Arc::new(work));
+            return Ok(());
+        }
+        work(&self.stream(handle, device)?)
+    }
+
+    pub(crate) fn refuse_capture(&self, handle: CUstream, device: usize) -> Status {
+        if is_default_stream(handle) {
+            return Ok(());
+        }
+
+        let id = self.named_stream(handle, device)?.id();
+        if self.state().captures.contains_key(&id) {
+            return Err(CUresult::CUDA_ERROR_STREAM_CAPTURE_UNSUPPORTED);
+        }
+        Ok(())
     }
 
     /// Resolves a stream handle for new work, as [`named_stream`](Self::named_stream) does, and drops the stream's pending `cudaStreamQuery` event, which no longer covers all of its work.
@@ -327,14 +383,18 @@ impl Machine {
     /// Returns the CUDA status of `error`, keeping it as the machine's fault if it is the first.
     pub(crate) fn keep_fault(&self, error: ExecutionError) -> CUresult {
         let error = match error {
-            ExecutionError::Faulted => self.emulator.fault().unwrap_or(error),
+            ExecutionError::Faulted { device } => self
+                .devices
+                .get(device)
+                .and_then(Device::fault)
+                .unwrap_or(error),
             error => error,
         };
         let status = execution_status(&error);
         let mut state = self.state();
-        if state.fault.is_none() && !matches!(error, ExecutionError::Faulted) {
+        if state.fault.is_none() && !matches!(error, ExecutionError::Faulted { .. }) {
             #[cfg(feature = "c-library")]
-            library::report_fault(&error);
+            library::report_fault(&error, self.options.schedule.seed());
             state.fault = Some(error);
         }
         status
@@ -350,7 +410,16 @@ pub(crate) fn set_current_context(context: usize) {
 }
 
 pub(crate) fn is_default_stream(handle: CUstream) -> bool {
-    handle.addr() <= 2
+    handle.addr() <= 1
+}
+
+#[cfg(feature = "c-library")]
+pub(crate) fn per_thread(handle: CUstream) -> CUstream {
+    if handle.is_null() {
+        ptr::without_provenance_mut(PER_THREAD_STREAM)
+    } else {
+        handle
+    }
 }
 
 pub(crate) fn submit_status(error: &SubmitError) -> CUresult {

@@ -194,9 +194,12 @@ fn test_another_grid_fault_terminates_paused_launches_and_debug_observers() -> R
     assert!(matches!(fault.root_cause(), ExecutionError::Trap));
     assert!(matches!(
         paused.wait().unwrap_err().root_cause(),
-        ExecutionError::Faulted
+        ExecutionError::Faulted { device: 0 }
     ));
-    assert!(matches!(observer.wait(), Err(ExecutionError::Faulted)));
+    assert!(matches!(
+        observer.wait(),
+        Err(ExecutionError::EveryDeviceFaulted)
+    ));
     assert!(matches!(
         device.emulator().resume(&breakpoint.id),
         Err(SubmitError::Faulted)

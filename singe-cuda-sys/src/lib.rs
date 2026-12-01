@@ -307,6 +307,11 @@ pub fn provide_driver(provider: Provider) -> Result<(), LoadError> {
     DRIVER.provide(provider)
 }
 
+#[must_use]
+pub fn is_driver_resolved() -> bool {
+    DRIVER.is_resolved()
+}
+
 static RUNTIME: singe_loader::Library = singe_loader::Library::cuda_runtime();
 
 /// Loads the CUDA runtime now, instead of on the first call of one of its functions.
@@ -325,6 +330,11 @@ pub fn load_runtime() -> Result<(), LoadError> {
 /// Returns [`LoadError::AlreadyLoaded`] if a runtime function was already called or the runtime was already provided.
 pub fn provide_runtime(provider: Provider) -> Result<(), LoadError> {
     RUNTIME.provide(provider)
+}
+
+#[must_use]
+pub fn is_runtime_resolved() -> bool {
+    RUNTIME.is_resolved()
 }
 
 static NVRTC: singe_loader::Library = singe_loader::Library::nvrtc();

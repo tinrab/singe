@@ -176,9 +176,8 @@ fn test_resource_failures_are_local_and_results_release_staging() -> Result {
     assert!(matches!(
         module
             .kernel("empty")?
-            .launch(LaunchConfig::create([100, 1, 1], [1024, 1, 1], 0)?, [])?
-            .wait(),
-        Err(ExecutionError::ExecutionStateLimit)
+            .launch(LaunchConfig::create([100, 1, 1], [1024, 1, 1], 0)?, []),
+        Err(SubmitError::ExecutionStateLimit)
     ));
     module.kernel("empty")?.launch(one(), [])?.wait()?;
     device

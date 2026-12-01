@@ -415,6 +415,15 @@ pub(crate) fn poll_agents(worker: &mut Worker) {
         return;
     }
 
+    // Under a seed, agents skip turns at random, so device code meets their replies late as well as early.
+    if worker
+        .random
+        .as_mut()
+        .is_some_and(|random| random.below(2) == 0)
+    {
+        return;
+    }
+
     let shared = Arc::clone(&worker.shared);
     let mut agents = lock(&shared.agents);
     let topology = shared.options.topology;

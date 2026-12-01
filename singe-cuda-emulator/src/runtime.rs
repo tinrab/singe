@@ -1,7 +1,7 @@
 use std::{
     alloc::{self, Layout},
     cell::Cell,
-    ffi::{CStr, c_char, c_int, c_uint, c_void},
+    ffi::{CStr, c_char, c_int, c_uint, c_ulonglong, c_void},
     ptr,
     task::Poll,
     time::Instant,
@@ -10,21 +10,25 @@ use std::{
 use singe_cuda_sys::{
     driver::{CUdevice_P2PAttribute, CUresult, CUstreamCaptureStatus, size_t},
     runtime::{
-        cudaDeviceAttr, cudaDeviceProp, cudaError_t, cudaEvent_t, cudaHostFn_t, cudaMemcpyKind,
-        cudaStream_t, cudaStreamNonBlocking,
+        cudaDeviceAttr, cudaDeviceProp, cudaError_t, cudaEvent_t, cudaHostFn_t,
+        cudaLaunchAttributeID, cudaLaunchAttributeValue, cudaLimit, cudaMemcpyKind, cudaMemoryType,
+        cudaPointerAttributes, cudaStream_t, cudaStreamNonBlocking,
     },
 };
+use singe_ptx::emulator::Stream;
 
 use crate::{
     driver::{
         MAX_SHARED_BYTES, VERSION, attribute_value, describe, name_of, peer_access,
         synchronize_stream,
     },
+    graph,
     machine::{
-        Recorded, Status, index, machine, provide_symbols, set_current_context, size, store,
-        submit_status,
+        Machine, Recorded, Status, index, machine, provide_symbols, set_current_context, size,
+        store, submit_status,
     },
     memory::Side,
+    pitched,
 };
 
 pub(crate) const INVALID_SYMBOL: CUresult = CUresult(13);
@@ -34,6 +38,10 @@ pub(crate) const MISSING_CONFIGURATION: CUresult = CUresult(52);
 pub(crate) const INVALID_DEVICE_FUNCTION: CUresult = CUresult(98);
 
 const PINNED_ALIGNMENT: usize = 256;
+
+const INVALID_DEVICE_ID: c_int = -2;
+
+const DEVICE_MAP_HOST: c_uint = 0x08;
 
 thread_local! {
     static LAST_ERROR: Cell<CUresult> = const { Cell::new(CUresult::CUDA_SUCCESS) };
@@ -103,6 +111,41 @@ pub(crate) fn provide(name: &CStr) -> Option<*const ()> {
         cudaHostRegister => host_register,
         cudaHostUnregister => host_unregister,
         cudaLaunchHostFunc => launch_host_function,
+        cudaStreamGetFlags => stream_get_flags,
+        cudaStreamGetPriority => stream_get_priority,
+        cudaStreamGetDevice => stream_get_device,
+        cudaStreamGetId => stream_get_id,
+        cudaStreamSetAttribute => stream_set_attribute,
+        cudaStreamGetAttribute => stream_get_attribute,
+        cudaCtxResetPersistingL2Cache => reset_persisting_cache,
+        cudaProfilerStart => profiler_start,
+        cudaProfilerStop => profiler_stop,
+        cudaDeviceGetLimit => device_get_limit,
+        cudaDeviceSetLimit => device_set_limit,
+        cudaSetDeviceFlags => set_device_flags,
+        cudaGetDeviceFlags => get_device_flags,
+        cudaDeviceReset => device_reset,
+        cudaPointerGetAttributes => pointer_attributes,
+        cudaMallocPitch => pitched::malloc_pitch,
+        cudaMalloc3D => pitched::malloc_3d,
+        cudaMemcpy2D => pitched::memcpy_2d,
+        cudaMemcpy2DAsync => pitched::memcpy_2d_async,
+        cudaMemcpy3D => pitched::memcpy_3d,
+        cudaMemcpy3DAsync => pitched::memcpy_3d_async,
+        cudaMemcpy3DPeer => pitched::memcpy_3d_peer,
+        cudaMemcpy3DPeerAsync => pitched::memcpy_3d_peer_async,
+        cudaMemset2D => pitched::memset_2d,
+        cudaMemset2DAsync => pitched::memset_2d_async,
+        cudaMemset3D => pitched::memset_3d,
+        cudaMemset3DAsync => pitched::memset_3d_async,
+        cudaStreamBeginCapture => graph::begin_capture,
+        cudaStreamEndCapture => graph::end_capture,
+        cudaGraphInstantiate => graph::graph_instantiate,
+        cudaGraphInstantiateWithFlags => graph::graph_instantiate_with_flags,
+        cudaGraphLaunch => graph::graph_launch,
+        cudaGraphUpload => graph::graph_upload,
+        cudaGraphExecDestroy => graph::graph_executable_destroy,
+        cudaGraphDestroy => graph::graph_destroy,
     )
 }
 
@@ -120,7 +163,7 @@ unsafe extern "C" fn device_properties(
             *slot = byte.cast_signed();
         }
 
-        filled.totalGlobalMem = machine.device_bytes as size_t;
+        filled.totalGlobalMem = machine.options.device_storage_bytes as size_t;
         filled.sharedMemPerBlock = MAX_SHARED_BYTES as size_t;
         filled.sharedMemPerBlockOptin = MAX_SHARED_BYTES as size_t;
         filled.sharedMemPerMultiprocessor = MAX_SHARED_BYTES as size_t;
@@ -202,7 +245,7 @@ unsafe extern "C" fn memory_info(free: *mut size_t, total: *mut size_t) -> cudaE
             .filter(|(owner, _)| *owner == device)
             .map(|(_, bytes)| bytes)
             .sum();
-        let capacity = machine.device_bytes as size_t;
+        let capacity = machine.options.device_storage_bytes as size_t;
         // SAFETY: `free` and `total` are the caller's output slots.
         unsafe {
             store(free, capacity.saturating_sub(used))?;
@@ -279,7 +322,7 @@ unsafe extern "C" fn host_unregister(_address: *mut c_void) -> cudaError_t {
 }
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cudaLaunchHostFunc"))]
-unsafe extern "C" fn launch_host_function(
+pub(crate) unsafe extern "C" fn launch_host_function(
     handle: cudaStream_t,
     function: cudaHostFn_t,
     data: *mut c_void,
@@ -287,18 +330,19 @@ unsafe extern "C" fn launch_host_function(
     status(|| {
         let function = function.ok_or(CUresult::CUDA_ERROR_INVALID_VALUE)?;
         let machine = machine()?;
-        let stream = machine.stream(handle, machine.runtime_device()?)?;
         let data = data.expose_provenance();
-        drop(
-            stream
-                .host_task(move |_| {
-                    // SAFETY: the caller passes a function that takes `data`, and CUDA runs it once, after the stream's earlier work.
-                    unsafe { function(ptr::with_exposed_provenance_mut(data)) };
-                    Poll::Ready(Ok(()))
-                })
-                .map_err(|error| submit_status(&error))?,
-        );
-        Ok(())
+        machine.enqueue(handle, machine.runtime_device()?, move |stream| {
+            drop(
+                stream
+                    .host_task(move |_| {
+                        // SAFETY: the caller passes a function that takes `data`, and CUDA runs it after the stream's earlier work, once per submission.
+                        unsafe { function(ptr::with_exposed_provenance_mut(data)) };
+                        Poll::Ready(Ok(()))
+                    })
+                    .map_err(|error| submit_status(&error))?,
+            );
+            Ok(())
+        })
     })
 }
 
@@ -339,7 +383,7 @@ unsafe extern "C" fn device_synchronize() -> cudaError_t {
 }
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cudaDeviceCanAccessPeer"))]
-unsafe extern "C" fn can_access_peer(
+pub(crate) unsafe extern "C" fn can_access_peer(
     result: *mut c_int,
     device: c_int,
     peer: c_int,
@@ -353,7 +397,7 @@ unsafe extern "C" fn can_access_peer(
         unsafe {
             store(
                 result,
-                c_int::from(machine.topology.are_peers(device, peer)),
+                c_int::from(machine.options.topology.are_peers(device, peer)),
             )
         }
     })
@@ -374,7 +418,7 @@ unsafe extern "C" fn peer_attribute(
         let (source, destination) = (index(source)?, index(destination)?);
         machine.device(source)?;
         machine.device(destination)?;
-        let peers = machine.topology.are_peers(source, destination);
+        let peers = machine.options.topology.are_peers(source, destination);
         let result = match attribute {
             CUdevice_P2PAttribute::CU_DEVICE_P2P_ATTRIBUTE_ACCESS_SUPPORTED
             | CUdevice_P2PAttribute::CU_DEVICE_P2P_ATTRIBUTE_NATIVE_ATOMIC_SUPPORTED => {
@@ -465,6 +509,8 @@ unsafe extern "C" fn error_name(error: cudaError_t) -> *const c_char {
         CUresult::CUDA_ERROR_ASSERT => c"cudaErrorAssert",
         CUresult::CUDA_ERROR_LAUNCH_FAILED => c"cudaErrorLaunchFailure",
         CUresult::CUDA_ERROR_NOT_SUPPORTED => c"cudaErrorNotSupported",
+        CUresult::CUDA_ERROR_ILLEGAL_STATE => c"cudaErrorIllegalState",
+        CUresult::CUDA_ERROR_STREAM_CAPTURE_UNSUPPORTED => c"cudaErrorStreamCaptureUnsupported",
         _ => c"cudaErrorUnknown",
     };
     name.as_ptr()
@@ -530,6 +576,7 @@ unsafe extern "C" fn stream_destroy(handle: cudaStream_t) -> cudaError_t {
                 .ok_or(CUresult::CUDA_ERROR_INVALID_HANDLE)?;
             state.queries.remove(&stream.id());
             state.non_blocking.remove(&stream.id());
+            state.captures.remove(&stream.id());
             stream
         };
         machine.wait(stream.synchronize())
@@ -537,15 +584,16 @@ unsafe extern "C" fn stream_destroy(handle: cudaStream_t) -> cudaError_t {
 }
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cudaStreamSynchronize"))]
-unsafe extern "C" fn stream_synchronize(handle: cudaStream_t) -> cudaError_t {
+pub(crate) unsafe extern "C" fn stream_synchronize(handle: cudaStream_t) -> cudaError_t {
     status(|| synchronize_stream(handle))
 }
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cudaStreamQuery"))]
-unsafe extern "C" fn stream_query(handle: cudaStream_t) -> cudaError_t {
+pub(crate) unsafe extern "C" fn stream_query(handle: cudaStream_t) -> cudaError_t {
     status(|| {
         let machine = machine()?;
         let device = machine.runtime_device()?;
+        machine.refuse_capture(handle, device)?;
         let id = machine.named_stream(handle, device)?.id();
         let pending = machine.state().queries.get(&id).cloned();
         let event = if let Some(event) = pending {
@@ -569,31 +617,36 @@ unsafe extern "C" fn stream_query(handle: cudaStream_t) -> cudaError_t {
 }
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cudaStreamIsCapturing"))]
-unsafe extern "C" fn stream_is_capturing(
-    _handle: cudaStream_t,
+pub(crate) unsafe extern "C" fn stream_is_capturing(
+    handle: cudaStream_t,
     capture: *mut CUstreamCaptureStatus,
 ) -> cudaError_t {
     status(|| {
-        machine()?;
+        let machine = machine()?;
+        let is_capturing = machine
+            .refuse_capture(handle, machine.runtime_device()?)
+            .is_err();
+        let value = if is_capturing {
+            CUstreamCaptureStatus::CU_STREAM_CAPTURE_STATUS_ACTIVE
+        } else {
+            CUstreamCaptureStatus::CU_STREAM_CAPTURE_STATUS_NONE
+        };
         // SAFETY: `capture` is the caller's output slot.
-        unsafe {
-            store(
-                capture,
-                CUstreamCaptureStatus::CU_STREAM_CAPTURE_STATUS_NONE,
-            )
-        }
+        unsafe { store(capture, value) }
     })
 }
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cudaStreamWaitEvent"))]
-unsafe extern "C" fn stream_wait_event(
+pub(crate) unsafe extern "C" fn stream_wait_event(
     handle: cudaStream_t,
     event: cudaEvent_t,
     _flags: c_uint,
 ) -> cudaError_t {
     status(|| {
         let machine = machine()?;
-        let stream = machine.stream(handle, machine.runtime_device()?)?;
+        let device = machine.runtime_device()?;
+        machine.refuse_capture(handle, device)?;
+        let stream = machine.stream(handle, device)?;
         let recorded = machine
             .state()
             .events
@@ -642,7 +695,9 @@ unsafe extern "C" fn event_create_with_flags(
 
 fn record(event: cudaEvent_t, handle: cudaStream_t) -> Status {
     let machine = machine()?;
-    let stream = machine.stream(handle, machine.runtime_device()?)?;
+    let device = machine.runtime_device()?;
+    machine.refuse_capture(handle, device)?;
+    let stream = machine.stream(handle, device)?;
     if !machine.state().events.contains_key(&event.addr()) {
         return Err(CUresult::CUDA_ERROR_INVALID_HANDLE);
     }
@@ -662,7 +717,10 @@ fn record(event: cudaEvent_t, handle: cudaStream_t) -> Status {
 }
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cudaEventRecord"))]
-unsafe extern "C" fn event_record(event: cudaEvent_t, stream: cudaStream_t) -> cudaError_t {
+pub(crate) unsafe extern "C" fn event_record(
+    event: cudaEvent_t,
+    stream: cudaStream_t,
+) -> cudaError_t {
     status(|| record(event, stream))
 }
 
@@ -670,7 +728,7 @@ unsafe extern "C" fn event_record(event: cudaEvent_t, stream: cudaStream_t) -> c
     feature = "c-library",
     unsafe(export_name = "cudaEventRecordWithFlags")
 )]
-unsafe extern "C" fn event_record_with_flags(
+pub(crate) unsafe extern "C" fn event_record_with_flags(
     event: cudaEvent_t,
     stream: cudaStream_t,
     _flags: c_uint,
@@ -763,12 +821,16 @@ unsafe extern "C" fn malloc(address: *mut *mut c_void, bytes: size_t) -> cudaErr
 }
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cudaMallocAsync"))]
-unsafe extern "C" fn malloc_async(
+pub(crate) unsafe extern "C" fn malloc_async(
     address: *mut *mut c_void,
     bytes: size_t,
-    _stream: cudaStream_t,
+    stream: cudaStream_t,
 ) -> cudaError_t {
-    status(|| allocate(address, bytes))
+    status(|| {
+        let machine = machine()?;
+        machine.refuse_capture(stream, machine.runtime_device()?)?;
+        allocate(address, bytes)
+    })
 }
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cudaFree"))]
@@ -777,20 +839,25 @@ unsafe extern "C" fn free(address: *mut c_void) -> cudaError_t {
 }
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cudaFreeAsync"))]
-unsafe extern "C" fn free_async(address: *mut c_void, stream: cudaStream_t) -> cudaError_t {
+pub(crate) unsafe extern "C" fn free_async(
+    address: *mut c_void,
+    stream: cudaStream_t,
+) -> cudaError_t {
     status(|| {
         let machine = machine()?;
-        machine.wait(
-            machine
-                .stream(stream, machine.runtime_device()?)?
-                .synchronize(),
-        )?;
+        let device = machine.runtime_device()?;
+        machine.refuse_capture(stream, device)?;
+        machine.wait(machine.stream(stream, device)?.synchronize())?;
         machine.free(address.addr() as u64)
     })
 }
 
 /// Returns the sides of a copy of `kind`, inferring them from the addresses for `cudaMemcpyDefault`.
-fn sides(kind: cudaMemcpyKind, destination: u64, source: u64) -> Result<(Side, Side), CUresult> {
+pub(crate) fn sides(
+    kind: cudaMemcpyKind,
+    destination: u64,
+    source: u64,
+) -> Result<(Side, Side), CUresult> {
     let machine = machine()?;
     Ok(match kind {
         cudaMemcpyKind::cudaMemcpyHostToHost => (Side::Host, Side::Host),
@@ -829,6 +896,18 @@ pub(crate) unsafe fn copy(
     }
 }
 
+pub(crate) unsafe fn copy_and_wait(
+    destination: *mut c_void,
+    source: *const c_void,
+    count: size_t,
+    kind: cudaMemcpyKind,
+    stream: cudaStream_t,
+) -> Status {
+    // SAFETY: the caller guarantees the host ranges, and the copy completes before this returns.
+    unsafe { copy(destination, source, count, kind, stream)? };
+    synchronize_stream(stream)
+}
+
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cudaMemcpy"))]
 unsafe extern "C" fn memcpy(
     destination: *mut c_void,
@@ -836,15 +915,12 @@ unsafe extern "C" fn memcpy(
     count: size_t,
     kind: cudaMemcpyKind,
 ) -> cudaError_t {
-    status(|| {
-        // SAFETY: the caller passes ranges valid for `count` bytes, and the copy completes before this returns.
-        unsafe { copy(destination, source, count, kind, ptr::null_mut())? };
-        synchronize_stream(ptr::null_mut())
-    })
+    // SAFETY: the caller passes ranges valid for `count` bytes.
+    status(|| unsafe { copy_and_wait(destination, source, count, kind, ptr::null_mut()) })
 }
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cudaMemcpyAsync"))]
-unsafe extern "C" fn memcpy_async(
+pub(crate) unsafe extern "C" fn memcpy_async(
     destination: *mut c_void,
     source: *const c_void,
     count: size_t,
@@ -855,7 +931,12 @@ unsafe extern "C" fn memcpy_async(
     status(|| unsafe { copy(destination, source, count, kind, stream) })
 }
 
-fn fill(address: *mut c_void, value: c_int, count: size_t, stream: cudaStream_t) -> Status {
+pub(crate) fn fill(
+    address: *mut c_void,
+    value: c_int,
+    count: size_t,
+    stream: cudaStream_t,
+) -> Status {
     let machine = machine()?;
     machine.fill(
         address.addr() as u64,
@@ -872,11 +953,276 @@ unsafe extern "C" fn memset(address: *mut c_void, value: c_int, count: size_t) -
 }
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cudaMemsetAsync"))]
-unsafe extern "C" fn memset_async(
+pub(crate) unsafe extern "C" fn memset_async(
     address: *mut c_void,
     value: c_int,
     count: size_t,
     stream: cudaStream_t,
 ) -> cudaError_t {
     status(|| fill(address, value, count, stream))
+}
+
+fn store_stream_value<T>(
+    handle: cudaStream_t,
+    output: *mut T,
+    value: impl FnOnce(&Machine, &Stream) -> Result<T, CUresult>,
+) -> Status {
+    let machine = machine()?;
+    let stream = machine.named_stream(handle, machine.runtime_device()?)?;
+    let value = value(machine, &stream)?;
+    // SAFETY: `output` is the caller's output slot.
+    unsafe { store(output, value) }
+}
+
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cudaStreamGetFlags"))]
+pub(crate) unsafe extern "C" fn stream_get_flags(
+    handle: cudaStream_t,
+    flags: *mut c_uint,
+) -> cudaError_t {
+    status(|| {
+        store_stream_value(handle, flags, |machine, stream| {
+            if machine.state().non_blocking.contains(&stream.id()) {
+                Ok(cudaStreamNonBlocking)
+            } else {
+                Ok(0)
+            }
+        })
+    })
+}
+
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cudaStreamGetPriority"))]
+pub(crate) unsafe extern "C" fn stream_get_priority(
+    handle: cudaStream_t,
+    priority: *mut c_int,
+) -> cudaError_t {
+    status(|| store_stream_value(handle, priority, |_, _| Ok(0)))
+}
+
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cudaStreamGetDevice"))]
+pub(crate) unsafe extern "C" fn stream_get_device(
+    handle: cudaStream_t,
+    device: *mut c_int,
+) -> cudaError_t {
+    status(|| {
+        store_stream_value(handle, device, |_, stream| {
+            c_int::try_from(stream.device()).map_err(|_| CUresult::CUDA_ERROR_UNKNOWN)
+        })
+    })
+}
+
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cudaStreamGetId"))]
+pub(crate) unsafe extern "C" fn stream_get_id(
+    handle: cudaStream_t,
+    id: *mut c_ulonglong,
+) -> cudaError_t {
+    status(|| store_stream_value(handle, id, |_, stream| Ok(stream.id())))
+}
+
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cudaStreamSetAttribute"))]
+pub(crate) unsafe extern "C" fn stream_set_attribute(
+    handle: cudaStream_t,
+    _attribute: cudaLaunchAttributeID,
+    _value: *const cudaLaunchAttributeValue,
+) -> cudaError_t {
+    // Stream attributes tune caching and scheduling, which the emulator does not model.
+    status(|| {
+        let machine = machine()?;
+        machine
+            .named_stream(handle, machine.runtime_device()?)
+            .map(|_| ())
+    })
+}
+
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cudaStreamGetAttribute"))]
+pub(crate) unsafe extern "C" fn stream_get_attribute(
+    handle: cudaStream_t,
+    _attribute: cudaLaunchAttributeID,
+    value: *mut cudaLaunchAttributeValue,
+) -> cudaError_t {
+    status(|| {
+        store_stream_value(
+            handle,
+            value,
+            |_, _| Ok(cudaLaunchAttributeValue::default()),
+        )
+    })
+}
+
+#[cfg_attr(
+    feature = "c-library",
+    unsafe(export_name = "cudaCtxResetPersistingL2Cache")
+)]
+unsafe extern "C" fn reset_persisting_cache() -> cudaError_t {
+    status(|| machine().map(|_| ()))
+}
+
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cudaProfilerStart"))]
+unsafe extern "C" fn profiler_start() -> cudaError_t {
+    status(|| machine().map(|_| ()))
+}
+
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cudaProfilerStop"))]
+unsafe extern "C" fn profiler_stop() -> cudaError_t {
+    status(|| machine().map(|_| ()))
+}
+
+fn default_limit(limit: cudaLimit) -> Result<u64, CUresult> {
+    Ok(match limit {
+        cudaLimit::cudaLimitStackSize => 1024,
+        cudaLimit::cudaLimitPrintfFifoSize => 1 << 20,
+        cudaLimit::cudaLimitMallocHeapSize => 8 << 20,
+        cudaLimit::cudaLimitDevRuntimeSyncDepth => 2,
+        cudaLimit::cudaLimitDevRuntimePendingLaunchCount => 2048,
+        cudaLimit::cudaLimitMaxL2FetchGranularity => 64,
+        cudaLimit::cudaLimitPersistingL2CacheSize => 0,
+        _ => return Err(CUresult::CUDA_ERROR_INVALID_VALUE),
+    })
+}
+
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cudaDeviceGetLimit"))]
+unsafe extern "C" fn device_get_limit(value: *mut size_t, limit: cudaLimit) -> cudaError_t {
+    status(|| {
+        let machine = machine()?;
+        let device = machine.runtime_device()?;
+        let set = machine.state().limits.get(&(device, limit.0)).copied();
+        let current = match set {
+            Some(set) => set,
+            None => default_limit(limit)?,
+        };
+        // SAFETY: `value` is the caller's output slot.
+        unsafe { store(value, current) }
+    })
+}
+
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cudaDeviceSetLimit"))]
+unsafe extern "C" fn device_set_limit(limit: cudaLimit, value: size_t) -> cudaError_t {
+    // The emulator keeps the value for `cudaDeviceGetLimit`; its stacks, heap, and printf buffer grow as needed.
+    status(|| {
+        default_limit(limit)?;
+        let machine = machine()?;
+        let device = machine.runtime_device()?;
+        machine.state().limits.insert((device, limit.0), value);
+        Ok(())
+    })
+}
+
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cudaSetDeviceFlags"))]
+unsafe extern "C" fn set_device_flags(flags: c_uint) -> cudaError_t {
+    status(|| {
+        let machine = machine()?;
+        let device = machine.runtime_device()?;
+        machine.state().device_flags.insert(device, flags);
+        Ok(())
+    })
+}
+
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cudaGetDeviceFlags"))]
+unsafe extern "C" fn get_device_flags(flags: *mut c_uint) -> cudaError_t {
+    status(|| {
+        let machine = machine()?;
+        let device = machine.runtime_device()?;
+        let set = machine.state().device_flags.get(&device).copied();
+        // CUDA reports `cudaDeviceMapHost`, which the runtime always enables.
+        let value = set.unwrap_or(0) | DEVICE_MAP_HOST;
+        // SAFETY: `flags` is the caller's output slot.
+        unsafe { store(flags, value) }
+    })
+}
+
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cudaDeviceReset"))]
+unsafe extern "C" fn device_reset() -> cudaError_t {
+    status(|| {
+        let machine = machine()?;
+        let device = machine.runtime_device()?;
+        machine.synchronize_device(device)?;
+        let owned = machine
+            .state()
+            .allocations
+            .iter()
+            .filter(|(_, (owner, _))| *owner == device)
+            .map(|(address, _)| *address)
+            .collect::<Vec<_>>();
+        for address in owned {
+            machine.free(address)?;
+        }
+
+        let mut state = machine.state();
+        let removed = state
+            .streams
+            .iter()
+            .filter(|(_, stream)| stream.device() == device)
+            .map(|(key, stream)| (*key, stream.id()))
+            .collect::<Vec<_>>();
+        for (key, id) in removed {
+            state.streams.remove(&key);
+            state.non_blocking.remove(&id);
+            state.queries.remove(&id);
+            state.captures.remove(&id);
+        }
+
+        state.per_thread.retain(|(_, owner), _| *owner != device);
+        state.limits.retain(|(owner, _), _| *owner != device);
+        state.device_flags.remove(&device);
+        drop(state);
+        Ok(())
+    })
+}
+
+#[cfg_attr(
+    feature = "c-library",
+    unsafe(export_name = "cudaPointerGetAttributes")
+)]
+unsafe extern "C" fn pointer_attributes(
+    attributes: *mut cudaPointerAttributes,
+    pointer: *const c_void,
+) -> cudaError_t {
+    status(|| {
+        let machine = machine()?;
+        let address = pointer.addr() as u64;
+        let (allocated, is_device_address, is_pinned) = {
+            let state = machine.state();
+            let allocated = state
+                .allocations
+                .range(..=address)
+                .next_back()
+                .filter(|(start, (_, bytes))| address - *start < *bytes)
+                .map(|(_, (device, _))| *device);
+            let is_pinned = state
+                .pinned
+                .iter()
+                .any(|(start, layout)| (*start..*start + layout.size()).contains(&pointer.addr()));
+            (allocated, state.is_device_address(address), is_pinned)
+        };
+        let (is_device, device) = match allocated {
+            Some(device) => (true, device),
+            None if is_device_address => (true, machine.runtime_device()?),
+            None if is_pinned => (false, machine.runtime_device()?),
+            None => {
+                let unregistered = cudaPointerAttributes {
+                    device: INVALID_DEVICE_ID,
+                    ..cudaPointerAttributes::default()
+                };
+                // SAFETY: `attributes` is the caller's output slot.
+                return unsafe { store(attributes, unregistered) };
+            }
+        };
+        let device = c_int::try_from(device).map_err(|_| CUresult::CUDA_ERROR_UNKNOWN)?;
+        let filled = if is_device {
+            cudaPointerAttributes {
+                type_: cudaMemoryType::cudaMemoryTypeDevice,
+                device,
+                devicePointer: pointer.cast_mut(),
+                ..cudaPointerAttributes::default()
+            }
+        } else {
+            cudaPointerAttributes {
+                type_: cudaMemoryType::cudaMemoryTypeHost,
+                device,
+                hostPointer: pointer.cast_mut(),
+                ..cudaPointerAttributes::default()
+            }
+        };
+        // SAFETY: `attributes` is the caller's output slot.
+        unsafe { store(attributes, filled) }
+    })
 }

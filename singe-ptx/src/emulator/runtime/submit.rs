@@ -196,7 +196,7 @@ where
                 if worker.shared.cancel.load(Ordering::Acquire) {
                     Some(ExecutionError::Cancelled)
                 } else if !diagnostic && worker.is_faulted(device) {
-                    Some(ExecutionError::Faulted)
+                    Some(ExecutionError::Faulted { device })
                 } else {
                     None
                 }

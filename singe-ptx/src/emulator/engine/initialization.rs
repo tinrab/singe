@@ -66,7 +66,7 @@ fn storage_size(layout: &StorageLayout) -> Result<usize> {
     usize::try_from(layout.byte_len()).map_err(|_| ExecutionError::ExecutionStateLimit)
 }
 
-fn storage_plan(code: &CompiledKernel, config: LaunchConfig) -> Result<StoragePlan> {
+pub(crate) fn storage_plan(code: &CompiledKernel, config: LaunchConfig) -> Result<StoragePlan> {
     let mut dynamic_alignment: Option<u32> = None;
     let mut shared = code
         .artifact

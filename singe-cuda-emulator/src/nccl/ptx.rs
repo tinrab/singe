@@ -75,28 +75,31 @@ impl Polled {
                     .device_of(rank)
                     .is_some_and(|device| memory.is_faulted(device))
             });
-            if let Some(rank) = faulted {
-                drop(slot);
-                return Err(ExecutionError::Invalid(format!(
+            let error = if let Some(rank) = faulted {
+                ExecutionError::Invalid(format!(
                     "nccl operation {:?} cannot finish: the device of rank {rank} faulted before the rank called it",
                     self.key
-                )));
-            }
-
-            if slot
+                ))
+            } else if slot
                 .since
                 .is_none_or(|since| since.elapsed() <= RENDEZVOUS_TIMEOUT)
             {
                 return Ok(false);
-            }
-
-            let missing: Vec<usize> = slot.missing_ranks(self.key).collect();
+            } else {
+                let missing: Vec<usize> = slot.missing_ranks(self.key).collect();
+                ExecutionError::Invalid(format!(
+                    "nccl operation {:?} waited {} s for ranks {missing:?}, which never called it",
+                    self.key,
+                    RENDEZVOUS_TIMEOUT.as_secs()
+                ))
+            };
+            // The parties that arrived leave with the error, and a rank arriving later starts a new slot.
+            slot.outcome = Some(Err(error.clone()));
+            slot.is_settled = true;
             drop(slot);
-            return Err(ExecutionError::Invalid(format!(
-                "nccl operation {:?} waited {} s for ranks {missing:?}, which never called it",
-                self.key,
-                RENDEZVOUS_TIMEOUT.as_secs()
-            )));
+            self.is_done = true;
+            self.clique.remove_slot(self.key);
+            return Err(error);
         };
         self.is_done = true;
         slot.departed += 1;
@@ -197,7 +200,7 @@ impl Backend for Machine {
     }
 
     fn topology(&self) -> Topology {
-        self.topology
+        self.options.topology
     }
 
     fn has_multicast(&self) -> bool {

@@ -76,6 +76,11 @@ pub fn provide(provider: Provider) -> Result<(), LoadError> {
     LIBRARY.provide(provider)
 }
 
+#[must_use]
+pub fn is_resolved() -> bool {
+    LIBRARY.is_resolved()
+}
+
 #[cfg(feature = "nccl_2_32")]
 singe_loader::missing_status!(
     ncclResult_t,

@@ -412,11 +412,17 @@ unsafe extern "C" fn split(
     outcome(|| {
         let (split, rank, device) = with_communicator(comm, |communicator| {
             communicator.splits += 1;
+            let mut splits = lock(&communicator.clique.splits);
             let split = Arc::clone(
-                lock(&communicator.clique.splits)
+                splits
                     .entry(communicator.splits)
                     .or_insert_with(|| Arc::new(Split::new(communicator.clique.size))),
             );
+            if split.take() == communicator.clique.size {
+                splits.remove(&communicator.splits);
+            }
+
+            drop(splits);
             Ok((split, communicator.rank, communicator.device))
         })?;
         split.arrive(rank, color, key, device);

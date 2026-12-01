@@ -1,0 +1,9 @@
+pitch holds a row: 1
+2D: 100..104 110..114 120..124
+3D corner: 15
+capture active: 1, before launch: 0, after three launches: 30
+stream flags 1, priority 0, device 0
+heap limit: 16777216
+rows: device memory on device 0
+stack variable: unregistered
+last error: cudaSuccess

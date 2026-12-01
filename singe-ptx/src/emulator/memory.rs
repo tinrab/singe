@@ -1,4 +1,5 @@
 use std::{
+    borrow::Cow,
     collections::{BTreeMap, HashSet},
     mem,
     ops::Range,
@@ -14,6 +15,8 @@ use crate::{
     emulator::{
         budget::{Budget, Reservation, allocation},
         execution_error::ExecutionError,
+        ir::Scope,
+        random::Random,
         runtime::Topology,
     },
 };
@@ -41,6 +44,8 @@ const FIRST_OFFSET: u64 = 65536;
 const RANGE_START: u64 = 1 << 56;
 
 pub(crate) const CHUNK_BYTES: usize = 65536;
+
+const PENDING_STORES: usize = 128;
 
 /// One canonical address window per addressable state space.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -303,6 +308,7 @@ pub(crate) struct Memory {
     limit: usize,
     topology: Topology,
     peers: Vec<bool>,
+    faulted: Vec<bool>,
     ranges: BTreeMap<u64, VirtualRange>,
     next_range: u64,
     multicasts: BTreeMap<u64, Multicast>,
@@ -311,6 +317,34 @@ pub(crate) struct Memory {
     grids: BTreeMap<GridId, GridStorage>,
     execution_budget: Arc<Budget>,
     printed: Vec<u8>,
+    pending: Option<PendingStores>,
+}
+
+struct PendingStores {
+    random: Random,
+    stores: BTreeMap<u64, Vec<PendingStore>>,
+    count: usize,
+}
+
+struct PendingStore {
+    offset: usize,
+    bytes: Vec<u8>,
+    writer: Actor,
+    is_cta_visible: bool,
+}
+
+impl PendingStore {
+    fn overlaps(&self, range: &Range<usize>) -> bool {
+        self.offset < range.end && range.start < self.offset + self.bytes.len()
+    }
+
+    fn is_visible_to(&self, reader: Actor) -> bool {
+        self.writer == reader
+            || (self.is_cta_visible
+                && self.writer.device == reader.device
+                && self.writer.grid == reader.grid
+                && self.writer.cta == reader.cta)
+    }
 }
 
 #[derive(Default)]
@@ -330,6 +364,7 @@ impl Memory {
             limit,
             topology,
             peers: vec![false; devices * devices],
+            faulted: vec![false; devices],
             ranges: BTreeMap::new(),
             next_range: RANGE_START,
             multicasts: BTreeMap::new(),
@@ -338,6 +373,244 @@ impl Memory {
             grids: BTreeMap::new(),
             execution_budget,
             printed: Vec::new(),
+            pending: None,
+        }
+    }
+
+    pub(crate) fn fault(&mut self, device: usize) {
+        if let Some(faulted) = self.faulted.get_mut(device) {
+            *faulted = true;
+        }
+    }
+
+    pub(crate) fn hold_weak_stores(&mut self, seed: u64) {
+        self.pending = Some(PendingStores {
+            random: Random::derive(seed, u64::MAX),
+            stores: BTreeMap::new(),
+            count: 0,
+        });
+    }
+
+    fn has_pending(&self) -> bool {
+        self.pending
+            .as_ref()
+            .is_some_and(|pending| pending.count > 0)
+    }
+
+    pub(crate) fn write_weak(
+        &mut self,
+        address: u64,
+        bytes: &[u8],
+        alignment: usize,
+        space: Option<StateSpace>,
+        writer: Actor,
+    ) -> Result<()> {
+        let (base, offset) = self.locate(address, bytes.len(), alignment, space, Some(writer))?;
+        let allocation = &self.allocations[&base];
+        let is_held = self.pending.is_some()
+            && matches!(allocation.space, StateSpace::Global | StateSpace::Shared);
+        if !is_held {
+            return self.write(address, bytes, alignment, space, Some(writer));
+        }
+
+        if !allocation.writable {
+            return Err(ExecutionError::Memory("read-only storage".into()));
+        }
+
+        if let Some(pending) = self.pending.as_mut() {
+            pending.stores.entry(base).or_default().push(PendingStore {
+                offset,
+                bytes: bytes.to_vec(),
+                writer,
+                is_cta_visible: false,
+            });
+            pending.count += 1;
+            if pending.count > PENDING_STORES {
+                self.drain_random();
+            }
+        }
+        Ok(())
+    }
+
+    pub(crate) fn read_as(
+        &self,
+        address: u64,
+        size: usize,
+        alignment: usize,
+        space: Option<StateSpace>,
+        reader: Actor,
+    ) -> Result<Cow<'_, [u8]>> {
+        let Some(pending) = self.pending.as_ref().filter(|pending| pending.count > 0) else {
+            return self
+                .read(address, size, alignment, space, Some(reader))
+                .map(Cow::Borrowed);
+        };
+        let (base, offset) = self.locate(address, size, alignment, space, Some(reader))?;
+        let range = offset..offset + size;
+        let visible = pending
+            .stores
+            .get(&base)
+            .into_iter()
+            .flatten()
+            .filter(|store| store.overlaps(&range) && store.is_visible_to(reader))
+            .collect::<Vec<_>>();
+        if visible.is_empty() {
+            return self
+                .read(address, size, alignment, space, Some(reader))
+                .map(Cow::Borrowed);
+        }
+
+        let allocation = &self.allocations[&base];
+        let mut bytes = allocation.bytes[offset..offset + size].to_vec();
+        let mut defined = vec![false; size];
+        for store in visible {
+            let start = store.offset.max(offset);
+            let end = (store.offset + store.bytes.len()).min(offset + size);
+            bytes[start - offset..end - offset]
+                .copy_from_slice(&store.bytes[start - store.offset..end - store.offset]);
+            defined[start - offset..end - offset].fill(true);
+        }
+
+        let is_defined = defined
+            .iter()
+            .enumerate()
+            .all(|(index, defined)| *defined || allocation.initialized.get(offset + index));
+        if !is_defined {
+            return Err(ExecutionError::Indeterminate("memory bytes".into()));
+        }
+        Ok(Cow::Owned(bytes))
+    }
+
+    pub(crate) fn publish(&mut self, writer: Actor, scope: Scope) {
+        if !self.has_pending() {
+            return;
+        }
+
+        if scope == Scope::Cta {
+            let stores = self
+                .pending
+                .iter_mut()
+                .flat_map(|pending| pending.stores.values_mut());
+            for store in stores.flatten().filter(|store| store.writer == writer) {
+                store.is_cta_visible = true;
+            }
+        } else {
+            self.drain_where(|_, store| store.writer == writer);
+        }
+    }
+
+    pub(crate) fn publish_grid(&mut self, grid: GridId) {
+        if self.has_pending() {
+            self.drain_where(|_, store| store.writer.grid == grid);
+        }
+    }
+
+    pub(crate) fn drain_some(&mut self) {
+        if self
+            .pending
+            .as_mut()
+            .is_some_and(|pending| pending.count > 0 && pending.random.below(32) == 0)
+        {
+            self.drain_random();
+        }
+    }
+
+    fn drain_random(&mut self) {
+        let Some(pending) = self.pending.as_mut().filter(|pending| pending.count > 0) else {
+            return;
+        };
+        let mut index = pending.random.below(pending.count);
+        let mut chosen = None;
+        for (&base, stores) in &pending.stores {
+            if index < stores.len() {
+                chosen = Some((base, index));
+                break;
+            }
+
+            index -= stores.len();
+        }
+
+        if let Some((base, index)) = chosen {
+            self.drain(base, index);
+        }
+    }
+
+    fn drain_where(&mut self, mut is_drained: impl FnMut(u64, &PendingStore) -> bool) {
+        loop {
+            let next = self.pending.as_ref().and_then(|pending| {
+                pending.stores.iter().find_map(|(&base, stores)| {
+                    stores
+                        .iter()
+                        .position(|store| is_drained(base, store))
+                        .map(|index| (base, index))
+                })
+            });
+            let Some((base, index)) = next else {
+                return;
+            };
+            self.drain(base, index);
+        }
+    }
+
+    fn drain(&mut self, base: u64, index: usize) {
+        let Some(stores) = self
+            .pending
+            .as_mut()
+            .and_then(|pending| pending.stores.get_mut(&base))
+        else {
+            return;
+        };
+        // Older stores that overlap reach memory first, so each byte takes its stores in program order.
+        let mut range = stores[index].offset..stores[index].offset + stores[index].bytes.len();
+        let mut chosen = vec![index];
+        for earlier in (0..index).rev() {
+            if stores[earlier].overlaps(&range) {
+                range.start = range.start.min(stores[earlier].offset);
+                range.end = range
+                    .end
+                    .max(stores[earlier].offset + stores[earlier].bytes.len());
+                chosen.push(earlier);
+            }
+        }
+
+        let mut drained = chosen
+            .into_iter()
+            .map(|index| stores.remove(index))
+            .collect::<Vec<_>>();
+        drained.reverse();
+        let is_emptied = stores.is_empty();
+        if let Some(pending) = self.pending.as_mut() {
+            pending.count -= drained.len();
+            if is_emptied {
+                pending.stores.remove(&base);
+            }
+        }
+
+        if let Some(allocation) = self.allocations.get_mut(&base) {
+            for store in drained {
+                let range = store.offset..store.offset + store.bytes.len();
+                allocation.bytes[range.clone()].copy_from_slice(&store.bytes);
+                allocation.initialized.fill(range, true);
+            }
+        }
+    }
+
+    fn forget_pending(&mut self, base: u64) {
+        if let Some(pending) = self.pending.as_mut()
+            && let Some(stores) = pending.stores.remove(&base)
+        {
+            pending.count -= stores.len();
+        }
+    }
+
+    fn refuse_faulted_peer(&self, owner: usize, actor: Option<Actor>) -> Result<()> {
+        match actor {
+            Some(actor)
+                if owner != actor.device && self.faulted.get(owner).copied().unwrap_or(false) =>
+            {
+                Err(ExecutionError::PeerFaulted { device: owner })
+            }
+            _ => Ok(()),
         }
     }
 
@@ -397,8 +670,10 @@ impl Memory {
     }
 
     pub(crate) fn release_grid(&mut self, grid: GridId) {
+        self.publish_grid(grid);
         if let Some(storage) = self.grids.remove(&grid) {
             for address in storage.allocations {
+                self.forget_pending(address);
                 let allocation = self
                     .allocations
                     .remove(&address)
@@ -599,6 +874,7 @@ impl Memory {
         let Some(allocation) = self.allocations.remove(&address) else {
             return;
         };
+        self.forget_pending(address);
         if let Some(grid) = allocation.owner.grid() {
             self.grids
                 .get_mut(&grid)
@@ -660,6 +936,7 @@ impl Memory {
         if let Some(actor) = actor {
             let visible = match allocation.owner {
                 Owner::Device(owner) => {
+                    self.refuse_faulted_peer(owner, Some(actor))?;
                     if owner != actor.device && !self.has_peer_access(actor.device, owner) {
                         return Err(ExecutionError::Memory(format!(
                             "device {} cannot access memory of device {owner} without peer access",
@@ -956,6 +1233,14 @@ impl Memory {
             )));
         }
 
+        if let Some(Owner::Device(owner)) = self
+            .allocations
+            .get(&mapping.physical)
+            .map(|allocation| allocation.owner)
+        {
+            self.refuse_faulted_peer(owner, actor)?;
+        }
+
         let physical = mapping.offset + offset - mapped;
         let offset = usize::try_from(physical)
             .map_err(|_| ExecutionError::Memory("address overflow".into()))?;
@@ -1224,6 +1509,15 @@ impl Memory {
         actor: Option<Actor>,
     ) -> Result<()> {
         let (base, offset) = self.locate(address, bytes.len(), alignment, space, actor)?;
+        if let Some(writer) = actor
+            && self.has_pending()
+        {
+            let range = offset..offset + bytes.len();
+            self.drain_where(|stored, store| {
+                stored == base && store.writer == writer && store.overlaps(&range)
+            });
+        }
+
         let allocation = self
             .allocations
             .get_mut(&base)

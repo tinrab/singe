@@ -1,20 +1,19 @@
 root := parent_directory(justfile_directory())
 out := root / "target/emulator"
 c_crate := root / "singe-cuda-emulator-c"
+seeds := "0"
 
+# Compiles the crate's reduction kernels and the examples' kernels to PTX, each for the oldest architecture its instructions need.
 kernels:
     #!/usr/bin/env bash
     set -euxo pipefail
 
-    cd examples/kernels
     gin_backends=(-DNCCL_GIN_GDAKI_ENABLE=0 -DNCCL_GIN_GPI_ENABLE=0 -DNCCL_GIN_EFA_GDA_ENABLE=0)
     flags=(-ptx -std=c++17 -I"$NCCL_INCLUDE_PATH" "${gin_backends[@]}")
-    nvcc "${flags[@]}" -arch=sm_80 lsa.cu -o lsa.ptx
-    nvcc "${flags[@]}" -arch=sm_80 gin.cu -o gin.ptx
-    nvcc "${flags[@]}" -arch=sm_90 multimem.cu -o multimem.ptx
-    # TODO: refactor
-    cd ../../kernels
-    nvcc -ptx -std=c++17 -arch=sm_80 fold.cu -o fold.ptx
+    for kernel in kernels/fold.cu:sm_80 examples/kernels/lsa.cu:sm_80 examples/kernels/gin.cu:sm_80 examples/kernels/multimem.cu:sm_90; do
+        source=${kernel%:*}
+        nvcc "${flags[@]}" -arch="${kernel##*:}" "$source" -o "${source%.cu}.ptx"
+    done
 
 # Builds the CUDA emulator as a C library in `target/emulator`: `lib/libsinge_cuda_emulator.so` with the CUDA runtime's, driver's, and NCCL's names linked to it, `lib/libsinge_cuda_emulator.a`, and `include/singe_cuda_emulator.h`.
 library:
@@ -43,6 +42,7 @@ library:
     fi
 
 # Builds the C++ fixtures of `singe-cuda-emulator-c` with nvcc, runs each on the emulator library, and compares its output with the expected file; arguments name fixtures, as `just fixtures kernels`.
+# With `seeds` set, as `just seeds=10 fixtures`, the fixtures that do not choose their own settings also run under seeds 1 to `seeds`, with and without weak memory.
 fixtures *fixtures: library
     #!/usr/bin/env bash
     set -euo pipefail
@@ -59,27 +59,41 @@ fixtures *fixtures: library
     flags=(-std=c++17 -gencode arch=compute_80,code=compute_80 -I"$NCCL_INCLUDE_PATH" "${gin_backends[@]}")
     failed=0
     check() {
-        local name=$1 devices=$2 program=$3
-        if diff -u "$name.expected" <(SINGE_EMULATOR=$devices LD_LIBRARY_PATH="$lib:${LD_LIBRARY_PATH:-}" "$program"); then
-            echo "$program: ok"
+        local name=$1 settings=$2 program=$3
+        if diff -u "$name.expected" <(SINGE_EMULATOR=$settings LD_LIBRARY_PATH="$lib:${LD_LIBRARY_PATH:-}" "$program"); then
+            echo "$program under $settings: ok"
         else
-            echo "$program: output differs" >&2
+            echo "$program under $settings: output differs" >&2
             failed=1
         fi
     }
     for fixture in "${fixtures[@]}"; do
         libraries=()
-        devices=1
-        if [[ "$fixture" == nccl ]]; then
-            libraries=(-L"$NCCL_PATH" -lnccl)
-            devices=4
-        fi
+        settings=1
+        case "$fixture" in
+            nccl)
+                libraries=(-L"$NCCL_PATH" -lnccl)
+                settings=4
+                ;;
+            races) settings=1,seed=3 ;;
+            fences) settings=1,memory=weak ;;
+        esac
         nvcc "${flags[@]}" -cudart shared "$fixture.cu" -o "$build/$fixture" "${libraries[@]}"
-        check "$fixture" "$devices" "$build/$fixture"
+        check "$fixture" "$settings" "$build/$fixture"
+        if [[ "$settings" != *,* ]]; then
+            for seed in $(seq 1 {{ seeds }}); do
+                check "$fixture" "$settings,seed=$seed" "$build/$fixture"
+                check "$fixture" "$settings,seed=$seed,memory=weak" "$build/$fixture"
+            done
+        fi
         if [[ "$fixture" == kernels ]]; then
             nvcc "${flags[@]}" -cudart none kernels.cu -o "$build/kernels-static" \
                 "$lib/libsinge_cuda_emulator.a" -lpthread -ldl -lm
             check kernels 1 "$build/kernels-static"
+        fi
+        if [[ "$fixture" == kernels || "$fixture" == runtime ]]; then
+            nvcc "${flags[@]}" -cudart shared --default-stream per-thread "$fixture.cu" -o "$build/$fixture-per-thread"
+            check "$fixture" 1 "$build/$fixture-per-thread"
         fi
     done
     exit $failed

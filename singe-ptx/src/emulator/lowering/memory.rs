@@ -14,15 +14,14 @@ use crate::{
     },
 };
 
-/// Memory ordering qualifiers.
-/// The interpreter serializes every access, so orderings are validated here and not kept in the executable form.
+/// Memory ordering qualifiers, with the scope of an ordered access.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Ordering {
     Weak,
     Volatile,
     Relaxed,
     Acquire,
-    Release,
+    Release(ir::Scope),
     AcquireRelease,
 }
 
@@ -48,6 +47,11 @@ pub(crate) fn access(
         instruction.span,
         "stores cannot target constant memory",
     )?;
+    let order = match ordering {
+        Ordering::Weak => ir::StoreOrder::Weak,
+        Ordering::Release(scope) => ir::StoreOrder::Release(scope),
+        _ => ir::StoreOrder::Strong,
+    };
     if !matches!(ordering, Ordering::Weak | Ordering::Volatile) {
         require(
             matches!(space, None | Some(StateSpace::Global | StateSpace::Shared)),
@@ -115,6 +119,7 @@ pub(crate) fn access(
             space,
             address,
             sources,
+            order,
         }))
     } else {
         let destinations = values
@@ -152,28 +157,25 @@ fn take_cache_hints(head: &mut Head<'_>, write: bool) {
 
 /// Consumes the ordering and, for relaxed, acquire, and release accesses, the scope of `ld` or `st`.
 fn access_ordering(head: &mut Head<'_>, write: bool) -> Result<Ordering> {
+    let ordered = |head: &mut Head<'_>| {
+        head.scope().ok_or_else(|| {
+            CompileError::instruction(head.span, "ordered memory access requires a scope")
+        })
+    };
     let ordering = if head.take("volatile") {
         Ordering::Volatile
     } else if head.take("relaxed") {
+        ordered(head)?;
         Ordering::Relaxed
     } else if !write && head.take("acquire") {
+        ordered(head)?;
         Ordering::Acquire
     } else if write && head.take("release") {
-        Ordering::Release
+        Ordering::Release(ordered(head)?)
     } else {
         head.take("weak");
         Ordering::Weak
     };
-    if matches!(
-        ordering,
-        Ordering::Relaxed | Ordering::Acquire | Ordering::Release
-    ) {
-        require(
-            head.take_scope(),
-            head.span,
-            "ordered memory access requires a scope",
-        )?;
-    }
     Ok(ordering)
 }
 
@@ -181,7 +183,7 @@ fn atomic_ordering(head: &mut Head<'_>) -> Option<Ordering> {
     if head.take("acquire") {
         Some(Ordering::Acquire)
     } else if head.take("release") {
-        Some(Ordering::Release)
+        Some(Ordering::Release(ir::Scope::Gpu))
     } else if head.take("acq_rel") {
         Some(Ordering::AcquireRelease)
     } else if head.take("relaxed") {
@@ -204,15 +206,17 @@ pub(crate) fn atomic(
     // ptxas also accepts the operation before the ordering, scope, and space, as NCCL's inline assembly writes it.
     let mut name = None;
     let mut ordering = None;
-    let mut scoped = false;
+    let mut scope = None;
     let mut space = None;
     loop {
         if ordering.is_none()
             && let Some(found) = atomic_ordering(head)
         {
             ordering = Some(found);
-        } else if !scoped && head.take_scope() {
-            scoped = true;
+        } else if scope.is_none()
+            && let Some(found) = head.scope()
+        {
+            scope = Some(found);
         } else if space.is_none()
             && let Some(found) = head.space()
         {
@@ -232,6 +236,8 @@ pub(crate) fn atomic(
     }
 
     let ordering = ordering.unwrap_or(Ordering::Relaxed);
+    let release = matches!(ordering, Ordering::Release(_) | Ordering::AcquireRelease)
+        .then(|| scope.unwrap_or(ir::Scope::Gpu));
     require(
         matches!(space, None | Some(StateSpace::Global | StateSpace::Shared)),
         instruction.span,
@@ -277,7 +283,7 @@ pub(crate) fn atomic(
             "red does not support exchange or compare-swap",
         )?;
         require(
-            matches!(ordering, Ordering::Relaxed | Ordering::Release),
+            matches!(ordering, Ordering::Relaxed | Ordering::Release(_)),
             instruction.span,
             "red requires relaxed or release ordering",
         )?;
@@ -303,6 +309,7 @@ pub(crate) fn atomic(
         destination,
         address: compiler.address(address, space, true)?,
         value: compiler.source(value, ty)?,
+        release,
     }))
 }
 
@@ -334,7 +341,7 @@ pub(crate) fn multimem(
         .is_some_and(|ordering| *ordering != "weak");
     if ordered {
         require(
-            head.take_scope() || head.take("cluster"),
+            head.scope().is_some() || head.take("cluster"),
             span,
             "ordered multimem access requires a scope",
         )?;
@@ -451,33 +458,35 @@ pub(crate) fn prefetch(
         "invalid prefetch level",
     )?;
     compiler.address(address, space, false)?;
-    // A prefetch only warms a cache, which the emulator does not have, so it lowers to an operation without effect.
-    Ok(Operation::Memory(MemoryOperation::Fence))
+    Ok(Operation::Memory(MemoryOperation::Prefetch))
 }
 
-/// Lowers `membar` and `fence`; the interpreter already serializes every access.
+/// Lowers `membar` and `fence`, which publish the lane's weak stores at their scope.
 pub(crate) fn fence(
     instruction: &Instruction,
     head: &mut Head<'_>,
     opcode: Opcode,
 ) -> Result<Operation> {
     operands::<0>(instruction)?;
-    if opcode == Opcode::Membar {
-        require(
-            matches!(head.next()?, "cta" | "gl" | "sys"),
-            instruction.span,
-            "invalid membar scope",
-        )?;
+    let scope = if opcode == Opcode::Membar {
+        match head.next()? {
+            "cta" => ir::Scope::Cta,
+            "gl" => ir::Scope::Gpu,
+            "sys" => ir::Scope::Sys,
+            _ => {
+                return Err(CompileError::instruction(
+                    instruction.span,
+                    "invalid membar scope",
+                ));
+            }
+        }
     } else {
         if !head.take("sc") {
             head.take("acq_rel");
         }
 
-        require(
-            head.take_scope(),
-            instruction.span,
-            "fence requires a scope",
-        )?;
-    }
-    Ok(Operation::Memory(MemoryOperation::Fence))
+        head.scope()
+            .ok_or_else(|| CompileError::instruction(instruction.span, "fence requires a scope"))?
+    };
+    Ok(Operation::Memory(MemoryOperation::Fence(scope)))
 }

@@ -107,7 +107,7 @@ impl Drop for Registration {
             match state.phase {
                 Phase::Cancelling => ExecutionError::Cancelled,
                 Phase::Closed => ExecutionError::WorkerFailed,
-                _ if state.debug.faulted => ExecutionError::Faulted,
+                _ if state.debug.faulted => ExecutionError::EveryDeviceFaulted,
                 _ => ExecutionError::Invalid("breakpoint is no longer active".into()),
             }
         });

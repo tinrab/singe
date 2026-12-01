@@ -4,6 +4,7 @@ use crate::{
     ast::{AddressSize, ScalarType, StateSpace},
     emulator::{
         CompileError, CompileErrorKind, CompiledKernel, ParsedModule,
+        engine::Engine,
         execution_error::SubmitError,
         layout::{ModuleLayout, ParameterLayout},
         memory::{generic_address, specific},
@@ -163,7 +164,7 @@ impl Kernel {
     ///
     /// # Errors
     ///
-    /// Returns an error if `stream` or a buffer belongs to another emulator, `stream` orders another device than the module's, `config` does not meet the kernel's block requirements, an argument does not match its parameter, staging storage cannot hold the arguments, or the command is not admitted.
+    /// Returns an error if `stream` or a buffer belongs to another emulator, `stream` orders another device than the module's, `config` does not meet the kernel's block requirements, the grid's lanes exceed the whole execution storage, an argument does not match its parameter, staging storage cannot hold the arguments, or the command is not admitted.
     /// Execution faults are reported through the submission.
     pub fn launch_on(
         &self,
@@ -179,6 +180,13 @@ impl Kernel {
         self.code
             .launch_requirements()
             .validate_block(config.block)?;
+        Engine::grid_charge(
+            &self.code,
+            self.module.loaded.addresses.len(),
+            config,
+            &self.module.client.shared.options,
+        )
+        .map_err(|_| SubmitError::ExecutionStateLimit)?;
         let arguments: Vec<_> = arguments.into_iter().collect();
         if arguments.len() != self.code.parameters().len() {
             return Err(SubmitError::InvalidArgument("parameter count".into()));

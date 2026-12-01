@@ -132,6 +132,11 @@ impl Library {
             .map_err(|_| LoadError::AlreadyLoaded { library: self.name })
     }
 
+    #[must_use]
+    pub fn is_resolved(&self) -> bool {
+        self.loaded.get().is_some()
+    }
+
     fn source(&self) -> Result<&Source, LoadError> {
         self.loaded
             .get_or_init(|| {

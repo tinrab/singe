@@ -26,11 +26,15 @@ mod driver;
 #[cfg(feature = "c-library")]
 mod fatbinary;
 mod gpu;
+mod graph;
 #[cfg(feature = "c-library")]
 mod library;
 mod machine;
 mod memory;
 mod nccl;
+#[cfg(feature = "c-library")]
+mod per_thread;
+mod pitched;
 #[cfg(feature = "c-library")]
 mod registration;
 mod runtime;
@@ -38,10 +42,13 @@ mod runtime;
 use std::{
     env, io,
     sync::{Mutex, PoisonError},
+    time::{SystemTime, UNIX_EPOCH},
 };
 
 use singe_cuda_sys::{LoadError, driver::CUresult};
-use singe_ptx::emulator::{Emulator, EmulatorOptions, ExecutionError, Topology};
+use singe_ptx::emulator::{
+    Emulator, EmulatorOptions, ExecutionError, MemoryModel, Schedule, Topology,
+};
 
 use crate::machine::{Machine, State};
 
@@ -81,9 +88,9 @@ pub enum InstallError {
         /// The most partitions the GPU allows.
         available: usize,
     },
-    /// `SINGE_EMULATOR` holds no topology, such as `4`, `2x2`, `gpu:4`, or `gpu:2x2`.
+    /// `SINGE_EMULATOR` holds no topology, such as `4`, `2x2`, `gpu:4`, or `gpu:2x2`, or an option it does not know.
     #[error(
-        "the `SINGE_EMULATOR` variable must hold a device count or nodes and devices per node, such as `4` or `2x2`, after an optional `gpu:`, not `{0}`"
+        "the `SINGE_EMULATOR` variable must hold a device count or nodes and devices per node, such as `4` or `2x2`, after an optional `gpu:`, then for emulated devices `,seed=N`, `,seed=random` or `,memory=weak`, not `{0}`"
     )]
     Variable(String),
 }
@@ -116,32 +123,40 @@ static INSTALLING: Mutex<()> = Mutex::new(());
 
 /// Starts an emulated machine with `options` and serves CUDA and NCCL from it for the rest of the process.
 ///
-/// Installing again with the same topology does nothing, so every test or example may call it.
+/// Installing again with the same options does nothing, so every test or example may call it.
 /// Raises `options.queued_commands` to at least 4096, since CUDA programs queue work without waiting.
 /// Also sets `options.zero_uninitialized_registers`, since NCCL's device code reads registers it never wrote.
 ///
 /// # Errors
 ///
-/// Returns an error if a CUDA or NCCL function already ran, the emulator is installed with another topology, the virtual GPUs are installed, or the emulator would not start.
+/// Returns an error if a CUDA or NCCL function already ran, the emulator is installed with other options, the virtual GPUs are installed, or the emulator would not start.
 pub fn install(mut options: EmulatorOptions) -> Result<(), InstallError> {
     let _guard = INSTALLING.lock().unwrap_or_else(PoisonError::into_inner);
     if gpu::installed().is_some() {
         return Err(InstallError::Installed);
     }
 
+    options.queued_commands = options.queued_commands.max(4096);
+    options.zero_uninitialized_registers = true;
     if let Some(machine) = machine::installed() {
-        return if machine.topology == options.topology {
+        return if machine.options == options {
             Ok(())
         } else {
             Err(InstallError::Installed)
         };
     }
 
-    options.queued_commands = options.queued_commands.max(4096);
-    options.zero_uninitialized_registers = true;
-    let topology = options.topology;
-    let device_bytes = options.device_storage_bytes;
-    let emulator = Emulator::create(options)?;
+    // A provider cannot be withdrawn, so none is set until every library can take one.
+    let resolved = [
+        ("the CUDA driver", singe_cuda_sys::is_driver_resolved()),
+        ("the CUDA runtime", singe_cuda_sys::is_runtime_resolved()),
+        ("NCCL", singe_nccl_sys::is_resolved()),
+    ];
+    if let Some((library, _)) = resolved.into_iter().find(|&(_, is_resolved)| is_resolved) {
+        return Err(LoadError::AlreadyLoaded { library }.into());
+    }
+
+    let emulator = Emulator::create(options.clone())?;
     let devices = emulator.devices();
     let count = devices.len();
     singe_cuda_sys::provide_driver(driver::provide)?;
@@ -150,8 +165,7 @@ pub fn install(mut options: EmulatorOptions) -> Result<(), InstallError> {
     machine::install(Machine {
         emulator,
         devices,
-        topology,
-        device_bytes,
+        options,
         state: Mutex::new(State::new(count)),
     })
 }
@@ -182,6 +196,7 @@ pub fn install_on_gpu(options: GpuOptions) -> Result<(), InstallError> {
 ///
 /// The variable holds a topology: a device count, such as `4`, for one node, or nodes and devices per node, such as `2x2`.
 /// A bare topology installs PTX-emulated devices; one after `gpu:`, such as `gpu:4`, installs virtual GPUs on GPU 0.
+/// Emulated devices take options after the topology, separated by commas: `seed=N` or `seed=random` for a seeded schedule, whose seed is printed to stderr, and `memory=weak` for weak memory, as in `4,seed=7,memory=weak`.
 /// When the variable is unset, nothing is installed and CUDA calls reach the real libraries.
 ///
 /// # Errors
@@ -191,27 +206,61 @@ pub fn install_from_env() -> Result<bool, InstallError> {
     let Ok(value) = env::var("SINGE_EMULATOR") else {
         return Ok(false);
     };
-    let (is_gpu, topology) = value
-        .strip_prefix("gpu:")
-        .map_or((false, value.as_str()), |topology| (true, topology));
-    let topology = parse_topology(topology).ok_or_else(|| InstallError::Variable(value.clone()))?;
-    if is_gpu {
-        install_on_gpu(GpuOptions {
-            topology,
-            ..GpuOptions::default()
-        })?;
-    } else {
-        install(EmulatorOptions {
-            topology,
-            ..Default::default()
-        })?;
+    match parse_request(&value).ok_or(InstallError::Variable(value))? {
+        Request::Emulated(options) => {
+            announce_seed(&options);
+            install(options)?;
+        }
+        Request::Gpu(options) => install_on_gpu(options)?,
     }
     Ok(true)
 }
 
-/// Parses `4` as one node of 4 devices and `2x4` as 2 nodes of 4 devices, the forms `SINGE_EMULATOR` takes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Request {
+    Emulated(EmulatorOptions),
+    Gpu(GpuOptions),
+}
+
 #[must_use]
-pub fn parse_topology(text: &str) -> Option<Topology> {
+pub fn parse_request(text: &str) -> Option<Request> {
+    if let Some(topology) = text.strip_prefix("gpu:") {
+        return Some(Request::Gpu(GpuOptions {
+            topology: parse_topology(topology)?,
+            ..GpuOptions::default()
+        }));
+    }
+
+    let mut parts = text.split(',');
+    let mut options = EmulatorOptions {
+        topology: parse_topology(parts.next()?)?,
+        ..EmulatorOptions::default()
+    };
+    for part in parts {
+        match part.split_once('=')? {
+            ("seed", "random") => options.schedule = Schedule::Seeded(clock_seed()),
+            ("seed", seed) => options.schedule = Schedule::Seeded(seed.parse().ok()?),
+            ("memory", "weak") => options.memory = MemoryModel::Weak,
+            ("memory", "sequential") => options.memory = MemoryModel::Sequential,
+            _ => return None,
+        }
+    }
+    Some(Request::Emulated(options))
+}
+
+pub fn announce_seed(options: &EmulatorOptions) {
+    if let Some(seed) = options.schedule.seed() {
+        eprintln!("singe-cuda-emulator: scheduling with seed {seed}");
+    }
+}
+
+fn clock_seed() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |elapsed| elapsed.as_nanos() as u64)
+}
+
+fn parse_topology(text: &str) -> Option<Topology> {
     let topology = match text.split_once('x') {
         Some((nodes, devices_per_node)) => Topology {
             nodes: nodes.parse().ok()?,

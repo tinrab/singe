@@ -6,7 +6,7 @@ use crate::{
         engine::{Engine, Result},
         execution_error::ExecutionError,
         integer,
-        ir::{self, AddressConversion, Atomic, MemoryOperation, MulticastAccess},
+        ir::{self, AddressConversion, Atomic, MemoryOperation, MulticastAccess, StoreOrder},
         memory::{
             Memory, MulticastTarget, WINDOW_BYTES, Window, canonical_address, generic_address,
         },
@@ -52,7 +52,7 @@ impl Engine {
                 space,
                 address,
                 sources,
-                ..
+                order,
             } => {
                 let address = self.address(lane, *address, *space)?;
                 let bytes = (ty.bit_width() / 8) as usize;
@@ -61,7 +61,18 @@ impl Engine {
                     data.extend_from_slice(&self.source(lane, source, *ty)?.to_le_bytes()[..bytes]);
                 }
 
-                self.store_memory(global, lane, address, &data, data.len(), *space)?;
+                match order {
+                    StoreOrder::Weak => {
+                        global.write_weak(address, &data, data.len(), *space, self.actor(lane))?;
+                    }
+                    StoreOrder::Strong => {
+                        self.store_memory(global, lane, address, &data, data.len(), *space)?;
+                    }
+                    StoreOrder::Release(scope) => {
+                        global.publish(self.actor(lane), *scope);
+                        self.store_memory(global, lane, address, &data, data.len(), *space)?;
+                    }
+                }
             }
             MemoryOperation::ConvertAddress {
                 ty,
@@ -94,13 +105,17 @@ impl Engine {
                 destination,
                 address,
                 value,
-                ..
+                release,
             } => {
                 let address = self.address(lane, *address, *space)?;
+                if let Some(scope) = release {
+                    global.publish(self.actor(lane), *scope);
+                }
+
                 let size = (ty.bit_width() / 8) as usize;
                 let mut bytes = [0; 16];
                 bytes[..size]
-                    .copy_from_slice(self.read_memory(global, lane, address, size, size, *space)?);
+                    .copy_from_slice(&self.read_memory(global, lane, address, size, size, *space)?);
                 let old = u128::from_le_bytes(bytes);
                 let value = self.source(lane, value, *ty)?;
                 let compare = match op {
@@ -175,7 +190,8 @@ impl Engine {
                     }
                 }
             }
-            MemoryOperation::Fence => {}
+            MemoryOperation::Fence(scope) => global.publish(self.actor(lane), *scope),
+            MemoryOperation::Prefetch => {}
         }
         Ok(())
     }

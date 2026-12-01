@@ -9,11 +9,16 @@ use singe_cuda_sys::driver::{
     CUmemAllocationGranularity_flags, CUmemAllocationProp, CUmemGenericAllocationHandle,
     CUmemLocation, CUmemLocationType, CUmodule, CUresult, CUstream, size_t,
 };
-use singe_ptx::emulator::{Kernel, KernelArg, LaunchConfig, ParsedModule};
+use singe_ptx::emulator::{Kernel, KernelArg, LaunchConfig, ParsedModule, SubmitError};
 
-use crate::machine::{
-    Physical, Status, current_context, index, is_default_stream, machine, provide_symbols,
-    set_current_context, size, status, store, submit_status,
+#[cfg(feature = "c-library")]
+use crate::library;
+use crate::{
+    machine::{
+        Physical, Status, current_context, index, is_default_stream, machine, provide_symbols,
+        set_current_context, size, status, store, submit_status,
+    },
+    runtime,
 };
 
 /// Granularity of physical memory and reserved ranges, as on current GPUs.
@@ -38,6 +43,7 @@ pub(crate) fn provide(name: &CStr) -> Option<*const ()> {
         cuDeviceGetName => device_name,
         cuDeviceGetAttribute => device_attribute,
         cuDeviceTotalMem_v2 => device_total_memory,
+        cuDeviceCanAccessPeer => can_access_peer,
         cuDevicePrimaryCtxRetain => primary_retain,
         cuDevicePrimaryCtxRelease_v2 => primary_release,
         cuCtxGetCurrent => context_current,
@@ -55,6 +61,7 @@ pub(crate) fn provide(name: &CStr) -> Option<*const ()> {
         cuModuleGetGlobal_v2 => module_global,
         cuFuncGetParamCount => function_parameter_count,
         cuFuncGetParamInfo => function_parameter_info,
+        cuLaunchKernel => launch_kernel,
         cuLaunchKernelEx => launch_with_config,
         cuStreamSynchronize => stream_synchronize,
         cuMemAlloc_v2 => memory_allocate,
@@ -95,6 +102,16 @@ unsafe extern "C" fn device_get(device: *mut CUdevice, ordinal: c_int) -> CUresu
         // SAFETY: `device` is the caller's output slot.
         unsafe { store(device, ordinal) }
     })
+}
+
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cuDeviceCanAccessPeer"))]
+unsafe extern "C" fn can_access_peer(
+    result: *mut c_int,
+    device: CUdevice,
+    peer: CUdevice,
+) -> CUresult {
+    // SAFETY: the caller passes an output slot, as `cudaDeviceCanAccessPeer` takes.
+    unsafe { runtime::can_access_peer(result, device, peer) }
 }
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cuDeviceGetCount"))]
@@ -189,7 +206,7 @@ unsafe extern "C" fn device_total_memory(bytes: *mut size_t, device: CUdevice) -
         let machine = machine()?;
         machine.device(index(device)?)?;
         // SAFETY: `bytes` is the caller's output slot.
-        unsafe { store(bytes, machine.device_bytes as size_t) }
+        unsafe { store(bytes, machine.options.device_storage_bytes as size_t) }
     })
 }
 
@@ -308,7 +325,7 @@ pub(crate) fn peer_access(accessor: usize, owner: usize, enable: bool) -> Status
         return Err(CUresult::CUDA_ERROR_INVALID_DEVICE);
     }
 
-    if !machine.topology.are_peers(accessor, owner) {
+    if !machine.options.topology.are_peers(accessor, owner) {
         return Err(CUresult::CUDA_ERROR_PEER_ACCESS_UNSUPPORTED);
     }
 
@@ -424,7 +441,7 @@ unsafe extern "C" fn module_function(
         let handle = {
             let mut state = machine.state();
             let handle = state.handle();
-            state.functions.insert(handle, kernel);
+            state.functions.insert(handle, (module.addr(), kernel));
             handle
         };
         // SAFETY: `function` is the caller's output slot.
@@ -435,12 +452,17 @@ unsafe extern "C" fn module_function(
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cuModuleUnload"))]
 unsafe extern "C" fn module_unload(module: CUmodule) -> CUresult {
     status(|| {
-        machine()?
-            .state()
+        let machine = machine()?;
+        let mut state = machine.state();
+        state
             .modules
             .remove(&module.addr())
-            .map(|_| ())
-            .ok_or(CUresult::CUDA_ERROR_INVALID_HANDLE)
+            .ok_or(CUresult::CUDA_ERROR_INVALID_HANDLE)?;
+        state
+            .functions
+            .retain(|_, (owner, _)| *owner != module.addr());
+        drop(state);
+        Ok(())
     })
 }
 
@@ -487,7 +509,7 @@ fn kernel(function: CUfunction) -> Result<Kernel, CUresult> {
         .state()
         .functions
         .get(&function.addr())
-        .cloned()
+        .map(|(_, kernel)| kernel.clone())
         .ok_or(CUresult::CUDA_ERROR_INVALID_HANDLE)
 }
 
@@ -520,6 +542,41 @@ unsafe extern "C" fn function_parameter_info(
         unsafe {
             store(offset, layout.byte_offset())?;
             store(bytes, layout.storage().byte_len())
+        }
+    })
+}
+
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cuLaunchKernel"))]
+unsafe extern "C" fn launch_kernel(
+    function: CUfunction,
+    grid_x: c_uint,
+    grid_y: c_uint,
+    grid_z: c_uint,
+    block_x: c_uint,
+    block_y: c_uint,
+    block_z: c_uint,
+    shared_bytes: c_uint,
+    stream: CUstream,
+    arguments: *mut *mut c_void,
+    extra: *mut *mut c_void,
+) -> CUresult {
+    status(|| {
+        if !extra.is_null() {
+            return Err(CUresult::CUDA_ERROR_NOT_SUPPORTED);
+        }
+
+        // SAFETY: the caller passes one argument pointer per kernel parameter.
+        unsafe {
+            launch(
+                &kernel(function)?,
+                Launch {
+                    grid: [grid_x, grid_y, grid_z],
+                    block: [block_x, block_y, block_z],
+                    shared_bytes,
+                    stream,
+                },
+                arguments,
+            )
         }
     })
 }
@@ -567,7 +624,6 @@ pub(crate) unsafe fn launch(
     launch: Launch,
     arguments: *mut *mut c_void,
 ) -> Status {
-    let stream = machine()?.stream(launch.stream, kernel.module().device())?;
     let parameters = kernel.parameters();
     if !parameters.is_empty() && arguments.is_null() {
         return Err(CUresult::CUDA_ERROR_INVALID_VALUE);
@@ -589,12 +645,28 @@ pub(crate) unsafe fn launch(
 
     let config = LaunchConfig::create(launch.grid, launch.block, launch.shared_bytes as usize)
         .map_err(|_| CUresult::CUDA_ERROR_INVALID_VALUE)?;
-    drop(
-        kernel
-            .launch_on(&stream, config, values)
-            .map_err(|error| submit_status(&error))?,
-    );
-    Ok(())
+    let kernel = kernel.clone();
+    let device = kernel.module().device();
+    machine()?.enqueue(launch.stream, device, move |stream| {
+        drop(
+            kernel
+                .launch_on(stream, config, values.clone())
+                .map_err(|error| match error {
+                    SubmitError::ExecutionStateLimit => {
+                        #[cfg(feature = "c-library")]
+                        library::report(&format!(
+                            "kernel `{}` with grid {:?} and block {:?} does not fit the emulator's execution storage",
+                            kernel.name(),
+                            launch.grid,
+                            launch.block,
+                        ));
+                        CUresult::CUDA_ERROR_LAUNCH_OUT_OF_RESOURCES
+                    }
+                    error => submit_status(&error),
+                })?,
+        );
+        Ok(())
+    })
 }
 
 pub(crate) fn synchronize_stream(handle: CUstream) -> Status {
@@ -603,7 +675,9 @@ pub(crate) fn synchronize_stream(handle: CUstream) -> Status {
         return machine.synchronize_legacy(machine.runtime_device()?);
     }
 
-    let synchronized = machine.wait(machine.stream(handle, 0)?.synchronize());
+    let device = machine.runtime_device()?;
+    machine.refuse_capture(handle, device)?;
+    let synchronized = machine.wait(machine.stream(handle, device)?.synchronize());
     machine.flush_printed();
     synchronized
 }

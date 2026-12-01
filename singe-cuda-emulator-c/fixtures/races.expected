@@ -1,0 +1,3 @@
+unsynchronized: wrong sums
+synchronized: right sums
+last error: cudaSuccess

@@ -231,6 +231,21 @@ fn register(comm: ncclComm_t, buffer: u64, size: u64, flags: c_int) -> Result<u6
         return Err(ncclResult_t::ncclInvalidArgument);
     }
 
+    let mut held = Held::default();
+    register_held(backend, comm, buffer, size, flags, &mut held).inspect_err(|_| {
+        // The registration's own error is the one to report; undoing what it held is best effort.
+        release(backend, held).ok();
+    })
+}
+
+fn register_held(
+    backend: &dyn Backend,
+    comm: ncclComm_t,
+    buffer: u64,
+    size: u64,
+    flags: c_int,
+    held: &mut Held,
+) -> Result<u64, ncclResult_t> {
     let (clique, rank, device, sequence) = with_communicator(comm, |communicator| {
         communicator.windows += 1;
         Ok((
@@ -259,15 +274,19 @@ fn register(comm: ncclComm_t, buffer: u64, size: u64, flags: c_int) -> Result<u6
         allocation.windows += 1;
         Ok((start, allocation.physical, allocation.size, buffer - start))
     })?;
+    held.allocation = Some(allocation);
 
     let team = lsa_team(backend, &clique, rank)?;
     let (space_base, multicast) = space(backend, &clique, sequence, &team)?;
+    held.space = Some((Arc::clone(&clique), sequence, team.node));
     let slot = space_base + team.lsa_rank as u64 * STRIDE;
     backend.map(slot, mapped_bytes, physical, &team.devices)?;
+    held.mapping = Some((slot, mapped_bytes));
     let base = space_base + offset;
     let multicast_start = sequence * STRIDE;
     if let Some(multicast) = multicast {
         backend.bind_multicast(multicast, multicast_start, device, physical, offset, size)?;
+        held.binding = Some((multicast, multicast_start, device));
     }
 
     let lsa_rank = c_int::try_from(team.lsa_rank).map_err(invalid)?;
@@ -312,9 +331,11 @@ fn register(comm: ncclComm_t, buffer: u64, size: u64, flags: c_int) -> Result<u6
     }
 
     let window = backend.allocate(device, bytes.len() as u64)?;
+    held.window = Some(window);
     backend.write(device, window, bytes)?;
 
     gin::add_window(clique_key(&clique), sequence, rank, buffer, size);
+    held.gin = Some((clique_key(&clique), sequence, rank));
     with_nccl(|nccl| {
         nccl.symmetric.windows.insert(
             window,
@@ -338,6 +359,77 @@ fn register(comm: ncclComm_t, buffer: u64, size: u64, flags: c_int) -> Result<u6
         Ok(())
     })?;
     Ok(window)
+}
+
+#[derive(Default)]
+struct Held {
+    allocation: Option<u64>,
+    space: Option<(Arc<Clique>, u64, usize)>,
+    mapping: Option<(u64, u64)>,
+    binding: Option<(Multicast, u64, usize)>,
+    window: Option<u64>,
+    gin: Option<(usize, u64, usize)>,
+}
+
+impl Held {
+    fn of(window: u64, record: &Window) -> Self {
+        Self {
+            allocation: Some(record.allocation),
+            space: Some((Arc::clone(&record.clique), record.sequence, record.node)),
+            mapping: Some((record.slot, record.mapped_bytes)),
+            binding: record
+                .multicast
+                .map(|multicast| (multicast, record.sequence * STRIDE, record.device)),
+            window: Some(window),
+            gin: Some((
+                clique_key(&record.clique),
+                record.sequence,
+                record.world_rank,
+            )),
+        }
+    }
+}
+
+fn release(backend: &dyn Backend, held: Held) -> Outcome {
+    if let Some((clique, sequence, rank)) = held.gin {
+        gin::remove_window(clique, sequence, rank);
+    }
+
+    if let Some(window) = held.window {
+        backend.free(window)?;
+    }
+
+    if let Some((multicast, start, device)) = held.binding {
+        backend.unbind_multicast(multicast, start, device)?;
+    }
+
+    if let Some((slot, bytes)) = held.mapping {
+        backend.unmap(slot, bytes)?;
+    }
+
+    if let Some((clique, sequence, node)) = held.space {
+        let mut spaces = lock(&clique.spaces);
+        let key = (sequence, node);
+        let unused = spaces.windows.get_mut(&key).is_some_and(|space| {
+            space.users -= 1;
+            space.users == 0
+        });
+        let space = unused.then(|| spaces.windows.remove(&key)).flatten();
+        drop(spaces);
+        if let Some(space) = space {
+            backend.free_reservation(space.base, space.size)?;
+        }
+    }
+
+    if let Some(allocation) = held.allocation {
+        with_nccl(|nccl| {
+            if let Some(allocation) = nccl.symmetric.allocations.get_mut(&allocation) {
+                allocation.windows -= 1;
+            }
+            Ok(())
+        })?;
+    }
+    Ok(())
 }
 
 /// Runs `body` on the record of a registered window, or fails for an unknown window.
@@ -386,35 +478,7 @@ fn deregister(window: u64) -> Outcome {
             .ok_or(ncclResult_t::ncclInvalidArgument)
     })?;
     backend.synchronize(record.device)?;
-    gin::remove_window(
-        clique_key(&record.clique),
-        record.sequence,
-        record.world_rank,
-    );
-    backend.unmap(record.slot, record.mapped_bytes)?;
-    if let Some(multicast) = record.multicast {
-        backend.unbind_multicast(multicast, record.sequence * STRIDE, record.device)?;
-    }
-
-    backend.free(window)?;
-    with_nccl(|nccl| {
-        if let Some(allocation) = nccl.symmetric.allocations.get_mut(&record.allocation) {
-            allocation.windows -= 1;
-        }
-        Ok(())
-    })?;
-    let mut spaces = lock(&record.clique.spaces);
-    let key = (record.sequence, record.node);
-    let unused = spaces.windows.get_mut(&key).is_some_and(|space| {
-        space.users -= 1;
-        space.users == 0
-    });
-    let space = unused.then(|| spaces.windows.remove(&key)).flatten();
-    drop(spaces);
-    if let Some(space) = space {
-        backend.free_reservation(space.base, space.size)?;
-    }
-    Ok(())
+    release(backend, Held::of(window, &record))
 }
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "ncclCommWindowRegister"))]
@@ -700,83 +764,105 @@ pub(crate) unsafe extern "C" fn device_communicator_create(
 
         // SAFETY: the caller passes valid requirement lists.
         let resources = unsafe { resources(requirements, ranks, lsa_size, multimem.as_ref()) }?;
-        let memory = allocate(device, resources.bytes)?;
         let len = usize::try_from(resources.bytes).map_err(invalid)?;
-        backend.write(device, memory, vec![0; len])?;
         let flags = c_int::try_from(NCCL_WIN_COLL_SYMMETRIC).map_err(invalid)?;
-        let window = register(comm, memory, resources.bytes, flags)?;
-        let (base, multicast_pages) = with_nccl(|nccl| {
+        let memory = allocate(device, resources.bytes)?;
+        let window = backend
+            .write(device, memory, vec![0; len])
+            .and_then(|()| register(comm, memory, resources.bytes, flags))
+            .inspect_err(|_| {
+                free(memory).ok();
+            })?;
+        with_nccl(|nccl| {
             nccl.symmetric.resources.insert(window, memory);
-            let record = &nccl.symmetric.windows[&window];
-            let multicast_pages = if record.multicast.is_some() {
-                u32::try_from(record.sequence * STRIDE / 4096).map_err(invalid)?
-            } else {
-                0
-            };
-            Ok((record.base, multicast_pages))
+            Ok(())
         })?;
+        let describe = || {
+            let (base, multicast_pages) = with_nccl(|nccl| {
+                let record = &nccl.symmetric.windows[&window];
+                let multicast_pages = if record.multicast.is_some() {
+                    u32::try_from(record.sequence * STRIDE / 4096).map_err(invalid)?
+                } else {
+                    0
+                };
+                Ok((record.base, multicast_pages))
+            })?;
 
-        let placement = match &resources.gin {
-            Some(gin) => {
-                backend.install_gin(&gin.layout, device, clique_key(&clique), rank, window)?
-            }
-            None => Placement {
-                handle: 0,
-                shadows: 0,
-            },
+            let placement = match &resources.gin {
+                Some(gin) => {
+                    backend.install_gin(&gin.layout, device, clique_key(&clique), rank, window)?
+                }
+                None => Placement {
+                    handle: 0,
+                    shadows: 0,
+                },
+            };
+            let gin = resources.gin.as_ref();
+            let value = ncclDevComm_t {
+                magic: NCCL_API_MAGIC,
+                version: NCCL_VERSION_CODE,
+                rank: c_int::try_from(rank).map_err(invalid)?,
+                nRanks: c_int::try_from(ranks).map_err(invalid)?,
+                nRanks_rcp32: reciprocal(ranks),
+                lsaRank: c_int::try_from(team.lsa_rank).map_err(invalid)?,
+                lsaSize: c_int::try_from(lsa_size).map_err(invalid)?,
+                lsaSize_rcp32: reciprocal(lsa_size),
+                resourceWindow: ptr::without_provenance_mut(
+                    usize::try_from(window).map_err(invalid)?,
+                ),
+                resourceWindow_inlined: ncclResourceWindow_vidmem {
+                    lsaFlatBase: ptr::without_provenance_mut(
+                        usize::try_from(base).map_err(invalid)?,
+                    ),
+                    stride4G: 1,
+                    mcOffset4K: multicast_pages,
+                },
+                lsaMultimem: multimem
+                    .filter(|_| requirements.lsaMultimem)
+                    .unwrap_or_default(),
+                lsaBarrier: ncclLsaBarrierHandle {
+                    bufHandle: 0,
+                    nBarriers: resources.lsa_barriers,
+                },
+                ginConnectionCount: u8::from(gin.is_some()),
+                ginNetDeviceTypes: [
+                    u8::try_from(ncclNetDeviceType::NCCL_NET_DEVICE_GIN_PROXY.0)
+                        .map_err(invalid)?,
+                    0,
+                    0,
+                    0,
+                ],
+                ginHandles: [
+                    ptr::without_provenance_mut(
+                        usize::try_from(placement.handle).map_err(invalid)?,
+                    ),
+                    ptr::null_mut(),
+                    ptr::null_mut(),
+                    ptr::null_mut(),
+                ],
+                ginSignalCount: c_int::try_from(gin.map_or(0, |gin| gin.layout.signals))
+                    .map_err(invalid)?,
+                ginCounterCount: c_int::try_from(gin.map_or(0, |gin| gin.layout.counters))
+                    .map_err(invalid)?,
+                ginSignalShadows: ptr::without_provenance_mut(
+                    usize::try_from(placement.shadows).map_err(invalid)?,
+                ),
+                ginContextCount: u32::try_from(gin.map_or(0, |gin| gin.layout.contexts))
+                    .map_err(invalid)?,
+                ginConnectionStride: 1,
+                ginContextStride: 1,
+                worldGinBarrier: gin
+                    .map_or_else(ncclGinBarrierHandle::default, |gin| gin.world_barrier),
+                railGinBarrier: gin
+                    .map_or_else(ncclGinBarrierHandle::default, |gin| gin.rail_barrier),
+                ..ncclDevComm_t::default()
+            };
+            Ok(value)
         };
-        let gin = resources.gin.as_ref();
-        let value = ncclDevComm_t {
-            magic: NCCL_API_MAGIC,
-            version: NCCL_VERSION_CODE,
-            rank: c_int::try_from(rank).map_err(invalid)?,
-            nRanks: c_int::try_from(ranks).map_err(invalid)?,
-            nRanks_rcp32: reciprocal(ranks),
-            lsaRank: c_int::try_from(team.lsa_rank).map_err(invalid)?,
-            lsaSize: c_int::try_from(lsa_size).map_err(invalid)?,
-            lsaSize_rcp32: reciprocal(lsa_size),
-            resourceWindow: ptr::without_provenance_mut(usize::try_from(window).map_err(invalid)?),
-            resourceWindow_inlined: ncclResourceWindow_vidmem {
-                lsaFlatBase: ptr::without_provenance_mut(usize::try_from(base).map_err(invalid)?),
-                stride4G: 1,
-                mcOffset4K: multicast_pages,
-            },
-            lsaMultimem: multimem
-                .filter(|_| requirements.lsaMultimem)
-                .unwrap_or_default(),
-            lsaBarrier: ncclLsaBarrierHandle {
-                bufHandle: 0,
-                nBarriers: resources.lsa_barriers,
-            },
-            ginConnectionCount: u8::from(gin.is_some()),
-            ginNetDeviceTypes: [
-                u8::try_from(ncclNetDeviceType::NCCL_NET_DEVICE_GIN_PROXY.0).map_err(invalid)?,
-                0,
-                0,
-                0,
-            ],
-            ginHandles: [
-                ptr::without_provenance_mut(usize::try_from(placement.handle).map_err(invalid)?),
-                ptr::null_mut(),
-                ptr::null_mut(),
-                ptr::null_mut(),
-            ],
-            ginSignalCount: c_int::try_from(gin.map_or(0, |gin| gin.layout.signals))
-                .map_err(invalid)?,
-            ginCounterCount: c_int::try_from(gin.map_or(0, |gin| gin.layout.counters))
-                .map_err(invalid)?,
-            ginSignalShadows: ptr::without_provenance_mut(
-                usize::try_from(placement.shadows).map_err(invalid)?,
-            ),
-            ginContextCount: u32::try_from(gin.map_or(0, |gin| gin.layout.contexts))
-                .map_err(invalid)?,
-            ginConnectionStride: 1,
-            ginContextStride: 1,
-            worldGinBarrier: gin
-                .map_or_else(ncclGinBarrierHandle::default, |gin| gin.world_barrier),
-            railGinBarrier: gin.map_or_else(ncclGinBarrierHandle::default, |gin| gin.rail_barrier),
-            ..ncclDevComm_t::default()
-        };
+        // The device communicator's own error is the one to report; releasing what it holds is best effort.
+        let value = describe().inspect_err(|_| {
+            release_resources(backend, window).ok();
+        })?;
         // SAFETY: `device_communicator` is the caller's output slot, checked above.
         unsafe { store(device_communicator, value) }.map_err(invalid)
     })
@@ -796,17 +882,20 @@ pub(crate) unsafe extern "C" fn device_communicator_destroy(
         // Kernels still using the device communicator need the GIN proxy until they finish.
         let backend = backend()?;
         backend.synchronize(device)?;
-        let memory = with_nccl(|nccl| {
-            nccl.symmetric
-                .resources
-                .remove(&window)
-                .ok_or(ncclResult_t::ncclInvalidArgument)
-        })?;
-        backend.uninstall_gin(window)?;
-
-        deregister(window)?;
-        free(memory)
+        release_resources(backend, window)
     })
+}
+
+fn release_resources(backend: &dyn Backend, window: u64) -> Outcome {
+    let memory = with_nccl(|nccl| {
+        nccl.symmetric
+            .resources
+            .remove(&window)
+            .ok_or(ncclResult_t::ncclInvalidArgument)
+    })?;
+    backend.uninstall_gin(window)?;
+    deregister(window)?;
+    free(memory)
 }
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "ncclCommQueryProperties"))]

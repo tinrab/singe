@@ -7,50 +7,50 @@ use std::{
     ptr,
 };
 
-use singe_cuda_emulator::{InstallError, install, last_fault, parse_topology};
-use singe_ptx::emulator::{EmulatorOptions, Topology};
+use singe_cuda_emulator::{
+    InstallError, Request, announce_seed, install, last_fault, parse_request,
+};
+use singe_ptx::emulator::EmulatorOptions;
 
 /// The outcome of [`singe_cuda_emulator_install`].
 #[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SingeCudaEmulatorStatus {
-    /// The emulator runs with the topology asked for.
+    /// The emulator runs with the settings asked for.
     Success = 0,
-    /// The topology is neither a device count, such as `4`, nor nodes and devices, such as `2x4`.
-    InvalidTopology = 1,
-    /// A CUDA or NCCL call already started the emulator with another topology.
+    /// The settings start with neither a device count, such as `4`, nor nodes and devices, such as `2x4`, or hold an option the emulator does not know.
+    InvalidSettings = 1,
+    /// A CUDA or NCCL call already started the emulator with other settings.
     Installed = 2,
     /// The emulator did not start; the reason is on stderr.
     Failed = 3,
 }
 
-/// Starts the emulator with `topology` devices before the program's first CUDA or NCCL call.
+/// Starts the emulator with `settings` before the program's first CUDA or NCCL call.
 ///
-/// `topology` is a device count, such as `"4"`, or nodes and devices per node, such as `"2x4"`; null means one device.
-/// Without this call, the first CUDA or NCCL call starts the emulator with the topology in `SINGE_EMULATOR`, or one device.
-/// Installing again with the same topology succeeds and does nothing.
+/// `settings` takes the form `SINGE_EMULATOR` does: a device count, such as `"4"`, or nodes and devices per node, such as `"2x4"`, then options such as `",seed=7"`, `",seed=random"` or `",memory=weak"`; null means one device.
+/// Without this call, the first CUDA or NCCL call starts the emulator with the settings in `SINGE_EMULATOR`, or one device.
+/// Installing again with the same settings succeeds and does nothing.
 ///
 /// # Safety
 ///
-/// `topology` must be null or a nul-terminated string.
+/// `settings` must be null or a nul-terminated string.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn singe_cuda_emulator_install(
-    topology: *const c_char,
+    settings: *const c_char,
 ) -> SingeCudaEmulatorStatus {
-    let topology = if topology.is_null() {
-        Topology::node(1)
+    let options = if settings.is_null() {
+        EmulatorOptions::default()
     } else {
         // SAFETY: the caller passes a nul-terminated string.
-        let text = unsafe { CStr::from_ptr(topology) };
-        match text.to_str().ok().and_then(parse_topology) {
-            Some(topology) => topology,
-            None => return SingeCudaEmulatorStatus::InvalidTopology,
+        let text = unsafe { CStr::from_ptr(settings) };
+        match text.to_str().ok().and_then(parse_request) {
+            Some(Request::Emulated(options)) => options,
+            _ => return SingeCudaEmulatorStatus::InvalidSettings,
         }
     };
-    match install(EmulatorOptions {
-        topology,
-        ..Default::default()
-    }) {
+    announce_seed(&options);
+    match install(options) {
         Ok(()) => SingeCudaEmulatorStatus::Success,
         Err(InstallError::Installed) => SingeCudaEmulatorStatus::Installed,
         Err(error) => {

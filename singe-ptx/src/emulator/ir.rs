@@ -513,6 +513,20 @@ pub(crate) enum MulticastAccess {
     Reduce(Atomic),
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Scope {
+    Cta,
+    Gpu,
+    Sys,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum StoreOrder {
+    Weak,
+    Strong,
+    Release(Scope),
+}
+
 /// Loads, stores, atomics, and fences.
 #[derive(Debug, Clone)]
 pub(crate) enum MemoryOperation {
@@ -527,6 +541,7 @@ pub(crate) enum MemoryOperation {
         space: Option<StateSpace>,
         address: Address,
         sources: Vec<Source>,
+        order: StoreOrder,
     },
     /// A `multimem` access, which reaches the same offset on every device bound to a multicast object.
     Multicast {
@@ -551,9 +566,11 @@ pub(crate) enum MemoryOperation {
         destination: Destination,
         address: Address,
         value: Source,
+        release: Option<Scope>,
     },
-    /// Orders memory accesses; the interpreter already serializes every access.
-    Fence,
+    /// `membar` and `fence`, which publish the lane's weak stores at their scope.
+    Fence(Scope),
+    Prefetch,
 }
 
 /// Asynchronous copies and `mbarrier` objects.

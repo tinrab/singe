@@ -18,13 +18,14 @@ use crate::{
         execution_error::ExecutionError,
         layout::{InitialBits, InitialValue, ModuleLayout},
         memory::{CHUNK_BYTES, Memory, Owner, generic_address, specific, validate_address_size},
+        random::Random,
         runtime::{
             Admission, Command, CommandKind, Lease, Phase, Shared, Staging,
             buffer::AllocationRef,
             completion::Pending,
             debug, host, lock,
             module::Loaded,
-            options::{ExecutionReport, LaunchConfig},
+            options::{ExecutionReport, LaunchConfig, MemoryModel},
             submit::RetainedFailure,
             wait,
         },
@@ -50,6 +51,7 @@ pub(crate) struct Worker {
     pub(crate) shared: Arc<Shared>,
     /// The failure that faulted each faulted device, in the order the devices faulted.
     pub(crate) failures: Vec<(usize, RetainedFailure)>,
+    pub(crate) random: Option<Random>,
 }
 
 impl Worker {
@@ -130,7 +132,9 @@ impl Worker {
     ) {
         if matches!(
             error.root_cause(),
-            ExecutionError::Cancelled | ExecutionError::Faulted
+            ExecutionError::Cancelled
+                | ExecutionError::Faulted { .. }
+                | ExecutionError::EveryDeviceFaulted
         ) || self.is_faulted(device)
         {
             return;
@@ -138,13 +142,14 @@ impl Worker {
 
         self.failures
             .push((device, RetainedFailure::new(error.clone(), storage)));
+        self.memory.fault(device);
         let is_all_faulted = self.is_all_faulted();
         let mut state = lock(&self.shared.admission);
         state.faults.push((device, error.clone()));
         state.debug.faulted |= is_all_faulted;
         drop(state);
         if is_all_faulted {
-            debug::finish_observers(&self.shared, &ExecutionError::Faulted);
+            debug::finish_observers(&self.shared, &ExecutionError::EveryDeviceFaulted);
         }
     }
 
@@ -534,7 +539,14 @@ pub(crate) fn run_worker(shared: &Arc<Shared>) {
         device: 0,
         shared: Arc::clone(shared),
         failures: Vec::new(),
+        random: shared.options.schedule.seed().map(Random::new),
     };
+    if shared.options.memory == MemoryModel::Weak {
+        worker
+            .memory
+            .hold_weak_stores(shared.options.schedule.seed().unwrap_or(0));
+    }
+
     let mut active = ActiveCommands::new();
     // An emulator panic becomes `WorkerFailed` for every pending result instead of leaving
     // blocked observers waiting forever.
@@ -621,9 +633,13 @@ fn select_command(
     state.queue.remove(index)
 }
 
-/// Polls the oldest active command once, requeueing it unless it finished.
+/// Polls the oldest active command once, or a random one under a seed, requeueing it unless it finished.
 fn run_next(worker: &mut Worker, active: &mut ActiveCommands) {
-    let Some(mut command) = active.pop_front() else {
+    let next = match worker.random.as_mut() {
+        Some(random) => active.remove(random.below(active.len())),
+        None => active.pop_front(),
+    };
+    let Some(mut command) = next else {
         return;
     };
     worker.device = command.device;

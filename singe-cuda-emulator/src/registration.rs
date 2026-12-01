@@ -9,8 +9,8 @@ use std::{
 use singe_cuda_sys::{
     driver::{CUresult, size_t},
     runtime::{
-        cudaError_t, cudaFuncAttribute, cudaFuncAttributes, cudaKernel_t, cudaLaunchConfig_t,
-        cudaMemcpyKind, cudaStream_t, dim3,
+        cudaError_t, cudaFuncAttribute, cudaFuncAttributes, cudaFuncCache, cudaKernel_t,
+        cudaLaunchConfig_t, cudaMemcpyKind, cudaStream_t, dim3,
     },
 };
 use singe_ptx::emulator::{Kernel, Module, ParsedModule};
@@ -327,7 +327,7 @@ unsafe fn launch_registered(
 }
 
 #[unsafe(export_name = "__cudaLaunchKernel")]
-unsafe extern "C" fn launch_kernel_handle(
+pub(crate) unsafe extern "C" fn launch_kernel_handle(
     handle: cudaKernel_t,
     grid: dim3,
     block: dim3,
@@ -349,7 +349,7 @@ unsafe extern "C" fn launch_kernel_handle(
 }
 
 #[unsafe(export_name = "cudaLaunchKernel")]
-unsafe extern "C" fn launch_kernel(
+pub(crate) unsafe extern "C" fn launch_kernel(
     host_function: *const c_void,
     grid: dim3,
     block: dim3,
@@ -367,8 +367,22 @@ unsafe extern "C" fn launch_kernel(
     status(|| unsafe { launch_registered(host_function, configuration, arguments) })
 }
 
+#[unsafe(export_name = "cudaLaunchCooperativeKernel")]
+pub(crate) unsafe extern "C" fn launch_cooperative_kernel(
+    host_function: *const c_void,
+    grid: dim3,
+    block: dim3,
+    arguments: *mut *mut c_void,
+    shared_bytes: size_t,
+    stream: cudaStream_t,
+) -> cudaError_t {
+    // Every CTA of an emulated grid is resident at once, so a cooperative launch is an ordinary one.
+    // SAFETY: the caller passes one argument pointer per kernel parameter.
+    unsafe { launch_kernel(host_function, grid, block, arguments, shared_bytes, stream) }
+}
+
 #[unsafe(export_name = "cudaLaunchKernelExC")]
-unsafe extern "C" fn launch_kernel_ex(
+pub(crate) unsafe extern "C" fn launch_kernel_ex(
     config: *const cudaLaunchConfig_t,
     host_function: *const c_void,
     arguments: *mut *mut c_void,
@@ -433,6 +447,14 @@ fn occupancy(blocks: *mut c_int, host_function: *const c_void, block_size: c_int
     let resident = (MAX_THREADS_PER_BLOCK / block_size).min(MAX_BLOCKS_PER_MULTIPROCESSOR);
     // SAFETY: `blocks` is the caller's output slot.
     unsafe { store(blocks, resident) }
+}
+
+#[unsafe(export_name = "cudaFuncSetCacheConfig")]
+unsafe extern "C" fn set_cache_config(
+    host_function: *const c_void,
+    _config: cudaFuncCache,
+) -> cudaError_t {
+    status(|| kernel(host_function).map(|_| ()))
 }
 
 #[unsafe(export_name = "cudaOccupancyMaxActiveBlocksPerMultiprocessor")]
@@ -513,6 +535,19 @@ unsafe fn copy_from_symbol(
     }
 }
 
+pub(crate) unsafe fn copy_to_symbol_and_wait(
+    host_variable: *const c_void,
+    source: *const c_void,
+    count: size_t,
+    offset: size_t,
+    kind: cudaMemcpyKind,
+    stream: cudaStream_t,
+) -> Status {
+    // SAFETY: the caller guarantees the source range, and the copy completes before this returns.
+    unsafe { copy_to_symbol(host_variable, source, count, offset, kind, stream)? };
+    driver::synchronize_stream(stream)
+}
+
 #[unsafe(export_name = "cudaMemcpyToSymbol")]
 unsafe extern "C" fn memcpy_to_symbol(
     host_variable: *const c_void,
@@ -521,15 +556,14 @@ unsafe extern "C" fn memcpy_to_symbol(
     offset: size_t,
     kind: cudaMemcpyKind,
 ) -> cudaError_t {
-    status(|| {
-        // SAFETY: the caller passes a source valid for `count` bytes, and the copy completes before this returns.
-        unsafe { copy_to_symbol(host_variable, source, count, offset, kind, ptr::null_mut())? };
-        driver::synchronize_stream(ptr::null_mut())
+    // SAFETY: the caller passes a source valid for `count` bytes.
+    status(|| unsafe {
+        copy_to_symbol_and_wait(host_variable, source, count, offset, kind, ptr::null_mut())
     })
 }
 
 #[unsafe(export_name = "cudaMemcpyToSymbolAsync")]
-unsafe extern "C" fn memcpy_to_symbol_async(
+pub(crate) unsafe extern "C" fn memcpy_to_symbol_async(
     host_variable: *const c_void,
     source: *const c_void,
     count: size_t,
@@ -541,6 +575,19 @@ unsafe extern "C" fn memcpy_to_symbol_async(
     status(|| unsafe { copy_to_symbol(host_variable, source, count, offset, kind, stream) })
 }
 
+pub(crate) unsafe fn copy_from_symbol_and_wait(
+    destination: *mut c_void,
+    host_variable: *const c_void,
+    count: size_t,
+    offset: size_t,
+    kind: cudaMemcpyKind,
+    stream: cudaStream_t,
+) -> Status {
+    // SAFETY: the caller guarantees the destination range, and the copy completes before this returns.
+    unsafe { copy_from_symbol(destination, host_variable, count, offset, kind, stream)? };
+    driver::synchronize_stream(stream)
+}
+
 #[unsafe(export_name = "cudaMemcpyFromSymbol")]
 unsafe extern "C" fn memcpy_from_symbol(
     destination: *mut c_void,
@@ -549,24 +596,21 @@ unsafe extern "C" fn memcpy_from_symbol(
     offset: size_t,
     kind: cudaMemcpyKind,
 ) -> cudaError_t {
-    status(|| {
-        // SAFETY: the caller passes a destination valid for `count` bytes, and the copy completes before this returns.
-        unsafe {
-            copy_from_symbol(
-                destination,
-                host_variable,
-                count,
-                offset,
-                kind,
-                ptr::null_mut(),
-            )?;
-        }
-        driver::synchronize_stream(ptr::null_mut())
+    // SAFETY: the caller passes a destination valid for `count` bytes.
+    status(|| unsafe {
+        copy_from_symbol_and_wait(
+            destination,
+            host_variable,
+            count,
+            offset,
+            kind,
+            ptr::null_mut(),
+        )
     })
 }
 
 #[unsafe(export_name = "cudaMemcpyFromSymbolAsync")]
-unsafe extern "C" fn memcpy_from_symbol_async(
+pub(crate) unsafe extern "C" fn memcpy_from_symbol_async(
     destination: *mut c_void,
     host_variable: *const c_void,
     count: size_t,
