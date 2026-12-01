@@ -107,15 +107,17 @@ pub(crate) fn reduce(
     let span = instruction.span;
     require(head.take("sync"), span, "redux requires sync")?;
     require(head.take("add"), span, "redux requires add")?;
+    let ty = head.ty()?;
     require(
-        head.ty()? == ScalarType::U32,
+        matches!(ty, ScalarType::U32 | ScalarType::S32),
         span,
-        "redux add requires u32",
+        "redux add requires u32 or s32",
     )?;
     let [d, value, mask] = operands(instruction)?;
+    // Signed and unsigned 32-bit sums have the same bits, so both types share one operation.
     Ok(Operation::Collective(CollectiveOperation::ReduceAdd {
-        destination: compiler.destination(d, ScalarType::U32)?,
-        value: compiler.source(value, ScalarType::U32)?,
+        destination: compiler.destination(d, ty)?,
+        value: compiler.source(value, ty)?,
         mask: compiler.source(mask, ScalarType::B32)?,
     }))
 }

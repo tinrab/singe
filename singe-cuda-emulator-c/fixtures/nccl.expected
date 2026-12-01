@@ -1,0 +1,2 @@
+all-reduce: ok
+device all-reduce: ok

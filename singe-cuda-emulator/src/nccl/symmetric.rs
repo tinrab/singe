@@ -159,6 +159,7 @@ fn free(address: u64) -> Outcome {
     backend.release_physical(allocation.physical)
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclMemAlloc"))]
 pub(crate) unsafe extern "C" fn memory_allocate(
     pointer: *mut *mut c_void,
     bytes: size_t,
@@ -172,6 +173,7 @@ pub(crate) unsafe extern "C" fn memory_allocate(
     })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclMemFree"))]
 pub(crate) unsafe extern "C" fn memory_free(pointer: *mut c_void) -> ncclResult_t {
     outcome(|| free(pointer.addr() as u64))
 }
@@ -360,6 +362,7 @@ pub(crate) fn window_identity(window: ncclWindow_t) -> Result<(usize, u64, u64),
     })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclWinGetUserPtr"))]
 pub(crate) unsafe extern "C" fn window_user_pointer(
     comm: ncclComm_t,
     window: ncclWindow_t,
@@ -414,6 +417,7 @@ fn deregister(window: u64) -> Outcome {
     Ok(())
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclCommWindowRegister"))]
 pub(crate) unsafe extern "C" fn window_register(
     comm: ncclComm_t,
     buffer: *mut c_void,
@@ -429,6 +433,10 @@ pub(crate) unsafe extern "C" fn window_register(
     })
 }
 
+#[cfg_attr(
+    feature = "c-library",
+    unsafe(export_name = "ncclCommWindowDeregister")
+)]
 pub(crate) unsafe extern "C" fn window_deregister(
     comm: ncclComm_t,
     window: ncclWindow_t,
@@ -444,6 +452,10 @@ fn barrier_bytes(barriers: u64, ranks: u64) -> u64 {
     (3 + ranks) * barriers * 4
 }
 
+#[cfg_attr(
+    feature = "c-library",
+    unsafe(export_name = "ncclLsaBarrierCreateRequirement")
+)]
 pub(crate) unsafe extern "C" fn lsa_barrier_requirement(
     team: ncclTeam_t,
     barriers: c_int,
@@ -469,6 +481,10 @@ pub(crate) unsafe extern "C" fn lsa_barrier_requirement(
     })
 }
 
+#[cfg_attr(
+    feature = "c-library",
+    unsafe(export_name = "ncclGinBarrierCreateRequirement")
+)]
 pub(crate) unsafe extern "C" fn gin_barrier_requirement(
     comm: ncclComm_t,
     team: ncclTeam_t,
@@ -645,6 +661,7 @@ unsafe fn resources(
     })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclDevCommCreate"))]
 pub(crate) unsafe extern "C" fn device_communicator_create(
     comm: ncclComm_t,
     requirements: *const ncclDevCommRequirements_t,
@@ -765,6 +782,7 @@ pub(crate) unsafe extern "C" fn device_communicator_create(
     })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclDevCommDestroy"))]
 pub(crate) unsafe extern "C" fn device_communicator_destroy(
     comm: ncclComm_t,
     device_communicator: *const ncclDevComm_t,
@@ -791,6 +809,7 @@ pub(crate) unsafe extern "C" fn device_communicator_destroy(
     })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclCommQueryProperties"))]
 pub(crate) unsafe extern "C" fn query_properties(
     comm: ncclComm_t,
     properties: *mut ncclCommProperties_t,
@@ -850,6 +869,7 @@ fn position(comm: ncclComm_t) -> Option<Position> {
     })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclTeamWorld"))]
 pub(crate) unsafe extern "C" fn team_world(comm: ncclComm_t) -> ncclTeam_t {
     position(comm).map_or_else(ncclTeam_t::default, |position| ncclTeam_t {
         nRanks: position.ranks,
@@ -858,6 +878,7 @@ pub(crate) unsafe extern "C" fn team_world(comm: ncclComm_t) -> ncclTeam_t {
     })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclTeamLsa"))]
 pub(crate) unsafe extern "C" fn team_lsa(comm: ncclComm_t) -> ncclTeam_t {
     position(comm).map_or_else(ncclTeam_t::default, |position| ncclTeam_t {
         nRanks: position.lsa_size,
@@ -866,6 +887,7 @@ pub(crate) unsafe extern "C" fn team_lsa(comm: ncclComm_t) -> ncclTeam_t {
     })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclTeamRail"))]
 pub(crate) unsafe extern "C" fn team_rail(comm: ncclComm_t) -> ncclTeam_t {
     position(comm).map_or_else(ncclTeam_t::default, |position| ncclTeam_t {
         nRanks: position.ranks / position.lsa_size,
@@ -874,6 +896,7 @@ pub(crate) unsafe extern "C" fn team_rail(comm: ncclComm_t) -> ncclTeam_t {
     })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclTeamRankToWorld"))]
 pub(crate) unsafe extern "C" fn team_rank_to_world(
     comm: ncclComm_t,
     team: ncclTeam_t,
@@ -884,6 +907,7 @@ pub(crate) unsafe extern "C" fn team_rank_to_world(
     })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclTeamRankToLsa"))]
 pub(crate) unsafe extern "C" fn team_rank_to_lsa(
     comm: ncclComm_t,
     team: ncclTeam_t,
@@ -906,6 +930,7 @@ fn window_pointer(
     unsafe { store(pointer, ptr::without_provenance_mut(address)) }.map_err(invalid)
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclGetLsaDevicePointer"))]
 pub(crate) unsafe extern "C" fn lsa_pointer(
     window: ncclWindow_t,
     offset: size_t,
@@ -923,6 +948,10 @@ pub(crate) unsafe extern "C" fn lsa_pointer(
     })
 }
 
+#[cfg_attr(
+    feature = "c-library",
+    unsafe(export_name = "ncclGetPeerDevicePointer")
+)]
 pub(crate) unsafe extern "C" fn peer_pointer(
     window: ncclWindow_t,
     offset: size_t,
@@ -943,6 +972,10 @@ pub(crate) unsafe extern "C" fn peer_pointer(
     })
 }
 
+#[cfg_attr(
+    feature = "c-library",
+    unsafe(export_name = "ncclGetLsaMultimemDevicePointer")
+)]
 pub(crate) unsafe extern "C" fn lsa_multimem_pointer(
     window: ncclWindow_t,
     offset: size_t,
@@ -956,6 +989,10 @@ pub(crate) unsafe extern "C" fn lsa_multimem_pointer(
     })
 }
 
+#[cfg_attr(
+    feature = "c-library",
+    unsafe(export_name = "ncclGetMultimemDevicePointer")
+)]
 pub(crate) unsafe extern "C" fn multimem_pointer(
     window: ncclWindow_t,
     offset: size_t,

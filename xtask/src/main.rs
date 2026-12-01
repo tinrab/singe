@@ -8,7 +8,7 @@ use anyhow::{Result, bail};
 
 use xtask::{
     cutile_dtype_kernels::generate_cutile_dtype_kernels, cutile_fused::generate_cutile_fused,
-    document::document, onnx_proto::generate_onnx_proto,
+    document::document, emulator_header::generate_emulator_header, onnx_proto::generate_onnx_proto,
 };
 
 fn main() -> ExitCode {
@@ -43,6 +43,7 @@ fn run() -> Result<ExitCode> {
         Some("gen-cutile-dtype-kernels") => generate_cutile_dtype_kernels(),
         Some("gen-cutile-fused") => generate_cutile_fused(),
         Some("gen-onnx-proto") => generate_onnx_proto(),
+        Some("gen-emulator-header") => generate_emulator_header(),
         Some("help" | "--help" | "-h") => {
             print_help();
             Ok(())
@@ -58,4 +59,5 @@ fn print_help() {
     println!("cargo xtask gen-cutile-dtype-kernels");
     println!("cargo xtask gen-cutile-fused");
     println!("cargo xtask gen-onnx-proto");
+    println!("cargo xtask gen-emulator-header");
 }

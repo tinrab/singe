@@ -38,7 +38,7 @@ use crate::{
     },
 };
 
-/// The reduction kernels, compiled from `kernels/fold.cu` by the `emulator-kernels` recipe.
+/// The reduction kernels, compiled from `kernels/fold.cu` by the crate's `kernels` recipe.
 const FOLD_PTX: &str = concat!(include_str!("../../kernels/fold.ptx"), "\0");
 
 /// Words per page of rank flags.

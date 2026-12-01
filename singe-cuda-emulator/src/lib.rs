@@ -1,4 +1,4 @@
-//! Emulated CUDA and NCCL on the CPU, or on virtual GPUs carved out of one real GPU.
+//! Emulator for NVIDIA GPUs, the CUDA APIs, and multi-GPU clusters with NCCL.
 //!
 //! Programs built on `singe-cuda` and `singe-nccl` run unchanged on several GPUs that are not there.
 //! Call one of the installers before the first CUDA or NCCL call:
@@ -23,10 +23,16 @@
 //! ```
 
 mod driver;
+#[cfg(feature = "c-library")]
+mod fatbinary;
 mod gpu;
+#[cfg(feature = "c-library")]
+mod library;
 mod machine;
 mod memory;
 mod nccl;
+#[cfg(feature = "c-library")]
+mod registration;
 mod runtime;
 
 use std::{
@@ -203,8 +209,9 @@ pub fn install_from_env() -> Result<bool, InstallError> {
     Ok(true)
 }
 
-/// Parses `4` as one node of 4 devices and `2x4` as 2 nodes of 4 devices.
-fn parse_topology(text: &str) -> Option<Topology> {
+/// Parses `4` as one node of 4 devices and `2x4` as 2 nodes of 4 devices, the forms `SINGE_EMULATOR` takes.
+#[must_use]
+pub fn parse_topology(text: &str) -> Option<Topology> {
     let topology = match text.split_once('x') {
         Some((nodes, devices_per_node)) => Topology {
             nodes: nodes.parse().ok()?,

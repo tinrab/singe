@@ -263,8 +263,9 @@ impl ModuleLayout {
 }
 
 pub(crate) fn validate_pragma(value: &str, span: Span) -> Result<()> {
-    match value {
-        "nounroll" | "used_bytes_mask" => Ok(()),
+    let mut words = value.split_whitespace();
+    match (words.next(), words.next(), words.next()) {
+        (Some("nounroll"), None, None) | (Some("used_bytes_mask"), _, None) => Ok(()),
         _ => Err(CompileError::unsupported(span, format!("pragma {value}"))),
     }
 }

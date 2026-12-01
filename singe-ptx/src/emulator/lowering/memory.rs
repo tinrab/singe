@@ -435,6 +435,26 @@ fn multimem_reduction(head: &mut Head<'_>) -> Result<ir::Atomic> {
     }
 }
 
+pub(crate) fn prefetch(
+    compiler: &FunctionCompiler<'_, '_>,
+    instruction: &Instruction,
+    head: &mut Head<'_>,
+) -> Result<Operation> {
+    let [address] = operands(instruction)?;
+    let space = head.space();
+    head.take("tensormap");
+    require(
+        ["L1", "L2", "L2::evict_last", "L2::evict_normal"]
+            .into_iter()
+            .any(|level| head.take(level)),
+        instruction.span,
+        "invalid prefetch level",
+    )?;
+    compiler.address(address, space, false)?;
+    // A prefetch only warms a cache, which the emulator does not have, so it lowers to an operation without effect.
+    Ok(Operation::Memory(MemoryOperation::Fence))
+}
+
 /// Lowers `membar` and `fence`; the interpreter already serializes every access.
 pub(crate) fn fence(
     instruction: &Instruction,

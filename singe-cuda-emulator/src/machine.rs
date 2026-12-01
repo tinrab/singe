@@ -1,6 +1,8 @@
 use std::{
+    alloc::Layout,
     cell::Cell,
     collections::{BTreeMap, BTreeSet, HashMap, HashSet},
+    io::{self, Write},
     ptr,
     sync::{Mutex, MutexGuard, OnceLock, PoisonError},
     task::Poll,
@@ -12,6 +14,9 @@ use singe_ptx::emulator::{
     Device, Emulator, Event, ExecutionError, HostMemory, Kernel, Module, Stream, Submission,
     SubmitError, Topology,
 };
+
+#[cfg(feature = "c-library")]
+use crate::library;
 
 use crate::InstallError;
 
@@ -76,6 +81,8 @@ pub(crate) struct State {
     pub(crate) mappings: BTreeMap<u64, (u64, u64)>,
     /// Pairs of accessing and owning devices with peer access enabled.
     pub(crate) peers: BTreeSet<(usize, usize)>,
+    pub(crate) globals: BTreeMap<u64, u64>,
+    pub(crate) pinned: HashMap<usize, Layout>,
     pub(crate) fault: Option<ExecutionError>,
 }
 
@@ -100,12 +107,13 @@ impl State {
             .range(..=address)
             .next_back()
             .is_some_and(|(start, (_, size))| address - start < *size);
-        is_allocated
-            || self
-                .reservations
+        let is_in = |ranges: &BTreeMap<u64, u64>| {
+            ranges
                 .range(..=address)
                 .next_back()
                 .is_some_and(|(start, size)| address - start < *size)
+        };
+        is_allocated || is_in(&self.reservations) || is_in(&self.globals)
     }
 
     fn is_blocking(&self, stream: &Stream) -> bool {
@@ -128,8 +136,14 @@ pub(crate) fn installed() -> Option<&'static Machine> {
     MACHINE.get()
 }
 
+#[cfg(not(feature = "c-library"))]
 pub(crate) fn machine() -> Result<&'static Machine, CUresult> {
     installed().ok_or(CUresult::CUDA_ERROR_NOT_INITIALIZED)
+}
+
+#[cfg(feature = "c-library")]
+pub(crate) fn machine() -> Result<&'static Machine, CUresult> {
+    installed().map_or_else(library::install_on_first_use, Ok)
 }
 
 impl Machine {
@@ -244,15 +258,46 @@ impl Machine {
                 .filter(|stream| stream.device() == device)
                 .cloned(),
         );
-        for stream in streams {
-            self.wait(stream.synchronize())?;
-        }
-        Ok(())
+        let synchronized = streams
+            .into_iter()
+            .try_for_each(|stream| self.wait(stream.synchronize()));
+        self.flush_printed();
+        synchronized
     }
 
     /// Waits for `device`'s default stream and its blocking streams, as synchronous copies and the legacy default stream do.
     pub(crate) fn synchronize_legacy(&self, device: usize) -> Status {
-        self.wait(self.stream(ptr::null_mut(), device)?.synchronize())
+        let synchronized = self.wait(self.stream(ptr::null_mut(), device)?.synchronize());
+        self.flush_printed();
+        synchronized
+    }
+
+    pub(crate) fn flush_printed(&self) {
+        let Ok(text) = self.host(|memory| Ok(memory.take_printed())) else {
+            return;
+        };
+        if text.is_empty() {
+            return;
+        }
+
+        #[cfg(feature = "c-library")]
+        library::flush_c_streams();
+        let mut stdout = io::stdout().lock();
+        // Device output that stdout refuses has nowhere else to go, as with CUDA's.
+        stdout.write_all(&text).and_then(|()| stdout.flush()).ok();
+    }
+
+    pub(crate) fn module_global(
+        &self,
+        module: &Module,
+        name: &str,
+    ) -> Result<(u64, u64), CUresult> {
+        let view = module
+            .global(name)
+            .map_err(|_| CUresult::CUDA_ERROR_NOT_FOUND)?;
+        let (address, len) = (view.device_address(), view.len() as u64);
+        self.state().globals.insert(address, len);
+        Ok((address, len))
     }
 
     /// Runs `task` on the worker outside every stream and waits for its result.
@@ -288,6 +333,8 @@ impl Machine {
         let status = execution_status(&error);
         let mut state = self.state();
         if state.fault.is_none() && !matches!(error, ExecutionError::Faulted) {
+            #[cfg(feature = "c-library")]
+            library::report_fault(&error);
             state.fault = Some(error);
         }
         status
@@ -327,7 +374,7 @@ fn execution_status(error: &ExecutionError) -> CUresult {
         ExecutionError::MemoryLimit | ExecutionError::AddressSpaceExhausted(_) => {
             CUresult::CUDA_ERROR_OUT_OF_MEMORY
         }
-        ExecutionError::Trap => CUresult::CUDA_ERROR_ASSERT,
+        ExecutionError::Trap | ExecutionError::Assertion { .. } => CUresult::CUDA_ERROR_ASSERT,
         ExecutionError::ExecutionStateLimit | ExecutionError::CallDepth => {
             CUresult::CUDA_ERROR_LAUNCH_OUT_OF_RESOURCES
         }

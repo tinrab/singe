@@ -1,0 +1,85 @@
+root := parent_directory(justfile_directory())
+out := root / "target/emulator"
+c_crate := root / "singe-cuda-emulator-c"
+
+kernels:
+    #!/usr/bin/env bash
+    set -euxo pipefail
+
+    cd examples/kernels
+    gin_backends=(-DNCCL_GIN_GDAKI_ENABLE=0 -DNCCL_GIN_GPI_ENABLE=0 -DNCCL_GIN_EFA_GDA_ENABLE=0)
+    flags=(-ptx -std=c++17 -I"$NCCL_INCLUDE_PATH" "${gin_backends[@]}")
+    nvcc "${flags[@]}" -arch=sm_80 lsa.cu -o lsa.ptx
+    nvcc "${flags[@]}" -arch=sm_80 gin.cu -o gin.ptx
+    nvcc "${flags[@]}" -arch=sm_90 multimem.cu -o multimem.ptx
+    # TODO: refactor
+    cd ../../kernels
+    nvcc -ptx -std=c++17 -arch=sm_80 fold.cu -o fold.ptx
+
+# Builds the CUDA emulator as a C library in `target/emulator`: `lib/libsinge_cuda_emulator.so` with the CUDA runtime's, driver's, and NCCL's names linked to it, `lib/libsinge_cuda_emulator.a`, and `include/singe_cuda_emulator.h`.
+library:
+    #!/usr/bin/env bash
+    set -euo pipefail
+
+    cargo build --release -p singe-cuda-emulator-c
+    out="{{ out }}"
+    mkdir -p "$out/lib" "$out/include"
+    cc -shared -o "$out/lib/libsinge_cuda_emulator.so" \
+        -Wl,--version-script="{{ c_crate }}/exports.map" \
+        -Wl,--whole-archive "{{ root }}/target/release/libsinge_cuda_emulator_c.a" -Wl,--no-whole-archive \
+        -lpthread -ldl -lm
+    for name in libcudart.so.13 libcuda.so.1 libnccl.so.2; do
+        ln -sf libsinge_cuda_emulator.so "$out/lib/$name"
+    done
+    cp "{{ root }}/target/release/libsinge_cuda_emulator_c.a" "$out/lib/libsinge_cuda_emulator.a"
+    cp "{{ c_crate }}/include/singe_cuda_emulator.h" "$out/include/"
+
+    served=$(rg --no-filename -o '^\s+((cu|nccl)[A-Za-z0-9_]+) =>' -r '$1' src/driver.rs src/runtime.rs src/nccl/mod.rs | sort -u)
+    exported=$(nm -D --defined-only "$out/lib/libsinge_cuda_emulator.so" | awk '{ print $3 }' | sed 's/@.*//' | sort -u)
+    missing=$(comm -23 <(echo "$served") <(echo "$exported"))
+    if [[ -n "$missing" ]]; then
+        echo "the library does not export:" $missing >&2
+        exit 1
+    fi
+
+# Builds the C++ fixtures of `singe-cuda-emulator-c` with nvcc, runs each on the emulator library, and compares its output with the expected file; arguments name fixtures, as `just fixtures kernels`.
+fixtures *fixtures: library
+    #!/usr/bin/env bash
+    set -euo pipefail
+
+    lib="{{ out }}/lib"
+    build="{{ out }}/fixtures"
+    mkdir -p "$build"
+    cd "{{ c_crate }}/fixtures"
+    fixtures=({{ fixtures }})
+    if [[ ${#fixtures[@]} -eq 0 ]]; then
+        fixtures=($(basename -s .cu *.cu))
+    fi
+    gin_backends=(-DNCCL_GIN_GDAKI_ENABLE=0 -DNCCL_GIN_GPI_ENABLE=0 -DNCCL_GIN_EFA_GDA_ENABLE=0)
+    flags=(-std=c++17 -gencode arch=compute_80,code=compute_80 -I"$NCCL_INCLUDE_PATH" "${gin_backends[@]}")
+    failed=0
+    check() {
+        local name=$1 devices=$2 program=$3
+        if diff -u "$name.expected" <(SINGE_EMULATOR=$devices LD_LIBRARY_PATH="$lib:${LD_LIBRARY_PATH:-}" "$program"); then
+            echo "$program: ok"
+        else
+            echo "$program: output differs" >&2
+            failed=1
+        fi
+    }
+    for fixture in "${fixtures[@]}"; do
+        libraries=()
+        devices=1
+        if [[ "$fixture" == nccl ]]; then
+            libraries=(-L"$NCCL_PATH" -lnccl)
+            devices=4
+        fi
+        nvcc "${flags[@]}" -cudart shared "$fixture.cu" -o "$build/$fixture" "${libraries[@]}"
+        check "$fixture" "$devices" "$build/$fixture"
+        if [[ "$fixture" == kernels ]]; then
+            nvcc "${flags[@]}" -cudart none kernels.cu -o "$build/kernels-static" \
+                "$lib/libsinge_cuda_emulator.a" -lpthread -ldl -lm
+            check kernels 1 "$build/kernels-static"
+        fi
+    done
+    exit $failed

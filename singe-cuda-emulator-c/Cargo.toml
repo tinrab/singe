@@ -1,0 +1,16 @@
+[package]
+name = "singe-cuda-emulator-c"
+description = "The CUDA emulator as a C library that CUDA C++ programs load in place of libcudart, libcuda, and libnccl."
+version = "0.0.0"
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license-file.workspace = true
+publish = false
+
+[lib]
+crate-type = ["staticlib"]
+
+[dependencies]
+singe-cuda-emulator = { workspace = true, features = ["c-library"] }
+singe-ptx.workspace = true

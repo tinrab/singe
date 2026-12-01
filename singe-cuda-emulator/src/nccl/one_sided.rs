@@ -31,6 +31,7 @@ fn sender(
     Ok((sender, peer))
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclPutSignal"))]
 pub(crate) unsafe extern "C" fn put_signal(
     source: *const c_void,
     count: size_t,
@@ -79,6 +80,7 @@ pub(crate) unsafe extern "C" fn put_signal(
     })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclSignal"))]
 pub(crate) unsafe extern "C" fn signal(
     peer: c_int,
     signal: c_int,
@@ -102,6 +104,7 @@ pub(crate) unsafe extern "C" fn signal(
     })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclWaitSignal"))]
 pub(crate) unsafe extern "C" fn wait_signal(
     count: c_int,
     descriptors: *mut ncclWaitSignalDesc_t,

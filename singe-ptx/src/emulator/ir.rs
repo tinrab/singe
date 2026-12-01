@@ -593,6 +593,35 @@ pub(crate) enum AsyncOperation {
     },
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Builtin {
+    Printf,
+    AssertFail,
+    Malloc,
+    Free,
+}
+
+impl Builtin {
+    pub(crate) fn named(name: &str) -> Option<Self> {
+        Some(match name {
+            "vprintf" => Self::Printf,
+            "__assertfail" => Self::AssertFail,
+            "malloc" => Self::Malloc,
+            "free" => Self::Free,
+            _ => return None,
+        })
+    }
+
+    pub(crate) const fn signature(self) -> (&'static [u64], &'static [u64]) {
+        match self {
+            Self::Printf => (&[8, 8], &[4]),
+            Self::AssertFail => (&[8, 8, 4, 8, 8], &[]),
+            Self::Malloc => (&[8], &[8]),
+            Self::Free => (&[8], &[]),
+        }
+    }
+}
+
 /// Branches, calls, returns, and lane termination.
 #[derive(Debug, Clone)]
 pub(crate) enum ControlOperation {
@@ -602,6 +631,11 @@ pub(crate) enum ControlOperation {
     Call {
         function: FunctionId,
         noreturn: bool,
+        arguments: Vec<MemoryRef>,
+        returns: Vec<MemoryRef>,
+    },
+    Builtin {
+        builtin: Builtin,
         arguments: Vec<MemoryRef>,
         returns: Vec<MemoryRef>,
     },

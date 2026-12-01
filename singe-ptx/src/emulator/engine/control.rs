@@ -104,6 +104,11 @@ impl Engine {
                 }
                 return Ok(Step::Hold);
             }
+            ControlOperation::Builtin {
+                builtin,
+                arguments,
+                returns,
+            } => self.execute_builtin(global, lane, *builtin, arguments, returns)?,
             ControlOperation::Trap => return Err(ExecutionError::Trap),
             ControlOperation::Sleep { duration } => {
                 self.source(lane, duration, ScalarType::U32)?;

@@ -131,7 +131,7 @@ pub(crate) fn provide(name: &CStr) -> Option<*const ()> {
         ncclCommInitRankConfig => init_rank_config,
         ncclCommInitAll => init_all,
         ncclCommDestroy => destroy,
-        ncclCommAbort => destroy,
+        ncclCommAbort => abort,
         ncclCommFinalize => finalize,
         ncclCommGetAsyncError => async_error,
         ncclCommCount => count,
@@ -187,11 +187,13 @@ pub(crate) fn provide(name: &CStr) -> Option<*const ()> {
     )
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclGetVersion"))]
 unsafe extern "C" fn get_version(version: *mut c_int) -> ncclResult_t {
     // SAFETY: `version` is the caller's output slot.
     outcome(|| unsafe { store(version, VERSION) }.map_err(invalid))
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclGetUniqueId"))]
 unsafe extern "C" fn get_unique_id(id: *mut ncclUniqueId) -> ncclResult_t {
     static NEXT: AtomicU64 = AtomicU64::new(1);
     outcome(|| {
@@ -210,6 +212,7 @@ unsafe extern "C" fn get_unique_id(id: *mut ncclUniqueId) -> ncclResult_t {
     })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclGetErrorString"))]
 unsafe extern "C" fn error_string(result: ncclResult_t) -> *const c_char {
     match result {
         ncclResult_t::ncclSuccess => c"no error",
@@ -225,6 +228,7 @@ unsafe extern "C" fn error_string(result: ncclResult_t) -> *const c_char {
     .as_ptr()
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclGetLastError"))]
 unsafe extern "C" fn last_error(comm: ncclComm_t) -> *const c_char {
     let failure = caller(comm).map_or_else(
         |_| backend().ok()?.last_failure(),
@@ -297,6 +301,7 @@ fn init(comm: *mut ncclComm_t, ranks: c_int, id: ncclUniqueId, rank: c_int) -> O
     unsafe { store(comm, ptr::without_provenance_mut(handle)) }.map_err(invalid)
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclCommInitRank"))]
 unsafe extern "C" fn init_rank(
     comm: *mut ncclComm_t,
     ranks: c_int,
@@ -306,6 +311,7 @@ unsafe extern "C" fn init_rank(
     outcome(|| init(comm, ranks, id, rank))
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclCommInitRankConfig"))]
 unsafe extern "C" fn init_rank_config(
     comm: *mut ncclComm_t,
     ranks: c_int,
@@ -316,6 +322,7 @@ unsafe extern "C" fn init_rank_config(
     outcome(|| init(comm, ranks, id, rank))
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclCommInitAll"))]
 unsafe extern "C" fn init_all(
     comms: *mut ncclComm_t,
     count: c_int,
@@ -348,6 +355,13 @@ unsafe extern "C" fn init_all(
     })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclCommAbort"))]
+unsafe extern "C" fn abort(comm: ncclComm_t) -> ncclResult_t {
+    // SAFETY: the caller passes a communicator, as `ncclCommDestroy` takes.
+    unsafe { destroy(comm) }
+}
+
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclCommDestroy"))]
 unsafe extern "C" fn destroy(comm: ncclComm_t) -> ncclResult_t {
     outcome(|| {
         with_nccl(|nccl| {
@@ -359,6 +373,7 @@ unsafe extern "C" fn destroy(comm: ncclComm_t) -> ncclResult_t {
     })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclCommFinalize"))]
 unsafe extern "C" fn finalize(comm: ncclComm_t) -> ncclResult_t {
     outcome(|| with_communicator(comm, |_| Ok(())))
 }
@@ -386,6 +401,7 @@ fn with_communicator<T>(
     with_nccl(|nccl| body(communicator(nccl, comm)?))
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclCommSplit"))]
 unsafe extern "C" fn split(
     comm: ncclComm_t,
     color: c_int,
@@ -414,6 +430,7 @@ unsafe extern "C" fn split(
     })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclCommRegister"))]
 unsafe extern "C" fn register_buffer(
     comm: ncclComm_t,
     _buffer: *mut c_void,
@@ -427,10 +444,12 @@ unsafe extern "C" fn register_buffer(
     })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclCommDeregister"))]
 unsafe extern "C" fn deregister_buffer(comm: ncclComm_t, _handle: *mut c_void) -> ncclResult_t {
     outcome(|| with_communicator(comm, |_| Ok(())))
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclCommGetAsyncError"))]
 unsafe extern "C" fn async_error(comm: ncclComm_t, error: *mut ncclResult_t) -> ncclResult_t {
     outcome(|| {
         let device = caller(comm)?.device;
@@ -444,6 +463,7 @@ unsafe extern "C" fn async_error(comm: ncclComm_t, error: *mut ncclResult_t) -> 
     })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclCommCount"))]
 unsafe extern "C" fn count(comm: ncclComm_t, value: *mut c_int) -> ncclResult_t {
     outcome(|| {
         let size = with_communicator(comm, |communicator| Ok(communicator.clique.size))?;
@@ -452,6 +472,7 @@ unsafe extern "C" fn count(comm: ncclComm_t, value: *mut c_int) -> ncclResult_t 
     })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclCommCuDevice"))]
 unsafe extern "C" fn device(comm: ncclComm_t, value: *mut c_int) -> ncclResult_t {
     outcome(|| {
         let device = caller(comm)?.device;
@@ -460,6 +481,7 @@ unsafe extern "C" fn device(comm: ncclComm_t, value: *mut c_int) -> ncclResult_t
     })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclCommUserRank"))]
 unsafe extern "C" fn user_rank(comm: ncclComm_t, value: *mut c_int) -> ncclResult_t {
     outcome(|| {
         let rank = caller(comm)?.rank;
@@ -468,11 +490,13 @@ unsafe extern "C" fn user_rank(comm: ncclComm_t, value: *mut c_int) -> ncclResul
     })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclGroupStart"))]
 unsafe extern "C" fn group_start() -> ncclResult_t {
     GROUP.with_borrow_mut(|group| group.depth += 1);
     ncclResult_t::ncclSuccess
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclGroupEnd"))]
 unsafe extern "C" fn group_end() -> ncclResult_t {
     outcome(|| {
         let pending = GROUP.with_borrow_mut(|group| {
@@ -602,6 +626,7 @@ fn collective(
     )
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclAllReduce"))]
 unsafe extern "C" fn all_reduce(
     send: *const c_void,
     receive: *mut c_void,
@@ -617,6 +642,7 @@ unsafe extern "C" fn all_reduce(
     })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclAllReduceConfig"))]
 unsafe extern "C" fn all_reduce_config(
     send: *const c_void,
     receive: *mut c_void,
@@ -631,6 +657,7 @@ unsafe extern "C" fn all_reduce_config(
     unsafe { all_reduce(send, receive, count, data_type, op, comm, stream) }
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclBroadcast"))]
 unsafe extern "C" fn broadcast(
     send: *const c_void,
     receive: *mut c_void,
@@ -647,6 +674,7 @@ unsafe extern "C" fn broadcast(
     })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclBroadcastConfig"))]
 unsafe extern "C" fn broadcast_config(
     send: *const c_void,
     receive: *mut c_void,
@@ -661,6 +689,7 @@ unsafe extern "C" fn broadcast_config(
     unsafe { broadcast(send, receive, count, data_type, root, comm, stream) }
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclReduce"))]
 unsafe extern "C" fn reduce(
     send: *const c_void,
     receive: *mut c_void,
@@ -681,6 +710,7 @@ unsafe extern "C" fn reduce(
     })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclReduceConfig"))]
 unsafe extern "C" fn reduce_config(
     send: *const c_void,
     receive: *mut c_void,
@@ -696,6 +726,7 @@ unsafe extern "C" fn reduce_config(
     unsafe { reduce(send, receive, count, data_type, op, root, comm, stream) }
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclAllGather"))]
 unsafe extern "C" fn all_gather(
     send: *const c_void,
     receive: *mut c_void,
@@ -717,6 +748,7 @@ unsafe extern "C" fn all_gather(
     })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclAllGatherConfig"))]
 unsafe extern "C" fn all_gather_config(
     send: *const c_void,
     receive: *mut c_void,
@@ -730,6 +762,7 @@ unsafe extern "C" fn all_gather_config(
     unsafe { all_gather(send, receive, count, data_type, comm, stream) }
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclReduceScatter"))]
 unsafe extern "C" fn reduce_scatter(
     send: *const c_void,
     receive: *mut c_void,
@@ -745,6 +778,7 @@ unsafe extern "C" fn reduce_scatter(
     })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclReduceScatterConfig"))]
 unsafe extern "C" fn reduce_scatter_config(
     send: *const c_void,
     receive: *mut c_void,
@@ -759,6 +793,7 @@ unsafe extern "C" fn reduce_scatter_config(
     unsafe { reduce_scatter(send, receive, count, data_type, op, comm, stream) }
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclAlltoAll"))]
 unsafe extern "C" fn all_to_all(
     send: *const c_void,
     receive: *mut c_void,
@@ -780,6 +815,7 @@ unsafe extern "C" fn all_to_all(
     })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclAlltoAllConfig"))]
 unsafe extern "C" fn all_to_all_config(
     send: *const c_void,
     receive: *mut c_void,
@@ -793,6 +829,7 @@ unsafe extern "C" fn all_to_all_config(
     unsafe { all_to_all(send, receive, count, data_type, comm, stream) }
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclGather"))]
 unsafe extern "C" fn gather(
     send: *const c_void,
     receive: *mut c_void,
@@ -809,6 +846,7 @@ unsafe extern "C" fn gather(
     })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclGatherConfig"))]
 unsafe extern "C" fn gather_config(
     send: *const c_void,
     receive: *mut c_void,
@@ -823,6 +861,7 @@ unsafe extern "C" fn gather_config(
     unsafe { gather(send, receive, count, data_type, root, comm, stream) }
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclScatter"))]
 unsafe extern "C" fn scatter(
     send: *const c_void,
     receive: *mut c_void,
@@ -839,6 +878,7 @@ unsafe extern "C" fn scatter(
     })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclScatterConfig"))]
 unsafe extern "C" fn scatter_config(
     send: *const c_void,
     receive: *mut c_void,
@@ -853,6 +893,7 @@ unsafe extern "C" fn scatter_config(
     unsafe { scatter(send, receive, count, data_type, root, comm, stream) }
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclSend"))]
 unsafe extern "C" fn send(
     buffer: *const c_void,
     count: size_t,
@@ -878,6 +919,7 @@ unsafe extern "C" fn send(
     })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclRecv"))]
 unsafe extern "C" fn receive(
     buffer: *mut c_void,
     count: size_t,
@@ -903,6 +945,10 @@ unsafe extern "C" fn receive(
     })
 }
 
+#[cfg_attr(
+    feature = "c-library",
+    unsafe(export_name = "ncclRedOpCreatePreMulSum")
+)]
 unsafe extern "C" fn create_scaled_sum(
     op: *mut ncclRedOp_t,
     scalar: *mut c_void,
@@ -935,6 +981,7 @@ unsafe extern "C" fn create_scaled_sum(
     })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclRedOpDestroy"))]
 unsafe extern "C" fn destroy_reduction(op: ncclRedOp_t, comm: ncclComm_t) -> ncclResult_t {
     outcome(|| {
         with_communicator(comm, |communicator| {

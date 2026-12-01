@@ -1018,6 +1018,13 @@ impl<'a, 'b> FunctionCompiler<'a, 'b> {
             .ok_or_else(|| {
                 CompileError::new(*span, CompileErrorKind::UndefinedSymbol(name.clone()))
             })?;
+        if !function.entry
+            && function.body.is_none()
+            && let Some(builtin) = ir::Builtin::named(name)
+        {
+            return self.builtin(builtin, function, arguments, returns, *span);
+        }
+
         if function.entry || function.body.is_none() {
             return Err(CompileError::unsupported(
                 *span,
@@ -1048,6 +1055,37 @@ impl<'a, 'b> FunctionCompiler<'a, 'b> {
             noreturn: noreturn(function),
             arguments,
             returns,
+        }))
+    }
+
+    fn builtin(
+        &self,
+        builtin: ir::Builtin,
+        function: &ast::Function,
+        arguments: &[Operand],
+        returns: &[Operand],
+        span: Span,
+    ) -> Result<ir::Operation> {
+        let parameters = layout::parameters(&function.params, self.module.address_size)?;
+        let results = layout::parameters(&function.return_params, self.module.address_size)?;
+        let sizes = |layouts: &[ParameterLayout]| {
+            layouts
+                .iter()
+                .map(|layout| layout.layout.byte_len())
+                .collect::<Vec<_>>()
+        };
+        let (expected_parameters, expected_results) = builtin.signature();
+        if sizes(&parameters) != expected_parameters || sizes(&results) != expected_results {
+            return Err(CompileError::unsupported(
+                span,
+                "a device runtime function declared with an unexpected signature",
+            ));
+        }
+
+        Ok(ir::Operation::Control(ir::ControlOperation::Builtin {
+            builtin,
+            arguments: self.call_arguments(arguments, &parameters, span)?,
+            returns: self.call_arguments(returns, &results, span)?,
         }))
     }
 
@@ -1172,6 +1210,10 @@ fn validate_control_flow(instructions: &[ir::Instruction], span: Span) -> Result
                         | ir::ControlOperation::Exit
                         | ir::ControlOperation::Trap
                         | ir::ControlOperation::Call { noreturn: true, .. }
+                        | ir::ControlOperation::Builtin {
+                            builtin: ir::Builtin::AssertFail,
+                            ..
+                        }
                 )
             )
         {

@@ -1,5 +1,6 @@
 use std::{
     collections::{BTreeMap, HashSet},
+    mem,
     ops::Range,
     result::Result as StdResult,
     sync::{
@@ -309,6 +310,7 @@ pub(crate) struct Memory {
     next_grid: u64,
     grids: BTreeMap<GridId, GridStorage>,
     execution_budget: Arc<Budget>,
+    printed: Vec<u8>,
 }
 
 #[derive(Default)]
@@ -335,7 +337,16 @@ impl Memory {
             next_grid: 0,
             grids: BTreeMap::new(),
             execution_budget,
+            printed: Vec::new(),
         }
+    }
+
+    pub(crate) fn print(&mut self, text: &[u8]) {
+        self.printed.extend_from_slice(text);
+    }
+
+    pub(crate) fn take_printed(&mut self) -> Vec<u8> {
+        mem::take(&mut self.printed)
     }
 
     pub(crate) fn begin_grid(&mut self) -> Result<GridId> {
@@ -1217,7 +1228,8 @@ impl Memory {
             .allocations
             .get_mut(&base)
             .ok_or_else(|| ExecutionError::Memory("unmapped allocation".into()))?;
-        if !allocation.writable {
+        // The host fills constant storage, as `cudaMemcpyToSymbol` does; only kernels see it read-only.
+        if !allocation.writable && actor.is_some() {
             return Err(ExecutionError::Memory("read-only storage".into()));
         }
 

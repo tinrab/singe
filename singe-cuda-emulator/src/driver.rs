@@ -22,6 +22,12 @@ pub(crate) const GRANULARITY: u64 = 1 << 21;
 /// The CUDA version the emulated driver and runtime report, 13.4.
 pub(crate) const VERSION: c_int = 13040;
 
+pub(crate) const MAX_SHARED_BYTES: c_int = 49_152;
+
+pub(crate) const MAX_THREADS_PER_BLOCK: c_int = 1024;
+
+pub(crate) const MAX_BLOCKS_PER_MULTIPROCESSOR: c_int = 32;
+
 pub(crate) fn provide(name: &CStr) -> Option<*const ()> {
     provide_symbols!(
         name,
@@ -46,6 +52,7 @@ pub(crate) fn provide(name: &CStr) -> Option<*const ()> {
         cuModuleLoadDataEx => module_load_with_options,
         cuModuleGetFunction => module_function,
         cuModuleUnload => module_unload,
+        cuModuleGetGlobal_v2 => module_global,
         cuFuncGetParamCount => function_parameter_count,
         cuFuncGetParamInfo => function_parameter_info,
         cuLaunchKernelEx => launch_with_config,
@@ -70,15 +77,18 @@ pub(crate) fn provide(name: &CStr) -> Option<*const ()> {
     )
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cuInit"))]
 unsafe extern "C" fn init(_flags: c_uint) -> CUresult {
     status(|| machine().map(|_| ()))
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cuDriverGetVersion"))]
 unsafe extern "C" fn driver_version(version: *mut c_int) -> CUresult {
     // SAFETY: `version` is the caller's output slot.
     status(|| unsafe { store(version, VERSION) })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cuDeviceGet"))]
 unsafe extern "C" fn device_get(device: *mut CUdevice, ordinal: c_int) -> CUresult {
     status(|| {
         machine()?.device(index(ordinal)?)?;
@@ -87,6 +97,7 @@ unsafe extern "C" fn device_get(device: *mut CUdevice, ordinal: c_int) -> CUresu
     })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cuDeviceGetCount"))]
 unsafe extern "C" fn device_count(count: *mut c_int) -> CUresult {
     status(|| {
         let value =
@@ -96,10 +107,11 @@ unsafe extern "C" fn device_count(count: *mut c_int) -> CUresult {
     })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cuDeviceGetName"))]
 unsafe extern "C" fn device_name(name: *mut c_char, len: c_int, device: CUdevice) -> CUresult {
     status(|| {
         machine()?.device(index(device)?)?;
-        let text = format!("Singe emulated device {device}");
+        let text = name_of(device);
         let capacity = usize::try_from(len).map_err(|_| CUresult::CUDA_ERROR_INVALID_VALUE)?;
         if name.is_null() || capacity == 0 {
             return Err(CUresult::CUDA_ERROR_INVALID_VALUE);
@@ -115,41 +127,63 @@ unsafe extern "C" fn device_name(name: *mut c_char, len: c_int, device: CUdevice
     })
 }
 
+pub(crate) fn name_of(device: CUdevice) -> String {
+    format!("Singe emulated device {device}")
+}
+
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cuDeviceGetAttribute"))]
 unsafe extern "C" fn device_attribute(
     value: *mut c_int,
     attribute: CUdevice_attribute,
     device: CUdevice,
 ) -> CUresult {
     status(|| {
-        machine()?.device(index(device)?)?;
-        let result = match attribute {
-            CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_THREADS_PER_BLOCK
-            | CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_BLOCK_DIM_X
-            | CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_BLOCK_DIM_Y
-            | CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_THREADS_PER_MULTIPROCESSOR => 1024,
-            CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_BLOCK_DIM_Z => 64,
-            CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_GRID_DIM_X => c_int::MAX,
-            CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_GRID_DIM_Y
-            | CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_GRID_DIM_Z => 65_535,
-            CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_SHARED_MEMORY_PER_BLOCK
-            | CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_SHARED_MEMORY_PER_BLOCK_OPTIN => 49_152,
-            CUdevice_attribute::CU_DEVICE_ATTRIBUTE_TOTAL_CONSTANT_MEMORY
-            | CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_REGISTERS_PER_BLOCK => 65_536,
-            CUdevice_attribute::CU_DEVICE_ATTRIBUTE_WARP_SIZE => 32,
-            CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MULTIPROCESSOR_COUNT
-            | CUdevice_attribute::CU_DEVICE_ATTRIBUTE_CONCURRENT_KERNELS
-            | CUdevice_attribute::CU_DEVICE_ATTRIBUTE_UNIFIED_ADDRESSING
-            | CUdevice_attribute::CU_DEVICE_ATTRIBUTE_VIRTUAL_MEMORY_MANAGEMENT_SUPPORTED
-            | CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MULTICAST_SUPPORTED => 1,
-            CUdevice_attribute::CU_DEVICE_ATTRIBUTE_COMPUTE_CAPABILITY_MAJOR => 9,
-            CUdevice_attribute::CU_DEVICE_ATTRIBUTE_PCI_BUS_ID => device,
-            _ => 0,
-        };
+        let result = attribute_value(attribute, device)?;
         // SAFETY: `value` is the caller's output slot.
         unsafe { store(value, result) }
     })
 }
 
+pub(crate) fn attribute_value(
+    attribute: CUdevice_attribute,
+    device: CUdevice,
+) -> Result<c_int, CUresult> {
+    machine()?.device(index(device)?)?;
+    Ok(match attribute {
+        CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_THREADS_PER_BLOCK
+        | CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_BLOCK_DIM_X
+        | CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_BLOCK_DIM_Y
+        | CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_THREADS_PER_MULTIPROCESSOR => {
+            MAX_THREADS_PER_BLOCK
+        }
+        CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_BLOCK_DIM_Z => 64,
+        CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_GRID_DIM_X => c_int::MAX,
+        CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_GRID_DIM_Y
+        | CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_GRID_DIM_Z => 65_535,
+        CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_SHARED_MEMORY_PER_BLOCK
+        | CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_SHARED_MEMORY_PER_BLOCK_OPTIN
+        | CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_SHARED_MEMORY_PER_MULTIPROCESSOR => {
+            MAX_SHARED_BYTES
+        }
+        CUdevice_attribute::CU_DEVICE_ATTRIBUTE_TOTAL_CONSTANT_MEMORY
+        | CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_REGISTERS_PER_BLOCK
+        | CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_REGISTERS_PER_MULTIPROCESSOR => 65_536,
+        CUdevice_attribute::CU_DEVICE_ATTRIBUTE_WARP_SIZE => 32,
+        CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_BLOCKS_PER_MULTIPROCESSOR => {
+            MAX_BLOCKS_PER_MULTIPROCESSOR
+        }
+        CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MULTIPROCESSOR_COUNT
+        | CUdevice_attribute::CU_DEVICE_ATTRIBUTE_CONCURRENT_KERNELS
+        | CUdevice_attribute::CU_DEVICE_ATTRIBUTE_UNIFIED_ADDRESSING
+        | CUdevice_attribute::CU_DEVICE_ATTRIBUTE_VIRTUAL_MEMORY_MANAGEMENT_SUPPORTED
+        | CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MULTICAST_SUPPORTED => 1,
+        CUdevice_attribute::CU_DEVICE_ATTRIBUTE_COMPUTE_CAPABILITY_MAJOR => 9,
+        CUdevice_attribute::CU_DEVICE_ATTRIBUTE_PCI_BUS_ID => device,
+        _ => 0,
+    })
+}
+
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cuDeviceTotalMem_v2"))]
 unsafe extern "C" fn device_total_memory(bytes: *mut size_t, device: CUdevice) -> CUresult {
     status(|| {
         let machine = machine()?;
@@ -159,6 +193,10 @@ unsafe extern "C" fn device_total_memory(bytes: *mut size_t, device: CUdevice) -
     })
 }
 
+#[cfg_attr(
+    feature = "c-library",
+    unsafe(export_name = "cuDevicePrimaryCtxRetain")
+)]
 unsafe extern "C" fn primary_retain(context: *mut CUcontext, device: CUdevice) -> CUresult {
     status(|| {
         let machine = machine()?;
@@ -170,6 +208,10 @@ unsafe extern "C" fn primary_retain(context: *mut CUcontext, device: CUdevice) -
     })
 }
 
+#[cfg_attr(
+    feature = "c-library",
+    unsafe(export_name = "cuDevicePrimaryCtxRelease_v2")
+)]
 unsafe extern "C" fn primary_release(device: CUdevice) -> CUresult {
     status(|| {
         let machine = machine()?;
@@ -185,11 +227,13 @@ unsafe extern "C" fn primary_release(device: CUdevice) -> CUresult {
     })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cuCtxGetCurrent"))]
 unsafe extern "C" fn context_current(context: *mut CUcontext) -> CUresult {
     // SAFETY: `context` is the caller's output slot.
     status(|| unsafe { store(context, ptr::without_provenance_mut(current_context())) })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cuCtxSetCurrent"))]
 unsafe extern "C" fn context_set_current(context: CUcontext) -> CUresult {
     status(|| {
         if !context.is_null() {
@@ -201,6 +245,7 @@ unsafe extern "C" fn context_set_current(context: CUcontext) -> CUresult {
     })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cuCtxGetDevice"))]
 unsafe extern "C" fn context_device(device: *mut CUdevice) -> CUresult {
     status(|| {
         let current = machine()?.current_device()?;
@@ -210,6 +255,7 @@ unsafe extern "C" fn context_device(device: *mut CUdevice) -> CUresult {
     })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cuCtxCreate_v4"))]
 unsafe extern "C" fn context_create(
     context: *mut CUcontext,
     _parameters: *mut CUctxCreateParams,
@@ -232,6 +278,7 @@ unsafe extern "C" fn context_create(
     })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cuCtxDestroy_v2"))]
 unsafe extern "C" fn context_destroy(context: CUcontext) -> CUresult {
     status(|| {
         machine()?
@@ -246,6 +293,7 @@ unsafe extern "C" fn context_destroy(context: CUcontext) -> CUresult {
     })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cuCtxSynchronize"))]
 unsafe extern "C" fn context_synchronize() -> CUresult {
     status(|| {
         let machine = machine()?;
@@ -281,6 +329,7 @@ pub(crate) fn peer_access(accessor: usize, owner: usize, enable: bool) -> Status
     }
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cuCtxEnablePeerAccess"))]
 unsafe extern "C" fn enable_peer_access(peer: CUcontext, _flags: c_uint) -> CUresult {
     status(|| {
         let machine = machine()?;
@@ -292,6 +341,7 @@ unsafe extern "C" fn enable_peer_access(peer: CUcontext, _flags: c_uint) -> CUre
     })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cuCtxDisablePeerAccess"))]
 unsafe extern "C" fn disable_peer_access(peer: CUcontext) -> CUresult {
     status(|| {
         let machine = machine()?;
@@ -303,6 +353,7 @@ unsafe extern "C" fn disable_peer_access(peer: CUcontext) -> CUresult {
     })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cuModuleLoadData"))]
 unsafe extern "C" fn module_load(module: *mut CUmodule, image: *const c_void) -> CUresult {
     status(|| {
         let machine = machine()?;
@@ -333,6 +384,7 @@ unsafe extern "C" fn module_load(module: *mut CUmodule, image: *const c_void) ->
     })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cuModuleLoadDataEx"))]
 unsafe extern "C" fn module_load_with_options(
     module: *mut CUmodule,
     image: *const c_void,
@@ -344,6 +396,7 @@ unsafe extern "C" fn module_load_with_options(
     unsafe { module_load(module, image) }
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cuModuleGetFunction"))]
 unsafe extern "C" fn module_function(
     function: *mut CUfunction,
     module: CUmodule,
@@ -379,6 +432,7 @@ unsafe extern "C" fn module_function(
     })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cuModuleUnload"))]
 unsafe extern "C" fn module_unload(module: CUmodule) -> CUresult {
     status(|| {
         machine()?
@@ -387,6 +441,44 @@ unsafe extern "C" fn module_unload(module: CUmodule) -> CUresult {
             .remove(&module.addr())
             .map(|_| ())
             .ok_or(CUresult::CUDA_ERROR_INVALID_HANDLE)
+    })
+}
+
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cuModuleGetGlobal_v2"))]
+unsafe extern "C" fn module_global(
+    address: *mut CUdeviceptr,
+    bytes: *mut size_t,
+    module: CUmodule,
+    name: *const c_char,
+) -> CUresult {
+    status(|| {
+        let machine = machine()?;
+        if name.is_null() {
+            return Err(CUresult::CUDA_ERROR_INVALID_VALUE);
+        }
+
+        // SAFETY: the caller passes a nul-terminated variable name.
+        let name = unsafe { CStr::from_ptr(name) }
+            .to_str()
+            .map_err(|_| CUresult::CUDA_ERROR_NOT_FOUND)?;
+        let loaded = machine
+            .state()
+            .modules
+            .get(&module.addr())
+            .cloned()
+            .ok_or(CUresult::CUDA_ERROR_INVALID_HANDLE)?;
+        let (found, len) = machine.module_global(&loaded, name)?;
+        // CUDA lets either output be null.
+        if !address.is_null() {
+            // SAFETY: `address` is the caller's output slot.
+            unsafe { store(address, found)? };
+        }
+
+        if !bytes.is_null() {
+            // SAFETY: `bytes` is the caller's output slot.
+            unsafe { store(bytes, len)? };
+        }
+        Ok(())
     })
 }
 
@@ -399,6 +491,7 @@ fn kernel(function: CUfunction) -> Result<Kernel, CUresult> {
         .ok_or(CUresult::CUDA_ERROR_INVALID_HANDLE)
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cuFuncGetParamCount"))]
 unsafe extern "C" fn function_parameter_count(
     function: CUfunction,
     count: *mut size_t,
@@ -410,6 +503,7 @@ unsafe extern "C" fn function_parameter_count(
     })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cuFuncGetParamInfo"))]
 unsafe extern "C" fn function_parameter_info(
     function: CUfunction,
     parameter: size_t,
@@ -430,6 +524,7 @@ unsafe extern "C" fn function_parameter_info(
     })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cuLaunchKernelEx"))]
 unsafe extern "C" fn launch_with_config(
     config: *const CUlaunchConfig,
     function: CUfunction,
@@ -443,40 +538,63 @@ unsafe extern "C" fn launch_with_config(
             return Err(CUresult::CUDA_ERROR_NOT_SUPPORTED);
         }
 
-        let kernel = kernel(function)?;
-        let stream = machine()?.stream(config.hStream, kernel.module().device())?;
-        let parameters = kernel.parameters();
-        if !parameters.is_empty() && arguments.is_null() {
+        // SAFETY: the caller passes one argument pointer per kernel parameter.
+        unsafe {
+            launch(
+                &kernel(function)?,
+                Launch {
+                    grid: [config.gridDimX, config.gridDimY, config.gridDimZ],
+                    block: [config.blockDimX, config.blockDimY, config.blockDimZ],
+                    shared_bytes: config.sharedMemBytes,
+                    stream: config.hStream,
+                },
+                arguments,
+            )
+        }
+    })
+}
+
+#[derive(Clone, Copy)]
+pub(crate) struct Launch {
+    pub(crate) grid: [u32; 3],
+    pub(crate) block: [u32; 3],
+    pub(crate) shared_bytes: c_uint,
+    pub(crate) stream: CUstream,
+}
+
+pub(crate) unsafe fn launch(
+    kernel: &Kernel,
+    launch: Launch,
+    arguments: *mut *mut c_void,
+) -> Status {
+    let stream = machine()?.stream(launch.stream, kernel.module().device())?;
+    let parameters = kernel.parameters();
+    if !parameters.is_empty() && arguments.is_null() {
+        return Err(CUresult::CUDA_ERROR_INVALID_VALUE);
+    }
+
+    let mut values = Vec::with_capacity(parameters.len());
+    for (position, parameter) in parameters.iter().enumerate() {
+        // SAFETY: the caller passes one argument pointer per kernel parameter.
+        let argument = unsafe { *arguments.add(position) };
+        if argument.is_null() {
             return Err(CUresult::CUDA_ERROR_INVALID_VALUE);
         }
 
-        let mut values = Vec::with_capacity(parameters.len());
-        for (position, parameter) in parameters.iter().enumerate() {
-            // SAFETY: the caller passes one argument pointer per kernel parameter.
-            let argument = unsafe { *arguments.add(position) };
-            if argument.is_null() {
-                return Err(CUresult::CUDA_ERROR_INVALID_VALUE);
-            }
+        let len = size(parameter.storage().byte_len())?;
+        // SAFETY: the caller passes each argument pointer valid for reads of its parameter's size.
+        let bytes = unsafe { slice::from_raw_parts(argument.cast::<u8>(), len) };
+        values.push(KernelArg::raw(bytes.to_vec()));
+    }
 
-            let len = size(parameter.storage().byte_len())?;
-            // SAFETY: the caller passes each argument pointer valid for reads of its parameter's size.
-            let bytes = unsafe { slice::from_raw_parts(argument.cast::<u8>(), len) };
-            values.push(KernelArg::raw(bytes.to_vec()));
-        }
-
-        let launch = LaunchConfig::create(
-            [config.gridDimX, config.gridDimY, config.gridDimZ],
-            [config.blockDimX, config.blockDimY, config.blockDimZ],
-            config.sharedMemBytes as usize,
-        )
+    let config = LaunchConfig::create(launch.grid, launch.block, launch.shared_bytes as usize)
         .map_err(|_| CUresult::CUDA_ERROR_INVALID_VALUE)?;
-        drop(
-            kernel
-                .launch_on(&stream, launch, values)
-                .map_err(|error| submit_status(&error))?,
-        );
-        Ok(())
-    })
+    drop(
+        kernel
+            .launch_on(&stream, config, values)
+            .map_err(|error| submit_status(&error))?,
+    );
+    Ok(())
 }
 
 pub(crate) fn synchronize_stream(handle: CUstream) -> Status {
@@ -485,13 +603,17 @@ pub(crate) fn synchronize_stream(handle: CUstream) -> Status {
         return machine.synchronize_legacy(machine.runtime_device()?);
     }
 
-    machine.wait(machine.stream(handle, 0)?.synchronize())
+    let synchronized = machine.wait(machine.stream(handle, 0)?.synchronize());
+    machine.flush_printed();
+    synchronized
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cuStreamSynchronize"))]
 unsafe extern "C" fn stream_synchronize(stream: CUstream) -> CUresult {
     status(|| synchronize_stream(stream))
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cuMemAlloc_v2"))]
 unsafe extern "C" fn memory_allocate(address: *mut CUdeviceptr, bytes: size_t) -> CUresult {
     status(|| {
         let machine = machine()?;
@@ -501,6 +623,7 @@ unsafe extern "C" fn memory_allocate(address: *mut CUdeviceptr, bytes: size_t) -
     })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cuMemFree_v2"))]
 unsafe extern "C" fn memory_free(address: CUdeviceptr) -> CUresult {
     status(|| machine()?.free(address))
 }
@@ -530,6 +653,7 @@ unsafe fn copy_now(destination: u64, source: u64, count: u64) -> Status {
     machine.synchronize_legacy(machine.current_device()?)
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cuMemcpy"))]
 unsafe extern "C" fn memory_copy(
     destination: CUdeviceptr,
     source: CUdeviceptr,
@@ -539,6 +663,7 @@ unsafe extern "C" fn memory_copy(
     status(|| unsafe { copy_now(destination, source, count) })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cuMemcpyAsync"))]
 unsafe extern "C" fn memory_copy_async(
     destination: CUdeviceptr,
     source: CUdeviceptr,
@@ -549,6 +674,7 @@ unsafe extern "C" fn memory_copy_async(
     status(|| unsafe { copy(destination, source, count, stream) })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cuMemcpyHtoD_v2"))]
 unsafe extern "C" fn copy_to_device(
     destination: CUdeviceptr,
     source: *const c_void,
@@ -558,6 +684,7 @@ unsafe extern "C" fn copy_to_device(
     status(|| unsafe { copy_now(destination, source.addr() as u64, count) })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cuMemcpyDtoH_v2"))]
 unsafe extern "C" fn copy_to_host(
     destination: *mut c_void,
     source: CUdeviceptr,
@@ -567,6 +694,10 @@ unsafe extern "C" fn copy_to_host(
     status(|| unsafe { copy_now(destination.addr() as u64, source, count) })
 }
 
+#[cfg_attr(
+    feature = "c-library",
+    unsafe(export_name = "cuMemGetAllocationGranularity")
+)]
 unsafe extern "C" fn allocation_granularity(
     granularity: *mut size_t,
     _properties: *const CUmemAllocationProp,
@@ -584,6 +715,7 @@ fn location_device(location: CUmemLocation) -> Result<usize, CUresult> {
     index(unsafe { location.__bindgen_anon_1.id })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cuMemCreate"))]
 unsafe extern "C" fn physical_create(
     handle: *mut CUmemGenericAllocationHandle,
     bytes: size_t,
@@ -632,6 +764,7 @@ fn collect_physical(handle: u64) -> Status {
     Ok(())
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cuMemRelease"))]
 unsafe extern "C" fn physical_release(handle: CUmemGenericAllocationHandle) -> CUresult {
     status(|| {
         machine()?
@@ -644,6 +777,7 @@ unsafe extern "C" fn physical_release(handle: CUmemGenericAllocationHandle) -> C
     })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cuMemAddressReserve"))]
 unsafe extern "C" fn address_reserve(
     address: *mut CUdeviceptr,
     bytes: size_t,
@@ -667,6 +801,7 @@ unsafe extern "C" fn address_reserve(
     })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cuMemAddressFree"))]
 unsafe extern "C" fn address_free(address: CUdeviceptr, _bytes: size_t) -> CUresult {
     status(|| {
         let machine = machine()?;
@@ -680,6 +815,7 @@ unsafe extern "C" fn address_free(address: CUdeviceptr, _bytes: size_t) -> CUres
     })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cuMemMap"))]
 unsafe extern "C" fn map(
     address: CUdeviceptr,
     bytes: size_t,
@@ -707,6 +843,7 @@ unsafe extern "C" fn map(
     })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cuMemUnmap"))]
 unsafe extern "C" fn unmap(address: CUdeviceptr, bytes: size_t) -> CUresult {
     status(|| {
         let machine = machine()?;
@@ -738,6 +875,7 @@ unsafe extern "C" fn unmap(address: CUdeviceptr, bytes: size_t) -> CUresult {
     })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cuMemSetAccess"))]
 unsafe extern "C" fn set_access(
     address: CUdeviceptr,
     bytes: size_t,
@@ -772,6 +910,7 @@ unsafe extern "C" fn set_access(
     })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cuMemGetAccess"))]
 unsafe extern "C" fn get_access(
     flags: *mut c_ulonglong,
     location: *const CUmemLocation,
@@ -854,11 +993,13 @@ pub(crate) fn describe(error: CUresult) -> (&'static CStr, &'static CStr) {
     }
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cuGetErrorString"))]
 unsafe extern "C" fn error_string(error: CUresult, text: *mut *const c_char) -> CUresult {
     // SAFETY: `text` is the caller's output slot.
     status(|| unsafe { store(text, describe(error).1.as_ptr()) })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cuGetErrorName"))]
 unsafe extern "C" fn error_name(error: CUresult, text: *mut *const c_char) -> CUresult {
     // SAFETY: `text` is the caller's output slot.
     status(|| unsafe { store(text, describe(error).0.as_ptr()) })

@@ -17,6 +17,7 @@ mod lowering;
 mod math;
 mod memory;
 mod numeric;
+mod printf;
 mod runtime;
 mod snapshot;
 mod target;

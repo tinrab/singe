@@ -97,6 +97,8 @@ opcodes! {
     Not = "not",
     Or = "or",
     Popc = "popc",
+    Prefetch = "prefetch",
+    Prefetchu = "prefetchu",
     Prmt = "prmt",
     Rcp = "rcp",
     Red = "red",
@@ -364,6 +366,7 @@ pub(crate) fn lower(
             memory::atomic(compiler, instruction, head, opcode == Opcode::Atom)?
         }
         Opcode::Membar | Opcode::Fence => memory::fence(instruction, head, opcode)?,
+        Opcode::Prefetch | Opcode::Prefetchu => memory::prefetch(compiler, instruction, head)?,
         Opcode::Cp => asynchronous::copy(compiler, instruction, head)?,
         Opcode::Mbarrier => asynchronous::barrier(compiler, instruction, head)?,
         Opcode::Ldmatrix => matrix::load(compiler, instruction, head)?,

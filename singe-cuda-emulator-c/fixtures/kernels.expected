@@ -1,0 +1,10 @@
+devices: 1, warp size 32, compute capability at least 7.5: 1
+axpy: y[0] = 2.0, y[5] = 13.0, y[99] = 203.0, threads counted 100
+table: third entry 3.0, 16 bytes
+fill: last 999.5
+block sums: 2016 6112 10208 14304
+report pair: 42 3.142   2.2|7   |ff device z 0.0001 1.234568e+04
+lane 0 of block 0
+lane 1 of block 0
+printed before this line
+done

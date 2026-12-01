@@ -7,7 +7,7 @@ use std::{
 
 use crate::emulator::{
     execution_error::{ExecutionError, SubmitError},
-    memory::Memory,
+    memory::{Memory, canonical_address},
     runtime::{
         Client, CommandKind, Shared,
         completion::{Pending, Submission},
@@ -51,22 +51,29 @@ impl HostMemory<'_> {
         self.failures.iter().any(|(faulted, _)| *faulted == device)
     }
 
+    #[must_use]
+    pub fn take_printed(&mut self) -> Vec<u8> {
+        self.memory.take_printed()
+    }
+
     /// Returns the `len` bytes at `address`.
     ///
     /// # Errors
     ///
     /// Returns an error if the range is not mapped or holds undefined bytes.
     pub fn read(&self, address: u64, len: usize) -> Result<&[u8]> {
-        self.memory.read(address, len, 1, None, None)
+        self.memory
+            .read(canonical_address(address), len, 1, None, None)
     }
 
-    /// Writes `bytes` at `address`.
+    /// Writes `bytes` at `address`, including into constant storage that kernels only read.
     ///
     /// # Errors
     ///
-    /// Returns an error if the range is not mapped or is read-only.
+    /// Returns an error if the range is not mapped.
     pub fn write(&mut self, address: u64, bytes: &[u8]) -> Result<()> {
-        self.memory.write(address, bytes, 1, None, None)
+        self.memory
+            .write(canonical_address(address), bytes, 1, None, None)
     }
 
     /// Reads one value of `T` at `address`.
@@ -102,7 +109,7 @@ impl HostMemory<'_> {
     /// Returns the device that owns the allocation containing `address`, if it is device memory.
     #[must_use]
     pub fn device_of(&self, address: u64) -> Option<usize> {
-        self.memory.device_of(address)
+        self.memory.device_of(canonical_address(address))
     }
 
     /// Allocates `size` zeroed bytes on `device`, aligned to `alignment`, and returns their address.

@@ -13,6 +13,7 @@ members = [
     "singe-cuda-find",
     "singe-cuda-sys",
     "singe-cuda-emulator",
+    "singe-cuda-emulator-c",
     "singe-cufile",
     "singe-cufile-sys",
     "singe-curand",
@@ -76,7 +77,7 @@ singe-cuda = { path = "singe-cuda", version = "0.2.1", default-features = false 
 singe-cuda-macros = { path = "singe-cuda-macros", version = "0.2.0" }
 singe-cuda-find = { path = "singe-cuda-find", version = "0.2.0" }
 singe-cuda-sys = { path = "singe-cuda-sys", version = "0.2.1", default-features = false }
-singe-cuda-emulator = { path = "singe-cuda-emulator", version = "0.2.0" }
+singe-cuda-emulator = { path = "singe-cuda-emulator", version = "0.3.0" }
 singe-cufile = { path = "singe-cufile", version = "0.2.0" }
 singe-cufile-sys = { path = "singe-cufile-sys", version = "0.2.1", default-features = false }
 singe-curand = { path = "singe-curand", version = "0.2.0" }
@@ -131,6 +132,7 @@ bitflags = "2.13.2"
 half = "2.7.1"
 libm = "0.2.16"
 libc = "0.2.191"
+ruzstd = { version = "0.9.1", default-features = false, features = ["std"] }
 rand = "0.10.4"
 rayon = "1.12.0"
 anyhow = "1.0.105"
