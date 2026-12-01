@@ -1,13 +1,13 @@
 use std::{
     collections::HashMap,
-    env, fmt, fs,
+    env, fmt, fs, iter,
     path::{self, Path},
     process,
     time::Duration,
 };
 
 use singe::{
-    DataType, Device, Tensor,
+    DataType, Device, Error as SingeError, Tensor,
     backend::cuda::{
         export::{
             CudaExport, GpuArchitecture, Library, ProgramValue,
@@ -30,6 +30,7 @@ use crate::{
         onnx::{Imported, import},
         program,
     },
+    processor::text::{EncodeOptions, TextInput, TextTokenizer},
     source::Source,
     task::Task,
     tune::TuneConfig,
@@ -105,7 +106,14 @@ impl fmt::Display for ProgramTiming {
 }
 
 pub fn export_file(path: &Path, output: &Path, options: &FileExport) -> Result<FileExported> {
-    export_imported(path, output, options, path.display().to_string(), None)
+    export_imported(
+        path,
+        output,
+        options,
+        path.display().to_string(),
+        None,
+        None,
+    )
 }
 
 pub fn export_snapshot(
@@ -136,6 +144,7 @@ pub fn export_snapshot(
         },
     )
     .and_then(|(program, state)| onnx::write(&program, &state, &scratch, WeightPlacement::Beside));
+    let tokenizer = TextTokenizer::load(&source).ok();
     let exported = written.and_then(|()| {
         export_imported(
             &scratch.join("model.onnx"),
@@ -143,6 +152,7 @@ pub fn export_snapshot(
             options,
             recorded,
             Some(task),
+            tokenizer.as_ref(),
         )
     });
     let removed = fs::remove_dir_all(&scratch).map_err(Error::io(&scratch));
@@ -157,6 +167,7 @@ fn export_imported(
     options: &FileExport,
     source: String,
     task: Option<Task>,
+    tokenizer: Option<&TextTokenizer>,
 ) -> Result<FileExported> {
     if let Some(name) = options.shapes.ranges.keys().next() {
         return Err(Error::unsupported(format!(
@@ -176,7 +187,14 @@ fn export_imported(
         .and_then(|tuning| tuning.inputs.as_deref());
     let step_graphs = imported
         .iter()
-        .map(|imported| imported.graph_inputs(tune_inputs, options.device))
+        .map(|imported| {
+            let (graph, mut inputs) = imported.graph_inputs(tune_inputs, options.device)?;
+            // Random token ids hold no special tokens, so a model that pools at one would compare zeros.
+            if let Some(tokenizer) = tokenizer.filter(|_| tune_inputs.is_none()) {
+                write_sample_texts(tokenizer, &mut inputs)?;
+            }
+            Ok((graph, inputs))
+        })
         .collect::<Result<Vec<_>>>()?;
     let records = options
         .tuning
@@ -241,6 +259,54 @@ fn export_imported(
         checks,
         timing: timing.transpose()?,
     })
+}
+
+const SAMPLE_TEXTS: &[&str] = &[
+    "A cat sleeps on a red couch.",
+    "The cargo train leaves the station at noon.",
+    "Two rockets stand beside the launch tower.",
+    "Conveyor belts carry iron plates to the assemblers.",
+];
+
+fn write_sample_texts(
+    tokenizer: &TextTokenizer,
+    inputs: &mut HashMap<String, Tensor>,
+) -> Result<()> {
+    let Some(tokens) = inputs.get("input_ids") else {
+        return Ok(());
+    };
+    let &[rows, length] = tokens.shape().dimensions() else {
+        return Ok(());
+    };
+    let (device, shape) = (tokens.device(), tokens.shape().clone());
+    let count = |size: i64| usize::try_from(size).map_err(|_| SingeError::out_of_range("tokens"));
+    let (rows, length) = (count(rows)?, count(length)?);
+    let texts = SAMPLE_TEXTS
+        .iter()
+        .cycle()
+        .take(rows)
+        .map(|&text| TextInput::Single(text))
+        .collect::<Vec<_>>();
+    let options = EncodeOptions {
+        max_length: Some(length),
+        ..EncodeOptions::default()
+    };
+    let (mut ids, mut mask) = (Vec::new(), Vec::new());
+    for row in tokenizer.encode_inputs(&texts, &options, Device::Cpu)?.rows {
+        let padding = length.saturating_sub(row.ids.len());
+        mask.extend(iter::repeat_n(1_i64, row.ids.len()).chain(iter::repeat_n(0, padding)));
+        ids.extend(row.ids.into_iter().chain(iter::repeat_n(0, padding)));
+    }
+
+    for (name, values) in [("input_ids", ids), ("attention_mask", mask)] {
+        if let Some(data_type) = inputs.get(name).map(Tensor::data_type) {
+            let tensor = Tensor::from_vec(Device::Cpu, shape.clone(), values)?
+                .cast(data_type)?
+                .to_device(device)?;
+            inputs.insert(name.to_owned(), tensor);
+        }
+    }
+    Ok(())
 }
 
 // Runs before the timed ones: the first launches each step, the second captures the CUDA graph the others replay, and the rest let the GPU's clocks settle.

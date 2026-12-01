@@ -4,8 +4,8 @@ use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 use singe::{
-    DataType, Device, Error as SingeError, Result as SingeResult, Shape, Tensor,
-    graph::capture,
+    DataType, Error as SingeError, Result as SingeResult, Tensor,
+    graph::{DimensionExpr, capture},
     nn::{
         Activation, DenseAttentionInput, GatedMlp, Layer, LayerNorm, Linear, Model, ModelState,
         PreNormBlock, RmsNorm, RotaryAngles, RotaryLayout, SelfAttention, StateKey, TokenBatch,
@@ -15,7 +15,7 @@ use singe::{
 use crate::{
     assembly::{
         DecoderConfig, GroupedDecoder, PreNormEncoderBlock, PreNormEncoderConfig, causal,
-        grouped_decoder, pre_norm_encoder_block,
+        grid_angles, grouped_decoder, pre_norm_encoder_block,
     },
     error::Result,
     format::Loader,
@@ -63,26 +63,6 @@ pub struct MistralContrastiveConfig {
 type VisionBlock = PreNormBlock<SelfAttention, GatedMlp, RmsNorm>;
 
 const PAST_END: f64 = 1e9;
-
-fn rotary_angles(
-    device: Device,
-    data_type: DataType,
-    dimensions: [i64; 2],
-    angles: &[f32],
-    layout: RotaryLayout,
-) -> SingeResult<RotaryAngles> {
-    let literal = |values: Vec<f32>| {
-        capture::literal(device, |device| {
-            Tensor::from_vec(device, Shape::create(dimensions)?, values.clone())
-        })?
-        .cast(data_type)
-    };
-    RotaryAngles::create(
-        &literal(angles.iter().map(|angle| angle.cos()).collect())?,
-        &literal(angles.iter().map(|angle| angle.sin()).collect())?,
-        layout,
-    )
-}
 
 fn unit(vectors: &Tensor) -> SingeResult<Tensor> {
     let vectors = vectors.cast(DataType::F32)?;
@@ -149,8 +129,8 @@ impl VisionTower {
         })
     }
 
-    fn grid(&self, pixels: &Tensor) -> SingeResult<[i64; 4]> {
-        let &[batch, _, height, width] = pixels.shape().dimensions() else {
+    fn check_sides(&self, pixels: &Tensor) -> SingeResult<()> {
+        let &[_, _, height, width] = pixels.shape().dimensions() else {
             return Err(SingeError::invalid_argument("images, [B, 3, H, W]"));
         };
         let unit = self.config.patch_size * self.config.merge_size;
@@ -160,59 +140,67 @@ impl VisionTower {
             ));
         }
 
-        let patch = self.config.patch_size;
-        Ok([batch, height / patch, width / patch, self.config.width])
+        Ok(())
     }
 
-    fn angles(&self, hidden: &Tensor, rows: i64, columns: i64) -> SingeResult<RotaryAngles> {
+    fn angles(&self, hidden: &Tensor, grid: &[DimensionExpr; 2]) -> SingeResult<RotaryAngles> {
         let head_dim = self.config.width / self.config.heads;
         let frequencies = (0..head_dim / 2)
             .map(|index| {
                 1.0 / (self.config.theta as f32).powf((2 * index) as f32 / head_dim as f32)
             })
             .collect::<Vec<_>>();
+        // A position's angles are its row's at the even frequencies, then its column's at the odd ones.
         let (row_frequencies, column_frequencies): (Vec<_>, Vec<_>) =
             frequencies.chunks(2).map(|pair| (pair[0], pair[1])).unzip();
-        let mut angles =
-            Vec::with_capacity(usize::try_from(rows * columns * head_dim / 2).unwrap_or(0));
-        for row in 0..rows {
-            for column in 0..columns {
-                angles.extend(
-                    row_frequencies
-                        .iter()
-                        .map(|frequency| row as f32 * frequency),
-                );
-                angles.extend(
-                    column_frequencies
-                        .iter()
-                        .map(|frequency| column as f32 * frequency),
-                );
-            }
-        }
-
-        rotary_angles(
-            hidden.device(),
-            hidden.data_type(),
-            [rows * columns, head_dim / 2],
-            &angles,
+        let device = hidden.device();
+        let angles = Tensor::concat(
+            &[
+                grid_angles(device, grid, 0, &row_frequencies)?,
+                grid_angles(device, grid, 1, &column_frequencies)?,
+            ],
+            1,
+        )?;
+        RotaryAngles::create(
+            &angles.cos()?.cast(hidden.data_type())?,
+            &angles.sin()?.cast(hidden.data_type())?,
             RotaryLayout::Interleaved,
         )
     }
 
     fn merged(&self, pixels: &Tensor, state: &ModelState) -> SingeResult<Tensor> {
-        let [batch, rows, columns, width] = self.grid(pixels)?;
+        self.check_sides(pixels)?;
         let config = &self.config;
-        let (channels, patch, merge) = (config.channels, config.patch_size, config.merge_size);
+        let (channels, patch, merge, width) = (
+            config.channels,
+            config.patch_size,
+            config.merge_size,
+            config.width,
+        );
+        let batch = pixels.dimension(0)?;
+        let rows = pixels.dimension(2)? / patch;
+        let columns = pixels.dimension(3)? / patch;
         let mut hidden = pixels
-            .reshape([batch, channels, rows, patch, columns, patch])?
+            .reshape_with(&[
+                batch.clone(),
+                channels.into(),
+                rows.clone(),
+                patch.into(),
+                columns.clone(),
+                patch.into(),
+            ])?
             .permute(&[0, 2, 4, 1, 3, 5])?
-            .reshape([batch, rows * columns, channels * patch * patch])?
+            .reshape_with(&[
+                batch.clone(),
+                rows.clone() * columns.clone(),
+                (channels * patch * patch).into(),
+            ])?
             .apply(&self.patches, state)?;
         if let Some(norm) = &self.pre_norm {
             hidden = hidden.apply(norm, state)?;
         }
 
-        let angles = self.angles(&hidden, rows, columns)?;
+        let angles = self.angles(&hidden, &[rows.clone(), columns.clone()])?;
         for block in &self.blocks {
             hidden = block.forward(
                 &DenseAttentionInput {
@@ -228,12 +216,19 @@ impl VisionTower {
         // Each block's features in `F.unfold`'s order: the feature, then the block's row, then its column.
         hidden
             .apply(&self.merge_norm, state)?
-            .reshape([batch, rows / merge, merge, columns / merge, merge, width])?
+            .reshape_with(&[
+                batch.clone(),
+                rows.clone() / merge,
+                merge.into(),
+                columns.clone() / merge,
+                merge.into(),
+                width.into(),
+            ])?
             .permute(&[0, 1, 3, 5, 2, 4])?
-            .reshape([
+            .reshape_with(&[
                 batch,
                 (rows / merge) * (columns / merge),
-                width * merge * merge,
+                (width * merge * merge).into(),
             ])?
             .apply(&self.merger, state)
     }
@@ -284,11 +279,7 @@ impl TemporalEncoder {
         })
     }
 
-    fn angles(
-        &self,
-        hidden: &Tensor,
-        [frames, rows, columns]: [i64; 3],
-    ) -> SingeResult<RotaryAngles> {
+    fn angles(&self, hidden: &Tensor, grid: &[DimensionExpr; 3]) -> SingeResult<RotaryAngles> {
         let half = self.width / self.config.heads / 2;
         let (row_count, column_count) = (half / 3, half / 3);
         let frame_count = half - row_count - column_count;
@@ -298,32 +289,15 @@ impl TemporalEncoder {
                 .map(|index| theta.powf(-(index as f32) / count.max(1) as f32))
                 .collect::<Vec<_>>()
         };
-        let (frame_frequencies, row_frequencies, column_frequencies) = (
-            frequencies(frame_count),
-            frequencies(row_count),
-            frequencies(column_count),
-        );
-        let mut angles =
-            Vec::with_capacity(usize::try_from(frames * rows * columns * half).unwrap_or(0));
-        for frame in 0..frames {
-            for row in 0..rows {
-                for column in 0..columns {
-                    for (place, frequencies) in [
-                        (frame, &frame_frequencies),
-                        (row, &row_frequencies),
-                        (column, &column_frequencies),
-                    ] {
-                        angles.extend(frequencies.iter().map(|frequency| place as f32 * frequency));
-                    }
-                }
-            }
-        }
-
-        rotary_angles(
-            hidden.device(),
-            hidden.data_type(),
-            [frames * rows * columns, half],
-            &angles,
+        let sections = [frame_count, row_count, column_count]
+            .into_iter()
+            .enumerate()
+            .map(|(axis, count)| grid_angles(hidden.device(), grid, axis, &frequencies(count)))
+            .collect::<SingeResult<Vec<_>>>()?;
+        let angles = Tensor::concat(&sections, 1)?;
+        RotaryAngles::create(
+            &angles.cos()?.cast(hidden.data_type())?,
+            &angles.sin()?.cast(hidden.data_type())?,
             RotaryLayout::HalfSplit,
         )
     }
@@ -331,11 +305,12 @@ impl TemporalEncoder {
     fn encode(
         &self,
         merged: &Tensor,
-        [batch, frames, rows, columns]: [i64; 4],
+        [batch, frames, rows, columns]: [DimensionExpr; 4],
         state: &ModelState,
     ) -> SingeResult<Tensor> {
-        let mut hidden = merged.reshape([batch, frames * rows * columns, self.width])?;
-        let angles = self.angles(&hidden, [frames, rows, columns])?;
+        let tokens = frames.clone() * rows.clone() * columns.clone();
+        let mut hidden = merged.reshape_with(&[batch, tokens, self.width.into()])?;
+        let angles = self.angles(&hidden, &[frames, rows, columns])?;
         for block in &self.blocks {
             hidden = block.forward(
                 &DenseAttentionInput {
@@ -431,16 +406,27 @@ struct VideoLayers {
 
 impl Layer for VideoLayers {
     fn forward(&self, input: &Tensor, state: &ModelState) -> SingeResult<Tensor> {
-        let &[batch, frames, channels, height, width] = input.shape().dimensions() else {
+        let &[_, frames, channels, _, _] = input.shape().dimensions() else {
             return Err(SingeError::invalid_argument("clips, [B, T, 3, H, W]"));
         };
-        let pixels = input.reshape([batch * frames, channels, height, width])?;
-        let [_, rows, columns, _] = self.vision.grid(&pixels)?;
-        let merge = self.vision.config.merge_size;
+        let batch = input.dimension(0)?;
+        let pixels = input.reshape_with(&[
+            batch.clone() * frames,
+            channels.into(),
+            input.dimension(3)?,
+            input.dimension(4)?,
+        ])?;
+        let config = &self.vision.config;
+        let unit = config.patch_size * config.merge_size;
         let merged = self.vision.merged(&pixels, state)?;
         self.temporal.encode(
             &merged,
-            [batch, frames, rows / merge, columns / merge],
+            [
+                batch,
+                frames.into(),
+                pixels.dimension(2)? / unit,
+                pixels.dimension(3)? / unit,
+            ],
             state,
         )
     }

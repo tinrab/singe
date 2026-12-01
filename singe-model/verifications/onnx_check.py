@@ -49,6 +49,19 @@ IMAGE = {
     "object-detection": ("AutoModelForObjectDetection", ["logits", "pred_boxes"]),
     "depth-estimation": ("AutoModelForDepthEstimation", ["predicted_depth"]),
 }
+# A contrastive model's other input, its outputs as `CLIPModel` and `ClapModel` name them, and the hypothesis `transformers`' pipeline puts each label in.
+CONTRASTIVE = {
+    "zero-shot-image-classification": (
+        "pixel_values",
+        ["logits_per_image", "logits_per_text", "text_embeds", "image_embeds"],
+        "This is a photo of {}.",
+    ),
+    "zero-shot-audio-classification": (
+        "input_features",
+        ["logits_per_audio", "logits_per_text", "text_embeds", "audio_embeds"],
+        "This is a sound of {}.",
+    ),
+}
 # A segmenter whose architecture is a universal one gives each query's scores and mask, as Mask2Former does.
 UNIVERSAL_SEGMENTATION = (
     "AutoModelForUniversalSegmentation",
@@ -344,6 +357,54 @@ def main():
             with torch.no_grad():
                 out = model(
                     pixel_values=torch.from_numpy(feeds["pixel_values"]).to(dtype)
+                )
+            return {name: getattr(out, name).double().numpy() for name in outputs}
+    elif task in CONTRASTIVE:
+        feature, outputs, template = CONTRASTIVE[task]
+        processor = transformers.AutoProcessor.from_pretrained(snapshot)
+        model = transformers.AutoModel.from_pretrained(snapshot, dtype=dtype).eval()
+        # SigLIP reads its texts padded to their full length with no mask, as `transformers`' pipeline pads them.
+        is_siglip = "siglip" in model.config.model_type
+        batches = [[item] for item in inputs]
+
+        def feeds_of(batch):
+            (item,) = batch
+            texts = [template.format(label) for label in item["candidate_labels"]]
+            padding = "max_length" if is_siglip else True
+            if feature == "pixel_values":
+                image = Image.open(item["image"]).convert("RGB")
+                encoded = processor(
+                    images=image, text=texts, padding=padding, return_tensors="np"
+                )
+            else:
+                import soundfile
+
+                samples, rate = soundfile.read(
+                    item["audio"], dtype="float32", always_2d=True
+                )
+                encoded = processor(
+                    audio=samples.mean(axis=1),
+                    text=texts,
+                    sampling_rate=rate,
+                    padding=padding,
+                    return_tensors="np",
+                )
+            tokens = encoded["input_ids"].astype(np.int64)
+            mask = encoded.get("attention_mask")
+            return {
+                "input_ids": tokens,
+                "attention_mask": np.ones_like(tokens)
+                if is_siglip or mask is None
+                else mask.astype(np.int64),
+                feature: encoded[feature].astype(np.float32),
+            }
+
+        def reference(feeds):
+            with torch.no_grad():
+                out = model(
+                    input_ids=torch.from_numpy(feeds["input_ids"]),
+                    attention_mask=torch.from_numpy(feeds["attention_mask"]),
+                    **{feature: torch.from_numpy(feeds[feature]).to(dtype)},
                 )
             return {name: getattr(out, name).double().numpy() for name in outputs}
     else:

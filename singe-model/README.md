@@ -18,10 +18,7 @@ The default feature, `full`, turns on every model and every optional dependency.
 A program that serves one model can compile that model alone:
 
 ```toml
-singe-model = { version = "*", default-features = false, features = [
-    "cuda_13_4",
-    "model_qwen3",
-] }
+singe-model = { version = "*", default-features = false, features = ["cuda_13_4", "model_qwen3"] }
 ```
 
 A snapshot of a model the build leaves out fails to load with an error naming its model kind.

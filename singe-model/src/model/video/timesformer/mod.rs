@@ -73,19 +73,20 @@ impl DividedLayer {
         [patches, frames]: [i64; 2],
         state: &ModelState,
     ) -> SingeResult<Tensor> {
-        let &[batch, _, width] = hidden.shape().dimensions() else {
+        let &[_, _, width] = hidden.shape().dimensions() else {
             return Err(SingeError::invalid_argument(
                 "TimeSformer tokens, [B, N, W]",
             ));
         };
+        let batch = hidden.dimension(0)?;
         let tokens = hidden.narrow(1, 1, patches * frames)?;
         let temporal = tokens
-            .reshape([batch * patches, frames, width])?
+            .reshape_with(&[batch.clone() * patches, frames.into(), width.into()])?
             .apply(&self.temporal_norm, state)?;
         let temporal = self
             .temporal_attention
             .forward(&temporal, &temporal, &temporal, state)?
-            .reshape([batch, patches * frames, width])?
+            .reshape_with(&[batch.clone(), (patches * frames).into(), width.into()])?
             .apply(&self.temporal_output, state)?;
         let tokens = tokens.add(&temporal)?;
 
@@ -94,12 +95,12 @@ impl DividedLayer {
         let spatial = Tensor::concat(
             &[
                 class
-                    .expand_with(&[batch.into(), frames.into(), width.into()])?
-                    .reshape([batch * frames, 1, width])?,
+                    .expand_with(&[batch.clone(), frames.into(), width.into()])?
+                    .reshape_with(&[batch.clone() * frames, 1.into(), width.into()])?,
                 tokens
-                    .reshape([batch, patches, frames, width])?
+                    .reshape_with(&[batch.clone(), patches.into(), frames.into(), width.into()])?
                     .permute(&[0, 2, 1, 3])?
-                    .reshape([batch * frames, patches, width])?,
+                    .reshape_with(&[batch.clone() * frames, patches.into(), width.into()])?,
             ],
             1,
         )?
@@ -109,13 +110,13 @@ impl DividedLayer {
             .forward(&spatial, &spatial, &spatial, state)?;
         let class_output = spatial
             .narrow(1, 0, 1)?
-            .reshape([batch, frames, width])?
+            .reshape_with(&[batch.clone(), frames.into(), width.into()])?
             .mean(&[1], true)?;
         let patch_output = spatial
             .narrow(1, 1, patches)?
-            .reshape([batch, frames, patches, width])?
+            .reshape_with(&[batch.clone(), frames.into(), patches.into(), width.into()])?
             .permute(&[0, 2, 1, 3])?
-            .reshape([batch, patches * frames, width])?;
+            .reshape_with(&[batch, (patches * frames).into(), width.into()])?;
         let hidden = Tensor::concat(&[class, tokens], 1)?
             .add(&Tensor::concat(&[class_output, patch_output], 1)?)?;
         hidden
@@ -175,11 +176,12 @@ impl TimesformerLayers {
 
 impl Layer for TimesformerLayers {
     fn forward(&self, input: &Tensor, state: &ModelState) -> SingeResult<Tensor> {
-        let &[batch, frames, channels, height, width] = input.shape().dimensions() else {
+        let &[_, frames, channels, height, width] = input.shape().dimensions() else {
             return Err(SingeError::invalid_argument(
                 "TimeSformer clips, [B, T, C, H, W]",
             ));
         };
+        let batch = input.dimension(0)?;
         if frames != self.frames {
             return Err(SingeError::invalid_argument(
                 "TimeSformer clips of the frames its time embeddings hold",
@@ -188,7 +190,12 @@ impl Layer for TimesformerLayers {
 
         let patches = to_tokens(
             &input
-                .reshape([batch * frames, channels, height, width])?
+                .reshape_with(&[
+                    batch.clone() * frames,
+                    channels.into(),
+                    height.into(),
+                    width.into(),
+                ])?
                 .apply(&self.patches, state)?,
         )?;
         let &[_, count, features] = patches.shape().dimensions() else {
@@ -199,14 +206,14 @@ impl Layer for TimesformerLayers {
         let class = state
             .tensor(&self.class_token)?
             .add(&positions.narrow(1, 0, 1)?)?
-            .expand_with(&[batch.into(), 1.into(), features.into()])?;
+            .expand_with(&[batch.clone(), 1.into(), features.into()])?;
         let patches = patches
             .add(&positions.narrow(1, 1, count)?)?
-            .reshape([batch, frames, count, features])?
+            .reshape_with(&[batch.clone(), frames.into(), count.into(), features.into()])?
             .permute(&[0, 2, 1, 3])?
-            .reshape([batch * count, frames, features])?
+            .reshape_with(&[batch.clone() * count, frames.into(), features.into()])?
             .add(state.tensor(&self.times)?)?
-            .reshape([batch, count * frames, features])?;
+            .reshape_with(&[batch.clone(), (count * frames).into(), features.into()])?;
         let mut hidden = Tensor::concat(&[class, patches], 1)?;
         for layer in &self.layers {
             hidden = layer.forward(&hidden, [count, frames], state)?;
@@ -214,7 +221,7 @@ impl Layer for TimesformerLayers {
         hidden
             .apply(&self.norm, state)?
             .narrow(1, 0, 1)?
-            .reshape([batch, features])?
+            .reshape_with(&[batch, features.into()])?
             .apply(&self.classifier, state)
     }
 }

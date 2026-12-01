@@ -82,9 +82,9 @@ pub use self::{
     token_classification::{TokenClassifier, TokenScoreLayers},
     trajectory::{Trajectory, TrajectoryModel, TrajectoryOutput},
     vision::{
-        Classifier, ContrastiveEncoder, DepthEstimator, Detection, DetectionScoring,
-        GroundingInput, ImageClassifier, ImageSegmenter, ImageUpscaler, LabelDetection,
-        ObjectDetector, OpenVocabularyDetector, SegmentPrediction, SegmenterLayout,
+        Classifier, ContrastiveEncoder, ContrastiveScorer, DepthEstimator, Detection,
+        DetectionScoring, GroundingInput, ImageClassifier, ImageSegmenter, ImageUpscaler,
+        LabelDetection, ObjectDetector, OpenVocabularyDetector, SegmentPrediction, SegmenterLayout,
         VideoClassifier, VideoEncoder,
     },
 };

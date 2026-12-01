@@ -127,7 +127,7 @@ impl Exporter<'_> {
                     ..
                 }),
             ) => {
-                self.spatial_floats(&op)?;
+                self.matching_floats(&op)?;
                 self.node(
                     "Conv",
                     op.inputs,
@@ -249,7 +249,7 @@ impl Exporter<'_> {
                     ..
                 }),
             ) => {
-                self.spatial_floats(&op)?;
+                self.matching_floats(&op)?;
                 self.node(
                     "Conv",
                     op.inputs,
@@ -383,17 +383,6 @@ impl Exporter<'_> {
         }) {
             return Err(unsupported(format!(
                 "{:?} requires matching floating storage types for export",
-                op.operation
-            )));
-        }
-        Ok(())
-    }
-
-    fn spatial_floats(&self, op: &OperationExport<'_>) -> Result<()> {
-        self.matching_floats(op)?;
-        if op.data_type == DataType::Bf16 {
-            return Err(unsupported(format!(
-                "onnx {:?} does not support bfloat16",
                 op.operation
             )));
         }
@@ -634,7 +623,7 @@ impl Exporter<'_> {
     }
 
     fn pool2d(&mut self, op: OperationExport<'_>, pool: Pool2dAttributes) -> Result<()> {
-        self.spatial_floats(&op)?;
+        self.matching_floats(&op)?;
         let Pool2dAttributes {
             kernel_size,
             stride,

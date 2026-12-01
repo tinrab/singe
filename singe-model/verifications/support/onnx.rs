@@ -102,16 +102,17 @@ pub fn run(case: &Case, snapshot: &Path, directory: &Path) -> Result<(bool, Vec<
         .iter()
         .find_map(|name| feeds.get(*name))
         .map(|tensor| tensor.shape().dimensions().to_vec());
-        let (program, state) = program(
+        let rebuilt = program(
             &source,
             task,
             &ExportOptions {
                 input_shape,
                 ..options
             },
-        )?;
-        details.push(
-            match first_divergence(&program, state.snapshot(), &feeds, tolerance)? {
+        );
+        details.push(match rebuilt {
+            Err(error) => format!("no native program at the batch's shape: {error}"),
+            Ok((program, state)) => match first_divergence(&program, state.snapshot(), &feeds, tolerance)? {
                 Some(divergence) => format!(
                     "first value where the export differs from the native program: {}, from {}, {}",
                     divergence.name,
@@ -126,7 +127,7 @@ pub fn run(case: &Case, snapshot: &Path, directory: &Path) -> Result<(bool, Vec<
                 ),
                 None => "the export agrees with the native program at every value, so the native program differs from the reference library".to_owned(),
             },
-        );
+        });
     }
     Ok((matched, details))
 }
@@ -168,6 +169,8 @@ fn rewrites(path: &Path) -> Result<Vec<(&'static str, Shapes)>> {
         });
         for name in named {
             let size = match (name.as_str(), input.name.as_str()) {
+                // A contrastive model's texts come in a batch of their own, as many as a case has labels, so it is rewritten only as exported.
+                ("text_batch_size", _) => return Ok(vec![("as exported", Shapes::default())]),
                 ("batch_size", _) => 1,
                 ("sequence_length", "input_values") => 80_000,
                 ("sequence_length", "input_features") => 400,

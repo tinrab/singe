@@ -172,7 +172,9 @@ impl Renderer<'_> {
                     let state = &self.program.state[*state];
                     if matches!(state.kind, StateKind::Generator { .. }) {
                         // A run writes it before anything reads it.
-                    } else if state.values.len() <= EMBEDDED_VALUE_BYTES {
+                    } else if matches!(state.kind, StateKind::Constant)
+                        && state.values.len() <= EMBEDDED_VALUE_BYTES
+                    {
                         let values = state
                             .values
                             .iter()

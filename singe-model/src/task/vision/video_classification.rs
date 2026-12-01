@@ -51,6 +51,14 @@ struct FrameCount {
     frames_per_clip: Option<usize>,
 }
 
+pub fn frame_count(source: &Source) -> Result<usize> {
+    let count = source.json::<FrameCount>("config.json")?;
+    count
+        .num_frames
+        .or(count.frames_per_clip)
+        .ok_or_else(|| Error::unsupported("a video model whose config names no frame count"))
+}
+
 impl Pipeline for VideoClassificationPipeline {
     type Input = Video;
 
@@ -60,15 +68,10 @@ impl Pipeline for VideoClassificationPipeline {
 
     fn load(source: &Source, options: LoadOptions) -> Result<Self> {
         Ok(Self {
-            model: model::load(source, options)?,
+            model: model::load_served(source, options)?,
             processor: ImagePreprocessor::load(source)?,
             options,
-            frames: {
-                let count = source.json::<FrameCount>("config.json")?;
-                count.num_frames.or(count.frames_per_clip).ok_or_else(|| {
-                    Error::unsupported("a video model whose config names no frame count")
-                })?
-            },
+            frames: frame_count(source)?,
         })
     }
 

@@ -1,11 +1,14 @@
 //! `zero-shot-image-classification`: an image and candidate labels to each label's score, best first: the softmax of the image's scaled cosines with each label's hypothesis, as `transformers`' pipeline scores them with a CLIP-style model, or each one's sigmoid with `SigLIP`'s bias added.
 
+use std::sync::Arc;
+
 use serde::Deserialize;
 use singe::{Device, Tensor, nn::TokenBatch};
 
 use crate::{
     error::Result,
-    head::ContrastiveEncoder,
+    function::forward::External,
+    head::{ContrastiveEncoder, ContrastiveScorer, ScoreFunction},
     model,
     processor::{
         image::{Image, ImagePreprocessor},
@@ -24,7 +27,7 @@ use crate::{
 
 #[derive(Debug)]
 pub struct ZeroShotImageClassificationPipeline {
-    model: ContrastiveEncoder,
+    model: ContrastiveScorer,
     processor: ImagePreprocessor,
     tokenizer: TextTokenizer,
     options: LoadOptions,
@@ -53,8 +56,20 @@ impl Pipeline for ZeroShotImageClassificationPipeline {
     type Output = Vec<LabelScore>;
 
     fn load(source: &Source, options: LoadOptions) -> Result<Self> {
+        let model = match source.function() {
+            // An exported file does not say how to score its logits, so the model type picks the sigmoid, as `transformers`' pipeline picks it.
+            Some(function) => ContrastiveScorer::External {
+                model: External::create(Arc::clone(function), &["logits_per_image"])?,
+                scores: if source.kind().contains("siglip") {
+                    ScoreFunction::Sigmoid
+                } else {
+                    ScoreFunction::Softmax
+                },
+            },
+            None => ContrastiveScorer::Native(Box::new(model::load(source, options)?)),
+        };
         Ok(Self {
-            model: model::load(source, options)?,
+            model,
             processor: ImagePreprocessor::load(source)?,
             tokenizer: TextTokenizer::load(source)?,
             options,
@@ -81,12 +96,15 @@ impl Pipeline for ZeroShotImageClassificationPipeline {
 
 impl Embedder for ZeroShotImageClassificationPipeline {
     fn kinds(&self) -> Vec<EmbeddingKind> {
+        let Ok(model) = self.model.get_native() else {
+            return Vec::new();
+        };
         let mut kinds = vec![
             EmbeddingKind::Text,
             EmbeddingKind::Tokens,
             EmbeddingKind::Image,
         ];
-        if self.model.has_videos() {
+        if model.has_videos() {
             kinds.push(EmbeddingKind::Video);
         }
         kinds
@@ -98,7 +116,9 @@ impl Embedder for ZeroShotImageClassificationPipeline {
 
     fn video_frames(&self) -> usize {
         self.model
-            .video_frames()
+            .get_native()
+            .ok()
+            .and_then(ContrastiveEncoder::video_frames)
             .unwrap_or(embedder::DEFAULT_VIDEO_FRAMES)
     }
 
@@ -106,18 +126,18 @@ impl Embedder for ZeroShotImageClassificationPipeline {
         let tokens = self
             .tokenizer
             .encode_batch(texts, None, self.options.device)?;
-        self.model.text_vectors(&tokens)
+        self.model.get_native()?.text_vectors(&tokens)
     }
 
     fn embed_tokens(&self, batch: &TokenBatch) -> Result<Tensor> {
-        self.model.text_vectors(batch)
+        self.model.get_native()?.text_vectors(batch)
     }
 
     fn embed_image(&self, image: &Image) -> Result<Tensor> {
         let pixels =
             self.processor
                 .preprocess(image, self.options.device, self.options.data_type)?;
-        self.model.input_vectors(&pixels)
+        self.model.get_native()?.input_vectors(&pixels)
     }
 
     fn embed_video(&self, video: &Video) -> Result<Tensor> {
@@ -129,6 +149,6 @@ impl Embedder for ZeroShotImageClassificationPipeline {
                 self.options.data_type,
             )?
             .unsqueeze(0)?;
-        self.model.video_vectors(&clip)
+        self.model.get_native()?.video_vectors(&clip)
     }
 }

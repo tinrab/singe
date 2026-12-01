@@ -5,6 +5,7 @@ mod transformers;
 use serde::{Deserialize, Serialize};
 use singe::{
     Error as SingeError, Result as SingeResult, Shape, Tensor,
+    graph::capture,
     nn::{Conv3d, Conv3dConfig, Layer, LayerNorm, Linear, ModelState},
     shape::spatial::Spatial3d,
 };
@@ -106,11 +107,13 @@ impl Layer for VideoMaeClassifierLayers {
         let &[_, count, width] = tubelets.shape().dimensions() else {
             return Err(SingeError::invalid_argument("tubelet tokens"));
         };
-        let positions = Tensor::from_vec(
-            input.device(),
-            Shape::create([1, count, width])?,
-            self.positions.clone(),
-        )?
+        let positions = capture::literal(input.device(), |device| {
+            Tensor::from_vec(
+                device,
+                Shape::create([1, count, width])?,
+                self.positions.clone(),
+            )
+        })?
         .cast(tubelets.data_type())?;
         self.encoder
             .forward(&tubelets.add(&positions)?, state)?

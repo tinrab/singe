@@ -31,7 +31,8 @@ mod vision_tower;
 pub use self::{
     attention::{
         Attention, AttentionSpec, AxialRotary, attention_rules, attention_rules_with_output,
-        merge_heads, paged_cross_attention, paged_self_attention, split_heads, swapped_pairs,
+        grid_angles, merge_heads, paged_cross_attention, paged_self_attention, split_heads,
+        swapped_pairs,
     },
     conformer::{
         ConformerBlock, ConformerConfig, ConformerEncoder, ConformerEncoderConfig,

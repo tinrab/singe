@@ -81,8 +81,15 @@ pub fn first_divergence<S: BuildHasher>(
         .collect::<HashMap<_, _>>();
     let exported = imported.run(&inputs)?;
     let mut native_inputs = inputs;
+    let declared = source
+        .input_values()
+        .map(|(_, name)| name)
+        .collect::<HashSet<_>>();
     for input in program.signature().inputs() {
-        if let ProgramInputBinding::State(_) = input.binding() {
+        // A tied name the graph never reads is not one of its inputs.
+        if let ProgramInputBinding::State(_) = input.binding()
+            && declared.contains(input.name())
+        {
             let tensor = state
                 .tensor(input.name())
                 .ok_or_else(|| unsupported(format!("missing state `{}`", input.name())))?;

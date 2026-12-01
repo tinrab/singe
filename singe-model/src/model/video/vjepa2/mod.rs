@@ -5,7 +5,7 @@ mod transformers;
 
 use serde::{Deserialize, Serialize};
 use singe::{
-    Error as SingeError, Result as SingeResult, Shape, Tensor,
+    Error as SingeError, Result as SingeResult, Tensor,
     nn::{Activation, Conv3d, Conv3dConfig, Layer, LayerNorm, Linear, Mlp, ModelState, StateKey},
     shape::spatial::Spatial3d,
     tensor::AttentionOptions,
@@ -13,7 +13,8 @@ use singe::{
 
 use crate::{
     assembly::{
-        FinalNorm, PreNormEncoder, PreNormEncoderConfig, merge_heads, split_heads, swapped_pairs,
+        FinalNorm, PreNormEncoder, PreNormEncoderConfig, grid_angles, merge_heads, split_heads,
+        swapped_pairs,
     },
     error::Result,
     format::Loader,
@@ -209,12 +210,14 @@ impl AttentivePooler {
 
     fn forward(&self, tokens: &Tensor, state: &ModelState) -> SingeResult<Tensor> {
         let hidden = self.layers.forward(tokens, state)?;
-        let &[batch, _, width] = hidden.shape().dimensions() else {
+        let &[_, _, width] = hidden.shape().dimensions() else {
             return Err(SingeError::invalid_argument("pooled tokens, [B, N, W]"));
         };
-        let query = state
-            .tensor(&self.query)?
-            .expand(Shape::create([batch, 1, width])?)?;
+        let query = state.tensor(&self.query)?.expand_with(&[
+            hidden.dimension(0)?,
+            1.into(),
+            width.into(),
+        ])?;
         let normed = hidden.apply(&self.cross_norm, state)?;
         let split =
             |input: &Tensor, linear: &Linear| split_heads(&input.apply(linear, state)?, self.heads);
@@ -270,8 +273,8 @@ impl Vjepa2Encoder {
         })
     }
 
-    /// Returns the three sections' tables for `count` tokens, by frame, row, and column of the grid, as `get_position_ids` numbers them, in `like`'s type on its device.
-    fn sections(&self, count: i64, like: &Tensor) -> SingeResult<Vec<SectionTable>> {
+    /// Returns the three sections' tables for `tokens`' positions, by frame, row, and column of the grid, as `get_position_ids` numbers them, in `tokens`' type on its device.
+    fn sections(&self, tokens: &Tensor) -> SingeResult<Vec<SectionTable>> {
         let head = self.config.width / self.config.heads;
         let width = 2 * ((head / 3) / 2);
         let half = width / 2;
@@ -279,30 +282,22 @@ impl Vjepa2Encoder {
         let frequencies = (0..width)
             .map(|feature| 1.0 / 10_000_f32.powf((feature % half) as f32 / half as f32))
             .collect::<Vec<_>>();
-        let grid = self.config.grid;
-        let per_frame = grid * grid;
-        let tables = |position: &dyn Fn(i64) -> i64| -> SingeResult<SectionTable> {
-            let angles = (0..count)
-                .flat_map(|token| {
-                    let at = position(token) as f32;
-                    frequencies.iter().map(move |frequency| at * frequency)
+        let side = self.config.grid;
+        let grid = [
+            tokens.dimension(1)? / (side * side),
+            side.into(),
+            side.into(),
+        ];
+        (0..grid.len())
+            .map(|axis| {
+                let angles = grid_angles(tokens.device(), &grid, axis, &frequencies)?;
+                Ok(SectionTable {
+                    cos: angles.cos()?.cast(tokens.data_type())?,
+                    sin: angles.sin()?.cast(tokens.data_type())?,
+                    width,
                 })
-                .collect::<Vec<f32>>();
-            let table = |values: Vec<f32>| -> SingeResult<Tensor> {
-                Tensor::from_vec(like.device(), Shape::create([count, width])?, values)?
-                    .cast(like.data_type())
-            };
-            Ok(SectionTable {
-                cos: table(angles.iter().map(|angle| angle.cos()).collect())?,
-                sin: table(angles.iter().map(|angle| angle.sin()).collect())?,
-                width,
             })
-        };
-        Ok(vec![
-            tables(&|token| token / per_frame)?,
-            tables(&|token| (token % per_frame) / grid)?,
-            tables(&|token| token % per_frame % grid)?,
-        ])
+            .collect()
     }
 }
 
@@ -325,7 +320,7 @@ impl Layer for Vjepa2Encoder {
             .apply(&self.tubelets, state)?
             .flatten(2, 4)?
             .transpose(1, 2)?;
-        let sections = self.sections(hidden.shape().dimensions()[1], &hidden)?;
+        let sections = self.sections(&hidden)?;
         for block in &self.blocks {
             hidden = block.forward(&hidden, &sections, state)?;
         }

@@ -1,8 +1,8 @@
 //! Multi-head attention whose queries, keys, and values each project their own input, as DETR's, SAM's, BART's, T5's, and Mitra's are, with `query`, `key`, `value`, and `output` projections.
 
 use singe::{
-    Error as SingeError, Result as SingeResult, Shape, Tensor,
-    graph::DimensionExpr,
+    DataType, Device, Error as SingeError, Result as SingeResult, Shape, Tensor,
+    graph::{DimensionExpr, capture},
     nn::{
         CrossAttention, GroupedQueryAttention, GroupedQueryLayers, HeadProjection, Linear,
         ModelState,
@@ -219,11 +219,53 @@ pub fn attention_rules_with_output(from: &str, to: &str, output: &str) -> RuleSe
 /// Returns `x`, `[..., D]`, with each pair of adjacent features swapped and the first negated, `(-x₁, x₀)`: the second term of a rotary embedding that turns adjacent pairs.
 pub fn swapped_pairs(x: &Tensor) -> SingeResult<Tensor> {
     let dimensions = x.shape().dimensions();
-    let (&width, outer) = dimensions
-        .split_last()
+    let &width = dimensions
+        .last()
         .ok_or_else(|| SingeError::invalid_argument("rotated features"))?;
-    let paired = x.reshape([outer, &[width / 2, 2]].concat())?;
-    Tensor::stack(&[paired.select(-1, 1)?.neg()?, paired.select(-1, 0)?], -1)?.reshape(dimensions)
+    let outer = (0..dimensions.len() - 1)
+        .map(|axis| x.dimension(axis))
+        .collect::<SingeResult<Vec<_>>>()?;
+    let paired = x.reshape_with(&[outer.clone(), vec![(width / 2).into(), 2.into()]].concat())?;
+    Tensor::stack(&[paired.select(-1, 1)?.neg()?, paired.select(-1, 0)?], -1)?
+        .reshape_with(&[outer, vec![width.into()]].concat())
+}
+
+pub fn grid_angles(
+    device: Device,
+    grid: &[DimensionExpr],
+    axis: usize,
+    frequencies: &[f32],
+) -> SingeResult<Tensor> {
+    let extent = grid
+        .get(axis)
+        .ok_or_else(|| SingeError::invalid_argument("an axis of the grid"))?;
+    let view = grid
+        .iter()
+        .enumerate()
+        .map(|(index, extent)| {
+            if index == axis {
+                extent.clone()
+            } else {
+                1.into()
+            }
+        })
+        .collect::<Vec<_>>();
+    let points = grid
+        .iter()
+        .cloned()
+        .reduce(|points, extent| points * extent)
+        .ok_or_else(|| SingeError::invalid_argument("an axis of the grid"))?;
+    let count = i64::try_from(frequencies.len())
+        .map_err(|_| SingeError::out_of_range("rotary frequencies"))?;
+    let frequencies = capture::literal(device, |device| {
+        Tensor::from_vec(device, Shape::create([1, count])?, frequencies.to_vec())
+    })?;
+    Tensor::range(device, 0_i64, extent.clone())?
+        .cast(DataType::F32)?
+        .reshape_with(&view)?
+        .expand_with(grid)?
+        .reshape_with(&[points, 1.into()])?
+        .mul(&frequencies)
 }
 
 /// Axial rotary tables over a square grid of points, row by row, as SAM 2's memory attention and SAM 3's vision transformer turn their heads: the first half of a head's feature pairs turn by a point's column and the second half by its row, each pair at its own frequency.

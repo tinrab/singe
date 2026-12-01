@@ -19,8 +19,8 @@ use crate::{
     backend::registry::{Operation, OperationAttributes},
     data_type::DataType,
     graph::{
-        CaptureInfo, GraphProgram, InputDimensionGuard, ProgramInputBinding, StateBindingKind,
-        StateSnapshot, decompose_for_export,
+        CaptureInfo, GraphProgram, InputDimensionGuard, ProgramInput, ProgramInputBinding,
+        StateBindingKind, StateSnapshot, decompose_for_export,
         ir::{Graph, ValueId},
         recognize_for_export,
     },
@@ -138,6 +138,26 @@ fn exported(program: &GraphProgram, state: &StateSnapshot) -> Result<Exported> {
             .map(|(operation, output, inputs)| (output, (operation, inputs)))
             .collect(),
     };
+    // A tied tensor is stored once, under a name the graph declares where one does.
+    let declared = source
+        .input_values()
+        .map(|(_, name)| name)
+        .collect::<HashSet<_>>();
+    let mut names = program
+        .signature()
+        .inputs()
+        .iter()
+        .filter(|input| matches!(input.binding(), ProgramInputBinding::State(_)))
+        .map(ProgramInput::name)
+        .collect::<Vec<_>>();
+    names.sort_by_key(|name| !declared.contains(name));
+    let mut stored = HashMap::new();
+    for name in names {
+        if let Some(value) = state.tensor(name) {
+            stored.entry(value.id()).or_insert(name);
+        }
+    }
+
     for input in program.signature().inputs() {
         let mut info = value_info(
             input.name().into(),
@@ -181,6 +201,19 @@ fn exported(program: &GraphProgram, state: &StateSnapshot) -> Result<Exported> {
                 let value = state
                     .tensor(input.name())
                     .ok_or_else(|| unsupported(format!("missing state `{}`", input.name())))?;
+                // ONNX has no aliased initializers, so another name of a tied tensor reads the stored one's data, and `prune` drops it when nothing reads it.
+                if let Some(&stored) = stored.get(&value.id())
+                    && stored != input.name()
+                {
+                    exporter.node(
+                        "Identity",
+                        vec![stored.to_owned()],
+                        input.name().into(),
+                        vec![],
+                    );
+                    continue;
+                }
+
                 exporter
                     .graph
                     .initializer

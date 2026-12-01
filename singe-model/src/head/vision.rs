@@ -6,7 +6,7 @@ use std::{ops::Deref, sync::Arc};
 use serde::{Deserialize, Serialize};
 use singe::{
     DataType, Error as SingeError, Result as SingeResult, Shape, Tensor,
-    nn::{Layer, Model, StateKey, TokenBatch},
+    nn::{Layer, Model, ModelState, StateKey, TokenBatch},
 };
 
 use crate::{
@@ -102,6 +102,13 @@ impl Deref for VideoClassifier {
 
     fn deref(&self) -> &Classifier {
         &self.0
+    }
+}
+
+impl ExternalHead for VideoClassifier {
+    fn external(source: &Source, function: Arc<dyn TensorFunction>) -> Result<Self> {
+        let (model, config) = External::classifier(source, function, 1)?;
+        Ok(Self(Classifier::external(model, config)))
     }
 }
 
@@ -257,6 +264,7 @@ pub struct ContrastiveEncoder {
     videos: Option<ContrastiveVideos>,
     /// The learned log of the cosines' scale.
     logit_scale: StateKey,
+    text_logit_scale: Option<StateKey>,
     /// What `SigLIP` adds to the scaled cosines, whose sigmoid then scores each text alone.
     logit_bias: Option<StateKey>,
 }
@@ -273,6 +281,7 @@ impl ContrastiveEncoder {
             texts,
             videos: None,
             logit_scale,
+            text_logit_scale: None,
             logit_bias: None,
         }
     }
@@ -280,6 +289,12 @@ impl ContrastiveEncoder {
     #[must_use]
     pub fn with_videos(mut self, model: Model<Boxed<dyn Layer>>, frames: usize) -> Self {
         self.videos = Some(ContrastiveVideos { model, frames });
+        self
+    }
+
+    #[must_use]
+    pub fn with_text_logit_scale(mut self, scale: StateKey) -> Self {
+        self.text_logit_scale = Some(scale);
         self
     }
 
@@ -340,27 +355,74 @@ impl ContrastiveEncoder {
     ///
     /// # Errors
     ///
-    /// Returns an error if the logit scale holds no value, or if running either tower fails.
+    /// Returns an error if running either tower fails.
     pub fn logits(&self, inputs: &Tensor, texts: &TokenBatch) -> Result<Vec<Vec<f32>>> {
-        let images = self.input_vectors(inputs)?;
-        let texts = self.text_vectors(texts)?;
-        let scalar = |key: &StateKey| -> Result<f32> {
-            self.inputs
-                .state()
-                .tensor(key)?
-                .cast(DataType::F32)?
-                .to_vec::<f32>()?
-                .first()
-                .copied()
-                .ok_or_else(|| Error::unsupported("a logit scale or bias without a value"))
+        let [logits, ..] = self.outputs(inputs, texts, self.inputs.state())?;
+        rows(&logits)
+    }
+
+    pub fn outputs(
+        &self,
+        inputs: &Tensor,
+        texts: &TokenBatch,
+        state: &ModelState,
+    ) -> SingeResult<[Tensor; 4]> {
+        let input_vectors = unit_rows(&self.inputs.layer().forward(inputs, state)?)?;
+        let text_vectors = unit_rows(&self.texts.layer().forward(texts, state)?)?;
+        let cosines = input_vectors.matmul(&text_vectors.transpose(0, 1)?)?;
+        let scaled = |scale: &StateKey| -> SingeResult<Tensor> {
+            let logits = cosines.mul(&state.tensor(scale)?.cast(DataType::F32)?.exp()?)?;
+            match &self.logit_bias {
+                Some(bias) => logits.add(&state.tensor(bias)?.cast(DataType::F32)?),
+                None => Ok(logits),
+            }
         };
-        let scale = scalar(&self.logit_scale)?.exp();
-        let scaled = images
-            .matmul(&texts.transpose(0, 1)?)?
-            .mul_scalar(f64::from(scale))?;
-        match &self.logit_bias {
-            Some(bias) => rows(&scaled.add_scalar(f64::from(scalar(bias)?))?),
-            None => rows(&scaled),
+        let logits = scaled(&self.logit_scale)?;
+        // CLAP scales the texts' logits by a scale of their own.
+        let text_logits = match &self.text_logit_scale {
+            Some(scale) => scaled(scale)?,
+            None => logits.clone(),
+        };
+        Ok([
+            logits,
+            text_logits.transpose(0, 1)?,
+            text_vectors,
+            input_vectors,
+        ])
+    }
+}
+
+#[derive(Debug)]
+pub enum ContrastiveScorer {
+    Native(Box<ContrastiveEncoder>),
+    External {
+        model: External,
+        scores: ScoreFunction,
+    },
+}
+
+impl ContrastiveScorer {
+    pub fn get_native(&self) -> Result<&ContrastiveEncoder> {
+        match self {
+            Self::Native(model) => Ok(model.as_ref()),
+            Self::External { .. } => Err(Error::unsupported(
+                "the towers of a contrastive model served from an exported program or an ONNX file",
+            )),
+        }
+    }
+
+    #[must_use]
+    pub const fn score_function(&self) -> ScoreFunction {
+        match self {
+            Self::Native(model) => model.score_function(),
+            Self::External { scores, .. } => *scores,
+        }
+    }
+
+    pub fn logits(&self, inputs: &Tensor, texts: &TokenBatch) -> Result<Vec<Vec<f32>>> {
+        match self {
+            Self::Native(model) => model.logits(inputs, texts),
+            Self::External { model, .. } => rows(&model.paired("pixel_values", inputs, texts)?),
         }
     }
 }

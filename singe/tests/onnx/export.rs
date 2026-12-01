@@ -44,7 +44,7 @@ fn tensor(values: Vec<f32>, shape: &[i64]) -> Tensor {
 }
 
 #[test]
-fn test_named_state_publications_strides_ties_and_output_projections_survive_as_values() {
+fn test_named_state_publications_strides_and_output_projections_survive_and_ties_store_once() {
     let weight = tensor(vec![1., 2., 3., 4.], &[2, 2])
         .transpose(0, 1)
         .unwrap();
@@ -102,18 +102,11 @@ fn test_named_state_publications_strides_ties_and_output_projections_survive_as_
             ["result", "again"]
         );
         assert_eq!(
-            imported
-                .initializers()
-                .tensor("weight")
-                .unwrap()
-                .to_bytes()
-                .unwrap(),
-            imported
-                .initializers()
-                .tensor("tied.weight")
-                .unwrap()
-                .to_bytes()
-                .unwrap()
+            ["weight", "tied.weight"]
+                .iter()
+                .filter(|name| imported.initializers().tensor(name).is_some())
+                .count(),
+            1
         );
         let inputs = HashMap::from([
             ("singe_0".into(), tensor(vec![1.; 4], &[2, 2])),

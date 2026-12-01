@@ -166,6 +166,5 @@ pub(crate) fn rules() -> RuleSet {
         .then(post_norm_encoder_rules("text_model", "text"))
         .rename_each("text_projection", "text_projection", &projection)
         .rename("logit_scale_a", "logit_scale")
-        // The text side's own scale, which `logits_per_audio` leaves unread.
-        .skip("logit_scale_t")
+        .rename("logit_scale_t", "text_logit_scale")
 }

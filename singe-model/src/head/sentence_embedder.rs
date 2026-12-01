@@ -23,6 +23,11 @@ pub struct SentenceLayers {
 }
 
 impl SentenceLayers {
+    #[must_use]
+    pub const fn has_pooling(&self) -> bool {
+        self.pooling.is_some()
+    }
+
     /// Returns each token's hidden state, `[B, T, W]`, and each sentence's vector pooled from them, `[B, W]`.
     /// An encoder that pools itself gives its vectors for both.
     ///

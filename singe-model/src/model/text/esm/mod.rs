@@ -8,7 +8,7 @@ use singe::{
     graph::capture,
     nn::{
         Activation, DenseAttentionInput, Layer, LayerNorm, ModelState, RotaryFrequencies,
-        RotaryLayout, RotarySpec, RotaryTable, StateKey, TokenBatch,
+        RotaryLayout, RotarySpec, StateKey, TokenBatch,
     },
 };
 
@@ -115,22 +115,18 @@ impl EsmEncoder {
 impl Layer<TokenBatch> for EsmEncoder {
     fn forward(&self, input: &TokenBatch, state: &ModelState) -> SingeResult<Tensor> {
         let mut hidden = self.embed(input, state)?;
-        let &[_, length] = input.tokens().shape().dimensions() else {
+        let tokens = input.tokens();
+        if tokens.shape().dimensions().len() != 2 {
             return Err(SingeError::invalid_argument("ESM tokens, [B, T]"));
-        };
-        let device = hidden.device();
-        let positions = Tensor::range(device, 0_i64, length)?;
-        let angles = RotaryTable::create(
-            device,
-            hidden.data_type(),
-            RotarySpec {
-                head_dim: self.config.width / self.config.heads,
-                frequencies: RotaryFrequencies::new(self.config.rotary_base),
-                layout: RotaryLayout::HalfSplit,
-            },
-            length,
-        )?
-        .angles(&positions)?;
+        }
+
+        let positions = Tensor::range(hidden.device(), 0_i64, tokens.dimension(1)?)?;
+        let angles = RotarySpec {
+            head_dim: self.config.width / self.config.heads,
+            frequencies: RotaryFrequencies::new(self.config.rotary_base),
+            layout: RotaryLayout::HalfSplit,
+        }
+        .angles(&positions, hidden.data_type())?;
         let key_lengths = input.key_lengths()?;
         for block in &self.blocks {
             hidden = block.forward(

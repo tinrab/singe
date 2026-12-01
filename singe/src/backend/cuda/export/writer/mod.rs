@@ -21,7 +21,7 @@ use crate::{
     error::{Error, Result},
 };
 
-// Values larger than this go to the weights file rather than into the source.
+// Constants larger than this, and every initializer, go to the weights file rather than into the source.
 pub const EMBEDDED_VALUE_BYTES: usize = 16 << 10;
 
 // How many sets of input and output addresses a program keeps a captured graph for.

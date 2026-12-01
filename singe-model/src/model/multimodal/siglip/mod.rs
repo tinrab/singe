@@ -6,6 +6,7 @@ mod transformers;
 use serde::{Deserialize, Serialize};
 use singe::{
     DataType, Error as SingeError, Result as SingeResult, Shape, Tensor,
+    graph::capture,
     nn::{Embedding, Layer, LayerNorm, Linear, Mlp, ModelState, PatchTokens, StateKey, TokenBatch},
 };
 
@@ -85,11 +86,13 @@ impl PatchInput {
                 })
             })
             .collect::<Vec<_>>();
-        let weights = Tensor::from_vec(
-            input.device(),
-            Shape::create([rows * columns, grid * grid])?,
-            weights,
-        )?;
+        let weights = capture::literal(input.device(), |device| {
+            Tensor::from_vec(
+                device,
+                Shape::create([rows * columns, grid * grid])?,
+                weights.clone(),
+            )
+        })?;
         let resized = weights
             .matmul(&state.tensor(positions)?.cast(DataType::F32)?)?
             .cast(patches.data_type())?;
@@ -145,14 +148,16 @@ impl AttentionPooling {
 impl Layer for AttentionPooling {
     /// Returns each image's pooled state, `[B, W]`, from its patches' states, `[B, N, W]`.
     fn forward(&self, input: &Tensor, state: &ModelState) -> SingeResult<Tensor> {
-        let &[batch, _, width] = input.shape().dimensions() else {
+        let &[_, _, width] = input.shape().dimensions() else {
             return Err(SingeError::invalid_argument(
                 "SigLIP patch states, [B, N, W]",
             ));
         };
-        let probe = state
-            .tensor(&self.probe)?
-            .expand(Shape::create([batch, 1, width])?)?;
+        let probe = state.tensor(&self.probe)?.expand_with(&[
+            input.dimension(0)?,
+            1.into(),
+            width.into(),
+        ])?;
         let pooled = self.attention.forward(&probe, input, input, state)?;
         pooled
             .add(
@@ -266,23 +271,23 @@ impl Layer<TokenBatch> for SiglipTextLayers {
     fn forward(&self, input: &TokenBatch, state: &ModelState) -> SingeResult<Tensor> {
         let length = self.length;
         let tokens = input.tokens();
-        let &[batch, count] = tokens.shape().dimensions() else {
+        if tokens.shape().dimensions().len() != 2 {
             return Err(SingeError::invalid_argument("SigLIP tokens, [B, T]"));
-        };
+        }
+
         // Each text's own tokens, then the pad id to the learned length, whatever the batch padded with.
-        let pad = Tensor::from_vec(tokens.device(), Shape::scalar(), vec![self.pad])?;
-        let tokens = Tensor::where_select(&input.mask()?.cast(DataType::Bool)?, tokens, &pad)?
-            .narrow(1, 0, count.min(length))?;
-        let tokens = if count < length {
-            let pads = Tensor::from_vec(
-                tokens.device(),
-                Shape::create([batch, length - count])?,
-                vec![self.pad; usize::try_from(batch * (length - count)).unwrap_or(0)],
-            )?;
-            Tensor::concat(&[tokens, pads], 1)?
-        } else {
-            tokens
-        };
+        let pad = capture::scalar(tokens.device(), self.pad)?;
+        let filler = pad
+            .unsqueeze(0)?
+            .expand_with(&[tokens.dimension(0)?, length.into()])?;
+        let tokens = Tensor::concat(
+            &[
+                Tensor::where_select(&input.mask()?.cast(DataType::Bool)?, tokens, &pad)?,
+                filler,
+            ],
+            1,
+        )?
+        .narrow(1, 0, length)?;
         let hidden = tokens
             .apply(&self.tokens, state)?
             .add(&state.tensor(&self.positions)?.unsqueeze(0)?)?;

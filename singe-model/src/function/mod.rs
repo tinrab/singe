@@ -415,7 +415,8 @@ pub fn example_inputs<S: BuildHasher>(
         .map(|spec| {
             let shape = Shape::create(spec.shape.clone())?;
             if spec.data_type.is_float() {
-                let tensor = Tensor::uniform(device, shape, -1.0, 1.0, spec.data_type, None)?;
+                let tensor = Tensor::uniform(device, shape, -1.0, 1.0, DataType::F32, None)?
+                    .cast(spec.data_type)?;
                 return Ok((spec.name.clone(), tensor));
             }
 

@@ -294,7 +294,7 @@ fn test_scalar_reductions_export_normalized_virtual_axes() {
 }
 
 #[test]
-fn test_bf16_spatial_operators_are_rejected_before_serialization() {
+fn test_bf16_spatial_operators_export() {
     for operation in [
         Operation::Conv2d,
         Operation::MaxPool2d,
@@ -343,10 +343,7 @@ fn test_bf16_spatial_operators_are_rejected_before_serialization() {
             )
         };
         assert!(
-            matches!(
-                onnx::export(&program, &program.bind_state(&HashMap::new()).unwrap()),
-                Err(Error::UnsupportedExport { .. })
-            ),
+            onnx::export(&program, &program.bind_state(&HashMap::new()).unwrap()).is_ok(),
             "{operation:?}"
         );
     }

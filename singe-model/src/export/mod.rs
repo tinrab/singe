@@ -25,7 +25,7 @@ struct Compared {
     matched: bool,
 }
 
-// Floating outputs match within a tolerance for their type; integer outputs, such as the tokens a step chose, match only exactly.
+// Floating outputs match within a share of their largest value, 16-bit ones also by each row's cosine, as the verifications compare features, and integer outputs, such as the tokens a step chose, only exactly.
 #[cfg(any(feature = "onnx", feature = "cuda_13_4"))]
 fn compare(label: &str, want: &Tensor, have: &Tensor) -> Result<Compared> {
     let data_type = want.data_type();
@@ -43,6 +43,10 @@ fn compare(label: &str, want: &Tensor, have: &Tensor) -> Result<Compared> {
         });
     }
 
+    let width = match want.shape().dimensions().last() {
+        Some(&width) if width > 1 => usize::try_from(width).unwrap_or(1),
+        _ => want.shape().element_count().max(1),
+    };
     let want = want.cast(DataType::F32)?.to_vec::<f32>()?;
     let have = have.cast(DataType::F32)?.to_vec::<f32>()?;
     let scale = want
@@ -59,14 +63,50 @@ fn compare(label: &str, want: &Tensor, have: &Tensor) -> Result<Compared> {
                 largest.max(difference)
             }
         });
-    let tolerance = match data_type {
-        DataType::F32 => 1e-2,
-        _ => 5e-2,
-    } * scale.max(1.0);
+    let line = format!("{label}: largest difference {difference:.3e}, values up to {scale:.3e}");
+    let lengths_match = want.len() == have.len();
+    let within = |share: f32| lengths_match && difference <= share * scale.max(1.0);
+    if data_type == DataType::F32 {
+        return Ok(Compared {
+            line,
+            matched: within(1e-2),
+        });
+    }
+
+    // Rounding to 16 bits compounds through a deep model, so a few values can drift past that share while every row keeps its direction.
+    let cosines = want
+        .chunks(width)
+        .zip(have.chunks(width))
+        .map(|(want, have)| cosine(want, have))
+        .collect::<Vec<_>>();
+    let mean = cosines.iter().sum::<f64>() / cosines.len().max(1) as f64;
+    let lowest = cosines.iter().copied().fold(1.0_f64, f64::min);
     Ok(Compared {
-        line: format!("{label}: largest difference {difference:.3e}, values up to {scale:.3e}"),
-        matched: want.len() == have.len() && difference <= tolerance,
+        line: format!("{line}, rows' mean cosine {mean:.6}, lowest {lowest:.6}"),
+        matched: within(5e-2)
+            || (lengths_match && difference.is_finite() && mean >= 0.999 && lowest >= 0.99),
     })
+}
+
+#[cfg(any(feature = "onnx", feature = "cuda_13_4"))]
+fn cosine(want: &[f32], have: &[f32]) -> f64 {
+    let (mut product, mut want_norm, mut have_norm) = (0.0_f64, 0.0_f64, 0.0_f64);
+    for (&want, &have) in want.iter().zip(have) {
+        let (want, have) = (f64::from(want), f64::from(have));
+        product += want * have;
+        want_norm += want * want;
+        have_norm += have * have;
+    }
+
+    if want_norm <= 0.0 || have_norm <= 0.0 {
+        return if want_norm <= 0.0 && have_norm <= 0.0 {
+            1.0
+        } else {
+            0.0
+        };
+    }
+
+    product / (want_norm.sqrt() * have_norm.sqrt())
 }
 
 // Chosen tokens match where they agree, or where Singe's logits put the program's choice within its type's tolerance of Singe's, as rounding swaps near ties.

@@ -72,7 +72,7 @@ impl Layer for ClapAudioLayers {
             .transpose(1, 3)?
             .apply(&self.norm, state)?
             .transpose(1, 3)?;
-        let &[batch, _, frames, mels] = normalized.shape().dimensions() else {
+        let &[_, _, frames, mels] = normalized.shape().dimensions() else {
             return Err(SingeError::invalid_argument("CLAP spectrograms"));
         };
         let ratio = self.spec_size / mels;
@@ -86,10 +86,21 @@ impl Layer for ClapAudioLayers {
         } else {
             normalized
         };
+        let batch = stretched.dimension(0)?;
         stretched
-            .reshape([batch, ratio, width / ratio, mels])?
+            .reshape_with(&[
+                batch.clone(),
+                ratio.into(),
+                (width / ratio).into(),
+                mels.into(),
+            ])?
             .permute(&[0, 1, 3, 2])?
-            .reshape([batch, 1, mels * ratio, width / ratio])?
+            .reshape_with(&[
+                batch,
+                1.into(),
+                (mels * ratio).into(),
+                (width / ratio).into(),
+            ])?
             .apply(&self.swin, state)?
             .apply(&self.final_norm, state)?
             .mean(&[1], false)?
@@ -137,6 +148,7 @@ struct ClapLayers {
     audio: ClapAudioLayers,
     text: ClapTextLayers,
     logit_scale: StateKey,
+    text_logit_scale: StateKey,
 }
 
 impl ClapLayers {
@@ -145,6 +157,7 @@ impl ClapLayers {
             audio: ClapAudioLayers::create(schema, config)?,
             text: ClapTextLayers::create(schema, config)?,
             logit_scale: schema.parameter("logit_scale", [])?,
+            text_logit_scale: schema.parameter("text_logit_scale", [])?,
         })
     }
 }
@@ -165,6 +178,7 @@ pub fn load_contrastive(loader: &mut Loader<'_>) -> Result<ZeroShotAudioClassifi
         audio,
         text,
         logit_scale,
+        text_logit_scale,
     } = model.layer().clone();
     let state = model.state().clone();
     Ok(ZeroShotAudioClassifier {
@@ -172,7 +186,8 @@ pub fn load_contrastive(loader: &mut Loader<'_>) -> Result<ZeroShotAudioClassifi
             Model::new(Boxed::<dyn Layer>(Box::new(audio)), state.clone()),
             Model::new(Boxed::<dyn Layer<TokenBatch>>(Box::new(text)), state),
             logit_scale,
-        ),
+        )
+        .with_text_logit_scale(text_logit_scale),
         spectrogram: config.features,
     })
 }

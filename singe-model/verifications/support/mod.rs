@@ -291,19 +291,28 @@ impl Session {
 fn allocation(error: &anyhow::Error) -> Option<ByteSize> {
     error
         .chain()
-        .find_map(|cause| match singe_error(cause)? {
-            singe::Error::AllocationFailed { byte_count, .. } => Some(*byte_count),
-            singe::Error::MemoryLimitExceeded { requested, .. } => Some(*requested),
-            _ => None,
-        })
+        .find_map(|cause| allocated(singe_error(cause)?))
         .and_then(|bytes| u64::try_from(bytes).ok())
         .map(ByteSize::b)
+}
+
+fn allocated(error: &singe::Error) -> Option<usize> {
+    match error {
+        singe::Error::AllocationFailed { byte_count, .. } => Some(*byte_count),
+        singe::Error::MemoryLimitExceeded { requested, .. } => Some(*requested),
+        singe::Error::GraphSource { source, .. } => allocated(source),
+        _ => None,
+    }
 }
 
 fn singe_error<'a>(cause: &'a (dyn std::error::Error + 'static)) -> Option<&'a singe::Error> {
     cause.downcast_ref::<singe::Error>().or_else(|| {
         match cause.downcast_ref::<singe_model::Error>()? {
             singe_model::Error::Singe(error) => Some(error),
+            singe_model::Error::Onnx(error) => match &**error {
+                singe::onnx::Error::Singe(error) => Some(error),
+                _ => None,
+            },
             _ => None,
         }
     })

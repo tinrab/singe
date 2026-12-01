@@ -5,7 +5,7 @@ use std::{collections::HashSet, fs, path::Path};
 
 use singe::{
     DataType, Device, Error as SingeError, Result as SingeResult, Shape, Tensor,
-    graph::{Graph, GraphInputSpec, GraphProgram},
+    graph::{Graph, GraphInputSpec, GraphProgram, capture},
     nn::{Layer, Model, ModelState, TokenBatch},
     onnx::{WeightPlacement, export_file},
     shape::spatial::{Spatial2d, Spatial2dI64},
@@ -16,20 +16,23 @@ use crate::{
     error::{Error, Result},
     export::image_size,
     head::{
-        AudioClassifier, CtcInput, CtcRecognizer, DepthEstimator, Head, ImageClassifier,
-        ImageEncoder, ImageSegmenter, MaskedLm, ObjectDetector, QuestionAnswerer, SegmenterLayout,
-        SentenceEmbedder, SequenceClassifier, TextEncoder, TokenClassifier,
+        AudioClassifier, ContrastiveEncoder, CtcInput, CtcRecognizer, DepthEstimator, Head,
+        ImageClassifier, ImageEncoder, ImageSegmenter, MaskedLm, ObjectDetector, QuestionAnswerer,
+        SegmenterLayout, SentenceEmbedder, SequenceClassifier, TextEncoder, TokenClassifier,
+        VideoClassifier, VideoEncoder, ZeroShotAudioClassifier,
     },
     model,
     processor::image::{ImagePreprocessor, Resize},
     source::{LoadOptions, Source},
-    task::Task,
+    task::{Task, vision::video_classification},
 };
 
 /// The batch and sequence length a model builds with, as `optimum`'s dummy inputs have them; each is a dynamic axis of the export.
 const BATCH: i64 = 2;
 
 const SEQUENCE: i64 = 16;
+
+const PAIRED_BATCH: i64 = 3;
 
 /// The samples of a clip a waveform model builds with.
 const SAMPLES: i64 = 16_000;
@@ -94,7 +97,8 @@ pub fn write(
 ///
 /// Text models read `input_ids`, `attention_mask`, and `token_type_ids` when the model reads token types, each `[batch_size, sequence_length]` of `I64`.
 /// Vision models read `pixel_values`, `[batch_size, 3, H, W]` at the size the processor gives every image, or with `height` and `width` axes when the processor keeps each image's aspect ratio; waveform models read `input_values`, `[batch_size, sequence_length]`, and spectrogram classifiers `input_values`, `[batch_size, frames, mels]`.
-/// Outputs are named as `optimum`'s `_TASK_TO_COMMON_OUTPUTS` names them: `logits` for classifiers, taggers, fill-mask, segmentation, audio classification, and CTC, `last_hidden_state` for feature extraction, with `pooler_output` beside it for an image encoder that pools, `start_logits` and `end_logits` for question answering, `logits` and `pred_boxes` for detection, `predicted_depth` for depth, and `token_embeddings` and `sentence_embedding` for a `sentence-transformers` model.
+/// Contrastive models read texts as `input_ids` and `attention_mask`, `[text_batch_size, sequence_length]`, beside `pixel_values`, `[image_batch_size, 3, H, W]`, or CLAP's `input_features`, `[audio_batch_size, 1, frames, mels]`, and video models read `pixel_values`, `[batch_size, num_frames, 3, H, W]`, with the frames an axis only for a model that reads any number of them.
+/// Outputs are named as `optimum`'s `_TASK_TO_COMMON_OUTPUTS` names them: `logits` for classifiers, taggers, fill-mask, segmentation, audio classification, and CTC, `last_hidden_state` for feature extraction, with `pooler_output` beside it for an image or video encoder that pools, `start_logits` and `end_logits` for question answering, `logits` and `pred_boxes` for detection, `predicted_depth` for depth, `token_embeddings` and `sentence_embedding` for a `sentence-transformers` model, and, as `CLIPModel` and `ClapModel` name them, `logits_per_image` or `logits_per_audio`, `logits_per_text`, `text_embeds`, and `image_embeds` or `audio_embeds` for a contrastive model.
 ///
 /// # Errors
 ///
@@ -160,9 +164,20 @@ pub fn program(
         }
         Task::SentenceSimilarity => {
             let model = SentenceEmbedder::load(source, load)?;
+            let model = model.get_model()?;
+            // An encoder that pools itself, as a contrastive model's text tower does, has no states per token to export.
+            if !model.layer().has_pooling() {
+                return text(
+                    options,
+                    model,
+                    &[("sentence_embedding", OutputGranularity::PerSequence)],
+                    |layer, batch, state| Ok(vec![layer.forward(batch, state)?]),
+                );
+            }
+
             text(
                 options,
-                model.get_model()?,
+                model,
                 &[
                     ("token_embeddings", OutputGranularity::PerToken),
                     ("sentence_embedding", OutputGranularity::PerSequence),
@@ -307,6 +322,82 @@ pub fn program(
             )?;
             single(model.get_model()?, "input_values", spec, &["logits"])
         }
+        Task::VideoFeatureExtraction => {
+            let model: VideoEncoder = model::load(source, load)?;
+            let spec = clip_spec(source, options, model.frames())?;
+            let graph = build(
+                model.model(),
+                vec![("pixel_values", spec)],
+                &["last_hidden_state", "pooler_output"],
+                |layer, tensors, state| {
+                    let hidden = layer.forward(&tensors[0], state)?;
+                    let pooled = layer.pooled(&hidden, state)?;
+                    Ok(vec![hidden, pooled])
+                },
+            )?;
+            let state = model.model().state();
+            Ok((state.program(&graph)?, state.clone()))
+        }
+        Task::VideoClassification => {
+            let VideoClassifier(classifier) = model::load(source, load)?;
+            let spec = clip_spec(
+                source,
+                options,
+                Some(video_classification::frame_count(source)?),
+            )?;
+            let model = classifier.get_model()?;
+            let graph = build(
+                model,
+                vec![("pixel_values", spec)],
+                &["logits"],
+                |layer, tensors, state| forward(layer, &tensors[0], state),
+            )?;
+            Ok((model.state().program(&graph)?, model.state().clone()))
+        }
+        Task::ZeroShotImageClassification => {
+            let model: ContrastiveEncoder = model::load(source, load)?;
+            // The images trace at another batch than the texts, so the export's check does not take a shape that follows one batch for one that ignores the other.
+            contrastive(
+                options,
+                &model,
+                (
+                    "pixel_values",
+                    pixel_spec(source, options, &[(PAIRED_BATCH, Some("image_batch_size"))])?,
+                ),
+                &[
+                    "logits_per_image",
+                    "logits_per_text",
+                    "text_embeds",
+                    "image_embeds",
+                ],
+            )
+        }
+        Task::ZeroShotAudioClassification => {
+            let model: ZeroShotAudioClassifier = model::load(source, load)?;
+            let spectrogram = model.spectrogram;
+            // A clip is cut or repeated to a fixed length, whose frames are centered on every hop.
+            let [frames, mels] =
+                [spectrogram.samples / spectrogram.hop + 1, spectrogram.mels].map(|count| {
+                    i64::try_from(count).map_err(|_| SingeError::out_of_range("spectrogram"))
+                });
+            let spec = input_spec(
+                options,
+                data_type,
+                &[PAIRED_BATCH, 1, frames?, mels?],
+                &[(0, "audio_batch_size")],
+            )?;
+            contrastive(
+                options,
+                &model.encoder,
+                ("input_features", spec),
+                &[
+                    "logits_per_audio",
+                    "logits_per_text",
+                    "text_embeds",
+                    "audio_embeds",
+                ],
+            )
+        }
         other => Err(Error::unsupported(format!(
             "exporting task {} as onnx",
             other.id()
@@ -443,21 +534,7 @@ fn image<L: Layer>(
     outputs: &[&str],
     results: impl FnOnce(&L, &Tensor, &ModelState) -> SingeResult<Vec<Tensor>>,
 ) -> Result<(GraphProgram, ModelState)> {
-    let processor = ImagePreprocessor::load(source)?;
-    let (size, axes) = match image_size(&processor) {
-        Ok(size) => (size, &[(0, "batch_size")][..]),
-        Err(_) => (
-            nominal_size(processor.resize)?,
-            &[(0, "batch_size"), (2, "height"), (3, "width")][..],
-        ),
-    };
-    let spec = input_spec(
-        options,
-        options.data_type,
-        &[BATCH, 3, size.height, size.width],
-        axes,
-    )?;
-
+    let spec = pixel_spec(source, options, &[(BATCH, Some("batch_size"))])?;
     let graph = build(
         model,
         vec![("pixel_values", spec)],
@@ -465,6 +542,93 @@ fn image<L: Layer>(
         |layer, tensors, state| results(layer, &tensors[0], state),
     )?;
     Ok((model.state().program(&graph)?, model.state().clone()))
+}
+
+fn clip_spec(
+    source: &Source,
+    options: &ExportOptions,
+    frames: Option<usize>,
+) -> Result<GraphInputSpec> {
+    let (frames, axis) = match frames {
+        Some(frames) => (frames, None),
+        None => (
+            video_classification::frame_count(source)?,
+            Some("num_frames"),
+        ),
+    };
+    let frames = i64::try_from(frames).map_err(|_| SingeError::out_of_range("frames"))?;
+    pixel_spec(
+        source,
+        options,
+        &[(BATCH, Some("batch_size")), (frames, axis)],
+    )
+}
+
+fn pixel_spec(
+    source: &Source,
+    options: &ExportOptions,
+    leading: &[(i64, Option<&str>)],
+) -> Result<GraphInputSpec> {
+    let processor = ImagePreprocessor::load(source)?;
+    let (size, is_resized) = match image_size(&processor) {
+        Ok(size) => (size, false),
+        Err(_) => (nominal_size(processor.resize)?, true),
+    };
+    let mut shape = leading.iter().map(|&(size, _)| size).collect::<Vec<_>>();
+    let mut axes = leading
+        .iter()
+        .enumerate()
+        .filter_map(|(axis, &(_, name))| Some((axis, name?)))
+        .collect::<Vec<_>>();
+    if is_resized {
+        axes.extend([(shape.len() + 1, "height"), (shape.len() + 2, "width")]);
+    }
+
+    shape.extend([3, size.height, size.width]);
+    input_spec(options, options.data_type, &shape, &axes)
+}
+
+fn contrastive(
+    options: &ExportOptions,
+    model: &ContrastiveEncoder,
+    input: (&str, GraphInputSpec),
+    outputs: &[&str],
+) -> Result<(GraphProgram, ModelState)> {
+    if options.input_shape.is_some() {
+        return Err(Error::unsupported(
+            "a fixed input shape for a model of texts and another input",
+        ));
+    }
+
+    let tokens = || {
+        input_spec(
+            options,
+            DataType::I64,
+            &[BATCH, SEQUENCE],
+            &[(0, "text_batch_size"), (1, "sequence_length")],
+        )
+    };
+    let state = model.inputs().state();
+    let meta = state.to(Device::Meta, None)?;
+    let graph = Graph::build(
+        vec![
+            ("input_ids", tokens()?),
+            ("attention_mask", tokens()?),
+            input,
+        ],
+        meta.capture_bindings()?,
+        |tensors| {
+            let [tokens, mask, input] = tensors else {
+                return Err(SingeError::missing_input("texts and another input"));
+            };
+            // Every text is one segment, as a contrastive model's processor gives it.
+            let types = tokens.mul(&capture::scalar(tokens.device(), 0_i64)?)?;
+            let (batch, _) = TokenBatch::from_mask(tokens, &types, &mask.cast(DataType::Bool)?)?;
+            Ok(model.outputs(input, &batch, &meta)?.to_vec())
+        },
+    )?
+    .with_output_names(outputs.iter().copied())?;
+    Ok((state.program(&graph)?, state.clone()))
 }
 
 /// The size a model whose processor keeps each image's aspect ratio builds at, which its `height` and `width` axes vary from: the square of the shorter side it resizes to.

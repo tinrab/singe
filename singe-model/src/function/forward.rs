@@ -113,6 +113,14 @@ impl External {
         ])
     }
 
+    pub fn paired(&self, name: &str, input: &Tensor, texts: &TokenBatch) -> Result<Tensor> {
+        self.run(vec![
+            (name, input.clone()),
+            ("input_ids", texts.tokens().clone()),
+            ("attention_mask", texts.mask()?.cast(DataType::I64)?),
+        ])
+    }
+
     pub fn classifier(
         source: &Source,
         function: Arc<dyn TensorFunction>,
