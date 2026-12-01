@@ -72,7 +72,7 @@ libloading = "0.9.1"
 singe-core = { path = "singe-core", version = "0.2.0" }
 singe-cublas = { path = "singe-cublas", version = "0.2.0" }
 singe-cublas-sys = { path = "singe-cublas-sys", version = "0.2.1", default-features = false }
-singe-cuda = { path = "singe-cuda", version = "0.2.0", default-features = false }
+singe-cuda = { path = "singe-cuda", version = "0.2.1", default-features = false }
 singe-cuda-macros = { path = "singe-cuda-macros", version = "0.2.0" }
 singe-cuda-find = { path = "singe-cuda-find", version = "0.2.0" }
 singe-cuda-sys = { path = "singe-cuda-sys", version = "0.2.1", default-features = false }
@@ -96,7 +96,7 @@ singe-cusparse-sys = { path = "singe-cusparse-sys", version = "0.2.1", default-f
 singe-cutensor = { path = "singe-cutensor", version = "0.2.0" }
 singe-cutensor-sys = { path = "singe-cutensor-sys", version = "0.2.1", default-features = false }
 singe-kernel = { path = "singe-kernel", version = "0.2.0" }
-singe-loader = { path = "singe-loader", version = "0.2.0" }
+singe-loader = { path = "singe-loader", version = "0.2.1" }
 singe-macros = { path = "singe-macros", version = "0.1.0-alpha.6" }
 singe = { path = "singe", version = "0.1.0-alpha.5" }
 singe-codegen = { path = "singe-codegen", version = "0.1.0-alpha.4" }
@@ -120,7 +120,7 @@ singe-nvdec-sys = { path = "singe-nvdec-sys", version = "0.1.0", default-feature
 singe-nvimagecodec = { path = "singe-nvimagecodec", version = "0.2.0" }
 singe-nvimagecodec-sys = { path = "singe-nvimagecodec-sys", version = "0.2.1", default-features = false }
 singe-onnx = { path = "singe-onnx", version = "0.2.1" }
-singe-ptx = { path = "singe-ptx", version = "0.2.0" }
+singe-ptx = { path = "singe-ptx", version = "0.2.1" }
 
 thiserror = "2.0.21"
 num-traits = "0.2.19"
