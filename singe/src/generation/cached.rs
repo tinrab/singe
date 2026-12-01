@@ -9,6 +9,7 @@ use crate::{
     generation::{
         Choice, Decoder, GenerationOptions, choose,
         compiled::{CompiledStepCache, capture_step},
+        step_inputs::{FIRST_TOKENS, PREVIOUS, STREAMS},
     },
     graph::{Graph, GraphExecutor, GraphPrepareOptions, SharedArena},
     nn::{
@@ -167,6 +168,7 @@ pub struct DecoderStepGraph {
     pub scoring: Option<Box<Self>>,
     // Where the step's tokens fall in its paged cache, which `CudaExport::with_decoding` writes a generation loop from.
     pub layout: PageLayout,
+    pub rows: usize,
 }
 
 // A model's generation state: its pages and caches, and optionally compiled steps, by the tokens they read.
@@ -183,12 +185,6 @@ pub struct CachedDecoder<L: DecoderModel> {
     compiled: Option<(CompiledStepCache, GraphPrepareOptions)>,
     unfollowed: Tensor,
 }
-
-const PREVIOUS: &str = "previous";
-
-const FIRST_TOKENS: &str = "first_tokens";
-
-const STREAMS: &str = "streams";
 
 // What a captured step returns: its logits, or, when it chooses, the tokens it chose from them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -466,6 +462,7 @@ impl<L: DecoderModel> CachedDecoder<L> {
 
         Ok(DecoderStepGraph {
             layout: pages.layout()?,
+            rows: pages.sequences() + chunk,
             graph,
             inputs: step
                 .named_tensors()

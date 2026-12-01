@@ -1,6 +1,6 @@
 //! Qwen3.5 reading images: the vision encoder, and the text decoder, whose prompts read the encoder's rows in place of their image tokens on `M-RoPE`'s grid of positions.
 //!
-//! The encoder's state is `embeddings.patches`, a linear map of each patch's pixels stored as a convolution's `[W, C, T, P, P]`, `embeddings.positions`, `blocks.N` (`attention_norm`, `attention` with `query`, `key`, `value`, and `output`, `feed_forward_norm`, and `feed_forward` with `up` and `down`), and `merger` (`norm`, `up`, and `down`).
+//! The encoder's state, under `vision.` so it shares no name with the decoder's in a graph of both, is `embeddings.patches`, a linear map of each patch's pixels stored as a convolution's `[W, C, T, P, P]`, `embeddings.positions`, `blocks.N` (`attention_norm`, `attention` with `query`, `key`, `value`, and `output`, `feed_forward_norm`, and `feed_forward` with `up` and `down`), and `merger` (`norm`, `up`, and `down`).
 
 use std::{collections::HashMap, iter};
 
@@ -46,6 +46,7 @@ pub struct Qwen35VisionEncoder {
 
 impl Qwen35VisionEncoder {
     pub fn create(schema: &mut Schema<'_>, config: &Qwen35VisionConfig) -> Result<Self> {
+        let mut schema = schema.scope("vision");
         let width = config.width;
         let spec = PreNormEncoderConfig {
             width,
@@ -466,13 +467,21 @@ impl ImageTextToText for Qwen35VisionLanguage {
         limits: &LoopLimits,
         generation: &GenerationOptions,
     ) -> Result<LoopStepSet> {
-        let patches = limits
-            .image_patches
-            .ok_or_else(|| SingeError::missing_input("the most patches of an image"))?;
-        LoopStepSet::one_sequence(&self.decoder, limits, generation, |decoder| {
+        let patches = limits.image_patches;
+        let steps = LoopStepSet::one_sequence(&self.decoder, limits, generation, |decoder| {
             let (graph, inputs) = self.encode_step_graph(decoder, patches)?;
             Ok(Some(CapturedStep { graph, inputs }))
-        })
+        })?;
+        #[cfg(feature = "cuda_13_4")]
+        let steps = LoopStepSet {
+            image: Some(
+                self.config
+                    .processor
+                    .preparation(&self.config.encoder, patches),
+            ),
+            ..steps
+        };
+        Ok(steps)
     }
 
     fn image_token(&self) -> i64 {

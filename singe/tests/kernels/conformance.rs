@@ -1292,7 +1292,7 @@ fn check_program(
         })
         .collect::<anyhow::Result<Vec<_>>>()?;
     // A second run reuses everything the first set up.
-    let actual = compiled.run(&inputs, 2)?;
+    let actual = compiled.run(device, &inputs, 2)?;
     let expected = case
         .outputs
         .as_ref()

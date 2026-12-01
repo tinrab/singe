@@ -391,11 +391,23 @@ pub struct CudaProgramSet {
 }
 
 // How a generation loop runs an exported decoder: the paged cache its steps fall in, the tokens that end a sequence, which the loop prints as the sequence's last, and the tokenizer it reads and writes text with, if it has one.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Decoding {
     pub layout: PageLayout,
     pub stop_tokens: Vec<i64>,
     pub tokenizer: Option<LoopTokenizer>,
+    pub image: Option<ImagePreparation>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ImagePreparation {
+    pub patch_size: i64,
+    pub merge_size: i64,
+    pub frames: i64,
+    pub min_pixels: i64,
+    pub max_pixels: i64,
+    pub mean: [f32; 3],
+    pub std: [f32; 3],
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -209,6 +209,7 @@ humantime-serde.workspace = true
 rand.workspace = true
 rayon.workspace = true
 singe.workspace = true
+singe-core.workspace = true
 singe-onnx.workspace = true
 singe-cuda = { workspace = true, optional = true }
 singe-nvdec = { workspace = true, optional = true }

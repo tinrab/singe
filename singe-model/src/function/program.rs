@@ -19,6 +19,7 @@ use crate::{
 
 struct ProgramRunner {
     instance: Mutex<ProgramInstance>,
+    device: Device,
     names: Vec<Option<String>>,
 }
 
@@ -32,7 +33,7 @@ impl Debug for ProgramRunner {
 
 impl StepRunner for ProgramRunner {
     fn device(&self) -> Device {
-        Device::Cuda(0)
+        self.device
     }
 
     fn run_step(&self, step: usize, inputs: Vec<Tensor>) -> Result<Vec<Tensor>> {
@@ -49,7 +50,11 @@ impl StepRunner for ProgramRunner {
     }
 }
 
-pub fn open(directory: &Path, weights: Option<Arc<Vec<u8>>>) -> Result<Arc<dyn TensorFunction>> {
+pub fn open(
+    directory: &Path,
+    weights: Option<Arc<Vec<u8>>>,
+    device: Device,
+) -> Result<Arc<dyn TensorFunction>> {
     let manifest = ExportManifest::read(directory)?;
     let program = match weights {
         Some(weights) => CompiledProgram::open_with_weights(directory.to_owned(), weights)?,
@@ -86,7 +91,8 @@ pub fn open(directory: &Path, weights: Option<Arc<Vec<u8>>>) -> Result<Arc<dyn T
     }
 
     let runner = ProgramRunner {
-        instance: Mutex::new(program.instance()?),
+        instance: Mutex::new(program.instance(device)?),
+        device,
         names,
     };
     Ok(Arc::new(Bucketed::create(manifest.steps, runner)?))

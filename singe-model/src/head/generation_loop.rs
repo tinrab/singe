@@ -2,6 +2,8 @@
 
 use std::collections::HashMap;
 
+#[cfg(feature = "cuda_13_4")]
+use singe::backend::cuda::export::ImagePreparation;
 use singe::{
     Tensor,
     generation::{CachedDecoder, DecoderOptions, DecoderStepGraph, GenerationOptions},
@@ -23,7 +25,7 @@ pub struct LoopLimits {
     /// The seconds of audio an encode step reads.
     pub audio_seconds: i64,
     /// The most patches of an image an encode step reads.
-    pub image_patches: Option<i64>,
+    pub image_patches: i64,
     /// A fixed prompt's tokens, which the captured steps read in place of zeros, so checking a program's chosen tokens against Singe's compares choices the model makes with a margin.
     pub prompt: Vec<i64>,
 }
@@ -44,6 +46,8 @@ pub struct LoopStepSet {
     pub step: DecoderStepGraph,
     pub prompt: Option<DecoderStepGraph>,
     pub generation: GenerationOptions,
+    #[cfg(feature = "cuda_13_4")]
+    pub image: Option<ImagePreparation>,
 }
 
 impl LoopStepSet {
@@ -70,6 +74,8 @@ impl LoopStepSet {
             step,
             prompt,
             generation: generation.clone(),
+            #[cfg(feature = "cuda_13_4")]
+            image: None,
         })
     }
 

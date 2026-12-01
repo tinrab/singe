@@ -453,11 +453,11 @@ fn run_cuda<R: Runner>(
     export_snapshot(
         name,
         Task::from_id(&case.task)?,
-        case.data_type,
+        Some(case.data_type),
         &directory,
         &options,
     )?;
-    let source = Source::open(snapshot)?.with_function(program::open(&directory, None)?);
+    let source = Source::open(snapshot)?.with_function(program::open(&directory, None, DEVICE)?);
     run::<R>(case, source, label)
 }
 

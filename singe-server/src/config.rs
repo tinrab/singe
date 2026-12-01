@@ -126,11 +126,10 @@ pub struct ModelConfig {
     /// Runs eager steps rather than compiled ones.
     #[serde(default)]
     pub eager: bool,
-    /// A text generator's: the most tokens a sequence holds, prompt included, or else the model's context up to 4096.
+    /// A text generator's: the most tokens a sequence holds, prompt included, or else the model's context up to 4096, or an exported generator's capacity, which it may not exceed.
     pub max_model_len: Option<usize>,
-    /// A text generator's: the sequences a step runs at most, 4 by default.
-    #[serde(default = "default_max_num_seqs")]
-    pub max_num_seqs: usize,
+    /// A text generator's: the sequences a step runs at most, 4 by default, or an exported generator's rows, the only value it takes.
+    pub max_num_seqs: Option<usize>,
     /// A text generator's: the tokens the shared cache holds, or else as many as `gpu_memory_utilization` leaves room for, up to every sequence at its longest.
     /// `gpu_memory_utilization`, 0.9 by default, is the share of a GPU's memory the device holds at most once the cache is allocated, counting other models and processes.
     /// On a GPU, loading runs the model's largest step once to measure what it takes beside the cache, and fails if the cache cannot hold one sequence at its longest, or the tokens given here.
@@ -191,7 +190,7 @@ impl ModelConfig {
             device: default_device(),
             eager: false,
             max_model_len: None,
-            max_num_seqs: default_max_num_seqs(),
+            max_num_seqs: None,
             cache_tokens: None,
             gpu_memory_utilization: default_gpu_memory_utilization(),
             max_queued_requests: default_max_queued_requests(),
@@ -250,13 +249,13 @@ impl ModelConfig {
             ("eager", self.eager && !snapshot, "snapshot"),
             (
                 "max_model_len",
-                self.max_model_len.is_some() && !snapshot,
-                "snapshot",
+                self.max_model_len.is_some() && file,
+                "snapshot and program",
             ),
             (
                 "max_num_seqs",
-                self.max_num_seqs != default_max_num_seqs() && !snapshot,
-                "snapshot",
+                self.max_num_seqs.is_some() && file,
+                "snapshot and program",
             ),
             (
                 "cache_tokens",
@@ -268,7 +267,7 @@ impl ModelConfig {
                 self.gpu_memory_utilization != default_gpu_memory_utilization() && !snapshot,
                 "snapshot",
             ),
-            ("seed", self.seed.is_some() && !snapshot, "snapshot"),
+            ("seed", self.seed.is_some() && file, "snapshot and program"),
         ];
         if let Some(&(option, _, models)) = given.iter().find(|(_, misplaced, _)| *misplaced) {
             return Err(ConfigError::Misplaced { option, models });
@@ -295,10 +294,6 @@ pub enum ModelSource<'a> {
 
 fn default_device() -> String {
     "cuda:0".to_owned()
-}
-
-const fn default_max_num_seqs() -> usize {
-    4
 }
 
 const fn default_gpu_memory_utilization() -> f64 {

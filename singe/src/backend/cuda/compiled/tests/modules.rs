@@ -657,7 +657,7 @@ fn test_a_tuned_module_compiles_and_exports_from_its_records() {
                     .clone()
             })
             .collect::<Vec<_>>();
-        let outputs = binary.instance().unwrap().run(&operands, 2).unwrap();
+        let outputs = binary.instance(DEVICE).unwrap().run(&operands, 2).unwrap();
         assert_all_close(&values(&outputs), &values(&eager), 1e-5, "program");
     }
 }

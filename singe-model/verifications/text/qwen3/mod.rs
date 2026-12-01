@@ -1,4 +1,4 @@
-//! Qwen3, generating greedily after a prompt and after a chat and answering decision questions, and from FP8, 4-bit, AWQ, GPTQ and GGUF checkpoints after a prompt, as `verify.py` generates with `transformers`' `generate`.
+//! Qwen3, generating greedily after a prompt, also as an exported CUDA C++ generation loop, and after a chat and answering decision questions, and from FP8, 4-bit, AWQ, GPTQ and GGUF checkpoints after a prompt, as `verify.py` generates with `transformers`' `generate`.
 
 use singe_model::task::{
     multimodal::decision::DecisionPipeline, text::text_generation::TextGenerationPipeline,
@@ -8,6 +8,7 @@ use crate::support::Session;
 
 pub fn verify(session: &mut Session) {
     session.check::<TextGenerationPipeline>("prompt");
+    session.check_exported("prompt");
     session.check::<TextGenerationPipeline>("chat");
     session.check::<TextGenerationPipeline>("prompt-bf16");
     session.check::<TextGenerationPipeline>("fp8");

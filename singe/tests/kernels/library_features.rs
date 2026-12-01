@@ -138,7 +138,7 @@ fn test_graphs_and_programs_match_with_one_feature_allowed() {
             .iter()
             .map(|(_, tensor)| tensor.clone())
             .collect::<Vec<_>>();
-        let outputs = compiled.run(&tensors, 1).unwrap();
+        let outputs = compiled.run(DEVICE, &tensors, 1).unwrap();
         assert_close(&outputs, &expected, "program");
     }
 }

@@ -1,0 +1,199 @@
+// How the model's processor prepares an image: patches of `patch_size` pixels, merged `merge_size` by `merge_size`, each of `frames` copies, an area within `min_pixels` and `max_pixels`, and each channel's mean and standard deviation.
+struct ImagePreparation {
+    int64_t patch_size, merge_size, frames, min_pixels, max_pixels;
+    float mean[3], std[3];
+};
+
+static const ImagePreparation image_preparation = {@patch_size@, @merge_size@, @frames@, @min_pixels@, @max_pixels@, {@mean@}, {@std@}};
+
+// An image as RGB bytes, row by row from the top.
+struct Image {
+    int64_t width = 0, height = 0;
+    std::vector<unsigned char> pixels;
+};
+
+// An image as the encode step reads it: its grid of patches, rows then columns, and each patch's normalized values in the order that puts a merged block's patches together.
+struct PreparedImage {
+    int64_t grid[2] = {0, 0};
+    std::vector<float> patches;
+};
+
+// Skips whitespace and `#` comments in a PPM header, and reads the next number.
+static int64_t ppm_number(FILE* file, const char* path) {
+    int c = fgetc(file);
+    while (c == '#' || c == ' ' || c == '\t' || c == '\r' || c == '\n') {
+        if (c == '#') {
+            while (c != '\n' && c != EOF) c = fgetc(file);
+        }
+        c = fgetc(file);
+    }
+    int64_t value = 0;
+    bool any = false;
+    for (; c >= '0' && c <= '9'; c = fgetc(file)) {
+        value = value * 10 + (c - '0');
+        any = true;
+        if (value > (int64_t{1} << 31)) break;
+    }
+    if (!any || value > (int64_t{1} << 31)) {
+        fprintf(stderr, "%s is not a binary PPM image\n", path);
+        exit(2);
+    }
+    return value;
+}
+
+// Reads a binary PPM (P6) of 8-bit samples.
+static Image read_ppm(const char* path) {
+    FILE* file = fopen(path, "rb");
+    if (file == nullptr) {
+        fprintf(stderr, "cannot read an image from %s\n", path);
+        exit(1);
+    }
+    if (fgetc(file) != 'P' || fgetc(file) != '6') {
+        fprintf(stderr, "%s is not a binary PPM image, which starts with P6\n", path);
+        exit(2);
+    }
+    Image image;
+    image.width = ppm_number(file, path);
+    image.height = ppm_number(file, path);
+    const int64_t maximum = ppm_number(file, path);
+    if (image.width <= 0 || image.height <= 0 || maximum != 255) {
+        fprintf(stderr, "%s is not a PPM image of 8-bit samples\n", path);
+        exit(2);
+    }
+    const size_t bytes = static_cast<size_t>(image.width * image.height * 3);
+    image.pixels.resize(bytes);
+    if (fread(image.pixels.data(), 1, bytes, file) != bytes) {
+        fprintf(stderr, "%s holds fewer pixels than its header says\n", path);
+        exit(2);
+    }
+    fclose(file);
+    return image;
+}
+
+// The size `transformers`' `smart_resize` gives a side pair: each a multiple of `factor`, the area within the bounds, the aspect ratio kept as closely as that allows.
+static void smart_resize(int64_t height, int64_t width, int64_t factor, int64_t min_pixels, int64_t max_pixels, int64_t* resized) {
+    const double h = static_cast<double>(height), w = static_cast<double>(width), f = static_cast<double>(factor);
+    const int64_t rounded[2] = {static_cast<int64_t>(std::nearbyint(h / f)) * factor, static_cast<int64_t>(std::nearbyint(w / f)) * factor};
+    if (rounded[0] * rounded[1] > max_pixels) {
+        const double beta = std::sqrt(h * w / static_cast<double>(max_pixels));
+        resized[0] = std::max(factor, static_cast<int64_t>(std::floor(h / beta / f)) * factor);
+        resized[1] = std::max(factor, static_cast<int64_t>(std::floor(w / beta / f)) * factor);
+    } else if (rounded[0] * rounded[1] < min_pixels) {
+        const double beta = std::sqrt(static_cast<double>(min_pixels) / (h * w));
+        resized[0] = static_cast<int64_t>(std::ceil(h * beta / f)) * factor;
+        resized[1] = static_cast<int64_t>(std::ceil(w * beta / f)) * factor;
+    } else {
+        resized[0] = rounded[0];
+        resized[1] = rounded[1];
+    }
+}
+
+// Keys' cubic convolution kernel with `a = -0.5`, as PIL's bicubic filter.
+static double keys(double offset) {
+    const double a = -0.5, x = std::fabs(offset);
+    if (x < 1.0) return ((a + 2.0) * x - (a + 3.0)) * x * x + 1.0;
+    if (x < 2.0) return ((a * x - 5.0 * a) * x + 8.0 * a) * x - 4.0 * a;
+    return 0.0;
+}
+
+// The weights of `size` output points over `extent` input points, `[extent][size]`, of an antialiased bicubic resize, as Singe's `interpolate` computes them.
+static std::vector<float> resampling_weights(int64_t extent, int64_t size) {
+    std::vector<double> weights(static_cast<size_t>(extent * size), 0.0);
+    const double scale = static_cast<double>(extent) / static_cast<double>(size);
+    const double support = scale >= 1.0 ? 2.0 * scale : 2.0;
+    const double inverse = scale >= 1.0 ? 1.0 / scale : 1.0;
+    for (int64_t point = 0; point < size; ++point) {
+        const double center = scale * (static_cast<double>(point) + 0.5);
+        const int64_t first = std::max<int64_t>(static_cast<int64_t>(center - support + 0.5), 0);
+        const int64_t widest = static_cast<int64_t>(std::ceil(support)) * 2 + 1;
+        const int64_t taken = std::clamp<int64_t>(std::min<int64_t>(static_cast<int64_t>(center + support + 0.5), extent) - first, 0, widest);
+        std::vector<double> taps(static_cast<size_t>(taken));
+        double total = 0.0;
+        for (int64_t tap = 0; tap < taken; ++tap) {
+            taps[static_cast<size_t>(tap)] = keys((static_cast<double>(tap + first) - center + 0.5) * inverse);
+            total += taps[static_cast<size_t>(tap)];
+        }
+        for (int64_t tap = 0; tap < taken; ++tap) {
+            const double weight = taps[static_cast<size_t>(tap)];
+            weights[static_cast<size_t>((first + tap) * size + point)] += total == 0.0 ? weight : weight / total;
+        }
+    }
+    return std::vector<float>(weights.begin(), weights.end());
+}
+
+// Resamples `planes` planes of `extent` lines of `length` values along the lines to `size` lines.
+static std::vector<float> resample_lines(const std::vector<float>& values, int64_t planes, int64_t extent, int64_t length, int64_t size) {
+    const std::vector<float> weights = resampling_weights(extent, size);
+    std::vector<float> out(static_cast<size_t>(planes * size * length), 0.0f);
+    for (int64_t plane = 0; plane < planes; ++plane) {
+        for (int64_t line = 0; line < size; ++line) {
+            float* target = &out[static_cast<size_t>((plane * size + line) * length)];
+            for (int64_t source = 0; source < extent; ++source) {
+                const float weight = weights[static_cast<size_t>(source * size + line)];
+                if (weight == 0.0f) continue;
+                const float* row = &values[static_cast<size_t>((plane * extent + source) * length)];
+                for (int64_t at = 0; at < length; ++at) target[at] += weight * row[at];
+            }
+        }
+    }
+    return out;
+}
+
+// Resamples each line of `planes` planes of `lines` lines of `extent` values to `size` values.
+static std::vector<float> resample_columns(const std::vector<float>& values, int64_t planes, int64_t lines, int64_t extent, int64_t size) {
+    const std::vector<float> weights = resampling_weights(extent, size);
+    std::vector<float> out(static_cast<size_t>(planes * lines * size), 0.0f);
+    for (int64_t line = 0; line < planes * lines; ++line) {
+        const float* row = &values[static_cast<size_t>(line * extent)];
+        float* target = &out[static_cast<size_t>(line * size)];
+        for (int64_t source = 0; source < extent; ++source) {
+            const float value = row[source];
+            const float* weight = &weights[static_cast<size_t>(source * size)];
+            for (int64_t at = 0; at < size; ++at) target[at] += weight[at] * value;
+        }
+    }
+    return out;
+}
+
+// Prepares `image` as the model's processor does: resized bicubically, with antialiasing, into `smart_resize`'s size, rounded to whole levels, scaled into [0, 1], normalized, and cut into patches, each patch's frames the image itself.
+static PreparedImage prepare_image(const Image& image) {
+    const int64_t patch = image_preparation.patch_size, merge = image_preparation.merge_size, frames = image_preparation.frames;
+    int64_t resized[2];
+    smart_resize(image.height, image.width, patch * merge, image_preparation.min_pixels, image_preparation.max_pixels, resized);
+    const int64_t height = resized[0], width = resized[1];
+    std::vector<float> pixels(static_cast<size_t>(3 * image.height * image.width));
+    for (int64_t at = 0; at < image.height * image.width; ++at) {
+        for (int64_t channel = 0; channel < 3; ++channel) {
+            pixels[static_cast<size_t>(channel * image.height * image.width + at)] = static_cast<float>(image.pixels[static_cast<size_t>(at * 3 + channel)]);
+        }
+    }
+    if (height != image.height || width != image.width) {
+        pixels = resample_lines(pixels, 3, image.height, image.width, height);
+        pixels = resample_columns(pixels, 3, height, image.width, width);
+        for (float& value : pixels) value = std::nearbyint(std::min(std::max(value, 0.0f), 255.0f));
+    }
+
+    PreparedImage prepared;
+    prepared.grid[0] = height / patch;
+    prepared.grid[1] = width / patch;
+    prepared.patches.reserve(static_cast<size_t>(prepared.grid[0] * prepared.grid[1] * 3 * frames * patch * patch));
+    for (int64_t block_row = 0; block_row < prepared.grid[0] / merge; ++block_row) {
+        for (int64_t block_column = 0; block_column < prepared.grid[1] / merge; ++block_column) {
+            for (int64_t row = 0; row < merge; ++row) {
+                for (int64_t column = 0; column < merge; ++column) {
+                    const int64_t top = (block_row * merge + row) * patch, left = (block_column * merge + column) * patch;
+                    for (int64_t channel = 0; channel < 3; ++channel) {
+                        const float mean = image_preparation.mean[channel], deviation = image_preparation.std[channel];
+                        for (int64_t frame = 0; frame < frames; ++frame) {
+                            for (int64_t y = top; y < top + patch; ++y) {
+                                const float* line = &pixels[static_cast<size_t>((channel * height + y) * width + left)];
+                                for (int64_t x = 0; x < patch; ++x) prepared.patches.push_back((line[x] * (1.0f / 255.0f) - mean) / deviation);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    return prepared;
+}

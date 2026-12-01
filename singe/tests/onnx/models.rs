@@ -162,7 +162,7 @@ fn test_required_pytorch_exports_run_as_cuda_programs() {
                     values(&case["input"]),
                 )
                 .unwrap();
-                let outputs = compiled.run(slice::from_ref(&input), 1).unwrap();
+                let outputs = compiled.run(device, slice::from_ref(&input), 1).unwrap();
                 assert_output(&outputs[0], &case["output"]);
                 if checked == 0 && label == "libraries" {
                     check_runner(&program, &input, &case["output"], name);
@@ -171,7 +171,7 @@ fn test_required_pytorch_exports_run_as_cuda_programs() {
             }
             assert!(checked > 0, "{name} {label} ran no reference case");
             // The model's initializers are the program's tensors: clearing them changes its results, and restoring them restores them.
-            let instance = compiled.instance().unwrap();
+            let instance = compiled.instance(device).unwrap();
             let case = &references["models"][name]["cases"].as_array().unwrap()[0];
             if program.inputs[0].layout.dimensions()
                 == case["input"]["shape"]

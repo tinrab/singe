@@ -139,10 +139,7 @@ impl ModelArguments {
 
                 config.eager = self.eager;
                 config.max_model_len = self.max_model_len;
-                if let Some(sequences) = self.max_num_seqs {
-                    config.max_num_seqs = sequences;
-                }
-
+                config.max_num_seqs = self.max_num_seqs;
                 config.cache_tokens = self.cache_tokens;
                 if let Some(utilization) = self.gpu_memory_utilization {
                     config.gpu_memory_utilization = utilization;
@@ -155,7 +152,12 @@ impl ModelArguments {
                     ..self.tune.config()
                 };
             }
-            ModelKind::Program => config.processor.clone_from(&self.processor),
+            ModelKind::Program => {
+                config.processor.clone_from(&self.processor);
+                config.max_model_len = self.max_model_len;
+                config.max_num_seqs = self.max_num_seqs;
+                config.seed = self.seed;
+            }
             ModelKind::Onnx => {
                 config.processor.clone_from(&self.processor);
                 config.dims = named_shapes("--dim", &self.dims)?;
@@ -170,11 +172,12 @@ impl ModelArguments {
     fn has_snapshot_options(&self) -> bool {
         self.load.data_type.is_some()
             || self.eager
-            || self.max_model_len.is_some()
-            || self.max_num_seqs.is_some()
             || self.cache_tokens.is_some()
             || self.gpu_memory_utilization.is_some()
-            || self.seed.is_some()
+    }
+
+    const fn has_generation_options(&self) -> bool {
+        self.max_model_len.is_some() || self.max_num_seqs.is_some() || self.seed.is_some()
     }
 }
 
@@ -258,7 +261,18 @@ pub fn serve(arguments: ServeArguments) -> Result<()> {
     }
 
     if arguments.models.is_empty() && model.has_snapshot_options() {
-        bail!("--type, --eager, --seed, and the sequence limits apply to snapshot models");
+        bail!(
+            "--type, --eager, --cache-tokens, and --gpu-memory-utilization apply to snapshot models"
+        );
+    }
+
+    if arguments.models.is_empty()
+        && arguments.programs.is_empty()
+        && model.has_generation_options()
+    {
+        bail!(
+            "--seed, --max-model-len, and --max-num-seqs apply to snapshot models and exported generators"
+        );
     }
 
     let sources = [

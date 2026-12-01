@@ -1,6 +1,8 @@
 //! Qwen3.5's image front end, as `transformers`' processor reads a still image: resized into `smart_resize`'s size, normalized, and cut into patches in the order that puts each merged block's patches together.
 
 use serde::{Deserialize, Serialize};
+#[cfg(feature = "cuda_13_4")]
+use singe::backend::cuda::export::ImagePreparation;
 use singe::{
     Device, Error as SingeError, Shape, Tensor,
     shape::spatial::{Spatial2d, Spatial2dI64},
@@ -56,6 +58,28 @@ impl Qwen35ImageProcessor {
             .contiguous()?
             .to_vec::<f32>()?;
         self.cut(&pixels, resized.height, resized.width, vision, device)
+    }
+
+    #[cfg(feature = "cuda_13_4")]
+    pub(crate) fn preparation(
+        &self,
+        vision: &Qwen35VisionConfig,
+        patches: i64,
+    ) -> ImagePreparation {
+        // An image fills at most the encode step's patches.
+        let max_pixels = self
+            .bounds
+            .max_pixels
+            .min(patches * vision.patch_size * vision.patch_size);
+        ImagePreparation {
+            patch_size: vision.patch_size,
+            merge_size: vision.merge_size,
+            frames: vision.frames,
+            min_pixels: self.bounds.min_pixels.min(max_pixels),
+            max_pixels,
+            mean: self.mean,
+            std: self.std,
+        }
     }
 
     /// Cuts an image, `[3, H, W]` channel-major RGB in `[0, 1]` with each side a multiple of the size factor, into normalized patches on `device`, each frame of a patch the image itself, as `transformers`' processor does for a still image.

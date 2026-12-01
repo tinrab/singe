@@ -12,6 +12,7 @@ use std::process::ExitCode;
 
 use anyhow::anyhow;
 use clap::{CommandFactory, FromArgMatches, Parser, Subcommand};
+use singe::Device;
 
 use crate::{
     embed::EmbedArguments, export::ExportArguments, flashpack::FlashpackCommand, gguf::GgufCommand,
@@ -46,6 +47,9 @@ enum Command {
     Inspect {
         /// A model directory, a GGUF file, a Hugging Face repository the local cache holds (`owner/name:QUANT` for one of its GGUF files), an export directory, an ONNX file, or a tuning records file.
         model: String,
+        /// The GPU that a tuning records file is checked against.
+        #[arg(long, default_value_t = 0)]
+        device: i32,
     },
     /// List every task and the endpoints that serve it.
     Tasks,
@@ -67,7 +71,7 @@ fn main() -> ExitCode {
             .ok_or_else(|| anyhow!("embed's arguments are missing"))
             .and_then(|matches| embed::embed(&arguments, matches)),
         Command::Export(arguments) => export::export(&arguments),
-        Command::Inspect { model } => inspect::inspect(&model),
+        Command::Inspect { model, device } => inspect::inspect(&model, Device::Cuda(device)),
         Command::Tasks => {
             inspect::tasks();
             Ok(())

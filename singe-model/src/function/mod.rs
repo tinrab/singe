@@ -2,6 +2,8 @@
 //! A task pipeline drives one through [`Forward`](forward::Forward), feeding it the inputs `optimum` names and reading the outputs it names.
 
 pub mod forward;
+#[cfg(feature = "cuda_13_4")]
+pub mod generator;
 #[cfg(feature = "onnx")]
 pub mod onnx;
 #[cfg(feature = "cuda_13_4")]
@@ -377,15 +379,54 @@ fn padded(tensor: &Tensor, shape: &[i64], device: Device) -> Result<Tensor> {
     )?)
 }
 
+/// What a CUDA export wrote, and the files that run it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ExportKind {
+    /// `model_run`, which maps input files to output files, with a step per combination of the fixed sizes.
+    Runner,
+    /// `model_generate`, a generation loop over a program set, whose choosing steps have logits twins.
+    Generator,
+    /// `encoder_run` and `decoder_run`, an autoencoder's halves.
+    Autoencoder,
+}
+
+impl Display for ExportKind {
+    fn fmt(&self, f: &mut Formatter<'_>) -> FormatResult {
+        f.write_str(match self {
+            Self::Runner => "runner",
+            Self::Generator => "generator",
+            Self::Autoencoder => "autoencoder",
+        })
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GenerationManifest {
+    pub sequences: usize,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prompt_rows: Option<usize>,
+    pub capacity: usize,
+    pub page_size: usize,
+    pub scratch_page: usize,
+    pub table_length: usize,
+    pub stop_tokens: Vec<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub image_patches: Option<i64>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ExportManifest {
     pub source: String,
     pub task: Option<String>,
+    pub kind: ExportKind,
     pub architecture: String,
     pub multiprocessors: Option<u32>,
     pub libraries: Vec<String>,
     pub tuned: bool,
     pub steps: Vec<Step>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub generation: Option<GenerationManifest>,
 }
 
 impl ExportManifest {
@@ -401,6 +442,22 @@ impl ExportManifest {
         let path = directory.join(Self::FILE);
         let text = serde_json::to_string_pretty(self).map_err(Error::json(&path))?;
         fs::write(&path, text).map_err(Error::io(&path))
+    }
+
+    pub fn get_generation(&self) -> Result<&GenerationManifest> {
+        if self.kind != ExportKind::Generator {
+            return Err(Error::invalid(format!(
+                "a {} export, where a generator was expected",
+                self.kind
+            )));
+        }
+
+        self.generation.as_ref().ok_or_else(|| {
+            Error::invalid(format!(
+                "a generator whose {} has no generation layout",
+                Self::FILE
+            ))
+        })
     }
 }
 

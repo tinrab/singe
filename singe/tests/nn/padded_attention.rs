@@ -214,7 +214,7 @@ fn test_key_lengths_hide_what_the_padding_mask_hides_on_cuda() {
                 .unwrap();
                 let ordered = ["query", "key", "value", "lengths"].map(|name| inputs[name].clone());
                 assert_matches(
-                    &host(&compiled.run(&ordered, 1).unwrap()[0]),
+                    &host(&compiled.run(device, &ordered, 1).unwrap()[0]),
                     &expected,
                     tolerance,
                     &format!("{what}, as a program"),

@@ -4,24 +4,19 @@ use crate::{
     backend::cuda::{
         export::{
             builder::span_bytes,
-            program::{CudaProgram, Decoding},
+            program::{CudaProgram, Decoding, ImagePreparation},
             writer::{Renderer, fill_template},
         },
         kernel_plan::value_type,
     },
     data_type::DataType,
     error::{Error, Result},
+    generation::step_inputs::{FIRST_TOKENS, PREVIOUS, STREAMS},
     utility::emit,
 };
 
 // What a decoder step reads besides its caches, one packed tensor, which the loop's `pack` writes from its `Step` in `PACKED_ORDER`.
 const STEP_INPUT: &str = "step";
-
-// Where a choosing step reads which rows choose their sequence's first token.
-const FIRST_TOKENS: &str = "first_tokens";
-const STREAMS: &str = "streams";
-
-const PREVIOUS: &str = "previous";
 
 // One program a generation loop runs, and the names its C++ declarations take.
 #[derive(Debug, Clone, Copy)]
@@ -195,6 +190,28 @@ fn finish_code(step: &LoopStep<'_>, slot: usize) -> String {
 
 // Writes a generation loop over `steps`, choosing steps of the rows and paged cache `decoding` describes, through the program declared by `prefix`.
 // With an encode step, the loop first runs it once on a source the command line names, which writes what the decoding steps read, such as cross-attention keys and values, for one sequence.
+fn image_code(image: &ImagePreparation) -> String {
+    let floats = |values: &[f32; 3]| {
+        values
+            .iter()
+            .map(|value| format!("{value:?}f"))
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    fill_template(
+        include_str!("image.cu.in"),
+        &[
+            ("patch_size", &image.patch_size.to_string()),
+            ("merge_size", &image.merge_size.to_string()),
+            ("frames", &image.frames.to_string()),
+            ("min_pixels", &image.min_pixels.to_string()),
+            ("max_pixels", &image.max_pixels.to_string()),
+            ("mean", &floats(&image.mean)),
+            ("std", &floats(&image.std)),
+        ],
+    )
+}
+
 pub fn generation_loop_source(
     prefix: &str,
     decoding: &Decoding,
@@ -354,6 +371,31 @@ pub fn generation_loop_source(
         )
     };
     let (usage, arguments, source_argument, encode_code) = match (steps.encode, source) {
+        (Some(step), Some((index, bytes, _))) if decoding.image.is_some() => {
+            let (Some((grid, _)), Some(position), Some(rows)) = (grid, position, rows) else {
+                return Err(Error::invalid_argument(
+                    "an encode step that reads an image reads its grid and position and writes its rows",
+                ));
+            };
+            let code = fill_template(
+                include_str!("image_encode.cu.in"),
+                &[
+                    ("patch_bytes", &bytes.to_string()),
+                    ("patches", &index.to_string()),
+                    ("grid", &grid.to_string()),
+                    ("position", &position.to_string()),
+                    ("rows", &rows.to_string()),
+                    ("run", step.run),
+                    ("finish", step.finish),
+                ],
+            );
+            (
+                "[--seed N] [--ids] [--raw] [--tokens] [--stream] [--time] [--image FILE] NEW_TOKENS (PROMPT... | --prompts FILE)",
+                "2",
+                String::new(),
+                code,
+            )
+        }
         (None, _) => (
             "[--seed N] [--ids] [--raw] [--tokens] [--stream] [--time] NEW_TOKENS (PROMPT... | --prompts FILE)",
             "2",
@@ -427,6 +469,7 @@ pub fn generation_loop_source(
             .iter()
             .any(|input| input.graph_name == STREAMS)
     });
+    let image_code = decoding.image.as_ref().map_or_else(String::new, image_code);
     let tokenizer = if decoding.tokenizer.is_some() {
         format!("{prefix}.tokenizer")
     } else {
@@ -457,6 +500,15 @@ pub fn generation_loop_source(
             ("graph_replay_code", include_str!("graph_replay.cu.in")),
             ("tokenizer_code", include_str!("tokenizer.cu.in")),
             ("prompt_code", include_str!("prompts.cu.in")),
+            ("image_code", &image_code),
+            (
+                "reads_images",
+                if decoding.image.is_some() {
+                    "true"
+                } else {
+                    "false"
+                },
+            ),
             ("paged_step_code", include_str!("paged_step.cu.in")),
             ("samples", if samples { "true" } else { "false" }),
             ("weights", &weights),

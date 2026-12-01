@@ -15,7 +15,7 @@ use singe_model::function::onnx;
 use singe_model::function::program;
 use singe_model::{
     LoadOptions, Source,
-    function::{ExportManifest, Shapes, TensorFunction},
+    function::{ExportKind, ExportManifest, GenerationManifest, Shapes, TensorFunction},
     model::audio::silero_vad::SileroVad,
     processor::text::TextTokenizer,
     task::{self, Pipeline, Task, text::text_generation::TextGenerationPipeline},
@@ -36,7 +36,7 @@ use crate::{
     error::error_chain,
     fetch::MediaFetcher,
     generation::{
-        engine::{TextEngine, TextEngineOptions, TextLimits},
+        engine::{ProgramModel, TextEngine, TextEngineOptions, TextLimits},
         format::TextFormat,
     },
     handler::{
@@ -49,6 +49,8 @@ use crate::{
 
 /// The longest sequence a text generator holds unless configured otherwise.
 const DEFAULT_MAX_MODEL_LEN: usize = 4096;
+
+const DEFAULT_MAX_NUM_SEQS: usize = 4;
 
 const PAGE_SIZE: usize = 32;
 
@@ -121,23 +123,30 @@ pub fn load_model(config: &ModelConfig) -> Result<ServedModel, ServerError> {
         ModelSource::Program(directory) => {
             if !directory.join(ExportManifest::FILE).is_file() {
                 return Err(failed(format!(
-                    "{} has no {}; --program serves what `singe export --target cuda` writes for single-pass tasks and ONNX files",
+                    "{} has no {}, which `singe export --target cuda` writes beside every program",
                     directory.display(),
                     ExportManifest::FILE
                 )));
             }
 
-            if device != Device::Cuda(0) {
-                return Err(failed(
-                    "an exported program on a device other than cuda:0".to_owned(),
-                ));
-            }
-
             let manifest =
                 ExportManifest::read(directory).map_err(|error| failed(error_chain(&error)))?;
+            match manifest.kind {
+                ExportKind::Runner => {}
+                ExportKind::Generator => {
+                    return load_generator(config, name, device, &manifest, directory);
+                }
+                ExportKind::Autoencoder => {
+                    return Err(failed(format!(
+                        "an exported {}, where --program serves runners and generators",
+                        manifest.kind
+                    )));
+                }
+            }
+
             let directory = directory.to_owned();
             return load_external(config, name, device, Some(&manifest), move || {
-                open_program(&directory)
+                open_program(&directory, device)
             });
         }
         ModelSource::Onnx(file) => {
@@ -236,6 +245,56 @@ fn voice_activity(config: &ModelConfig, task: Task) -> Result<Option<Arc<SileroV
     Ok(Some(Arc::new(detector)))
 }
 
+fn load_generator(
+    config: &ModelConfig,
+    name: String,
+    device: Device,
+    manifest: &ExportManifest,
+    directory: &Path,
+) -> Result<ServedModel, ServerError> {
+    let failed = |message: String| ServerError::Model {
+        name: name.clone(),
+        message,
+    };
+    let model_error = |error: singe_model::Error| failed(error_chain(&error));
+    let generation = manifest.get_generation().map_err(model_error)?;
+    let task = config
+        .task
+        .as_deref()
+        .or(manifest.task.as_deref())
+        .map_or(Ok(Task::TextGeneration), Task::from_id)
+        .map_err(model_error)?;
+    if task != Task::TextGeneration {
+        return Err(failed(format!(
+            "task {} from an exported generator, which serves text-generation",
+            task.id()
+        )));
+    }
+
+    let source = Source::find(config.processor.as_deref().unwrap_or(&manifest.source))
+        .map_err(model_error)?;
+    let format = TextFormat::load(&source).map_err(model_error)?;
+    let engine_options =
+        generator_options(config, generation).map_err(|source| ServerError::TextLimits {
+            name: name.clone(),
+            source,
+        })?;
+    let model = ProgramModel::new(directory.to_owned(), device);
+    let engine = TextEngine::spawn(&name, device, engine_options, move || Ok(model))?;
+    Ok(ServedModel {
+        name,
+        task: task.id().to_owned(),
+        engine: Engine::Text {
+            engine,
+            format: Arc::new(format),
+        },
+        tokenizer: TextTokenizer::load(&source).ok().map(Arc::new),
+        device,
+        created: now(),
+        voice_activity: None,
+    })
+}
+
 fn load_external(
     config: &ModelConfig,
     name: String,
@@ -318,12 +377,15 @@ fn load_external(
 }
 
 #[cfg(feature = "cuda_13_4")]
-fn open_program(directory: &Path) -> singe_model::Result<Arc<dyn TensorFunction>> {
-    program::open(directory, None)
+fn open_program(directory: &Path, device: Device) -> singe_model::Result<Arc<dyn TensorFunction>> {
+    program::open(directory, None, device)
 }
 
 #[cfg(not(feature = "cuda_13_4"))]
-fn open_program(_directory: &Path) -> singe_model::Result<Arc<dyn TensorFunction>> {
+fn open_program(
+    _directory: &Path,
+    _device: Device,
+) -> singe_model::Result<Arc<dyn TensorFunction>> {
     Err(singe_model::Error::unsupported(
         "serving an exported program in a build without CUDA",
     ))
@@ -364,7 +426,8 @@ fn text_options(
             .unwrap_or(DEFAULT_MAX_MODEL_LEN)
             .min(DEFAULT_MAX_MODEL_LEN),
     };
-    if config.max_num_seqs == 0 {
+    let max_num_seqs = config.max_num_seqs.unwrap_or(DEFAULT_MAX_NUM_SEQS);
+    if max_num_seqs == 0 {
         return Err(TextLimitError::NoSequences);
     }
 
@@ -388,12 +451,45 @@ fn text_options(
     }
 
     Ok(TextEngineOptions {
-        max_num_seqs: config.max_num_seqs,
+        max_num_seqs,
         max_model_len,
         cache_tokens: config.cache_tokens.map(|tokens| limits.reservation(tokens)),
         page_size: PAGE_SIZE,
         gpu_memory_utilization: utilization,
         compile: !config.eager,
+        max_queued_requests: config.max_queued_requests,
+        seed: config.seed.unwrap_or(0),
+    })
+}
+
+fn generator_options(
+    config: &ModelConfig,
+    generation: &GenerationManifest,
+) -> Result<TextEngineOptions, TextLimitError> {
+    let capacity = generation.capacity;
+    let max_model_len = match config.max_model_len {
+        Some(length) if length > capacity => {
+            return Err(TextLimitError::BeyondCapacity { length, capacity });
+        }
+        Some(length) => length,
+        None => capacity,
+    };
+    if let Some(sequences) = config.max_num_seqs
+        && sequences != generation.sequences
+    {
+        return Err(TextLimitError::ExportedRows {
+            sequences,
+            rows: generation.sequences,
+        });
+    }
+
+    Ok(TextEngineOptions {
+        max_num_seqs: generation.sequences,
+        max_model_len,
+        cache_tokens: None,
+        page_size: generation.page_size,
+        gpu_memory_utilization: config.gpu_memory_utilization,
+        compile: true,
         max_queued_requests: config.max_queued_requests,
         seed: config.seed.unwrap_or(0),
     })
@@ -413,6 +509,10 @@ pub enum TextLimitError {
     /// `max_num_seqs` is zero.
     #[error("max_num_seqs of zero")]
     NoSequences,
+    #[error("max_model_len {length} exceeds the exported generator's capacity of {capacity}")]
+    BeyondCapacity { length: usize, capacity: usize },
+    #[error("max_num_seqs {sequences}, where the generator was exported for {rows} rows")]
+    ExportedRows { sequences: usize, rows: usize },
     /// `cache_tokens` cannot hold one sequence of `max_model_len`.
     #[error("cache_tokens {cache_tokens} hold less than one sequence of {max_model_len}")]
     SmallCache {

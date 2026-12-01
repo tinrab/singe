@@ -1,5 +1,5 @@
 //! Exported programs checked against the references: a case's snapshot exported as CUDA C++ programs with nothing of Singe, built with `nvcc` as their manifests say, run on the case's inputs written to files, and what they give compared with the reference's outputs.
-//! A text classifier's runner reads tokens, a generation loop a prompt's tokens, a transcriber's loop a clip's samples and its prompt's tokens, and an autoencoder's two runners pixels and then latents.
+//! A generation loop reads a prompt's tokens, one about an image the image as a PPM file and the question's text, a transcriber's loop a clip's samples and its prompt's tokens, and an autoencoder's two runners pixels and then latents.
 
 use std::{
     fs,
@@ -8,17 +8,21 @@ use std::{
 };
 
 use anyhow::{Context as _, Result, bail, ensure};
+use serde::Deserialize as _;
 use serde_json::{Value, json};
 use singe::{
-    Device,
-    backend::cuda::export::compiled::{
-        build_written_loop, build_written_runner, device_multiprocessors, program_target,
+    backend::cuda::{
+        clear_cache,
+        export::compiled::{
+            build_written_loop, build_written_runner, device_multiprocessors, program_target,
+        },
     },
+    generation::{Decoder, GenerationOptions, generate_batch},
 };
 use singe_model::{
     Source,
     export::cuda::{ExportOptions, WeightsFile, export},
-    format::transformers::classifier_config,
+    function::generator::ProgramDecoder,
     processor::{audio::Audio, image::Image, text::TextTokenizer},
     task::Task,
 };
@@ -28,24 +32,26 @@ use singe_model::model::audio::whisper::{self, WhisperTask};
 
 use crate::support::{Case, DEVICE, compare, media};
 
-/// The tokens the exported program reads, which each input is padded to, more than any case's input holds.
-const LENGTH: i64 = 64;
+/// The tokens a sequence of an exported generation loop holds, more than any case's prompt and generated tokens.
+const CAPACITY: i64 = 64;
+
+const IMAGE_CAPACITY: i64 = 512;
 
 /// Exports `snapshot` to `directory` for `case`'s task, builds what runs it, and runs it on each of the case's inputs, returning whether every output matched the reference's and what each comparison found.
 pub fn run(case: &Case, snapshot: &Path, directory: &Path) -> Result<(bool, Vec<String>)> {
     let architecture = program_target(DEVICE).context("a GPU and nvcc to build the program for")?;
     let mut options = ExportOptions::new(architecture);
     options.multiprocessors = device_multiprocessors(DEVICE);
-    options.data_type = case.data_type;
+    options.data_type = Some(case.data_type);
     options.weights = WeightsFile::Written;
     let task = match case.task.as_str() {
-        "text-classification" => {
-            options.sequence_length = LENGTH;
-            Task::TextClassification
-        }
         "text-generation" => {
-            options.capacity = LENGTH;
+            options.capacity = CAPACITY;
             Task::TextGeneration
+        }
+        "image-text-to-text" => {
+            options.capacity = IMAGE_CAPACITY;
+            Task::ImageTextToText
         }
         "automatic-speech-recognition" => Task::AutomaticSpeechRecognition,
         "image-to-image" => Task::ImageToImage,
@@ -70,15 +76,20 @@ pub fn run(case: &Case, snapshot: &Path, directory: &Path) -> Result<(bool, Vec<
             .width;
         options.image_size = i64::from(side);
     }
+    let name = snapshot
+        .to_str()
+        .context("a snapshot path that is not UTF-8")?;
+    export(name, task, directory, &options)?;
+    // The program runs in a process of its own, which needs the memory the export left cached.
+    clear_cache(DEVICE)?;
     let source = Source::open(snapshot)?;
-    export(&source, task, directory, &options)?;
 
     let mut matched = true;
     let mut details = Vec::new();
     for (index, (input, want)) in inputs.iter().zip(&case.expected).enumerate() {
         let got = match task {
-            Task::TextClassification => classify(&source, directory, input, index)?,
             Task::TextGeneration => generate(&source, directory, input, &case.parameters)?,
+            Task::ImageTextToText => answer(directory, input, &case.parameters, index)?,
             Task::AutomaticSpeechRecognition => {
                 transcribe(&source, directory, input, &case.parameters, index)?
             }
@@ -87,36 +98,45 @@ pub fn run(case: &Case, snapshot: &Path, directory: &Path) -> Result<(bool, Vec<
         let (same, detail) = compare::outputs(&case.task, want, &got);
         matched &= same;
         details.push(detail);
+        if task == Task::TextGeneration {
+            for got in decode(&source, directory, input, &case.parameters)? {
+                let (same, detail) = compare::outputs(&case.task, want, &got);
+                matched &= same;
+                details.push(format!("decoder: {detail}"));
+            }
+        }
     }
     Ok((matched, details))
 }
 
-/// A text classifier's best label and its score for `input`, from the runner's logits.
-fn classify(source: &Source, directory: &Path, input: &Value, index: usize) -> Result<Value> {
-    let runner = build_written_runner(directory, "model")?;
-    let tokenizer = TextTokenizer::load(source)?;
-    let text = input
-        .as_str()
-        .context("a text classifier's input is a text")?;
-    let scores = scores(&runner, directory, &tokenizer, text, index)?;
-    let (best, score) = scores
-        .iter()
-        .copied()
-        .enumerate()
-        .fold(
-            None,
-            |best: Option<(usize, f32)>, (label, score)| match best {
-                Some((_, most)) if most >= score => best,
-                _ => Some((label, score)),
-            },
-        )
-        .context("a classifier with no labels")?;
-    let config = classifier_config(source)?;
-    let label = config
-        .labels()
-        .get(best)
-        .with_context(|| format!("a score for label {best} of {}", config.labels().len()))?;
-    Ok(json!({ "label": label, "score": score }))
+fn decode(
+    source: &Source,
+    directory: &Path,
+    input: &Value,
+    parameters: &Value,
+) -> Result<Vec<Value>> {
+    let mut decoder = ProgramDecoder::open(directory, None, DEVICE)?;
+    let prompt = input.as_str().context("a generation's input is a prompt")?;
+    let prompt = TextTokenizer::load(source)?.encode(prompt, false)?;
+    let options = GenerationOptions {
+        max_new_tokens: max_new_tokens(parameters, 24)?,
+        stop_tokens: source.stop_tokens()?,
+        ..GenerationOptions::default()
+    };
+    // One more prompt than rows, so the last joins in a row another sequence released.
+    let prompts = vec![prompt.as_slice(); decoder.sequences() + 1];
+    let sequences = generate_batch(
+        &mut decoder,
+        &prompts,
+        &options,
+        None,
+        |_, _, _| Ok(()),
+        |_, _| Ok(()),
+    )?;
+    Ok(sequences
+        .into_iter()
+        .map(|tokens| json!({ "generated_token_ids": tokens }))
+        .collect())
 }
 
 /// The tokens the generation loop gives after `input`, a prompt encoded without special tokens, as the reference encodes it, since an exported loop's tokenizer may only decode.
@@ -129,12 +149,36 @@ fn generate(source: &Source, directory: &Path, input: &Value, parameters: &Value
         .map(ToString::to_string)
         .collect::<Vec<_>>()
         .join(" ");
-    let new = parameters["max_new_tokens"]
-        .as_u64()
-        .unwrap_or(24)
-        .to_string();
+    let new = max_new_tokens(parameters, 24)?.to_string();
     let tokens = ids(Command::new(program)
         .args(["--ids", "--tokens", &new, &prompt])
+        .current_dir(directory))?;
+    Ok(json!({ "generated_token_ids": tokens }))
+}
+
+fn answer(directory: &Path, input: &Value, parameters: &Value, index: usize) -> Result<Value> {
+    let program = build_written_loop(directory)?;
+    let parts = input[0]["content"]
+        .as_array()
+        .context("a question about an image is a message of parts")?;
+    let part = |kind: &str| {
+        parts
+            .iter()
+            .find(|part| part["type"] == kind)
+            .and_then(|part| part[kind].as_str())
+            .with_context(|| format!("a question about an image has a {kind} part"))
+    };
+    let image = Image::open(Path::new(part("image")?))?;
+    let mut ppm = format!("P6\n{} {}\n255\n", image.width, image.height).into_bytes();
+    ppm.extend_from_slice(&image.pixels);
+    let path = input_file(directory, index, "image");
+    fs::write(&path, ppm).with_context(|| format!("write {}", path.display()))?;
+    let new = max_new_tokens(parameters, 24)?.to_string();
+    let tokens = ids(Command::new(program)
+        .arg("--ids")
+        .arg("--image")
+        .arg(&path)
+        .args([new.as_str(), part("text")?])
         .current_dir(directory))?;
     Ok(json!({ "generated_token_ids": tokens }))
 }
@@ -163,10 +207,7 @@ fn transcribe(
         .map(ToString::to_string)
         .collect::<Vec<_>>()
         .join(" ");
-    let new = parameters["max_new_tokens"]
-        .as_u64()
-        .unwrap_or(128)
-        .to_string();
+    let new = max_new_tokens(parameters, 128)?.to_string();
     let tokens = ids(Command::new(program)
         .args(["--ids", "--tokens", &new])
         .arg(&samples)
@@ -281,62 +322,9 @@ fn floats(bytes: &[u8]) -> Vec<f32> {
         .collect()
 }
 
-/// The softmaxed scores the runner gives `text`, its tokens padded to `LENGTH` and written to files named for input `index`.
-fn scores(
-    runner: &Path,
-    directory: &Path,
-    tokenizer: &TextTokenizer,
-    text: &str,
-    index: usize,
-) -> Result<Vec<f32>> {
-    let length = usize::try_from(LENGTH)?;
-    let batch = tokenizer.encode_batch(&[text], None, Device::Cpu)?;
-    let &[_, tokens] = batch.tokens().shape().dimensions() else {
-        bail!("a token batch of other than two dimensions");
-    };
-    ensure!(
-        tokens <= LENGTH,
-        "an input of more tokens than the exported program reads"
-    );
-    let padded = |mut values: Vec<i64>| {
-        values.resize(length, 0);
-        values
-    };
-    let file = |name: &str| input_file(directory, index, name);
-    let inputs = [file("tokens"), file("token_types"), file("lengths")];
-    write_values(
-        &inputs[0],
-        &padded(batch.tokens().to_vec::<i64>()?),
-        i64::to_le_bytes,
-    )?;
-    write_values(
-        &inputs[1],
-        &padded(batch.token_types().to_vec::<i64>()?),
-        i64::to_le_bytes,
-    )?;
-    write_values(
-        &inputs[2],
-        &batch.lengths().to_vec::<i64>()?,
-        i64::to_le_bytes,
-    )?;
-
-    let output = file("scores");
-    let status = Command::new(runner)
-        .args(&inputs)
-        .arg(&output)
-        .current_dir(directory)
-        .status()
-        .context("run the exported program")?;
-    ensure!(
-        status.success(),
-        "the exported program exited with {status}"
-    );
-    let logits = floats(&fs::read(&output)?);
-    let most = logits.iter().copied().fold(f32::NEG_INFINITY, f32::max);
-    let exponents = logits
-        .iter()
-        .map(|logit| (logit - most).exp())
-        .collect::<Vec<_>>();
-    let total = exponents.iter().sum::<f32>();
-    Ok(exponents.iter().map(|value| value / total).collect())
+fn max_new_tokens(parameters: &Value, default: usize) -> Result<usize> {
+    match &parameters["max_new_tokens"] {
+        Value::Null => Ok(default),
+        tokens => Ok(usize::deserialize(tokens)?),
+    }
 }

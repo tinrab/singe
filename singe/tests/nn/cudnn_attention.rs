@@ -103,7 +103,7 @@ fn run_program(
         matches!(step, ProgramStep::Library { call, .. } if call.library() == Library::Cudnn)
     });
     let compiled = CompiledProgram::create(&program, name).unwrap();
-    let instance = compiled.instance().unwrap();
+    let instance = compiled.instance(DEVICE).unwrap();
     let tensors = inputs
         .iter()
         .map(|(_, tensor)| tensor.clone())

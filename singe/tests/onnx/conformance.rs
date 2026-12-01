@@ -365,7 +365,7 @@ mod programs {
                     .collect::<Vec<_>>();
                 let label = format!("{} {device} Program", case.name);
                 let passed = match compiled
-                    .instance()
+                    .instance(device)
                     .and_then(|instance| instance.run_step(name, &inputs, 1))
                 {
                     Ok(outputs) => catch_unwind(AssertUnwindSafe(|| {

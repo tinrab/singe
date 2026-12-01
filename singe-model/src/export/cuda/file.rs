@@ -1,10 +1,5 @@
 use std::{
-    collections::HashMap,
-    env, fmt, fs, iter,
-    path::{self, Path},
-    process,
-    sync::Arc,
-    time::Duration,
+    collections::HashMap, env, fmt, fs, iter, path::Path, process, sync::Arc, time::Duration,
 };
 
 use singe::{
@@ -24,12 +19,12 @@ use crate::{
     error::{Error, Result},
     export::{
         Compared, compare,
-        cuda::WeightsFile,
+        cuda::{self, WeightsFile},
         matched_lines,
         onnx::{self, ExportOptions},
     },
     function::{
-        ExportManifest, Shapes, Step, TensorFunction, TensorSpec,
+        ExportKind, ExportManifest, Shapes, Step, TensorFunction, TensorSpec,
         onnx::{Imported, import},
         program,
     },
@@ -123,20 +118,13 @@ pub fn export_file(path: &Path, output: &Path, options: &FileExport) -> Result<F
 pub fn export_snapshot(
     name: &str,
     task: Task,
-    data_type: DataType,
+    data_type: Option<DataType>,
     output: &Path,
     options: &FileExport,
 ) -> Result<FileExported> {
     let source = Source::find(name)?;
-    // A directory is recorded absolute, so serving the program from elsewhere finds the same snapshot.
-    let recorded = if Path::new(name).is_dir() {
-        path::absolute(name)
-            .map_err(Error::io(Path::new(name)))?
-            .to_string_lossy()
-            .into_owned()
-    } else {
-        name.to_owned()
-    };
+    let recorded = cuda::recorded_name(name)?;
+    let data_type = cuda::data_type(&source, data_type)?;
     let scratch = env::temp_dir().join(format!("singe-export-{}", process::id()));
     let written = onnx::program(
         &source,
@@ -223,6 +211,7 @@ fn export_imported(
     let manifest = ExportManifest {
         source,
         task: task.map(|task| task.id().to_owned()),
+        kind: ExportKind::Runner,
         architecture: options.architecture.to_string(),
         multiprocessors: export.multiprocessors(),
         libraries: options
@@ -232,17 +221,18 @@ fn export_imported(
             .collect(),
         tuned: records.is_some(),
         steps,
+        generation: None,
     };
     manifest.write(output)?;
 
     let timing = options
         .timed_runs
         .filter(|_| options.build != Build::Write)
-        .map(|runs| time_program(output, held.clone(), &step_graphs, runs));
+        .map(|runs| time_program(output, held.clone(), options.device, &step_graphs, runs));
     let checks = match options.build {
         Build::Write => Vec::new(),
         Build::Library | Build::Check => {
-            let function = program::open(output, held)?;
+            let function = program::open(output, held, options.device)?;
             if imported.len() == 1 {
                 build_written_runner(output, "model")?;
             }
@@ -320,6 +310,7 @@ const UNTIMED_RUNS: usize = 20;
 fn time_program(
     output: &Path,
     held: Option<Arc<Vec<u8>>>,
+    device: Device,
     step_graphs: &[(Graph, HashMap<String, Tensor>)],
     runs: usize,
 ) -> Result<ProgramTiming> {
@@ -340,7 +331,7 @@ fn time_program(
                 .ok_or_else(|| Error::invalid(format!("no input {} to time", value.graph_name)))
         })
         .collect::<Result<Vec<_>>>()?;
-    let instance = program.instance()?;
+    let instance = program.instance(device)?;
     instance.timed_runs(&operands, UNTIMED_RUNS)?;
     ProgramTiming::of(instance.timed_runs(&operands, runs)?)
 }

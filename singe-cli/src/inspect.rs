@@ -4,19 +4,19 @@
 use std::collections::BTreeMap;
 use std::{error::Error, path::Path};
 
-use anyhow::{Result, bail};
+use anyhow::Result;
+#[cfg(not(feature = "cuda_13_4"))]
+use anyhow::bail;
+use singe::Device;
 #[cfg(feature = "cuda_13_4")]
-use singe::{
-    Device,
-    backend::cuda::{
-        export::compiled::{device_multiprocessors, program_target},
-        tuning::TuningRecordSet,
-    },
+use singe::backend::cuda::{
+    export::compiled::{device_multiprocessors, program_target},
+    tuning::TuningRecordSet,
 };
 use singe_model::{
     Source,
     function::{
-        ExportManifest, TensorSpec,
+        ExportKind, ExportManifest, TensorSpec,
         onnx::{DeclaredSignature, declared_values},
     },
     model,
@@ -24,7 +24,7 @@ use singe_model::{
 };
 use singe_server::registry::endpoints;
 
-pub fn inspect(name: &str) -> Result<()> {
+pub fn inspect(name: &str, device: Device) -> Result<()> {
     let path = Path::new(name);
     if path.join(ExportManifest::FILE).is_file() {
         return program(path);
@@ -42,21 +42,12 @@ pub fn inspect(name: &str) -> Result<()> {
         return onnx(&path.join("model.onnx"));
     }
 
-    #[cfg(feature = "cuda_13_4")]
     if path.is_file()
         && path
             .extension()
             .is_some_and(|extension| extension.eq_ignore_ascii_case("json"))
     {
-        return records(path);
-    }
-
-    if path.join("model.json").is_file() {
-        bail!(
-            "{} holds a CUDA program without {}, as `singe export` writes for generation loops and autoencoders, which inspect does not describe yet",
-            path.display(),
-            ExportManifest::FILE
-        );
+        return records(path, device);
     }
 
     let source = Source::find(name)?;
@@ -107,6 +98,29 @@ fn program(directory: &Path) -> Result<()> {
         println!("endpoints: {}", endpoints(task).join(", "));
     }
 
+    println!("kind: {}", manifest.kind);
+    if let Some(generation) = &manifest.generation {
+        println!("sequences: {}", generation.sequences);
+        if let Some(rows) = generation.prompt_rows {
+            println!("prompt step rows: {rows}");
+        }
+
+        println!("tokens per sequence: {}", generation.capacity);
+        println!("page size: {}", generation.page_size);
+        println!(
+            "stop tokens: {}",
+            generation
+                .stop_tokens
+                .iter()
+                .map(ToString::to_string)
+                .collect::<Vec<_>>()
+                .join(", ")
+        );
+        if let Some(patches) = generation.image_patches {
+            println!("most image patches: {patches}");
+        }
+    }
+
     println!("architecture: {}", manifest.architecture);
     match manifest.multiprocessors {
         Some(multiprocessors) => println!("multiprocessors: {multiprocessors}"),
@@ -127,7 +141,9 @@ fn program(directory: &Path) -> Result<()> {
         );
     }
 
-    if let Some(step) = manifest.steps.first() {
+    if manifest.kind == ExportKind::Runner
+        && let Some(step) = manifest.steps.first()
+    {
         let (padded, exact) = step
             .dimensions
             .keys()
@@ -172,9 +188,9 @@ fn describe(spec: &TensorSpec) -> String {
     format!("{} {} [{}]", spec.name, spec.data_type, axes.join(", "))
 }
 
-/// Describes a tuning records file: where it was measured, whether it holds here, what it chose, and the report of the tuning that made it.
+/// Describes a tuning records file: where it was measured, whether it holds on `device`, what it chose, and the report of the tuning that made it.
 #[cfg(feature = "cuda_13_4")]
-fn records(path: &Path) -> Result<()> {
+fn records(path: &Path, device: Device) -> Result<()> {
     let records = TuningRecordSet::read(path)?;
     match records.environment() {
         Some(environment) => {
@@ -190,8 +206,8 @@ fn records(path: &Path) -> Result<()> {
                 environment.cudnn,
                 environment.emitter,
             );
-            let here = program_target(Device::Cuda(0));
-            let multiprocessors = device_multiprocessors(Device::Cuda(0));
+            let here = program_target(device);
+            let multiprocessors = device_multiprocessors(device);
             match records.mismatch(here, multiprocessors, environment.measurement) {
                 Some(mismatch) => println!("here: does not hold, since it was made {mismatch}"),
                 None if here.is_none() => {
@@ -225,6 +241,11 @@ fn records(path: &Path) -> Result<()> {
         print!("report:\n{report}");
     }
     Ok(())
+}
+
+#[cfg(not(feature = "cuda_13_4"))]
+fn records(_path: &Path, _device: Device) -> Result<()> {
+    bail!("describing tuning records in a build without CUDA")
 }
 
 fn onnx(path: &Path) -> Result<()> {

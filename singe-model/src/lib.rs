@@ -18,6 +18,8 @@ pub mod source;
 pub mod structured;
 pub mod task;
 pub mod tune;
+#[cfg(feature = "cuda_13_4")]
+mod utility;
 
 pub use self::{
     batch::{BatchOptions, TokenSink},

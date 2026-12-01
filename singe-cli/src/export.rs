@@ -29,13 +29,13 @@ use singe_model::{
     Source,
     export::{
         cuda::{
-            self as cuda_export, ExportKind, WeightsFile,
+            self as cuda_export, WeightsFile,
             file::{Build, FileExport, FileExported, export_file, export_snapshot},
         },
         onnx as onnx_export,
         rewrite::{check_rewrite, rewrite},
     },
-    function::{DimensionRange, Shapes},
+    function::{DimensionRange, ExportKind, ExportManifest, Shapes},
     task::Task,
     tune::{TuneConfig, TuneLevel},
 };
@@ -98,7 +98,7 @@ pub struct ExportArguments {
     /// The GPU that tuning and `--check` run on.
     #[arg(long, default_value_t = 0)]
     device: i32,
-    /// The type of `--model`'s weights and floating inputs.
+    /// The type of `--model`'s weights and floating inputs: for `--target cuda`, the type the snapshot stores them in by default, and for `--target onnx`, F32.
     #[arg(long = "type", value_enum)]
     data_type: Option<ExportType>,
     /// `--target onnx`: weights in `model.onnx` or beside it.
@@ -122,6 +122,8 @@ pub struct ExportArguments {
     #[command(flatten)]
     output: OutputArguments,
     #[command(flatten)]
+    build: BuildArguments,
+    #[command(flatten)]
     generation: GenerationArguments,
     #[command(flatten)]
     tune: TuneArguments,
@@ -138,6 +140,10 @@ struct OutputArguments {
     /// `--target cuda`: writes the weights to `model.weights`, which running the program reads.
     #[arg(long)]
     weights: bool,
+}
+
+#[derive(Args)]
+struct BuildArguments {
     /// Builds `libmodel.so` and the runner with nvcc.
     #[arg(long)]
     build: bool,
@@ -151,10 +157,10 @@ struct OutputArguments {
 
 #[derive(Args)]
 struct GenerationArguments {
-    /// A generating model's tokens per sequence, prompt included.
+    /// A generating model's tokens per sequence, prompt included, 1024 by default.
     #[arg(long)]
     capacity: Option<i64>,
-    /// A generating model's sequences at once.
+    /// A generating model's sequences at once, 4 for text generation by default, and 1 for a model with an encode step.
     #[arg(long)]
     rows: Option<usize>,
     /// The rows of a generating model's prompt step.
@@ -166,7 +172,7 @@ struct GenerationArguments {
     /// The side of an autoencoder's square image.
     #[arg(long)]
     image_size: Option<i64>,
-    /// The most patches of an image a vision-language model reads.
+    /// The most patches of an image a vision-language model reads, 1024 by default, which a 512 by 512 image of Qwen3.5's 16-pixel patches fills.
     #[arg(long)]
     image_patches: Option<i64>,
     /// Samples a generating model's tokens at this temperature rather than taking the likeliest.
@@ -428,14 +434,14 @@ fn export_onnx(arguments: &ExportArguments) -> Result<()> {
         );
     }
 
-    if arguments.output.build
+    if arguments.build.build
         || arguments.arch != "native"
         || arguments.multiprocessors.is_some()
         || arguments.device != 0
         || arguments.no_fusion
         || arguments.state_functions
         || arguments.libraries.is_some()
-        || arguments.output.time.is_some()
+        || arguments.build.time.is_some()
     {
         bail!(
             "--build, --time, --arch, --multiprocessors, --device, --no-fusion, --state-functions, and --libraries apply to --target cuda"
@@ -468,7 +474,7 @@ fn export_onnx(arguments: &ExportArguments) -> Result<()> {
             rewritten.nodes_after,
             rewritten.nodes_before
         );
-        if arguments.output.check {
+        if arguments.build.check {
             for check in check_rewrite(file, output, &shapes)? {
                 println!("checked in Singe's importer, against the original file: {check}");
             }
@@ -476,7 +482,7 @@ fn export_onnx(arguments: &ExportArguments) -> Result<()> {
         return Ok(());
     }
 
-    if arguments.output.check || !arguments.dims.is_empty() {
+    if arguments.build.check || !arguments.dims.is_empty() {
         bail!(
             "--check and --dim apply to --target onnx with --file; fix a model's export shape with --input"
         );
@@ -559,10 +565,10 @@ fn export_cuda(arguments: &ExportArguments) -> Result<()> {
             WeightsFile::Omitted
         },
         tuning: arguments.tune.config().get_enabled()?,
-        timed_runs: arguments.output.time,
-        build: if arguments.output.check {
+        timed_runs: arguments.build.time,
+        build: if arguments.build.check {
             Build::Check
-        } else if arguments.output.build || arguments.output.time.is_some() {
+        } else if arguments.build.build || arguments.build.time.is_some() {
             Build::Library
         } else {
             Build::Write
@@ -579,7 +585,7 @@ fn export_cuda(arguments: &ExportArguments) -> Result<()> {
             );
         }
 
-        if arguments.output.check {
+        if arguments.build.check {
             bail!("--check runs the program on the local GPU, which cannot run {architecture}");
         }
     }
@@ -596,7 +602,7 @@ fn export_cuda(arguments: &ExportArguments) -> Result<()> {
                     | Task::ImageTextToText
                     | Task::ImageToImage
             ) {
-                return export_loop(arguments, &source, task, options);
+                return export_loop(arguments, name, task, options);
             }
 
             ExportInput::Snapshot { name, task }
@@ -610,10 +616,13 @@ fn export_cuda(arguments: &ExportArguments) -> Result<()> {
     prepare_output(arguments)?;
     let output = &arguments.output.directory;
     let exported = match input {
-        ExportInput::Snapshot { name, task } => {
-            let data_type = arguments.data_type.map_or(DataType::F32, data_type);
-            export_snapshot(name, task, data_type, output, &options)?
-        }
+        ExportInput::Snapshot { name, task } => export_snapshot(
+            name,
+            task,
+            arguments.data_type.map(data_type),
+            output,
+            &options,
+        )?,
         ExportInput::File(file) => export_file(file, output, &options)?,
     };
     report(arguments, &exported);
@@ -621,28 +630,32 @@ fn export_cuda(arguments: &ExportArguments) -> Result<()> {
 }
 
 fn report(arguments: &ExportArguments, exported: &FileExported) {
-    let manifest = &exported.manifest;
+    report_manifest(arguments, &exported.manifest);
+    print_findings(arguments, exported.records.as_ref(), &exported.checks);
+    if let Some(timing) = &exported.timing {
+        println!("{timing}");
+    }
+}
+
+fn report_manifest(arguments: &ExportArguments, manifest: &ExportManifest) {
     let steps = manifest
         .steps
         .iter()
         .map(|step| step.name.as_str())
         .collect::<Vec<_>>();
     println!(
-        "wrote {} program for {} {} to {}: steps {}",
+        "wrote {} {} for {} {} to {}: steps {}",
         if manifest.tuned {
             "a tuned"
         } else {
             "an untuned"
         },
+        manifest.kind,
         manifest.architecture,
         gpu_size(manifest.multiprocessors),
         arguments.output.directory.display(),
         steps.join(", ")
     );
-    print_findings(arguments, exported.records.as_ref(), &exported.checks);
-    if let Some(timing) = &exported.timing {
-        println!("{timing}");
-    }
 }
 
 fn gpu_size(multiprocessors: Option<u32>) -> String {
@@ -670,7 +683,7 @@ fn print_findings(
 
 fn export_loop(
     arguments: &ExportArguments,
-    source: &Source,
+    name: &str,
     task: Task,
     file: FileExport,
 ) -> Result<()> {
@@ -701,17 +714,14 @@ fn export_loop(
     options.weights = file.weights;
     options.tuning = file.tuning;
     options.check = file.build == Build::Check;
-    if let Some(choice) = arguments.data_type {
-        options.data_type = data_type(choice);
-    }
-
+    options.data_type = arguments.data_type.map(data_type);
     let generation = &arguments.generation;
     if let Some(capacity) = generation.capacity {
         options.capacity = capacity;
     }
 
     if let Some(rows) = generation.rows {
-        options.rows = rows;
+        options.rows = Some(rows);
     }
 
     if let Some(rows) = generation.prompt_rows {
@@ -726,7 +736,10 @@ fn export_loop(
         options.image_size = size;
     }
 
-    options.image_patches = generation.image_patches;
+    if let Some(patches) = generation.image_patches {
+        options.image_patches = patches;
+    }
+
     if generation.temperature.is_some() || generation.top_k.is_some() || generation.top_p.is_some()
     {
         options.sampling = Some(
@@ -739,9 +752,9 @@ fn export_loop(
 
     prepare_output(arguments)?;
     let output = &arguments.output.directory;
-    let exported = cuda_export::export(source, task, output, &options)?;
+    let exported = cuda_export::export(name, task, output, &options)?;
     if file.build != Build::Write {
-        match exported.kind {
+        match exported.manifest.kind {
             ExportKind::Generator => {
                 build_written_loop(output)?;
             }
@@ -755,17 +768,7 @@ fn export_loop(
         }
     }
 
-    println!(
-        "wrote {} {:?} program for {} to {}",
-        if exported.records.is_some() {
-            "a tuned"
-        } else {
-            "an untuned"
-        },
-        exported.kind,
-        task.id(),
-        output.display()
-    );
+    report_manifest(arguments, &exported.manifest);
     print_findings(arguments, exported.records.as_ref(), &exported.checks);
     Ok(())
 }

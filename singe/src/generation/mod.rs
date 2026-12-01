@@ -9,6 +9,7 @@ mod constraint;
 mod decoder;
 mod reading;
 mod speculative;
+pub mod step_inputs;
 
 pub use self::{
     batch::{FailedSequence, GeneratedToken, RunningBatch, TokenLogprobs},

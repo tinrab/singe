@@ -35,6 +35,8 @@ use singe_cutensor::error::Error as CutensorError;
 use singe_kernel::error::Error as KernelError;
 use thiserror::Error;
 
+#[cfg(feature = "cuda")]
+use crate::backend::cuda::export::compiled::ProgramError;
 use crate::{data_type::DataType, device::Device};
 
 /// Crate-wide result type.
@@ -394,6 +396,17 @@ pub enum Error {
     /// A generated kernel failed.
     #[error("generated kernel failed")]
     Kernel(#[from] KernelError),
+
+    #[cfg(feature = "cuda")]
+    #[error(transparent)]
+    Program(Box<ProgramError>),
+}
+
+#[cfg(feature = "cuda")]
+impl From<ProgramError> for Error {
+    fn from(error: ProgramError) -> Self {
+        Self::Program(Box::new(error))
+    }
 }
 
 // Errors of the libraries behind `CompileError` and `CheckpointError` convert through them, so `?` reaches the crate error directly.

@@ -414,7 +414,7 @@ impl<'a> Measurer<'a> {
             CandidateFailure::from_error(FailureStage::Run, error)
         };
         let started = Instant::now();
-        let instance = compiled.instance_with_table(&files.library_table);
+        let instance = compiled.instance_with_table(self.device, &files.library_table);
         self.spent.create_ns += nanoseconds(started.elapsed());
         // A program fails to start when a library refuses what its records had it run, which is how a candidate learns that one is refused.
         let instance = match instance {

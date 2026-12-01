@@ -7,6 +7,7 @@
 // `--seed N` starts the draws of a program that samples, zero if it is not given: each sequence draws from its own stream, whose seed the loop draws from N as `RunningBatch` draws one from its generator.
 // Each decoding step replays as a CUDA graph after its first run, unless `--stream` asks for every step to launch on the stream; `--time` says how long the steps took.
 // A model with an encode step reads SOURCE, a file of its input's bytes, encodes it once, and then decodes one prompt.
+// One whose encode step reads an image takes `--image FILE` instead, a binary PPM (P6) it prepares as the model's processor does; without it, the prompt's image token stands for no rows.
 // `@prefix@_generate --encode [--raw] (PROMPT... | --prompts FILE)` prints each prompt's tokens on a line, and generates nothing.
 #include <cuda_fp16.h>
 #include <cuda_runtime.h>
@@ -18,6 +19,7 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <cmath>
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
@@ -111,14 +113,18 @@ static std::vector<char> read_file(const char* path, unsigned long long bytes, b
 @graph_replay_code@
 @tokenizer_code@
 @prompt_code@
+@image_code@
 @paged_step_code@
 int main(int argc, char** argv) {
     int argument = 1;
     long long seed = 0;
+    const char* image_path = nullptr;
     bool print_ids = false, raw = false, read_tokens = false, encode_only = false, on_stream = false, timed = false;
     for (; argument < argc && strncmp(argv[argument], "--", 2) == 0 && strcmp(argv[argument], "--prompts") != 0; ++argument) {
         if (strcmp(argv[argument], "--seed") == 0 && argument + 1 < argc) {
             seed = strtoll(argv[++argument], nullptr, 10);
+        } else if (strcmp(argv[argument], "--image") == 0 && argument + 1 < argc) {
+            image_path = argv[++argument];
         } else if (strcmp(argv[argument], "--ids") == 0) {
             print_ids = true;
         } else if (strcmp(argv[argument], "--raw") == 0) {
@@ -134,6 +140,10 @@ int main(int argc, char** argv) {
         } else {
             break;
         }
+    }
+    if (image_path != nullptr && !@reads_images@) {
+        fprintf(stderr, "this loop reads no image\n");
+        return 2;
     }
     const bool has_tokenizer = tokenizer_path[0] != '\0';
     const Tokenizer tokenizer = has_tokenizer ? load_tokenizer() : Tokenizer();

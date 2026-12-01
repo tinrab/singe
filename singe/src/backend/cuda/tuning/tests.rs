@@ -802,7 +802,7 @@ fn check_library_choices(
             .join(format!("literal-{}-{provider:?}", process::id())),
     )
     .unwrap();
-    literal.instance().unwrap();
+    literal.instance(DEVICE).unwrap();
     let (refused_program, _) = export(&refused, false);
     let refused_program = CompiledProgram::create_in(
         &refused_program,
@@ -811,7 +811,7 @@ fn check_library_choices(
             .join(format!("refused-{}-{provider:?}", process::id())),
     )
     .unwrap();
-    let error = refused_program.instance().err().unwrap();
+    let error = refused_program.instance(DEVICE).err().unwrap();
     assert!(error.is_refusal(), "{provider:?} {error}");
     assert!(
         error.to_string().contains("refused") || error.to_string().contains("AlgoCheck"),

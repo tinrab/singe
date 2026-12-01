@@ -1,0 +1,26 @@
+    if (image_path != nullptr) {
+        if (prompts.size() != 1 || prompts[0].placeholder < 0) {
+            fprintf(stderr, "an image goes with one prompt that holds the image token\n");
+            return 2;
+        }
+        const PreparedImage image = prepare_image(read_ppm(image_path));
+        const size_t bytes = image.patches.size() * sizeof(float);
+        if (bytes > @patch_bytes@ULL) {
+            fprintf(stderr, "%s cuts into %lld patches, more than the export reads\n", image_path, static_cast<long long>(image.grid[0] * image.grid[1]));
+            return 2;
+        }
+        check_cuda(cudaMemcpy(buffer_@patches@, image.patches.data(), bytes, cudaMemcpyHostToDevice), "cudaMemcpy");
+        upload(buffer_@grid@, std::vector<int64_t>{image.grid[0], image.grid[1]});
+        upload(buffer_@position@, std::vector<int64_t>{static_cast<int64_t>(prompts[0].placeholder_at)});
+        check(@run@(state, &encode_inputs, &encode_outputs, nullptr), "@run@");
+        unsigned int word = 0;
+        check(@finish@(state, nullptr, &word), "@finish@");
+        if (word != 0) {
+            fprintf(stderr, "a checking kernel reported %u\n", word);
+            return 1;
+        }
+        check_cuda(cudaMemcpy(&placeholder_rows, buffer_@rows@, sizeof(placeholder_rows), cudaMemcpyDeviceToHost), "cudaMemcpy");
+    } else {
+        // A prompt without an image skips the encode step, and its image token stands for no rows.
+        placeholder_rows = 0;
+    }

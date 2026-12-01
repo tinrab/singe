@@ -199,6 +199,7 @@ fn test_an_exported_loop_generates_what_a_running_batch_generates() {
             layout: step.layout,
             stop_tokens: generation.stop_tokens,
             tokenizer: None,
+            image: None,
         })
         .export_steps(&[("decode", &step.graph), ("prompt", &prompt.graph)])
         .unwrap();

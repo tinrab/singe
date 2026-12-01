@@ -94,7 +94,7 @@ fn check(
         })
         .collect::<Vec<_>>();
     // A second run reuses everything the first set up.
-    let instance = compiled.instance().unwrap();
+    let instance = compiled.instance(Device::Cuda(0)).unwrap();
     let outputs = instance.run(&names, 2).unwrap();
     assert_eq!(outputs.len(), eager.len(), "{name}");
     for (actual, expected) in outputs.iter().zip(&eager) {
@@ -185,7 +185,11 @@ fn test_programs_write_a_written_input_where_it_is() {
         })
         .collect::<Vec<_>>();
     // The same slots written again leave the same values, so a second run still matches.
-    let outputs = compiled.instance().unwrap().run(&operands, 2).unwrap();
+    let outputs = compiled
+        .instance(Device::Cuda(0))
+        .unwrap()
+        .run(&operands, 2)
+        .unwrap();
     assert_close(&outputs[0], &eager[0], 1e-6, "output");
     assert_close(&caller_cache, &capture_cache, 1e-6, "cache");
     assert_close(&caller_count, &capture_count, 1e-6, "count");
@@ -488,7 +492,7 @@ fn test_programs_advance_generators_across_runs() {
         .unwrap();
     assert!(program.inputs.iter().all(|input| input.name != name));
     let compiled = compile_program(&program, "random");
-    let instance = compiled.instance().unwrap();
+    let instance = compiled.instance(Device::Cuda(0)).unwrap();
     instance.set_generator(&name, 11, 0).unwrap();
     let expected = Generator::new(11);
     for run in 0..3 {
@@ -572,7 +576,7 @@ fn test_programs_read_and_replace_their_tensors() {
     assert_eq!(kind("linear_weight"), Some(StateKind::Initializer));
     assert_eq!(kind("scale"), Some(StateKind::Constant));
     let compiled = compile_program(&program, "state");
-    let instance = compiled.instance().unwrap();
+    let instance = compiled.instance(Device::Cuda(0)).unwrap();
     assert_close(
         &instance.get("linear_weight").unwrap(),
         &weight,
@@ -723,7 +727,7 @@ fn test_dependent_launch_is_safe_because_a_kernel_waits() {
         }
 
         let compiled = CompiledProgram::create_from_written(&program, directory).unwrap();
-        let instance = compiled.instance().unwrap();
+        let instance = compiled.instance(Device::Cuda(0)).unwrap();
         (0..40)
             .filter(|run| {
                 let (inputs, expected) = &runs[run % 2];
@@ -794,7 +798,7 @@ fn test_programs_keep_what_a_graph_writes_to_its_buffers() {
         .export(&graph)
         .unwrap();
     let compiled = compile_program(&program, "buffers");
-    let instance = compiled.instance().unwrap();
+    let instance = compiled.instance(Device::Cuda(0)).unwrap();
     // Capture ran the write once, so the exported value already holds it.
     let zeros = Tensor::zeroed_on(device, DataType::F32, Shape::create([4]).unwrap()).unwrap();
     instance.set("total", &zeros).unwrap();

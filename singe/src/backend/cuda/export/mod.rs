@@ -17,9 +17,9 @@ use self::builder::build_program;
 pub use self::{
     program::{
         Activation, BufferId, BufferKind, BufferView, CharacterClassTable, Composition,
-        CudaProgram, CudaProgramSet, Decoding, GemmOperand, Library, LibraryCall, LoopEncoder,
-        LoopToken, LoopTokenizer, OperationProvider, ProgramBuffer, ProgramEntry, ProgramState,
-        ProgramStep, ProgramValue, RowCount, StateKind, StepProvider,
+        CudaProgram, CudaProgramSet, Decoding, GemmOperand, ImagePreparation, Library, LibraryCall,
+        LoopEncoder, LoopToken, LoopTokenizer, OperationProvider, ProgramBuffer, ProgramEntry,
+        ProgramState, ProgramStep, ProgramValue, RowCount, StateKind, StepProvider,
     },
     writer::{ProgramArtifact, set::ProgramSetArtifact},
 };

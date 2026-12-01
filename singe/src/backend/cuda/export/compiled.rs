@@ -30,7 +30,7 @@ use crate::{
                 CONFIGURATION_REFUSED, CUBLAS_BASE, LIBRARY_FILE, LIBRARY_VERSION, ProgramArtifact,
             },
         },
-        runtime::runtime_for_device,
+        runtime::{CudaRuntime, runtime_for_device},
         tensor_region::CudaTensorSource,
     },
     data_type::DataType,
@@ -59,6 +59,12 @@ pub enum ProgramError {
         name: String,
         expected: String,
         found: String,
+    },
+    #[error("a program built for {target}, which {device}, an {architecture} device, does not run")]
+    Architecture {
+        target: GpuArchitecture,
+        device: Device,
+        architecture: GpuArchitecture,
     },
     #[error("nvcc failed in {directory}:\n{output}")]
     Compiler { directory: PathBuf, output: String },
@@ -146,10 +152,9 @@ pub struct CompiledProgram {
     built: Arc<Built>,
 }
 
-const PROGRAM_DEVICE: Device = Device::Cuda(0);
-
 struct Built {
     steps: Vec<ProgramInterface>,
+    target: GpuArchitecture,
     library: Library,
     weights: Arc<Vec<u8>>,
     directory: PathBuf,
@@ -634,6 +639,7 @@ impl CompiledProgram {
         Ok(Self {
             built: Arc::new(Built {
                 steps: vec![ProgramInterface::of(program)],
+                target: program.target,
                 library,
                 weights,
                 directory,
@@ -718,6 +724,12 @@ impl CompiledProgram {
         }
 
         let weights = read_weights(&directory, &manifest, weights)?;
+        let (_, first) = steps
+            .first()
+            .ok_or_else(|| Error::invalid_argument("program steps"))?;
+        let target = manifest_text(first, "target")?
+            .parse()
+            .map_err(Error::from)?;
         let steps = steps
             .into_iter()
             .map(|(name, step)| ProgramInterface::read(name, &step))
@@ -727,6 +739,7 @@ impl CompiledProgram {
         Ok(Self {
             built: Arc::new(Built {
                 steps,
+                target,
                 library,
                 weights,
                 directory,
@@ -735,22 +748,38 @@ impl CompiledProgram {
         })
     }
 
-    // Creates the program's state with its exported values.
+    // Creates the program's state on `device` with its exported values.
     //
     // # Errors
     //
-    // Returns the status `create` or `load_weights` reports.
-    pub fn instance(&self) -> Result<ProgramInstance, ProgramError> {
-        self.instance_with_table(&[])
+    // Returns an error if `device` is not of the architecture the program was built for, or the status `create` or `load_weights` reports.
+    pub fn instance(&self, device: Device) -> Result<ProgramInstance, ProgramError> {
+        self.instance_with_table(device, &[])
     }
 
     // As `instance`, for a program written to read its forced library configurations from a table, which this one holds.
     //
     // # Errors
     //
-    // Returns the status `create` or `load_weights` reports.
-    pub fn instance_with_table(&self, table: &[i64]) -> Result<ProgramInstance, ProgramError> {
+    // Returns an error if `device` is not of the architecture the program was built for, or the status `create` or `load_weights` reports.
+    pub fn instance_with_table(
+        &self,
+        device: Device,
+        table: &[i64],
+    ) -> Result<ProgramInstance, ProgramError> {
         let built = &self.built;
+        let runtime = runtime_for_device(device)?;
+        let architecture = runtime.architecture();
+        if architecture.compute_capability() != built.target.compute_capability() {
+            return Err(ProgramError::Architecture {
+                target: built.target,
+                device,
+                architecture,
+            });
+        }
+
+        // The program allocates and launches through the CUDA runtime, which works in the calling thread's current context.
+        runtime.context().bind().map_err(Error::from)?;
         let mut state = ptr::null_mut();
         // SAFETY: these functions have these signatures in the generated header, and the weights and table outlive the calls that read them.
         unsafe {
@@ -769,6 +798,8 @@ impl CompiledProgram {
 
             let instance = ProgramInstance {
                 program: Arc::clone(built),
+                runtime,
+                device,
                 state,
             };
             let load = built.library.get::<LoadWeights>(b"model_load_weights")?;
@@ -780,13 +811,18 @@ impl CompiledProgram {
         }
     }
 
-    // Runs a new instance `runs` times on `inputs`, in the header's order, and returns what the last run wrote.
+    // Runs a new instance on `device` `runs` times on `inputs`, in the header's order, and returns what the last run wrote.
     //
     // # Errors
     //
-    // Returns the status any entry point or checking kernel reports.
-    pub fn run(&self, inputs: &[Tensor], runs: usize) -> Result<Vec<Tensor>, ProgramError> {
-        self.instance()?.run(inputs, runs)
+    // Returns an error if `device` cannot run the program, or the status any entry point or checking kernel reports.
+    pub fn run(
+        &self,
+        device: Device,
+        inputs: &[Tensor],
+        runs: usize,
+    ) -> Result<Vec<Tensor>, ProgramError> {
+        self.instance(device)?.run(inputs, runs)
     }
 
     #[must_use]
@@ -847,10 +883,23 @@ fn origin(tensor: &Tensor) -> *mut c_void {
 // A program's state, destroyed on drop.
 pub struct ProgramInstance {
     program: Arc<Built>,
+    runtime: Arc<CudaRuntime>,
+    device: Device,
     state: *mut c_void,
 }
 
 impl ProgramInstance {
+    #[must_use]
+    pub const fn device(&self) -> Device {
+        self.device
+    }
+
+    // A thread may run any instance, so each call makes the instance's context current first.
+    fn bind(&self) -> Result<(), ProgramError> {
+        self.runtime.context().bind().map_err(Error::from)?;
+        Ok(())
+    }
+
     fn check_inputs(&self, step: usize, inputs: &[Tensor]) -> Result<(), ProgramError> {
         // The program reads each input at the address and layout its manifest gives, so a tensor of another count, type, layout, or device would be read out of bounds.
         let declared = &self.program.steps[step].inputs;
@@ -865,11 +914,11 @@ impl ProgramInstance {
             let layout = Layout::from_tensor(input);
             if input.data_type() != value.data_type
                 || layout != value.layout
-                || input.device() != PROGRAM_DEVICE
+                || input.device() != self.device
             {
                 return Err(ProgramError::Input {
                     name: value.graph_name.clone(),
-                    expected: describe_tensor(value.data_type, &value.layout, PROGRAM_DEVICE),
+                    expected: describe_tensor(value.data_type, &value.layout, self.device),
                     found: describe_tensor(input.data_type(), &layout, input.device()),
                 });
             }
@@ -883,7 +932,7 @@ impl ProgramInstance {
             .iter()
             .map(|output| {
                 Ok(Tensor::zeroed_on(
-                    PROGRAM_DEVICE,
+                    self.device,
                     output.data_type,
                     output.layout.shape(),
                 )?)
@@ -904,6 +953,7 @@ impl ProgramInstance {
         self.check_inputs(0, inputs)?;
         let compiled = &self.program;
         let outputs = self.output_buffers(0)?;
+        self.bind()?;
         let input_pointers = inputs.iter().map(origin).collect::<Vec<_>>();
         let output_pointers = outputs.iter().map(origin).collect::<Vec<_>>();
         let mut times = Vec::with_capacity(runs);
@@ -979,7 +1029,7 @@ impl ProgramInstance {
             .iter()
             .find(|state| state.name == name)
             .ok_or_else(|| Error::missing_input("program state tensor"))?;
-        let values = Tensor::zeroed_on(PROGRAM_DEVICE, state.data_type, state.layout.shape())?;
+        let values = Tensor::zeroed_on(self.device, state.data_type, state.layout.shape())?;
         self.access(&format!("model_get_{name}"), origin(&values))?;
         Ok(values)
     }
@@ -998,6 +1048,7 @@ impl ProgramInstance {
     }
 
     fn access(&self, symbol: &str, values: *mut c_void) -> Result<(), ProgramError> {
+        self.bind()?;
         // SAFETY: the program declares this function with this signature, up to the type its pointers name, and copies only what the state tensor holds.
         let status = unsafe {
             let function = self.program.library.get::<Accessor>(symbol.as_bytes())?;
@@ -1047,6 +1098,7 @@ impl ProgramInstance {
         self.check_inputs(step, inputs)?;
         let compiled = &self.program;
         let outputs = self.output_buffers(step)?;
+        self.bind()?;
         let input_pointers = inputs.iter().map(origin).collect::<Vec<_>>();
         let output_pointers = outputs.iter().map(origin).collect::<Vec<_>>();
         let (run_name, finish_name) = (
@@ -1092,12 +1144,17 @@ impl ProgramInstance {
     }
 }
 
-// SAFETY: the state is host memory the program allocated and `Drop` frees, and its CUDA resources belong to the device's primary context, which any thread may use.
+// SAFETY: the state is host memory the program allocated and `Drop` frees, and its CUDA resources belong to its device's primary context, which every call into the program binds first.
 unsafe impl Send for ProgramInstance {}
 
 impl Drop for ProgramInstance {
     fn drop(&mut self) {
-        // SAFETY: the state came from this library's `create`, and nothing uses it after this.
+        // The program frees its CUDA resources in the current context, so a state whose context cannot be bound is leaked rather than freed in another.
+        if self.bind().is_err() {
+            return;
+        }
+
+        // SAFETY: the state came from this library's `create`, its context is current, and nothing uses it after this.
         unsafe {
             if let Ok(destroy) = self.program.library.get::<Destroy>(b"model_destroy") {
                 destroy(self.state);

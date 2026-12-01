@@ -7,6 +7,7 @@ use std::{
     collections::HashMap,
     io,
     panic::{self, AssertUnwindSafe},
+    path::{Path, PathBuf},
     thread,
 };
 
@@ -23,6 +24,8 @@ use singe::{
     generation::PenaltySet,
     tensor::SamplingOptions,
 };
+#[cfg(feature = "cuda_13_4")]
+use singe_model::function::generator::ProgramDecoder;
 use singe_model::task::text::text_generation::TextGenerationPipeline;
 use tokio::sync::{
     mpsc::{self, error::TrySendError},
@@ -44,6 +47,10 @@ pub trait TextModel: 'static {
         options: DecoderOptions,
         compile: bool,
     ) -> singe_model::Result<Box<dyn Decoder>>;
+
+    fn has_fixed_cache(&self) -> bool {
+        false
+    }
 }
 
 impl TextModel for TextGenerationPipeline {
@@ -54,6 +61,60 @@ impl TextModel for TextGenerationPipeline {
     ) -> singe_model::Result<Box<dyn Decoder>> {
         Self::decoder(self, options, compile)
     }
+}
+
+#[derive(Debug, Clone)]
+pub struct ProgramModel {
+    directory: PathBuf,
+    device: Device,
+}
+
+impl ProgramModel {
+    #[must_use]
+    pub const fn new(directory: PathBuf, device: Device) -> Self {
+        Self { directory, device }
+    }
+}
+
+impl TextModel for ProgramModel {
+    fn decoder(
+        &self,
+        options: DecoderOptions,
+        _compile: bool,
+    ) -> singe_model::Result<Box<dyn Decoder>> {
+        open_generator(&self.directory, self.device, options.sequences)
+    }
+
+    fn has_fixed_cache(&self) -> bool {
+        true
+    }
+}
+
+#[cfg(feature = "cuda_13_4")]
+fn open_generator(
+    directory: &Path,
+    device: Device,
+    sequences: usize,
+) -> singe_model::Result<Box<dyn Decoder>> {
+    let decoder = ProgramDecoder::open(directory, None, device)?;
+    if decoder.sequences() != sequences {
+        return Err(singe_model::Error::invalid(format!(
+            "a generator of {} rows, where the engine runs {sequences}",
+            decoder.sequences()
+        )));
+    }
+    Ok(Box::new(decoder))
+}
+
+#[cfg(not(feature = "cuda_13_4"))]
+fn open_generator(
+    _directory: &Path,
+    _device: Device,
+    _sequences: usize,
+) -> singe_model::Result<Box<dyn Decoder>> {
+    Err(singe_model::Error::unsupported(
+        "serving an exported generator in a build without CUDA",
+    ))
 }
 
 /// How a [`TextEngine`] runs its model.
@@ -454,12 +515,16 @@ fn run<M: TextModel>(
     )
     .with_page_size(to_i64(options.page_size, "page size")?)
     .with_shared_prefixes();
-    let budget = cache_budget(
-        model,
-        device,
-        decoder_options.with_cache_tokens(to_i64(longest, "cache tokens")?),
-        &options,
-    )?;
+    let budget = if model.has_fixed_cache() {
+        None
+    } else {
+        cache_budget(
+            model,
+            device,
+            decoder_options.with_cache_tokens(to_i64(longest, "cache tokens")?),
+            &options,
+        )?
+    };
     let wanted = options
         .cache_tokens
         .unwrap_or(longest * options.max_num_seqs);

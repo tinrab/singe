@@ -307,26 +307,26 @@ pub(crate) fn vision_rules() -> RuleSet {
     RuleSet::new()
         .rename_each(
             "model.visual",
-            "",
+            "vision",
             &[
                 ("patch_embed.proj", "embeddings.patches"),
                 ("pos_embed", "embeddings.positions"),
             ],
         )
-        .rename(&join(blocks, "norm1"), "blocks.*.attention_norm")
+        .rename(&join(blocks, "norm1"), "vision.blocks.*.attention_norm")
         // One weight and one bias hold every head's queries, then keys, then values.
         .split(
             &join(blocks, "attn.qkv"),
             0,
             &[
-                "blocks.*.attention.query",
-                "blocks.*.attention.key",
-                "blocks.*.attention.value",
+                "vision.blocks.*.attention.query",
+                "vision.blocks.*.attention.key",
+                "vision.blocks.*.attention.value",
             ],
         )
         .rename_each(
             blocks,
-            "blocks.*",
+            "vision.blocks.*",
             &[
                 ("attn.proj", "attention.output"),
                 ("norm2", "feed_forward_norm"),
@@ -336,7 +336,7 @@ pub(crate) fn vision_rules() -> RuleSet {
         )
         .rename_each(
             "model.visual.merger",
-            "merger",
+            "vision.merger",
             &[
                 ("norm", "norm"),
                 ("linear_fc1", "up"),
