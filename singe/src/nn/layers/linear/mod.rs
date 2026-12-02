@@ -205,6 +205,14 @@ impl Linear {
     }
 
     #[must_use]
+    pub const fn into_partial(mut self) -> Self {
+        if matches!(self.parallel, Some(LinearParallel::Reduce(_))) {
+            self.parallel = None;
+        }
+        self
+    }
+
+    #[must_use]
     pub const fn weight(&self) -> &LinearWeight {
         &self.weight
     }

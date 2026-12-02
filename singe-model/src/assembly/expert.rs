@@ -5,7 +5,9 @@
 use serde::{Deserialize, Serialize};
 use singe::{
     Result as SingeResult,
-    nn::{Activation, MixtureOfExperts, MoeLayers, MoeRouting, StatePiece, TensorSource},
+    nn::{
+        Activation, ExpertPart, MixtureOfExperts, MoeLayers, MoeRouting, StatePiece, TensorSource,
+    },
 };
 
 use crate::{
@@ -51,12 +53,17 @@ pub fn mixture_of_experts(
         shared_inner,
         routing,
     } = *config;
+    let experts = schema.part(count, "experts")?;
+    let split = schema.rank().filter(|_| !experts.is_whole());
     let mut feed_forward = schema.scope("feed_forward");
     let router = feed_forward.parameter("router.weight", [count, width])?;
-    let gate_up = feed_forward.parameter("experts.gate_up", [count, 2 * inner, width])?;
-    let down = feed_forward.parameter("experts.down", [count, width, inner])?;
-    let shared =
-        feed_forward.gated_mlp("shared", [width, shared_inner, width], activation, false)?;
+    let gate_up =
+        feed_forward.split_parameter("experts.gate_up", [count, 2 * inner, width], 0, experts)?;
+    let down = feed_forward.split_parameter("experts.down", [count, width, inner], 0, experts)?;
+    // A split shared expert's sum is reduced with the routed experts', in the layer's one all-reduce.
+    let shared = feed_forward
+        .gated_mlp("shared", [width, shared_inner, width], activation, false)?
+        .into_partial();
     let (shared_gate, routing) = match routing {
         ExpertRouting::Softmax { shared_gate, scale } => (
             if shared_gate {
@@ -86,7 +93,7 @@ pub fn mixture_of_experts(
             },
         ),
     };
-    Ok(MixtureOfExperts::new(
+    let layer = MixtureOfExperts::new(
         MoeLayers {
             router,
             gate_up,
@@ -95,7 +102,15 @@ pub fn mixture_of_experts(
             shared_gate,
         },
         routing,
-    ))
+    );
+    Ok(match split {
+        Some(rank) => layer.with_part(ExpertPart {
+            group: rank.group,
+            start: experts.start,
+            length: experts.length,
+        }),
+        None => layer,
+    })
 }
 
 /// Imports experts stored one by one (`mlp.experts.E.gate_proj`) or packed as `transformers` 5 holds them (`mlp.experts.gate_up_proj`), of a decoder under `model` whose experts are `inner` wide.

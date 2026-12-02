@@ -127,7 +127,7 @@ pub struct ModelConfig {
     #[serde(default)]
     pub experts: ExpertPlacement,
     /// `cuda`, `cuda:N`, or `cpu`, `cuda:0` by default.
-    /// A text generator also takes several `cuda:N` separated by commas, such as `cuda:0,cuda:1`, which its model splits over, each device holding a share of its weights and cache.
+    /// A text generator also takes several `cuda:N` separated by commas, such as `cuda:0,cuda:1`, which its model splits over, each device holding a share of its weights, as `LoadOptions::devices` describes.
     /// Every device holds the same share, so `gpu_memory_utilization` and `cache_tokens` apply to each.
     #[serde(default = "default_device")]
     pub device: String,

@@ -34,7 +34,9 @@ pub use self::{
         PatchEmbedding,
     },
     embedding::{Embedding, PatchTokens, TokenEmbeddings, VocabularyPart},
-    feed_forward::{DecoderFeedForward, GatedMlp, MixtureOfExperts, Mlp, MoeLayers, MoeRouting},
+    feed_forward::{
+        DecoderFeedForward, ExpertPart, GatedMlp, MixtureOfExperts, Mlp, MoeLayers, MoeRouting,
+    },
     heads::{Pooling, PoolingInput, PoolingMode},
     linear::{
         BitLinear, Flatten, GgmlWeight, Linear, LinearParallel, LinearWeight, QuantizedWeight,

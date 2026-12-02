@@ -401,8 +401,11 @@ impl Slots {
         let clock = self.clock;
         self.tokens[layer] += tokens;
         let count = self.slot_of[layer].len();
+        // An expert one past the layer's last is another rank's, which runs in no slot.
+        let remote = to_i64(count, "expert count")?;
         let mut distinct = chosen
             .iter()
+            .filter(|&&expert| expert != remote)
             .map(|&expert| {
                 usize::try_from(expert)
                     .ok()
@@ -461,9 +464,14 @@ impl Slots {
             }
         }
 
+        let slots = to_i64(self.chosen_at.len(), "slot count")?;
         let assigned = chosen
             .iter()
             .map(|&expert| {
+                if expert == remote {
+                    return Ok(slots);
+                }
+
                 let slot = usize::try_from(expert)
                     .ok()
                     .and_then(|expert| self.slot_of[layer][expert])

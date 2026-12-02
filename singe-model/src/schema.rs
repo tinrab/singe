@@ -124,6 +124,15 @@ impl Schema<'_> {
         }
     }
 
+    pub fn whole(&mut self) -> Schema<'_> {
+        Schema {
+            scope: self.scope.reborrow(),
+            data_type: self.data_type,
+            quantization: self.quantization.clone(),
+            rank: None,
+        }
+    }
+
     #[must_use]
     pub const fn rank(&self) -> Option<Rank> {
         self.rank

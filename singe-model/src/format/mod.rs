@@ -18,7 +18,7 @@ use singe::{
     Device,
     nn::{
         Checkpoint, CheckpointOptions, ExpertCache, ExpertFiles, ExpertSource, FileTensor,
-        LoadPlan, Model, ModelState, StatePiece, TensorSource,
+        LoadPlan, Model, ModelState, StatePiece, StateSlice, TensorSource,
     },
 };
 
@@ -29,6 +29,7 @@ use crate::{
     head::Head,
     quantization::{self, StoredQuantization},
     source::{ExpertPlacement, Format, LoadOptions, Source},
+    utility::to_usize,
 };
 
 const EXPERTS_GATE_UP: &str = ".experts.gate_up";
@@ -179,18 +180,12 @@ impl<'a> Loader<'a> {
     /// Loads part `part` of the model, whose layers and state `model` builds on metadata.
     /// A native directory stores each part under Singe's names in `{part}.flashpack` or `{part}.safetensors`, read in that order; another format's checkpoint goes through `rules`.
     pub fn load<L>(&mut self, part: &str, model: &Model<L>, rules: &RuleSet) -> Result<Model<L>> {
-        if let Some(rank) = self.options.rank {
-            if rank.count > 1 && model.state().slices().is_empty() {
-                return Err(Error::unsupported(format!(
-                    "{} models split over ranks",
-                    self.source.kind()
-                )));
-            }
-            if self.options.experts != ExpertPlacement::Device {
-                return Err(Error::unsupported(
-                    "experts off the device in a model split over ranks",
-                ));
-            }
+        if self.options.rank.is_some_and(|rank| rank.count > 1) && model.state().slices().is_empty()
+        {
+            return Err(Error::unsupported(format!(
+                "{} models split over ranks",
+                self.source.kind()
+            )));
         }
 
         let options = CheckpointOptions {
@@ -215,7 +210,7 @@ impl<'a> Loader<'a> {
             let checkpoint = Checkpoint::open([file])?;
             let plan = LoadPlan::identity(&checkpoint);
             if from_files {
-                files = expert_files(&checkpoint, &plan)?;
+                files = expert_files(&checkpoint, &plan, model.state().slices())?;
             }
             model.state().load_checkpoint(&checkpoint, &plan, options)?
         } else {
@@ -237,7 +232,7 @@ impl<'a> Loader<'a> {
             };
             let matched = matched.into_iter().map(str::to_owned).collect::<Vec<_>>();
             if from_files {
-                files = expert_files(checkpoint, &plan)?;
+                files = expert_files(checkpoint, &plan, model.state().slices())?;
             }
 
             let state = model.state().load_checkpoint(checkpoint, &plan, options)?;
@@ -391,6 +386,7 @@ fn experts_unread(name: &str) -> Option<Device> {
 fn expert_files(
     checkpoint: &Checkpoint<'_>,
     plan: &LoadPlan,
+    slices: &HashMap<String, StateSlice>,
 ) -> Result<HashMap<String, Vec<Vec<FileTensor>>>> {
     let mut files = HashMap::new();
     for target in plan
@@ -410,6 +406,19 @@ fn expert_files(
             _ => {
                 return Err(Error::unsupported(format!(
                     "reading `{target}` from the checkpoint, which derives it from what it stores"
+                )));
+            }
+        };
+        let experts = match slices.get(&target) {
+            None => experts,
+            Some(slice) if slice.axis == 0 => experts
+                .into_iter()
+                .skip(to_usize(slice.start, "first expert")?)
+                .take(to_usize(slice.length, "expert count")?)
+                .collect(),
+            Some(_) => {
+                return Err(Error::unsupported(format!(
+                    "`{target}` in its files split other than by expert"
                 )));
             }
         };

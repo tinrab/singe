@@ -231,7 +231,7 @@ impl ModelState {
         for (id, assembly) in mem::take(&mut loading.pieces) {
             let device = self.target_device(&assembly.name, options)?;
             let name = assembly.name.clone();
-            let tensor = self.sliced(&name, assembly.finish()?)?.to_device(device)?;
+            let tensor = assembly.finish()?.to_device(device)?;
             loading.insert(id, &name, tensor)?;
         }
         Ok(())
@@ -340,20 +340,61 @@ impl ModelState {
         let binding = &self.snapshot.schema.bindings[target];
         let data_type = binding.spec().data_type();
         accept_type(target, stored.data_type, data_type, options.convert)?;
-        let host = shard.tensor_as(stored, data_type)?;
-        let shape = &stored.shape;
-        let whole = self.stored_shape(target)?;
+        let sliced = binding.spec().shape().clone();
+        let padded = iter::repeat_n(
+            1,
+            sliced
+                .dimensions()
+                .len()
+                .saturating_sub(stored.shape.dimensions().len()),
+        )
+        .chain(stored.shape.dimensions().iter().copied())
+        .collect::<Vec<_>>();
+        let mut shape = padded.clone();
+        let mut origin = origin.to_vec();
+        // A sliced target assembles only its slice, so a piece outside it is never read, and one across its edge keeps the part inside.
+        let mut narrowed = None;
+        if let Some(slice) = self.slices().get(target).copied() {
+            let (Some(start), Some(&extent)) =
+                (origin.get(slice.axis).copied(), shape.get(slice.axis))
+            else {
+                return Err(Error::invalid_argument(format!(
+                    "checkpoint piece of `{target}` without its slice's axis"
+                )));
+            };
+            let low = start.max(slice.start);
+            let high = (start + extent).min(slice.start + slice.length);
+            if low >= high {
+                return Ok(());
+            }
+
+            if low != start || high != start + extent {
+                narrowed = Some((slice.axis, low - start, high - low));
+            }
+
+            origin[slice.axis] = low - slice.start;
+            shape[slice.axis] = high - low;
+        }
+
+        let mut host = shard.tensor_as(stored, data_type)?;
+        if let Some((axis, start, length)) = narrowed {
+            host = host
+                .reshape(padded)?
+                .narrow(to_i64(axis, "checkpoint slice axis")?, start, length)?
+                .contiguous()?;
+        }
+
         loading
             .pieces
             .entry(binding.id())
             .or_insert_with(|| PieceAssembly {
                 name: target.to_owned(),
                 data_type,
-                bytes: vec![0; whole.element_count() * data_type.size_bytes()],
-                shape: whole,
+                bytes: vec![0; sliced.element_count() * data_type.size_bytes()],
+                shape: sliced,
                 placed: Vec::new(),
             })
-            .place(origin, shape.dimensions(), &host.to_bytes()?)
+            .place(&origin, &shape, &host.to_bytes()?)
     }
 
     /// Reads the inputs of each derived target onto its device as they are stored, and keeps what its derivation makes of them.

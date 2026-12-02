@@ -1,5 +1,6 @@
 use crate::{
     data_type::DataType,
+    distributed::GroupId,
     error::Result,
     nn::{Activation, Layer, Linear, ModelState, StateKey, layers::linear::joined_forward},
     tensor::Tensor,
@@ -58,6 +59,14 @@ impl GatedMlp {
     pub const fn siblings(&self) -> [&Linear; 2] {
         [&self.gate, &self.up]
     }
+
+    #[must_use]
+    pub fn into_partial(self) -> Self {
+        Self {
+            down: self.down.into_partial(),
+            ..self
+        }
+    }
 }
 
 impl Layer for GatedMlp {
@@ -109,18 +118,52 @@ pub struct MoeLayers {
     pub shared_gate: Option<Box<Linear>>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ExpertPart {
+    pub group: GroupId,
+    pub start: i64,
+    pub length: i64,
+}
+
+impl ExpertPart {
+    fn local(self, experts: &Tensor) -> Result<Tensor> {
+        // An expert another rank holds maps to one past this part's last, which sorts after every group of `moe`, so it gives that expert's routes no rows.
+        let device = experts.device();
+        let data_type = experts.data_type();
+        let zero = Tensor::scalar(device, 0_i64)?.cast(data_type)?;
+        let length = Tensor::scalar(device, self.length)?.cast(data_type)?;
+        let local = experts.sub_scalar(self.start)?;
+        let inside = local
+            .greater_equal(&zero)?
+            .logical_and(&local.less(&length)?)?;
+        Tensor::where_select(&inside, &local, &length)
+    }
+}
+
 // A mixture-of-experts layer over `[T, H]` tokens, whose experts' gates are SiLU.
 // Each token goes through the experts a router chooses for it, weighted, and through a shared expert.
+// Split over ranks, each rank runs every token through its part of the experts and of the shared expert, and one all-reduce sums them.
 #[derive(Debug, Clone)]
 pub struct MixtureOfExperts {
     layers: MoeLayers,
     routing: MoeRouting,
+    part: Option<ExpertPart>,
 }
 
 impl MixtureOfExperts {
     #[must_use]
     pub const fn new(layers: MoeLayers, routing: MoeRouting) -> Self {
-        Self { layers, routing }
+        Self {
+            layers,
+            routing,
+            part: None,
+        }
+    }
+
+    #[must_use]
+    pub const fn with_part(mut self, part: ExpertPart) -> Self {
+        self.part = Some(part);
+        self
     }
 }
 
@@ -156,6 +199,10 @@ impl Layer for MixtureOfExperts {
                 (experts, weights.cast(input.data_type())?)
             }
         };
+        let experts = match self.part {
+            Some(part) => part.local(&experts)?,
+            None => experts,
+        };
         let mut shared_output = input.apply(shared, state)?;
         if let Some(gate) = shared_gate {
             shared_output = shared_output.mul(&input.apply(gate.as_ref(), state)?.sigmoid()?)?;
@@ -175,7 +222,11 @@ impl Layer for MixtureOfExperts {
                 state.tensor(down)?,
             )?,
         };
-        routed.add(&shared_output)
+        let output = routed.add(&shared_output)?;
+        match self.part {
+            Some(part) => output.all_reduce(part.group),
+            None => Ok(output),
+        }
     }
 }
 

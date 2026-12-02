@@ -167,6 +167,14 @@ pub struct Session {
     pub skipped: usize,
 }
 
+const fn place(experts: ExpertPlacement) -> &'static str {
+    match experts {
+        ExpertPlacement::Device => "device",
+        ExpertPlacement::Host { .. } => "host",
+        ExpertPlacement::File { .. } => "file",
+    }
+}
+
 impl Session {
     pub fn open(name: &'static str, filter: &str) -> Result<Self> {
         let path = root().join(name).join("cases.json");
@@ -203,12 +211,7 @@ impl Session {
     }
 
     pub fn check_placed<R: Runner>(&mut self, name: &str, experts: ExpertPlacement) {
-        let place = match experts {
-            ExpertPlacement::Device => "device",
-            ExpertPlacement::Host { .. } => "host",
-            ExpertPlacement::File { .. } => "file",
-        };
-        let label = format!("{}/{name}/{place}", self.name);
+        let label = format!("{}/{name}/{}", self.name, place(experts));
         self.checked(&label, name, |case, snapshot, label| {
             run::<R>(
                 case,
@@ -220,8 +223,16 @@ impl Session {
         });
     }
 
-    pub fn check_parallel<R: Runner>(&mut self, name: &str, ranks: usize) {
-        let label = format!("{}/{name}/tp{ranks}", self.name);
+    pub fn check_parallel<R: Runner>(
+        &mut self,
+        name: &str,
+        ranks: usize,
+        experts: ExpertPlacement,
+    ) {
+        let label = match experts {
+            ExpertPlacement::Device => format!("{}/{name}/ranks{ranks}", self.name),
+            _ => format!("{}/{name}/ranks{ranks}/{}", self.name, place(experts)),
+        };
         self.checked(&label, name, |case, snapshot, label| {
             let devices = usize::try_from(device_count()?)?;
             if devices < ranks {
@@ -238,7 +249,7 @@ impl Session {
                 case,
                 Source::open(snapshot)?,
                 label,
-                ExpertPlacement::Device,
+                experts,
                 DeviceSet::create(&devices)?,
             );
             for &device in &devices[1..] {

@@ -249,6 +249,13 @@ impl StateScope<'_> {
         }
     }
 
+    pub fn reborrow(&mut self) -> StateScope<'_> {
+        StateScope {
+            prefix: self.prefix.clone(),
+            builder: self.builder,
+        }
+    }
+
     /// Registers `tensor` as a named parameter under this scope.
     pub fn parameter(&mut self, name: impl AsRef<str>, tensor: Tensor) -> Result<StateKey> {
         let name = self.named(name.as_ref());

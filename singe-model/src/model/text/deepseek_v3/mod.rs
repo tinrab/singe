@@ -121,7 +121,7 @@ fn decoder(schema: &mut Schema<'_>, config: &DeepseekV3Config) -> SingeResult<De
             pre_norm_block_with(
                 schema,
                 decoder,
-                |schema| attention(schema, config, score_correction),
+                |schema| attention(&mut schema.whole(), config, score_correction),
                 |schema| {
                     if moe {
                         mixture_of_experts(
@@ -148,7 +148,8 @@ pub(crate) const MODEL: ModelEntry = ModelEntry {
 
 pub fn load(loader: &mut Loader<'_>) -> Result<DeepseekV3> {
     let config: DeepseekV3Config = loader.config(transformers::config)?;
-    let model = Schema::model(loader.options().data_type, |schema| {
+    let options = loader.options();
+    let model = Schema::parallel_model(options.data_type, options.rank, |schema| {
         decoder(schema, &config)
     })?;
     loader.load_whole(&model, &transformers::rules(&config))

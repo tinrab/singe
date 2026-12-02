@@ -621,7 +621,8 @@ pub struct LoadOptions {
     pub join_projections: bool,
     pub quantize: Option<Quantize>,
     pub experts: ExpertPlacement,
-    /// The devices a text generation model splits over, in rank order, each holding a share of its weights and cache.
+    /// The devices a text generation model splits over, in rank order, each holding a share of its weights.
+    /// Llama and Qwen3 also split their attention and its cache; DeepSeek-V3, Qwen3.5, and Granite-4.0-H split their experts, feed-forward layers, and vocabulary, and copy the rest, their caches included, to every device.
     /// With fewer than two, the model loads on `device` alone.
     pub devices: DeviceSet,
     /// The rank whose share of the model this load reads, which a split model's loads on each rank set.

@@ -19,6 +19,16 @@ pub fn verify(session: &mut Session) {
     session.check::<TextGenerationPipeline>("experts");
     // A bank of one layer's 128 experts, each 3 KiB in F32, so the four layers evict each other's.
     session.check_cached::<TextGenerationPipeline>("experts", 128 * 3 << 10);
+    session.check_parallel::<TextGenerationPipeline>("experts", 2, ExpertPlacement::Device);
+    session.check_parallel::<TextGenerationPipeline>("experts", 4, ExpertPlacement::Device);
+    // Each of 2 ranks holds 64 of a layer's 128 experts, and a bank of one layer's share, so its four layers evict each other's.
+    session.check_parallel::<TextGenerationPipeline>(
+        "experts",
+        2,
+        ExpertPlacement::File {
+            cache_bytes: 64 * 3 << 10,
+        },
+    );
     // Qwen3.5-35B-A3B's experts take 61.5 GiB in BF16, more than host memory, and the rest of its text model 4.6 GiB, so its experts stay in its files behind the smallest bank, 256 experts of 6 MiB.
     session.check_placed::<TextGenerationPipeline>(
         "moe",

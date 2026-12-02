@@ -73,10 +73,13 @@ fn block(
     let decoder = &config.decoder;
     let attention_norm = schema.offset_rms_norm("attention_norm", decoder.width, decoder.eps)?;
     let layer = if index.is_none_or(|index| config.is_full_attention(index)) {
-        HybridLayer::Attention(gated_attention(&mut schema.scope("attention"), decoder)?)
+        HybridLayer::Attention(gated_attention(
+            &mut schema.whole().scope("attention"),
+            decoder,
+        )?)
     } else {
         HybridLayer::State(delta_net(
-            &mut schema.scope("delta_net"),
+            &mut schema.whole().scope("delta_net"),
             decoder,
             config.delta_net,
         )?)

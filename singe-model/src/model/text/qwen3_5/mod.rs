@@ -157,7 +157,8 @@ fn load_decoder(loader: &mut Loader<'_>, draft: Draft) -> Result<Qwen35> {
         return Err(Error::unsupported("a draft layer of experts"));
     }
 
-    let model = Schema::model(loader.options().data_type, |schema| {
+    let options = loader.options();
+    let model = Schema::parallel_model(options.data_type, options.rank, |schema| {
         text::decoder(schema, &config.text, draft)
     })?;
     let rules = decoder_rules(&config, draft, Vision::Skipped);

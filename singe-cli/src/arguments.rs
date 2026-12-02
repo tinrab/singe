@@ -19,7 +19,7 @@ pub struct LoadArguments {
     #[arg(long)]
     pub experts: Option<ExpertPlacement>,
     /// `cuda`, `cuda:N`, or `cpu`.
-    /// `singe serve` also takes several `cuda:N` separated by commas, such as `cuda:0,cuda:1`, which a text generation model splits over, each device holding a share of its weights and cache.
+    /// `singe serve` also takes several `cuda:N` separated by commas, such as `cuda:0,cuda:1`, which a text generation model splits over, each device holding a share of its weights.
     #[arg(long)]
     pub device: Option<String>,
     /// How video files decode.
