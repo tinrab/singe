@@ -45,7 +45,7 @@ pub use self::{
     },
     audio_generation::{AudioGenerator, SpeechPrompt, SpokenTurn, TurnContent},
     autoencoder::Autoencoder,
-    causal_lm::CausalLm,
+    causal_lm::{CausalLm, ParallelCausalLm},
     denoiser::{ConditionalDenoiser, Denoiser},
     encoder::{
         EncoderBody, EncoderHead, EncoderHeadLayout, EncoderModel, EncoderSizes, encoder_heads,

@@ -3,16 +3,21 @@ use std::result::Result as StdResult;
 use singe::{
     DataType, Device, Error as SingeError, Result, Shape, Tensor,
     backend::registry::{GgmlFormat, PackedFormat},
+    distributed::Rank,
     nn::{
         Activation, BatchNorm, Conv1d, Conv1dConfig, Conv2d, Conv2dConfig, Conv3d, Conv3dConfig,
         ConvTranspose1d, ConvTranspose1dConfig, ConvTranspose2d, ConvTranspose2dConfig, GatedMlp,
-        GgmlWeight, GroupNorm, LayerNorm, Linear, LinearWeight, Mlp, Model, OffsetRmsNorm,
-        QuantizedWeight, Recurrent, RecurrentConfig, RecurrentDirection, RecurrentLayer,
-        RelativeAttention, RelativeAttentionLayers, RmsNorm, StateBuilder, StateKey, StateScope,
+        GgmlWeight, GroupNorm, LayerNorm, Linear, LinearParallel, LinearWeight, Mlp, Model,
+        OffsetRmsNorm, QuantizedWeight, Recurrent, RecurrentConfig, RecurrentDirection,
+        RecurrentLayer, RelativeAttention, RelativeAttentionLayers, RmsNorm, StateBuilder,
+        StateKey, StateScope, StateSlice,
     },
 };
 
-use crate::quantization::{LayerQuantization, QuantizationScheme, ZeroPoint};
+use crate::{
+    quantization::{LayerQuantization, QuantizationScheme, ZeroPoint},
+    utility::to_i64,
+};
 
 /// A norm a model can register by name, so an assembly can pick one by type.
 pub trait SchemaNorm: Sized {
@@ -43,6 +48,47 @@ pub struct Schema<'a> {
     scope: StateScope<'a>,
     data_type: DataType,
     quantization: LayerQuantization,
+    rank: Option<Rank>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Part {
+    pub start: i64,
+    pub length: i64,
+    pub total: i64,
+}
+
+impl Part {
+    const fn whole(total: i64) -> Self {
+        Self {
+            start: 0,
+            length: total,
+            total,
+        }
+    }
+
+    #[must_use]
+    pub const fn scaled(self, by: i64) -> Self {
+        Self {
+            start: self.start * by,
+            length: self.length * by,
+            total: self.total * by,
+        }
+    }
+
+    #[must_use]
+    pub const fn is_whole(self) -> bool {
+        self.length == self.total
+    }
+
+    const fn slice(self, axis: usize) -> StateSlice {
+        StateSlice {
+            axis,
+            start: self.start,
+            length: self.length,
+            total: self.total,
+        }
+    }
 }
 
 impl Schema<'_> {
@@ -50,11 +96,20 @@ impl Schema<'_> {
         data_type: DataType,
         build: impl FnOnce(&mut Schema<'_>) -> StdResult<L, E>,
     ) -> StdResult<Model<L>, E> {
+        Self::parallel_model(data_type, None, build)
+    }
+
+    pub fn parallel_model<L, E: From<SingeError>>(
+        data_type: DataType,
+        rank: Option<Rank>,
+        build: impl FnOnce(&mut Schema<'_>) -> StdResult<L, E>,
+    ) -> StdResult<Model<L>, E> {
         let mut builder = StateBuilder::new();
         let layer = build(&mut Schema {
             scope: builder.unscoped(),
             data_type,
             quantization: LayerQuantization::Dense,
+            rank,
         })?;
         Ok(Model::new(layer, builder.finish()?))
     }
@@ -65,6 +120,121 @@ impl Schema<'_> {
             scope: self.scope.scope(name),
             data_type: self.data_type,
             quantization: self.quantization.clone(),
+            rank: self.rank,
+        }
+    }
+
+    #[must_use]
+    pub const fn rank(&self) -> Option<Rank> {
+        self.rank
+    }
+
+    pub fn part(&self, total: i64, what: &str) -> Result<Part> {
+        let Some(rank) = self.rank else {
+            return Ok(Part::whole(total));
+        };
+        let (index, count) = rank_position(rank)?;
+        if total % count != 0 {
+            return Err(SingeError::invalid_argument(format!(
+                "{total} {what}, which {count} ranks do not split evenly"
+            )));
+        }
+
+        let length = total / count;
+        Ok(Part {
+            start: index * length,
+            length,
+            total,
+        })
+    }
+
+    pub fn kv_part(&self, kv_heads: i64) -> Result<Part> {
+        let Some(rank) = self.rank else {
+            return Ok(Part::whole(kv_heads));
+        };
+        let (index, count) = rank_position(rank)?;
+        if count <= kv_heads {
+            return self.part(kv_heads, "key and value heads");
+        }
+
+        if count % kv_heads != 0 {
+            return Err(SingeError::invalid_argument(format!(
+                "{kv_heads} key and value heads, which {count} ranks do not share evenly"
+            )));
+        }
+
+        Ok(Part {
+            start: index / (count / kv_heads),
+            length: 1,
+            total: kv_heads,
+        })
+    }
+
+    pub fn split_parameter<const N: usize>(
+        &mut self,
+        name: &str,
+        mut shape: [i64; N],
+        axis: usize,
+        part: Part,
+    ) -> Result<StateKey> {
+        if part.is_whole() {
+            return self.parameter(name, shape);
+        }
+
+        let dimension = shape
+            .get_mut(axis)
+            .ok_or_else(|| SingeError::invalid_argument("split parameter axis"))?;
+        *dimension = part.length;
+        let tensor = Tensor::zeroed_on(Device::Meta, self.data_type, Shape::create(shape)?)?;
+        self.scope.sliced_parameter(name, tensor, part.slice(axis))
+    }
+
+    pub fn column_linear(
+        &mut self,
+        name: &str,
+        input: i64,
+        out: Part,
+        bias: bool,
+    ) -> Result<Linear> {
+        if out.is_whole() {
+            return self.linear(name, input, out.total, bias);
+        }
+
+        self.refuse_quantized(name)?;
+        let weight = self.split_parameter(&format!("{name}.weight"), [out.total, input], 0, out)?;
+        let bias = bias
+            .then(|| self.split_parameter(&format!("{name}.bias"), [out.total], 0, out))
+            .transpose()?;
+        Ok(Linear::new(weight, bias))
+    }
+
+    pub fn row_linear(&mut self, name: &str, input: Part, out: i64, bias: bool) -> Result<Linear> {
+        let Some(rank) = self.rank.filter(|_| !input.is_whole()) else {
+            return self.linear(name, input.total, out, bias);
+        };
+
+        self.refuse_quantized(name)?;
+        let weight =
+            self.split_parameter(&format!("{name}.weight"), [out, input.total], 1, input)?;
+        let bias = self.bias(name, out, bias)?;
+        Ok(Linear::new(weight, bias).with_parallel(LinearParallel::Reduce(rank.group)))
+    }
+
+    fn refuse_quantized(&self, name: &str) -> Result<()> {
+        let full_name = self.full_name(name);
+        if self.quantization.scheme(&full_name).is_some() {
+            return Err(SingeError::unsupported_operation(format!(
+                "quantized weight `{full_name}` split over ranks"
+            )));
+        }
+        Ok(())
+    }
+
+    fn full_name(&self, name: &str) -> String {
+        if self.scope.prefix().is_empty() {
+            name.to_owned()
+        } else {
+            format!("{}.{name}", self.scope.prefix())
         }
     }
 
@@ -103,12 +273,7 @@ impl Schema<'_> {
     /// Registers a linear layer: `{name}.weight`, stored `[out, in]`, and with `bias`, `{name}.bias`.
     /// In a quantized scope, the weight is stored as [`crate::quantization`] describes.
     pub fn linear(&mut self, name: &str, input: i64, out: i64, bias: bool) -> Result<Linear> {
-        let full_name = if self.scope.prefix().is_empty() {
-            name.to_owned()
-        } else {
-            format!("{}.{name}", self.scope.prefix())
-        };
-        let weight = match self.quantization.scheme(&full_name) {
+        let weight = match self.quantization.scheme(&self.full_name(name)) {
             None => LinearWeight::Dense(self.parameter(&format!("{name}.weight"), [out, input])?),
             Some(QuantizationScheme::Ggml { format }) => LinearWeight::Ggml(GgmlWeight {
                 blocks: self.blocks(&format!("{name}.weight"), out, input, format)?,
@@ -246,10 +411,11 @@ impl Schema<'_> {
         activation: Activation,
         bias: bool,
     ) -> Result<GatedMlp> {
+        let inner = self.part(inner, "feed-forward features")?;
         let mlp = GatedMlp::new(
-            self.linear(&format!("{name}.gate"), input, inner, bias)?,
-            self.linear(&format!("{name}.up"), input, inner, bias)?,
-            self.linear(&format!("{name}.down"), inner, output, bias)?,
+            self.column_linear(&format!("{name}.gate"), input, inner, bias)?,
+            self.column_linear(&format!("{name}.up"), input, inner, bias)?,
+            self.row_linear(&format!("{name}.down"), inner, output, bias)?,
             activation,
         );
         self.join_rows(&mlp.siblings())?;
@@ -469,4 +635,11 @@ impl Schema<'_> {
         bias.then(|| self.parameter(&format!("{name}.bias"), [width]))
             .transpose()
     }
+}
+
+fn rank_position(rank: Rank) -> Result<(i64, i64)> {
+    Ok((
+        to_i64(rank.index, "rank")?,
+        to_i64(rank.count, "rank count")?,
+    ))
 }

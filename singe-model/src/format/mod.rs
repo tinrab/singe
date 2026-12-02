@@ -179,6 +179,20 @@ impl<'a> Loader<'a> {
     /// Loads part `part` of the model, whose layers and state `model` builds on metadata.
     /// A native directory stores each part under Singe's names in `{part}.flashpack` or `{part}.safetensors`, read in that order; another format's checkpoint goes through `rules`.
     pub fn load<L>(&mut self, part: &str, model: &Model<L>, rules: &RuleSet) -> Result<Model<L>> {
+        if let Some(rank) = self.options.rank {
+            if rank.count > 1 && model.state().slices().is_empty() {
+                return Err(Error::unsupported(format!(
+                    "{} models split over ranks",
+                    self.source.kind()
+                )));
+            }
+            if self.options.experts != ExpertPlacement::Device {
+                return Err(Error::unsupported(
+                    "experts off the device in a model split over ranks",
+                ));
+            }
+        }
+
         let options = CheckpointOptions {
             device: Some(self.options.device),
             convert: true,

@@ -4,6 +4,7 @@ use crate::{
     backend::registry::{GgmlFormat, Operation, OperationAttributes},
     data_type::DataType,
     dispatch::call_one,
+    distributed::GroupId,
     error::{Error, Result},
     graph::capture,
     nn::{Layer, LayerNorm, ModelState, PatchEmbedding, StateKey, TokenBatch},
@@ -17,13 +18,31 @@ pub struct Embedding {
     weight: StateKey,
     /// The format of a table stored as `U8` rows of blocks, and the type its rows decode to.
     ggml: Option<(GgmlFormat, DataType)>,
+    part: Option<VocabularyPart>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct VocabularyPart {
+    pub group: GroupId,
+    pub start: i64,
+    pub length: i64,
 }
 
 impl Embedding {
     /// Stores the embedding weight key without resolving its table or validating index metadata.
     #[must_use]
     pub const fn new(weight: StateKey) -> Self {
-        Self { weight, ggml: None }
+        Self {
+            weight,
+            ggml: None,
+            part: None,
+        }
+    }
+
+    #[must_use]
+    pub const fn with_part(mut self, part: VocabularyPart) -> Self {
+        self.part = Some(part);
+        self
     }
 
     /// Reads a table of `U8` rows of `format`'s blocks, selecting the rows of the input's indices before decoding them to `data_type`, as vLLM embeds GGUF tables.
@@ -32,12 +51,11 @@ impl Embedding {
         Self {
             weight,
             ggml: Some((format, data_type)),
+            part: None,
         }
     }
-}
 
-impl Layer for Embedding {
-    fn forward(&self, input: &Tensor, state: &ModelState) -> Result<Tensor> {
+    fn lookup(&self, input: &Tensor, state: &ModelState) -> Result<Tensor> {
         let rows = call_one(
             Operation::Embedding,
             OperationAttributes::None,
@@ -47,6 +65,27 @@ impl Layer for Embedding {
             Some((format, data_type)) => rows.dequantize_ggml(format, data_type),
             None => Ok(rows),
         }
+    }
+}
+
+impl Layer for Embedding {
+    fn forward(&self, input: &Tensor, state: &ModelState) -> Result<Tensor> {
+        let Some(part) = self.part else {
+            return self.lookup(input, state);
+        };
+
+        // A token outside this rank's rows reads row zero, whose vector is then zeroed, so the ranks' sum holds each token's row once.
+        let device = input.device();
+        let data_type = input.data_type();
+        let zero = Tensor::scalar(device, 0_i64)?.cast(data_type)?;
+        let length = Tensor::scalar(device, part.length)?.cast(data_type)?;
+        let local = input.sub_scalar(part.start)?;
+        let inside = local
+            .greater_equal(&zero)?
+            .logical_and(&local.less(&length)?)?;
+        let rows = self.lookup(&Tensor::where_select(&inside, &local, &zero)?, state)?;
+        rows.mul(&inside.unsqueeze(-1)?.cast(rows.data_type())?)?
+            .all_reduce(part.group)
     }
 }
 

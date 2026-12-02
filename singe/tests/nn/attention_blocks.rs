@@ -278,9 +278,9 @@ fn check_mla(fixture: &Fixture<'_>, tolerance: Tolerance) {
     let mut builder = StateBuilder::new();
     let scale = 1.0 / ((key_dim + rotary_dim) as f32).sqrt();
     let query = LatentQuery::LowRank {
-        compress: fixture.linear(&mut builder, "mla.q_a"),
+        compress: Box::new(fixture.linear(&mut builder, "mla.q_a")),
         norm: fixture.norm(&mut builder, "mla.q_a_norm", 24),
-        expand: fixture.linear(&mut builder, "mla.q_b"),
+        expand: Box::new(fixture.linear(&mut builder, "mla.q_b")),
     };
     let layers = MultiHeadLatentLayers {
         query,

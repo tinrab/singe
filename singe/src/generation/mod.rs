@@ -7,6 +7,7 @@ mod choosing;
 mod compiled;
 mod constraint;
 mod decoder;
+mod parallel;
 mod reading;
 mod speculative;
 pub mod step_inputs;
@@ -17,5 +18,6 @@ pub use self::{
     choosing::{Bias, Choice, Chosen, ChosenLogprobs, Mask, PenaltyCounts, PenaltySet, choose},
     constraint::{Constraint, ConstraintSource},
     decoder::{Decoder, GenerationOptions, SequenceOptions, generate, generate_batch},
+    parallel::ParallelDecoder,
     speculative::{DraftingModel, Speculation, SpeculativeDecoder},
 };

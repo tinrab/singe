@@ -44,6 +44,12 @@ struct Arguments {
 
 fn main() -> ExitCode {
     let arguments = Arguments::parse();
+    // `SINGE_EMULATOR=gpu:N` splits the GPU into N virtual ones, for the cases split over ranks.
+    if let Err(error) = singe_cuda_emulator::install_from_env() {
+        println!("SINGE_EMULATOR: {error}");
+        return ExitCode::FAILURE;
+    }
+
     let (mut passed, mut failed, mut skipped) = (0, 0, 0);
     for verification in CATEGORIES.iter().copied().flatten() {
         let mut session = match Session::open(verification.name, &arguments.filter) {

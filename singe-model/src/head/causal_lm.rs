@@ -1,14 +1,17 @@
 use std::{fmt::Debug, sync::Arc};
 
 use singe::{
-    generation::{CachedDecoder, Decoder, DecoderOptions, GenerationOptions},
+    distributed::{DeviceSet, RankGroup, StoreKey},
+    generation::{CachedDecoder, Decoder, DecoderOptions, GenerationOptions, ParallelDecoder},
     nn::{DecoderModel, ExpertCache, Model},
 };
 
 use crate::{
     decoder_cache::cached_decoder,
-    error::Result,
+    error::{Error, Result},
     head::{LoopLimits, LoopStepSet},
+    model,
+    source::{LoadOptions, Source},
 };
 #[cfg(feature = "cuda_13_4")]
 use crate::{decoder_cache::tuned_decoder, tune::TuneConfig};
@@ -74,5 +77,82 @@ impl<L: DecoderModel> CausalLm for Model<L> {
 
     fn expert_cache(&self) -> Option<&Arc<ExpertCache>> {
         self.state().expert_cache()
+    }
+}
+
+type RankModel = Box<dyn CausalLm>;
+
+#[derive(Debug)]
+pub struct ParallelCausalLm {
+    group: Arc<RankGroup>,
+    key: StoreKey,
+}
+
+impl ParallelCausalLm {
+    pub fn load(source: &Source, options: LoadOptions) -> Result<Self> {
+        let group = Arc::new(RankGroup::create(&options.devices.devices())?);
+        let key = StoreKey::next();
+        let source = source.clone();
+        let loaded = group.run(move |store| {
+            let rank = store.rank();
+            let rank_model: RankModel = model::load(
+                &source,
+                LoadOptions {
+                    device: rank.device,
+                    devices: DeviceSet::empty(),
+                    rank: Some(rank),
+                    ..options
+                },
+            )?;
+            store.insert(key, rank_model);
+            Ok::<_, Error>(())
+        });
+        if let Err(error) = loaded {
+            // Ranks that loaded their part before another failed free it.
+            group.remove(key);
+            return Err(error.into());
+        }
+
+        Ok(Self { group, key })
+    }
+}
+
+impl CausalLm for ParallelCausalLm {
+    fn decoder(&self, options: DecoderOptions, _compile: bool) -> Result<Box<dyn Decoder>> {
+        // Collectives run only in eager steps, so every rank decodes eagerly.
+        let key = self.key;
+        let decoder = ParallelDecoder::create(&self.group, move |store| {
+            store.get::<RankModel>(key)?.decoder(options, false)
+        })?;
+        Ok(Box::new(decoder))
+    }
+
+    #[cfg(feature = "cuda_13_4")]
+    fn tuned_decoder(
+        &self,
+        options: DecoderOptions,
+        _tuning: &TuneConfig,
+    ) -> Result<Box<dyn Decoder>> {
+        self.decoder(options, false)
+    }
+
+    fn loop_steps(
+        &self,
+        _limits: &LoopLimits,
+        _generation: &GenerationOptions,
+    ) -> Result<LoopStepSet> {
+        Err(Error::unsupported(
+            "an exported generation loop of a model split over ranks",
+        ))
+    }
+
+    fn expert_cache(&self) -> Option<&Arc<ExpertCache>> {
+        None
+    }
+}
+
+impl Drop for ParallelCausalLm {
+    fn drop(&mut self) {
+        self.group.remove(self.key);
     }
 }

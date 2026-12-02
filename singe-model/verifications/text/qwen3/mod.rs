@@ -8,6 +8,8 @@ use crate::support::Session;
 
 pub fn verify(session: &mut Session) {
     session.check::<TextGenerationPipeline>("prompt");
+    session.check_parallel::<TextGenerationPipeline>("prompt", 2);
+    session.check_parallel::<TextGenerationPipeline>("prompt", 4);
     session.check_exported("prompt");
     session.check::<TextGenerationPipeline>("chat");
     session.check::<TextGenerationPipeline>("prompt-bf16");

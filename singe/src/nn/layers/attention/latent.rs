@@ -11,9 +11,9 @@ use crate::{
 pub enum LatentQuery {
     Direct(Linear),
     LowRank {
-        compress: Linear,
+        compress: Box<Linear>,
         norm: RmsNorm,
-        expand: Linear,
+        expand: Box<Linear>,
     },
 }
 
@@ -26,9 +26,9 @@ impl Layer for LatentQuery {
                 norm,
                 expand,
             } => input
-                .apply(compress, state)?
+                .apply(compress.as_ref(), state)?
                 .apply(norm, state)?
-                .apply(expand, state),
+                .apply(expand.as_ref(), state),
         }
     }
 }

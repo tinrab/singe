@@ -1,6 +1,7 @@
 mod capture;
 mod checkpoint;
 mod compile;
+mod distributed;
 
 use std::{
     borrow::Cow,
@@ -16,6 +17,7 @@ pub use self::{
     capture::CaptureError,
     checkpoint::{CheckpointError, FlashpackError, GgufError},
     compile::CompileError,
+    distributed::DistributedError,
 };
 #[cfg(feature = "cuda")]
 use cutile_ir::Error as TileIrError;
@@ -33,6 +35,8 @@ use singe_cufft::error::Error as CufftError;
 #[cfg(feature = "cuda")]
 use singe_cutensor::error::Error as CutensorError;
 use singe_kernel::error::Error as KernelError;
+#[cfg(feature = "cuda")]
+use singe_nccl::error::Error as NcclError;
 use thiserror::Error;
 
 #[cfg(feature = "cuda")]
@@ -66,6 +70,9 @@ pub enum Error {
     /// Recording eager operations into a graph failed.
     #[error(transparent)]
     Capture(#[from] CaptureError),
+
+    #[error(transparent)]
+    Distributed(#[from] DistributedError),
 
     /// A lock was poisoned by a thread that panicked while holding it.
     #[error("`{what}` lock poisoned by a panicked thread")]
@@ -388,6 +395,10 @@ pub enum Error {
     /// cuTENSOR wrapper error.
     #[error(transparent)]
     Cutensor(#[from] CutensorError),
+
+    #[cfg(feature = "cuda")]
+    #[error(transparent)]
+    Nccl(#[from] NcclError),
 
     /// A graph could not be exported as a program, for each of these reasons.
     #[error("cuda program export failed: {}", failures.iter().map(ToString::to_string).collect::<Vec<_>>().join("; "))]

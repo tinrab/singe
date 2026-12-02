@@ -19,6 +19,8 @@ pub mod device;
 
 pub mod dispatch;
 
+pub mod distributed;
+
 /// Crate error and result types.
 pub mod error;
 

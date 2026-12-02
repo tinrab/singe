@@ -14,7 +14,7 @@ use singe::{
 use crate::{
     decoder_cache::{DecoderCache, DecoderKey, bucketed_capacity},
     error::{Error, Result},
-    head::CausalLm,
+    head::{CausalLm, ParallelCausalLm},
     model,
     processor::{
         chat::{ChatTemplate, Message},
@@ -188,7 +188,11 @@ impl Pipeline for TextGenerationPipeline {
 
     fn load(source: &Source, options: LoadOptions) -> Result<Self> {
         Ok(Self {
-            model: model::load(source, options)?,
+            model: if options.devices.count() > 1 {
+                Box::new(ParallelCausalLm::load(source, options)?)
+            } else {
+                model::load(source, options)?
+            },
             tokenizer: TextTokenizer::load(source)?,
             template: ChatTemplate::load(source)?,
             stop_tokens: source.stop_tokens()?,

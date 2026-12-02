@@ -20,12 +20,13 @@ use serde_json::Value;
 use singe::{
     DataType, Device,
     backend::cuda::{
-        clear_cache,
+        clear_cache, device_count,
         export::{
             Library,
             compiled::{device_multiprocessors, program_target},
         },
     },
+    distributed::DeviceSet,
 };
 use singe_model::{
     ExpertPlacement, LoadOptions, Source,
@@ -191,6 +192,7 @@ impl Session {
                 Source::open(snapshot)?,
                 label,
                 ExpertPlacement::Device,
+                DeviceSet::empty(),
             )
         });
     }
@@ -208,7 +210,41 @@ impl Session {
         };
         let label = format!("{}/{name}/{place}", self.name);
         self.checked(&label, name, |case, snapshot, label| {
-            run::<R>(case, Source::open(snapshot)?, label, experts)
+            run::<R>(
+                case,
+                Source::open(snapshot)?,
+                label,
+                experts,
+                DeviceSet::empty(),
+            )
+        });
+    }
+
+    pub fn check_parallel<R: Runner>(&mut self, name: &str, ranks: usize) {
+        let label = format!("{}/{name}/tp{ranks}", self.name);
+        self.checked(&label, name, |case, snapshot, label| {
+            let devices = usize::try_from(device_count()?)?;
+            if devices < ranks {
+                println!(
+                    "{label}: skipped, {ranks} ranks need {ranks} devices, as `SINGE_EMULATOR=gpu:{ranks}` makes, and there are {devices}"
+                );
+                return Ok(Outcome::Skipped);
+            }
+
+            let devices = (0..i32::try_from(ranks)?)
+                .map(Device::Cuda)
+                .collect::<Vec<_>>();
+            let outcome = run::<R>(
+                case,
+                Source::open(snapshot)?,
+                label,
+                ExpertPlacement::Device,
+                DeviceSet::create(&devices)?,
+            );
+            for &device in &devices[1..] {
+                clear_cache(device)?;
+            }
+            outcome
         });
     }
 
@@ -372,6 +408,7 @@ fn run<R: Runner>(
     source: Source,
     label: &str,
     experts: ExpertPlacement,
+    devices: DeviceSet,
 ) -> Result<Outcome> {
     if case.task != R::TASK {
         bail!("a {} case run as {}", case.task, R::TASK);
@@ -383,6 +420,7 @@ fn run<R: Runner>(
             LoadOptions {
                 quantize: case.quantize,
                 experts,
+                devices,
                 ..LoadOptions::new(DEVICE, case.data_type)
             },
         )
@@ -496,7 +534,13 @@ fn run_cuda<R: Runner>(
         &options,
     )?;
     let source = Source::open(snapshot)?.with_function(program::open(&directory, None, DEVICE)?);
-    run::<R>(case, source, label, ExpertPlacement::Device)
+    run::<R>(
+        case,
+        source,
+        label,
+        ExpertPlacement::Device,
+        DeviceSet::empty(),
+    )
 }
 
 fn run_served<R: Runner>(
@@ -528,6 +572,7 @@ fn run_served<R: Runner>(
         source.with_function(function),
         label,
         ExpertPlacement::Device,
+        DeviceSet::empty(),
     )
 }
 

@@ -22,6 +22,7 @@ testing = [
     "singe-cublas?/testing",
     "singe-cudnn?/testing",
     "singe-cutensor?/testing",
+    "singe-nccl?/testing",
 ]
 cuda = [
     "dep:libloading",
@@ -34,6 +35,7 @@ cuda = [
     "dep:singe-cufft",
     "dep:singe-cudnn",
     "dep:singe-cutensor",
+    "dep:singe-nccl",
     "dep:sha2",
     "dep:hex",
     "dep:directories",
@@ -51,6 +53,7 @@ singe-cublas = { workspace = true, optional = true }
 singe-cufft = { workspace = true, optional = true }
 singe-cudnn = { workspace = true, optional = true }
 singe-cutensor = { workspace = true, optional = true }
+singe-nccl = { workspace = true, optional = true }
 singe-kernel.workspace = true
 singe-codegen = { workspace = true, features = ["serde"] }
 tracing = { workspace = true, optional = true }

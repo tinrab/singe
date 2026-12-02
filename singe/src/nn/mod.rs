@@ -25,7 +25,7 @@ pub use self::{
     experts::{ExpertCache, ExpertCacheStatistics, ExpertFiles, ExpertSource},
     layers::*,
     model::{Layer, Model, ModelProgram, Sequential},
-    state::{ModelState, StateBuilder, StateKey, StateScope},
+    state::{ModelState, StateBuilder, StateKey, StateScope, StateSlice},
 };
 
 #[cfg(test)]

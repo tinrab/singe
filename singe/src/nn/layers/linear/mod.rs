@@ -7,6 +7,7 @@ use crate::{
     },
     data_type::DataType,
     dispatch::call_one,
+    distributed::GroupId,
     error::{Error, Result},
     graph::capture,
     nn::{Layer, ModelState, RmsNorm, StateKey, joined_rows},
@@ -18,6 +19,13 @@ use crate::{
 pub struct Linear {
     weight: LinearWeight,
     bias: Option<StateKey>,
+    parallel: Option<LinearParallel>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LinearParallel {
+    Reduce(GroupId),
+    Gather(GroupId),
 }
 
 /// How a linear layer stores its `[out_features, in_features]` weight.
@@ -186,7 +194,14 @@ impl Linear {
         Self {
             weight: weight.into(),
             bias,
+            parallel: None,
         }
+    }
+
+    #[must_use]
+    pub const fn with_parallel(mut self, parallel: LinearParallel) -> Self {
+        self.parallel = Some(parallel);
+        self
     }
 
     #[must_use]
@@ -246,13 +261,21 @@ impl Linear {
         weight: &Tensor,
         state: &ModelState,
     ) -> Result<Tensor> {
-        self.biased(input.matmul(&weight.transpose(0, 1)?)?, state)
+        self.finished(input.matmul(&weight.transpose(0, 1)?)?, state)
     }
 
-    fn biased(&self, output: Tensor, state: &ModelState) -> Result<Tensor> {
-        match &self.bias {
-            Some(bias) => output.add(state.tensor(bias)?),
-            None => Ok(output),
+    fn finished(&self, output: Tensor, state: &ModelState) -> Result<Tensor> {
+        let output = match self.parallel {
+            Some(LinearParallel::Reduce(group)) => output.all_reduce(group)?,
+            Some(LinearParallel::Gather(_)) | None => output,
+        };
+        let output = match &self.bias {
+            Some(bias) => output.add(state.tensor(bias)?)?,
+            None => output,
+        };
+        match self.parallel {
+            Some(LinearParallel::Gather(group)) => output.all_gather(group, -1),
+            Some(LinearParallel::Reduce(_)) | None => Ok(output),
         }
     }
 }
@@ -270,7 +293,7 @@ impl Layer for Linear {
                     .dequantize_ggml(weight.format, input.data_type())?;
                 self.forward_with(input, &blocks, state)
             }
-            LinearWeight::BitNet(bit) => self.biased(bit.forward(input, state)?, state),
+            LinearWeight::BitNet(bit) => self.finished(bit.forward(input, state)?, state),
         }
     }
 }
@@ -282,7 +305,7 @@ pub(crate) fn joined_forward<const N: usize>(
     input: &Tensor,
     state: &ModelState,
 ) -> Result<Option<[Tensor; N]>> {
-    if capture::is_active() {
+    if capture::is_active() || linears.iter().any(|linear| linear.parallel.is_some()) {
         return Ok(None);
     }
 

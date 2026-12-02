@@ -6,6 +6,7 @@ use crate::support::Session;
 
 pub fn verify(session: &mut Session) {
     session.check::<TextGenerationPipeline>("prompt");
+    session.check_parallel::<TextGenerationPipeline>("prompt", 3);
     session.check_exported("prompt");
     session.check::<TextGenerationPipeline>("story");
     session.check::<TextGenerationPipeline>("gguf-q4_k_m");

@@ -13,7 +13,10 @@ use std::{
 use bytesize::ByteSize;
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::Value;
-use singe::{DataType, Device};
+use singe::{
+    DataType, Device,
+    distributed::{DeviceSet, Rank},
+};
 
 use crate::{
     error::{Error, Result},
@@ -618,6 +621,11 @@ pub struct LoadOptions {
     pub join_projections: bool,
     pub quantize: Option<Quantize>,
     pub experts: ExpertPlacement,
+    /// The devices a text generation model splits over, in rank order, each holding a share of its weights and cache.
+    /// With fewer than two, the model loads on `device` alone.
+    pub devices: DeviceSet,
+    /// The rank whose share of the model this load reads, which a split model's loads on each rank set.
+    pub rank: Option<Rank>,
 }
 
 impl LoadOptions {
@@ -629,6 +637,28 @@ impl LoadOptions {
             join_projections: true,
             quantize: None,
             experts: ExpertPlacement::Device,
+            devices: DeviceSet::empty(),
+            rank: None,
         }
+    }
+
+    /// Loads on `devices`' first, or splits a text generation model over `devices`, in order, when there are several.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if `devices` is empty, or if several devices are not distinct CUDA devices in ascending order.
+    pub fn on_devices(devices: &[Device], data_type: DataType) -> Result<Self> {
+        let &device = devices
+            .first()
+            .ok_or_else(|| Error::invalid("a load on no devices"))?;
+        let devices = if devices.len() > 1 {
+            DeviceSet::create(devices)?
+        } else {
+            DeviceSet::empty()
+        };
+        Ok(Self {
+            devices,
+            ..Self::new(device, data_type)
+        })
     }
 }

@@ -8,6 +8,8 @@ pub(crate) mod allocator;
 
 mod codegen;
 
+pub(crate) mod collective;
+
 /// CUDA execution context helpers.
 pub(crate) mod context;
 

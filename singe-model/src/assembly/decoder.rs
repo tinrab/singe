@@ -10,8 +10,8 @@ use singe::{
     nn::{
         Activation, CacheSize, CausalLm, CausalLmParts, DecodeCache, Decoder, DecodingLayer,
         Embedding, GatedMlp, GgmlWeight, GroupedQueryAttention, GroupedQueryLayers, HeadProjection,
-        KvCache, KvCacheSpec, Layer, Linear, LinearWeight, MultiTokenPrediction, PreNormBlock,
-        RotaryFrequencies, RotaryLayout, RotarySpec,
+        KvCache, KvCacheSpec, Layer, Linear, LinearParallel, LinearWeight, MultiTokenPrediction,
+        PreNormBlock, RotaryFrequencies, RotaryLayout, RotarySpec, VocabularyPart,
     },
     tensor::AttentionOptions,
 };
@@ -19,7 +19,7 @@ use singe::{
 use crate::{
     format::{RuleSet, join},
     quantization::{LayerQuantization, QuantizationScheme},
-    schema::{Schema, SchemaNorm},
+    schema::{Part, Schema, SchemaNorm},
 };
 
 /// A decoder's sizes and settings, from which its attention, cache, and rotary table derive.
@@ -111,10 +111,14 @@ pub fn grouped_decoder(
     config: &DecoderConfig,
     options: AttentionOptions,
 ) -> SingeResult<GroupedDecoder> {
+    let cache = KvCacheSpec {
+        kv_heads: schema.kv_part(config.kv_heads)?.length,
+        ..config.kv_cache()
+    };
     causal_lm(
         schema,
         config,
-        CausalLmSpec::new(Some(config.rotary()), |_| config.kv_cache()),
+        CausalLmSpec::new(Some(config.rotary()), |_| cache),
         |schema, _| {
             pre_norm_block(schema, config, |schema| {
                 grouped_attention(schema, config, options)
@@ -221,13 +225,16 @@ pub fn grouped_attention_layers(
         head_norms,
         output_gate,
     } = *spec;
+    // Each rank keeps whole heads: its share of the query heads, and the key and value heads they read.
+    let query_heads = schema.part(heads, "query heads")?;
+    let kv_part = schema.kv_part(kv_heads)?;
     let mut head = |name: &str,
                     norm: Option<&str>,
-                    heads: i64,
-                    features: i64|
+                    part: Part,
+                    features_per_head: i64|
      -> SingeResult<HeadProjection> {
-        let linear = schema.linear(name, width, features, bias)?;
-        let projection = HeadProjection::new(linear, heads, head_dim);
+        let linear = schema.column_linear(name, width, part.scaled(features_per_head), bias)?;
+        let projection = HeadProjection::new(linear, part.length, head_dim);
         Ok(match (norm, head_norms) {
             (Some(norm), HeadNormKind::Rms(eps)) => {
                 projection.with_norm(schema.rms_norm(norm, head_dim, eps)?)
@@ -239,13 +246,13 @@ pub fn grouped_attention_layers(
         })
     };
     let query = if output_gate {
-        head("query", Some("query_norm"), heads, 2 * heads * head_dim)?.with_output_gate()
+        head("query", Some("query_norm"), query_heads, 2 * head_dim)?.with_output_gate()
     } else {
-        head("query", Some("query_norm"), heads, heads * head_dim)?
+        head("query", Some("query_norm"), query_heads, head_dim)?
     };
-    let key = head("key", Some("key_norm"), kv_heads, kv_heads * head_dim)?;
-    let value = head("value", None, kv_heads, kv_heads * head_dim)?;
-    let output = schema.linear("output", heads * head_dim, width, output_bias)?;
+    let key = head("key", Some("key_norm"), kv_part, head_dim)?;
+    let value = head("value", None, kv_part, head_dim)?;
+    let output = schema.row_linear("output", query_heads.scaled(head_dim), width, output_bias)?;
     let layers = GroupedQueryLayers {
         query,
         key,
@@ -318,6 +325,14 @@ where
     C: Fn(usize) -> <B::Cache as DecodeCache>::Spec,
 {
     let table = [config.vocab_size, config.width];
+    let vocabulary = schema.part(config.vocab_size, "vocabulary tokens")?;
+    let split = schema.rank().filter(|_| !vocabulary.is_whole());
+    if split.is_some() && spec.draft.is_some() {
+        return Err(SingeError::unsupported_operation(
+            "a draft layer split over ranks",
+        ));
+    }
+
     let quantization = config.layer_quantization();
     // A GGUF file's tables keep their blocks, and a head tied to such embeddings reads the same blocks.
     let ggml_format = |name: &str| match quantization.scheme(name) {
@@ -332,7 +347,7 @@ where
             config.width,
             format,
         )?,
-        None => schema.parameter("embeddings.tokens.weight", table)?,
+        None => schema.split_parameter("embeddings.tokens.weight", table, 0, vocabulary)?,
     };
     let head_format = if config.tied {
         embedding_format
@@ -355,7 +370,7 @@ where
     } else if let Some(format) = head_format {
         schema.blocks("head.weight", config.vocab_size, config.width, format)?
     } else {
-        schema.parameter("head.weight", table)?
+        schema.split_parameter("head.weight", table, 0, vocabulary)?
     };
     let head = match head_format {
         Some(format) => LinearWeight::Ggml(GgmlWeight {
@@ -364,10 +379,26 @@ where
         }),
         None => LinearWeight::Dense(head),
     };
-    let embedding = match embedding_format {
+    let mut embedding = match embedding_format {
         Some(format) => Embedding::ggml(embedding, format, schema.data_type()),
         None => Embedding::new(embedding),
     };
+    let mut head = Linear::new(head, None);
+    if let Some(rank) = split {
+        if embedding_format.is_some() || head_format.is_some() {
+            return Err(SingeError::unsupported_operation(
+                "ggml embeddings split over ranks",
+            ));
+        }
+
+        embedding = embedding.with_part(VocabularyPart {
+            group: rank.group,
+            start: vocabulary.start,
+            length: vocabulary.length,
+        });
+        head = head.with_parallel(LinearParallel::Gather(rank.group));
+    }
+
     let model = CausalLm::new(CausalLmParts {
         embedding,
         embedding_scale: spec.embedding_scale,
@@ -376,7 +407,7 @@ where
         rotary: spec.rotary,
         blocks,
         norm,
-        head: Linear::new(head, None),
+        head,
         caches,
     });
     match spec.draft {

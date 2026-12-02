@@ -111,9 +111,17 @@ pub fn load_model(config: &ModelConfig) -> Result<ServedModel, ServerError> {
     let source = config
         .get_source()
         .map_err(|error| failed(error.to_string()))?;
-    let device = config
-        .get_device()
+    let devices = config
+        .get_devices()
         .map_err(|error| failed(error.to_string()))?;
+    if devices.len() > 1 && !matches!(source, ModelSource::Snapshot(_)) {
+        return Err(failed(format!(
+            "device {}, where exported programs and ONNX files run on one device",
+            config.device
+        )));
+    }
+
+    let device = devices[0];
     let tuning = config
         .tune
         .get_enabled()
@@ -179,10 +187,11 @@ pub fn load_model(config: &ModelConfig) -> Result<ServedModel, ServerError> {
     let options = LoadOptions {
         quantize: config.quantize,
         experts: config.experts,
-        ..LoadOptions::new(
-            device,
+        ..LoadOptions::on_devices(
+            &devices,
             config.data_type.resolve(&source).map_err(model_error)?,
         )
+        .map_err(model_error)?
     };
     let tokenizer = TextTokenizer::load(&source).ok().map(Arc::new);
     if tuning.is_some() && (task != Task::TextGeneration || config.eager) {

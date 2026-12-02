@@ -23,10 +23,10 @@ use singe_model::{
 };
 use singe_testing::snapshot_if_set;
 
-/// The arguments every example takes: `--snapshot DIR`, or `--model NAME` with `SINGE_SNAPSHOT_<NAME>` set, and `--cpu`, and the rest by name, each with a value but the flags an example names.
+/// The arguments every example takes: `--snapshot DIR`, or `--model NAME` with `SINGE_SNAPSHOT_<NAME>` set, `--cpu` or `--device cuda:N,...`, and the rest by name, each with a value but the flags an example names.
 pub struct Arguments {
     snapshot: PathBuf,
-    device: Device,
+    devices: Vec<Device>,
     named: Vec<(String, String)>,
     flags: Vec<String>,
     positional: Vec<String>,
@@ -36,12 +36,18 @@ impl Arguments {
     /// Reads the process's arguments, where each of `flags` takes no value.
     pub fn parse(flags: &[&str]) -> Result<Self> {
         let mut snapshot = None;
-        let mut device = Device::Cuda(0);
+        let mut devices = vec![Device::Cuda(0)];
         let (mut named, mut set, mut positional) = (Vec::new(), Vec::new(), Vec::new());
         let mut arguments = env::args().skip(1);
         while let Some(argument) = arguments.next() {
             match argument.as_str() {
-                "--cpu" => device = Device::Cpu,
+                "--cpu" => devices = vec![Device::Cpu],
+                "--device" => {
+                    let list = arguments
+                        .next()
+                        .ok_or_else(|| anyhow!("--device needs a value"))?;
+                    devices = list.split(',').map(cuda_device).collect::<Result<_>>()?;
+                }
                 "--snapshot" => snapshot = arguments.next().map(PathBuf::from),
                 name if flags.contains(&name.trim_start_matches("--")) => {
                     set.push(name.trim_start_matches("--").to_owned());
@@ -68,7 +74,7 @@ impl Arguments {
         };
         Ok(Self {
             snapshot,
-            device,
+            devices,
             named,
             flags: set,
             positional,
@@ -79,8 +85,8 @@ impl Arguments {
         &self.snapshot
     }
 
-    pub const fn device(&self) -> Device {
-        self.device
+    pub fn device(&self) -> Device {
+        self.devices[0]
     }
 
     pub fn positional(&self) -> &[String] {
@@ -211,9 +217,16 @@ impl Arguments {
                 .map(str::parse::<Quantize>)
                 .transpose()?,
             experts,
-            ..LoadOptions::new(self.device(), data_type)
+            ..LoadOptions::on_devices(&self.devices, data_type)?
         })
     }
+}
+
+fn cuda_device(name: &str) -> Result<Device> {
+    name.strip_prefix("cuda:")
+        .and_then(|index| index.parse().ok())
+        .map(Device::Cuda)
+        .ok_or_else(|| anyhow!("--device takes `cuda:N` separated by commas, not `{name}`"))
 }
 
 /// Starts `device`'s runtime apart from a load, which would otherwise start it, so each phase shows on its own, and returns how long it took.

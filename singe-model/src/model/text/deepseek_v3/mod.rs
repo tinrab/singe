@@ -71,9 +71,9 @@ fn attention(
     let query_width = heads * (key_dim + rotary_dim);
     let query = match query_rank {
         Some(rank) => LatentQuery::LowRank {
-            compress: schema.linear("query_compress", width, rank, false)?,
+            compress: Box::new(schema.linear("query_compress", width, rank, false)?),
             norm: schema.rms_norm("query_latent_norm", rank, eps)?,
-            expand: schema.linear("query_expand", rank, query_width, false)?,
+            expand: Box::new(schema.linear("query_expand", rank, query_width, false)?),
         },
         None => LatentQuery::Direct(schema.linear("query", width, query_width, false)?),
     };

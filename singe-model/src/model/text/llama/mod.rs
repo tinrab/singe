@@ -24,7 +24,8 @@ pub(crate) const MODEL: ModelEntry = ModelEntry {
 
 pub fn load(loader: &mut Loader<'_>) -> Result<Llama> {
     let config: DecoderConfig = loader.config(transformers::config)?;
-    let model = Schema::model(loader.options().data_type, |schema| {
+    let options = loader.options();
+    let model = Schema::parallel_model(options.data_type, options.rank, |schema| {
         grouped_decoder(schema, &config, causal())
     })?;
     loader.load_whole(&model, &llama_rules("model"))

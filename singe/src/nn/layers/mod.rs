@@ -33,10 +33,12 @@ pub use self::{
         ConvTranspose1dConfig, ConvTranspose2d, ConvTranspose2dConfig, ConvTransposeConfig,
         PatchEmbedding,
     },
-    embedding::{Embedding, PatchTokens, TokenEmbeddings},
+    embedding::{Embedding, PatchTokens, TokenEmbeddings, VocabularyPart},
     feed_forward::{DecoderFeedForward, GatedMlp, MixtureOfExperts, Mlp, MoeLayers, MoeRouting},
     heads::{Pooling, PoolingInput, PoolingMode},
-    linear::{BitLinear, Flatten, GgmlWeight, Linear, LinearWeight, QuantizedWeight},
+    linear::{
+        BitLinear, Flatten, GgmlWeight, Linear, LinearParallel, LinearWeight, QuantizedWeight,
+    },
     networks::{CausalLm, CausalLmParts, Decoder, MultiTokenPrediction, SourcedCausalLm},
     normalization::{BatchNorm, GroupNorm, LayerNorm, LayerScale, OffsetRmsNorm, RmsNorm},
     positional::{

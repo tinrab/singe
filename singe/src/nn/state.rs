@@ -10,8 +10,10 @@ use crate::{
     graph::{CaptureBindings, Graph, GraphProgram},
     layout::Layout,
     nn::{ExpertCache, Linear},
+    shape::Shape,
     state::{StateBindingKind, StateBindingSpec, StateSchema, StateSnapshot},
     tensor::Tensor,
+    utility::to_i64,
     value::ValueSpec,
 };
 
@@ -39,6 +41,36 @@ pub struct StateBuilder {
     bindings: BTreeMap<String, StateBindingSpec>,
     tensors: HashMap<String, Tensor>,
     row_groups: Vec<Vec<String>>,
+    slices: HashMap<String, StateSlice>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StateSlice {
+    pub axis: usize,
+    pub start: i64,
+    pub length: i64,
+    pub total: i64,
+}
+
+impl StateSlice {
+    pub(crate) fn whole(&self, shape: &Shape) -> Result<Shape> {
+        let mut dimensions = shape.dimensions().to_vec();
+        let dimension = dimensions
+            .get_mut(self.axis)
+            .ok_or_else(|| Error::invalid_argument("state slice axis"))?;
+        *dimension = self.total;
+        Shape::create(dimensions)
+    }
+
+    pub(crate) fn narrow(&self, tensor: &Tensor) -> Result<Tensor> {
+        tensor
+            .narrow(
+                to_i64(self.axis, "state slice axis")?,
+                self.start,
+                self.length,
+            )?
+            .contiguous()
+    }
 }
 
 impl StateBuilder {
@@ -119,6 +151,9 @@ impl StateBuilder {
             .ok_or_else(|| Error::missing_input("binding of the tied state key"))?;
         binding.name.clone_from(&name);
         self.bindings.insert(name.clone(), binding);
+        if let Some(&slice) = self.slices.get(&target.name) {
+            self.slices.insert(name.clone(), slice);
+        }
         Ok(StateKey {
             owner: Arc::clone(&self.owner),
             name,
@@ -178,6 +213,7 @@ impl StateBuilder {
                 &self.tensors,
             )?,
             row_groups: Arc::from(self.row_groups),
+            slices: Arc::new(self.slices),
             experts: None,
         })
     }
@@ -219,6 +255,18 @@ impl StateScope<'_> {
         self.builder.parameter(name, tensor)
     }
 
+    pub fn sliced_parameter(
+        &mut self,
+        name: impl AsRef<str>,
+        tensor: Tensor,
+        slice: StateSlice,
+    ) -> Result<StateKey> {
+        let name = self.named(name.as_ref());
+        let key = self.builder.parameter(name.clone(), tensor)?;
+        self.builder.slices.insert(name, slice);
+        Ok(key)
+    }
+
     /// Registers `tensor` as a named persistent buffer under this scope.
     pub fn buffer(&mut self, name: impl AsRef<str>, tensor: Tensor) -> Result<StateKey> {
         let name = self.named(name.as_ref());
@@ -242,6 +290,7 @@ pub struct ModelState {
     pub(crate) snapshot: StateSnapshot,
     owner: Arc<()>,
     row_groups: Arc<[Vec<String>]>,
+    slices: Arc<HashMap<String, StateSlice>>,
     experts: Option<Arc<ExpertCache>>,
 }
 
@@ -321,8 +370,14 @@ impl ModelState {
             owner: Arc::clone(&self.owner),
             snapshot: StateSnapshot::create(Arc::new(StateSchema { bindings }), &tensors)?,
             row_groups: Arc::clone(&self.row_groups),
+            slices: Arc::clone(&self.slices),
             experts: self.experts.clone(),
         })
+    }
+
+    #[must_use]
+    pub fn slices(&self) -> &HashMap<String, StateSlice> {
+        &self.slices
     }
 
     #[must_use]
@@ -346,6 +401,7 @@ impl ModelState {
             owner: self.owner,
             snapshot: StateSnapshot::create(Arc::new(StateSchema { bindings }), &tensors)?,
             row_groups: self.row_groups,
+            slices: self.slices,
             experts: self.experts,
         };
         Ok((state, removed))
@@ -486,6 +542,7 @@ impl ModelState {
             owner: Arc::clone(&self.owner),
             snapshot: self.snapshot.replace(replacements)?,
             row_groups: Arc::clone(&self.row_groups),
+            slices: Arc::clone(&self.slices),
             experts: self.experts.clone(),
         })
     }
@@ -560,6 +617,7 @@ impl ModelState {
                 owner: Arc::clone(&self.owner),
                 snapshot: self.snapshot.to_device(device)?,
                 row_groups: Arc::clone(&self.row_groups),
+                slices: Arc::clone(&self.slices),
                 experts: self.experts.clone(),
             });
         }
@@ -598,6 +656,7 @@ impl ModelState {
             owner: Arc::clone(&self.owner),
             snapshot,
             row_groups: Arc::clone(&self.row_groups),
+            slices: Arc::clone(&self.slices),
             experts: self.experts.clone(),
         })
     }

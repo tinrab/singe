@@ -12,7 +12,7 @@ use crate::{
     parallel::{self, Parallelism},
     shape::Shape,
     tensor::{Tensor, TensorDataType},
-    utility::checked_mul,
+    utility::{checked_add_u64, checked_mul, checked_mul_u64},
 };
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -20,6 +20,32 @@ pub struct StoredTensor {
     pub data_type: DataType,
     pub shape: Shape,
     pub bytes: Range<u64>,
+}
+
+impl StoredTensor {
+    pub fn rows(&self, start: i64, length: i64) -> Result<Self> {
+        let dimensions = self.shape.dimensions();
+        let Some(&rows) = dimensions.first() else {
+            return Err(Error::invalid_argument(
+                "rows of a scalar checkpoint tensor",
+            ));
+        };
+        if start < 0 || length < 0 || start + length > rows {
+            return Err(Error::out_of_range("rows of a checkpoint tensor"));
+        }
+
+        let row = (self.bytes.end - self.bytes.start) / rows.max(1).unsigned_abs();
+        let offset =
+            |rows: i64| checked_mul_u64(row, rows.unsigned_abs(), "checkpoint tensor rows");
+        let from = checked_add_u64(self.bytes.start, offset(start)?, "checkpoint tensor rows")?;
+        let mut shape = dimensions.to_vec();
+        shape[0] = length;
+        Ok(Self {
+            data_type: self.data_type,
+            shape: Shape::create(shape)?,
+            bytes: from..checked_add_u64(from, offset(length)?, "checkpoint tensor rows")?,
+        })
+    }
 }
 
 /// Where a shard's bytes are: in memory already, or in a file read a range at a time.

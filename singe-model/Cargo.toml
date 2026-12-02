@@ -233,6 +233,7 @@ unicode-normalization-alignments.workspace = true
 [dev-dependencies]
 anyhow.workspace = true
 clap.workspace = true
+singe-cuda-emulator.workspace = true
 singe-testing.workspace = true
 toml_edit.workspace = true
 

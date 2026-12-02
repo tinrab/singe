@@ -127,6 +127,8 @@ pub struct ModelConfig {
     #[serde(default)]
     pub experts: ExpertPlacement,
     /// `cuda`, `cuda:N`, or `cpu`, `cuda:0` by default.
+    /// A text generator also takes several `cuda:N` separated by commas, such as `cuda:0,cuda:1`, which its model splits over, each device holding a share of its weights and cache.
+    /// Every device holds the same share, so `gpu_memory_utilization` and `cache_tokens` apply to each.
     #[serde(default = "default_device")]
     pub device: String,
     /// Runs eager steps rather than compiled ones.
@@ -284,13 +286,13 @@ impl ModelConfig {
         Ok(source)
     }
 
-    /// Returns the device `device` names.
+    /// Returns the devices `device` names, in order.
     ///
     /// # Errors
     ///
-    /// Returns an error if `device` is not `cpu`, `cuda`, or `cuda:N`.
-    pub fn get_device(&self) -> Result<Device, ConfigError> {
-        parse_device(&self.device)
+    /// Returns an error if a device is not `cpu`, `cuda`, or `cuda:N`.
+    pub fn get_devices(&self) -> Result<Vec<Device>, ConfigError> {
+        self.device.split(',').map(parse_device).collect()
     }
 }
 

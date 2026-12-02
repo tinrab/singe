@@ -24,7 +24,7 @@ use crate::{
     shape::Shape,
     state::StateBindingSpec,
     tensor::Tensor,
-    utility::{checked_add_u64, checked_mul_u64, to_i64, to_usize},
+    utility::{to_i64, to_usize},
 };
 
 impl ModelState {
@@ -231,7 +231,7 @@ impl ModelState {
         for (id, assembly) in mem::take(&mut loading.pieces) {
             let device = self.target_device(&assembly.name, options)?;
             let name = assembly.name.clone();
-            let tensor = assembly.finish()?.to_device(device)?;
+            let tensor = self.sliced(&name, assembly.finish()?)?.to_device(device)?;
             loading.insert(id, &name, tensor)?;
         }
         Ok(())
@@ -250,13 +250,23 @@ impl ModelState {
         let data_type = binding.spec().data_type();
         accept_type(target, stored.data_type, data_type, options.convert)?;
         let shape = &stored.shape;
-        if shape != binding.spec().shape() {
+        let expected = self.stored_shape(target)?;
+        if *shape != expected {
             return Err(Error::shape_mismatch(
                 target.to_owned(),
-                binding.spec().shape().dimensions().to_vec(),
+                expected.dimensions().to_vec(),
                 shape.dimensions().to_vec(),
             ));
         }
+
+        // A slice of rows is one range of the stored bytes, read as a whole tensor would be; any other slice reads the whole tensor on the host and keeps its part.
+        let slice = self.slices().get(target).copied();
+        let rows = match slice {
+            Some(slice) if slice.axis == 0 => Some(stored.rows(slice.start, slice.length)?),
+            _ => None,
+        };
+        let stored = rows.as_ref().unwrap_or(stored);
+        let narrowed = slice.is_some_and(|slice| slice.axis != 0);
 
         // Ties compare as the schema's type, a chunk at a time from their files, before the second uploads.
         if let Some(tied) = loading.tied.get(&binding.id()) {
@@ -277,6 +287,7 @@ impl ModelState {
         // A tensor stored as the binding's type goes into its device's block, which uploads once every whole tensor is known.
         #[cfg(feature = "cuda")]
         if device.is_cuda()
+            && !narrowed
             && stored.data_type == data_type
             && data_type != DataType::Bool
             && stored.shape.element_count() > 0
@@ -291,8 +302,30 @@ impl ModelState {
             return Ok(());
         }
 
-        let tensor = loading.read(&shards[shard], stored, data_type, device)?;
+        let tensor = if narrowed {
+            self.sliced(
+                target,
+                loading.read(&shards[shard], stored, data_type, Device::Cpu)?,
+            )?
+            .to_device(device)?
+        } else {
+            loading.read(&shards[shard], stored, data_type, device)?
+        };
         loading.insert(binding.id(), target, tensor)
+    }
+
+    fn stored_shape(&self, target: &str) -> Result<Shape> {
+        let shape = self.snapshot.schema.bindings[target].spec().shape();
+        self.slices()
+            .get(target)
+            .map_or_else(|| Ok(shape.clone()), |slice| slice.whole(shape))
+    }
+
+    fn sliced(&self, target: &str, tensor: Tensor) -> Result<Tensor> {
+        match self.slices().get(target) {
+            Some(slice) => slice.narrow(&tensor),
+            None => Ok(tensor),
+        }
     }
 
     /// Places a stored tensor into the host copy of `target` being assembled from pieces.
@@ -309,14 +342,15 @@ impl ModelState {
         accept_type(target, stored.data_type, data_type, options.convert)?;
         let host = shard.tensor_as(stored, data_type)?;
         let shape = &stored.shape;
+        let whole = self.stored_shape(target)?;
         loading
             .pieces
             .entry(binding.id())
             .or_insert_with(|| PieceAssembly {
                 name: target.to_owned(),
                 data_type,
-                shape: binding.spec().shape().clone(),
-                bytes: vec![0; binding.spec().shape().element_count() * data_type.size_bytes()],
+                bytes: vec![0; whole.element_count() * data_type.size_bytes()],
+                shape: whole,
                 placed: Vec::new(),
             })
             .place(origin, shape.dimensions(), &host.to_bytes()?)
@@ -373,15 +407,20 @@ impl ModelState {
             let derived = (derivation.derive)(&inputs)?;
             let data_type = binding.spec().data_type();
             accept_type(target, derived.data_type(), data_type, options.convert)?;
-            if derived.shape() != binding.spec().shape() {
+            let expected = self.stored_shape(target)?;
+            if *derived.shape() != expected {
                 return Err(Error::shape_mismatch(
                     target.clone(),
-                    binding.spec().shape().dimensions().to_vec(),
+                    expected.dimensions().to_vec(),
                     derived.shape().dimensions().to_vec(),
                 ));
             }
 
-            loading.insert(binding.id(), target, derived.cast(data_type)?)?;
+            loading.insert(
+                binding.id(),
+                target,
+                self.sliced(target, derived.cast(data_type)?)?,
+            )?;
         }
         Ok(())
     }
@@ -686,33 +725,9 @@ impl FileTensor {
     }
 
     pub fn narrow(&self, start: i64, length: i64) -> Result<Self> {
-        let dimensions = self.stored.shape.dimensions();
-        let Some(&rows) = dimensions.first() else {
-            return Err(Error::invalid_argument(
-                "rows of a scalar checkpoint tensor",
-            ));
-        };
-        if start < 0 || length < 0 || start + length > rows {
-            return Err(Error::out_of_range("rows of a checkpoint tensor"));
-        }
-
-        let row = self.byte_size() / rows.max(1).unsigned_abs();
-        let offset =
-            |rows: i64| checked_mul_u64(row, rows.unsigned_abs(), "checkpoint tensor rows");
-        let from = checked_add_u64(
-            self.stored.bytes.start,
-            offset(start)?,
-            "checkpoint tensor rows",
-        )?;
-        let mut shape = dimensions.to_vec();
-        shape[0] = length;
         Ok(Self {
             file: Arc::clone(&self.file),
-            stored: StoredTensor {
-                data_type: self.stored.data_type,
-                shape: Shape::create(shape)?,
-                bytes: from..checked_add_u64(from, offset(length)?, "checkpoint tensor rows")?,
-            },
+            stored: self.stored.rows(start, length)?,
         })
     }
 

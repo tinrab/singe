@@ -145,6 +145,13 @@ pub fn find(source: &Source) -> Result<&'static ModelEntry> {
 ///
 /// Returns an error if `source` has an external function attached, which [`load_served`] loads, if [`find`] does, if the model does not serve `H`, or if loading fails.
 pub fn load<H: LoadHead>(source: &Source, options: LoadOptions) -> Result<H> {
+    if options.devices.count() > 1 {
+        return Err(Error::unsupported(format!(
+            "head {} split over ranks, which only text generation runs",
+            H::HEAD.id()
+        )));
+    }
+
     if source.function().is_some() {
         return Err(Error::unsupported(format!(
             "head {} from an exported program or an ONNX file",
