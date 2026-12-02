@@ -3,7 +3,7 @@
 use crate::{
     ast::ScalarType,
     emulator::{
-        engine::{Engine, Result, Step, Waiting, WarpOperation, product},
+        engine::{Engine, Result, Step, Waiting, WarpOperation},
         execution_error::ExecutionError,
         ir::CollectiveOperation,
         memory::Memory,
@@ -37,10 +37,7 @@ impl Engine {
                     .filter(|count| *count != 0);
                 if barrier >= NAMED_BARRIERS
                     || count.is_some_and(|c| {
-                        c % WARP_SIZE != 0
-                            || c > product(self.config.block)
-                                .unwrap_or(0)
-                                .next_multiple_of(WARP_SIZE)
+                        c % WARP_SIZE != 0 || c > self.threads.next_multiple_of(WARP_SIZE)
                     })
                 {
                     return Err(ExecutionError::Invalid("barrier number or count".into()));
@@ -48,7 +45,7 @@ impl Engine {
 
                 self.lanes[lane].waiting = Some(Waiting::Cta {
                     barrier,
-                    generation: self.generations[self.lanes[lane].cta][barrier],
+                    generation: self.slots[self.slot(lane)].generations[barrier],
                     count,
                 });
                 self.mark_waiting(lane);

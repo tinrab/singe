@@ -2673,7 +2673,20 @@ fn test_interleaved_grids_reproduce_reports_storage_lifetimes_and_bounded_traces
             parsed.compile("producer").unwrap(),
         ];
         let mut builders = [
-            Some(GridBuilder::create(&codes[0], 2, config, &options, &mut memory, 0).unwrap()),
+            Some(
+                GridBuilder::create(
+                    &codes[0],
+                    &[flag, output],
+                    Arc::new([]),
+                    config,
+                    false,
+                    &options,
+                    &mut memory,
+                    0,
+                )
+                .unwrap()
+                .unwrap(),
+            ),
             None,
         ];
         let mut engines: [Option<Engine>; 2] = [None, None];
@@ -2685,9 +2698,17 @@ fn test_interleaved_grids_reproduce_reports_storage_lifetimes_and_bounded_traces
         while terminal.iter().any(Option::is_none) {
             // Admission adds B before A's second turn, then rotates B and A.
             if turns == 1 {
-                builders[1] = Some(
-                    GridBuilder::create(&codes[1], 2, config, &options, &mut memory, 0).unwrap(),
-                );
+                builders[1] = GridBuilder::create(
+                    &codes[1],
+                    &[flag, output],
+                    Arc::new([]),
+                    config,
+                    false,
+                    &options,
+                    &mut memory,
+                    0,
+                )
+                .unwrap();
             }
             let index = next;
             next = if turns == 0 { 0 } else { 1 - next };
@@ -2696,7 +2717,7 @@ fn test_interleaved_grids_reproduce_reports_storage_lifetimes_and_bounded_traces
                 continue;
             }
             if let Some(builder) = &mut builders[index] {
-                match builder.advance(&[flag, output], &[], &cancellation, &mut memory) {
+                match builder.advance(&cancellation, &mut memory) {
                     Ok(false) => continue,
                     Ok(true) => {}
                     Err(error) => {

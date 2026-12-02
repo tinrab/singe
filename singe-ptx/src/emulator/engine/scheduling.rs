@@ -41,6 +41,24 @@ impl WarpOrder {
         })
     }
 
+    pub(crate) fn draw_resident(&mut self, bound: usize) -> usize {
+        match self {
+            Self::RoundRobin { .. } => bound,
+            Self::Seeded(priorities) => 1 + priorities.random.below(bound),
+        }
+    }
+
+    pub(crate) fn admit(&mut self, warps: impl Iterator<Item = usize>) {
+        let Self::Seeded(priorities) = self else {
+            return;
+        };
+        for warp in warps {
+            if let Some(priority) = priorities.of_warp.get_mut(warp) {
+                *priority = priorities.lowest + (priorities.random.next() >> 2);
+            }
+        }
+    }
+
     pub(crate) fn select(
         &mut self,
         warps: &mut [Warp],

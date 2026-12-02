@@ -22,6 +22,7 @@ use std::{
 };
 
 pub(crate) use self::initialization::GridBuilder;
+use self::initialization::{Admission, StoragePlan};
 
 use crate::{
     ast::{ScalarType, StateSpace},
@@ -46,7 +47,7 @@ use crate::{
         numeric::{self, extend, mask},
         runtime::{EmulatorOptions, ExecutionReport, LaunchConfig},
         snapshot::{FrameSnapshot, LaneSnapshot, RegisterSnapshot},
-        target::{self, NAMED_BARRIERS, WARP_SIZE, WARPS_PER_CTA},
+        target::{self, MAX_RESIDENT_CTAS, NAMED_BARRIERS, WARP_SIZE, WARPS_PER_CTA},
     },
 };
 
@@ -223,11 +224,60 @@ impl DirtySet {
 }
 
 pub(crate) struct GridCharge {
-    ctas: usize,
-    warps: usize,
-    lanes: usize,
-    result: usize,
-    core: usize,
+    pub(crate) resident: usize,
+    grid: usize,
+    cta: usize,
+    storage: StoragePlan,
+}
+
+impl GridCharge {
+    pub(crate) fn total(&self, resident: usize) -> Result<usize> {
+        self.core(resident)?
+            .checked_add(self.storage(resident)?)
+            .ok_or(ExecutionError::ExecutionStateLimit)
+    }
+
+    fn core(&self, resident: usize) -> Result<usize> {
+        self.cta
+            .checked_mul(resident)
+            .and_then(|ctas| ctas.checked_add(self.grid))
+            .ok_or(ExecutionError::ExecutionStateLimit)
+    }
+
+    fn storage(&self, resident: usize) -> Result<usize> {
+        self.storage
+            .charge
+            .checked_mul(resident)
+            .ok_or(ExecutionError::ExecutionStateLimit)
+    }
+}
+
+struct Slot {
+    cta: Option<usize>,
+    globals: Vec<u64>,
+    shared: Vec<Vec<u64>>,
+    generations: [u64; NAMED_BARRIERS],
+    remaining_lanes: usize,
+    allocations: Vec<u64>,
+}
+
+impl Slot {
+    fn create(globals: usize, functions: usize, allocations: usize) -> Result<Self> {
+        let mut slot = Self {
+            cta: None,
+            globals: Vec::new(),
+            shared: Vec::new(),
+            generations: [0; NAMED_BARRIERS],
+            remaining_lanes: 0,
+            allocations: Vec::new(),
+        };
+        slot.globals
+            .try_reserve_exact(globals)
+            .and_then(|()| slot.shared.try_reserve_exact(functions))
+            .and_then(|()| slot.allocations.try_reserve_exact(allocations))
+            .map_err(|_| ExecutionError::ExecutionStateLimit)?;
+        Ok(slot)
+    }
 }
 
 pub(crate) struct Engine {
@@ -235,21 +285,25 @@ pub(crate) struct Engine {
     code: Arc<ir::Executable>,
     config: LaunchConfig,
     options: EmulatorOptions,
-    // TODO: type?
     device: usize,
     grid: GridId,
-    globals: Vec<Vec<u64>>,
-    generations: Vec<[u64; NAMED_BARRIERS]>,
-    remaining_lanes: Vec<usize>,
-    shared: Vec<Vec<Vec<u64>>>,
+    threads: usize,
+    ctas: usize,
+    next_cta: usize,
+    module_globals: Vec<u64>,
+    args: Arc<[Vec<u8>]>,
+    storage: StoragePlan,
+    slots: Vec<Slot>,
+    free_slots: Vec<usize>,
+    admission: Option<Admission>,
     lanes: Vec<Lane>,
     warps: Vec<Warp>,
     order: WarpOrder,
     report: ExecutionReport,
     result_charge: usize,
     steps: u64,
-    /// CTAs whose named barriers may have become ready.
-    dirty_ctas: DirtySet,
+    /// Slots whose named barriers may have become ready.
+    dirty_slots: DirtySet,
     /// Warps whose collective or matrix operations may have become ready.
     dirty_warps: DirtySet,
     breakpoint: Option<PausedAt>,
@@ -350,7 +404,25 @@ fn result_charge(
         .ok_or(ExecutionError::ExecutionStateLimit)
 }
 
-/// Returns the per-CTA storage: global and shared address tables, barrier generations, and scheduling state.
+fn shared_allocations(code: &CompiledKernel) -> usize {
+    let executable = &code.artifact.executable;
+    let variables = executable
+        .module
+        .variables
+        .iter()
+        .filter(|variable| variable.space == StateSpace::Shared && !variable.dynamic)
+        .count();
+    let objects = executable
+        .functions
+        .iter()
+        .flat_map(|function| function.objects.iter())
+        .filter(|object| object.space == StateSpace::Shared && !object.dynamic)
+        .count();
+    // The dynamic shared region is one more allocation.
+    variables + objects + 1
+}
+
+/// Returns the per-CTA storage: global and shared address tables, the list of shared allocations, barrier generations, and scheduling state.
 fn cta_charge(code: &CompiledKernel, global_count: usize) -> Result<usize> {
     let shared_charge = code
         .artifact
@@ -369,6 +441,7 @@ fn cta_charge(code: &CompiledKernel, global_count: usize) -> Result<usize> {
     global_count
         .checked_mul(8)
         .and_then(|v| v.checked_add(shared_charge))
+        .and_then(|v| v.checked_add(shared_allocations(code).checked_mul(8)?))
         .and_then(|v| {
             // Barrier generations, remaining lanes, and a dirty flag and list slot.
             v.checked_add(
@@ -408,15 +481,21 @@ impl Engine {
                 },
             )
         };
-        let block_size = product(self.config.block())?;
-        let selected = index(cta, self.config.grid()).and_then(|cta| {
-            index(lane, self.config.block())
-                .and_then(|lane| cta.checked_mul(block_size)?.checked_add(lane))
-        });
-        selected
-            .filter(|index| *index < self.lanes.len())
-            .ok_or_else(|| {
-                ExecutionError::Invalid("inspection coordinates are outside the launch".into())
+        let (Some(linear), Some(thread)) = (
+            index(cta, self.config.grid()),
+            index(lane, self.config.block()),
+        ) else {
+            return Err(ExecutionError::Invalid(
+                "inspection coordinates are outside the launch".into(),
+            ));
+        };
+        self.slots
+            .iter()
+            .position(|slot| slot.cta == Some(linear))
+            .map(|slot| slot * self.threads + thread)
+            .ok_or(ExecutionError::CtaNotResident {
+                cta,
+                retired: linear < self.next_cta,
             })
     }
 
@@ -510,9 +589,19 @@ impl Engine {
         cancellation: &AtomicBool,
         memory: &mut Memory,
     ) -> Result<Self> {
-        let mut builder = GridBuilder::create(code, globals.len(), config, options, memory, 0)?;
+        let mut builder = GridBuilder::create(
+            code,
+            globals,
+            args.into(),
+            config,
+            false,
+            options,
+            memory,
+            0,
+        )?
+        .ok_or(ExecutionError::ExecutionStateLimit)?;
         loop {
-            match builder.advance(globals, args, cancellation, memory) {
+            match builder.advance(cancellation, memory) {
                 Ok(true) => return Ok(builder.finish()),
                 Ok(false) => {}
                 Err(error) => {
@@ -531,131 +620,185 @@ impl Engine {
     ) -> Result<GridCharge> {
         let ctas = product(config.grid)?;
         let threads = product(config.block)?;
-        let lane_count = ctas
-            .checked_mul(threads)
-            .ok_or(ExecutionError::ExecutionStateLimit)?;
-        let result_charge = result_charge(code, options, lane_count)?;
         let entry_charge = frame_charge(code.artifact.executable.entry_function())?;
-        let cta_charge = cta_charge(code, global_count)?;
         let lane_charge = entry_charge
             .checked_add(
                 size_of::<Lane>()
                     + size_of::<Warp>()
                     + size_of::<usize>()
                     + size_of::<bool>()
+                    + 2 * size_of::<StalledLane>()
                     + 128usize.max(matrix::SCRATCH_BYTES_PER_LANE),
             )
             .ok_or(ExecutionError::ExecutionStateLimit)?;
-        let storage = initialization::storage_plan(code, config)?;
-        let core = lane_count
+        let cta_tables = cta_charge(code, global_count)?;
+        let cta = threads
             .checked_mul(lane_charge)
-            .and_then(|v| v.checked_add(ctas.checked_mul(cta_charge)?))
-            .and_then(|v| v.checked_add(result_charge))
-            .and_then(|v| v.checked_add(size_of::<Self>() + size_of::<GridBuilder>()))
-            .filter(|v| {
-                v.checked_add(storage.charge)
-                    .is_some_and(|total| total <= options.execution_storage_bytes)
-            })
+            .and_then(|lanes| lanes.checked_add(cta_tables))
             .ok_or(ExecutionError::ExecutionStateLimit)?;
+        let grid = result_charge(code, options, 0)?
+            .checked_add(size_of::<Self>())
+            .and_then(|v| v.checked_add(global_count.checked_mul(size_of::<u64>())?))
+            .ok_or(ExecutionError::ExecutionStateLimit)?;
+        let storage = initialization::storage_plan(code, config)?;
+        let per_cta = cta
+            .checked_add(storage.charge)
+            .ok_or(ExecutionError::ExecutionStateLimit)?;
+        let fitting = options
+            .execution_storage_bytes
+            .checked_sub(grid)
+            .map_or(0, |free| free / per_cta);
+        let resident = ctas.min(MAX_RESIDENT_CTAS).min(fitting);
+        if resident == 0 {
+            return Err(ExecutionError::ExecutionStateLimit);
+        }
         Ok(GridCharge {
-            ctas,
-            warps: ctas
-                .checked_mul(threads.div_ceil(WARP_SIZE))
-                .ok_or(ExecutionError::ExecutionStateLimit)?,
-            lanes: lane_count,
-            result: result_charge,
-            core,
+            resident,
+            grid,
+            cta,
+            storage,
         })
     }
 
     fn reserve_grid(
         code: &CompiledKernel,
-        global_count: usize,
+        globals: &[u64],
+        args: Arc<[Vec<u8>]>,
         config: LaunchConfig,
+        cooperative: bool,
         options: &EmulatorOptions,
         memory: &mut Memory,
         device: usize,
         grid: GridId,
-        storage: &initialization::StoragePlan,
+        charge: GridCharge,
     ) -> Result<Self> {
-        let charge = Self::grid_charge(code, global_count, config, options)?;
         if options.call_depth == 0 {
             return Err(ExecutionError::CallDepth);
         }
 
-        memory.reserve_execution(grid, charge.core)?;
-        memory.reserve_grid_allocations(grid, storage.charge)?;
-        let mut engine = Self {
+        let mut order = WarpOrder::create(options.schedule, grid.sequence());
+        let resident = if cooperative {
+            charge.resident
+        } else {
+            order.draw_resident(charge.resident)
+        };
+        let threads = product(config.block)?;
+        let warps_per_cta = threads.div_ceil(WARP_SIZE);
+        let result = result_charge(code, options, resident * threads)?;
+        memory.reserve_execution(grid, charge.core(resident)?)?;
+        memory.reserve_grid_allocations(grid, charge.storage(resident)?)?;
+        let mut module_globals = Vec::new();
+        module_globals
+            .try_reserve_exact(globals.len())
+            .map_err(|_| ExecutionError::ExecutionStateLimit)?;
+        module_globals.extend_from_slice(globals);
+        let mut slots = Vec::new();
+        slots
+            .try_reserve_exact(resident)
+            .map_err(|_| ExecutionError::ExecutionStateLimit)?;
+        let functions = code.artifact.executable.functions.len();
+        let allocations = shared_allocations(code);
+        for _ in 0..resident {
+            slots.push(Slot::create(globals.len(), functions, allocations)?);
+        }
+
+        let mut lanes = Vec::new();
+        lanes
+            .try_reserve_exact(resident * threads)
+            .map_err(|_| ExecutionError::ExecutionStateLimit)?;
+        lanes.extend((0..resident * threads).map(|index| Lane {
+            cta: 0,
+            thread: index % threads,
+            frames: Vec::new(),
+            waiting: None,
+            carry: None,
+            asynchronous: AsyncLane::default(),
+        }));
+        // Warps are laid out warp-major: every slot's first warp, then every second warp.
+        let mut warps = Vec::new();
+        warps
+            .try_reserve_exact(resident * warps_per_cta)
+            .map_err(|_| ExecutionError::ExecutionStateLimit)?;
+        for warp in 0..warps_per_cta {
+            for slot in 0..resident {
+                let start = slot * threads + warp * WARP_SIZE;
+                warps.push(Warp {
+                    lanes: start..(start + WARP_SIZE).min((slot + 1) * threads),
+                    cursor: 0,
+                });
+            }
+        }
+
+        let mut free_slots = Vec::new();
+        free_slots
+            .try_reserve_exact(resident)
+            .map_err(|_| ExecutionError::ExecutionStateLimit)?;
+        // Slots are popped from the end, so the first CTA takes slot 0.
+        free_slots.extend((0..resident).rev());
+        Ok(Self {
             asynchronous: AsyncState::default(),
             code: Arc::clone(&code.artifact.executable),
             config,
             options: options.clone(),
             device,
             grid,
-            globals: Vec::new(),
-            generations: Vec::new(),
-            remaining_lanes: Vec::new(),
-            shared: Vec::new(),
-            lanes: Vec::new(),
-            warps: Vec::new(),
-            order: WarpOrder::create(options.schedule, grid.sequence()),
+            threads,
+            ctas: product(config.grid)?,
+            next_cta: 0,
+            module_globals,
+            args,
+            storage: charge.storage,
+            slots,
+            free_slots,
+            admission: None,
+            lanes,
+            warps,
+            order,
             report: ExecutionReport {
                 launch_id: grid.sequence(),
                 device,
                 ..Default::default()
             },
-            result_charge: charge.result,
+            result_charge: result,
             steps: 0,
-            dirty_ctas: DirtySet::create(charge.ctas)?,
-            dirty_warps: DirtySet::create(charge.warps)?,
+            dirty_slots: DirtySet::create(resident)?,
+            dirty_warps: DirtySet::create(resident * warps_per_cta)?,
             breakpoint: None,
             #[cfg(test)]
             trace: Vec::new(),
-        };
-        engine
-            .lanes
-            .try_reserve_exact(charge.lanes)
-            .map_err(|_| ExecutionError::ExecutionStateLimit)?;
-        engine
-            .globals
-            .try_reserve_exact(charge.ctas)
-            .map_err(|_| ExecutionError::ExecutionStateLimit)?;
-        engine
-            .shared
-            .try_reserve_exact(charge.ctas)
-            .map_err(|_| ExecutionError::ExecutionStateLimit)?;
-        engine
-            .generations
-            .try_reserve_exact(charge.ctas)
-            .map_err(|_| ExecutionError::ExecutionStateLimit)?;
-        engine
-            .remaining_lanes
-            .try_reserve_exact(charge.ctas)
-            .map_err(|_| ExecutionError::ExecutionStateLimit)?;
-        engine
-            .warps
-            .try_reserve_exact(charge.warps)
-            .map_err(|_| ExecutionError::ExecutionStateLimit)?;
-        Ok(engine)
+        })
+    }
+
+    fn slot_warps(&self, slot: usize) -> impl Iterator<Item = usize> + use<> {
+        let slots = self.slots.len();
+        (slot..self.warps.len()).step_by(slots)
+    }
+
+    fn slot(&self, lane: usize) -> usize {
+        lane / self.threads
+    }
+
+    fn slot_lanes(&self, slot: usize) -> Range<usize> {
+        slot * self.threads..(slot + 1) * self.threads
     }
 
     fn frame(
         &self,
         function_id: FunctionId,
-        actor: Actor,
+        lane: usize,
         args: &[u64],
         returns: Vec<u64>,
         cancellation: &AtomicBool,
         memory: &mut Memory,
     ) -> Result<Frame> {
-        let Actor { cta, lane, .. } = actor;
+        let actor = self.actor(lane);
         let function = self.code.function(function_id);
         let charge = frame_charge(function)?;
         let mut frame = Frame {
             function: function_id,
             pc: 0,
             registers: vec![Register::default(); function.registers.len()],
-            objects: self.shared[cta][function_id.0].clone(),
+            objects: self.slots[self.slot(lane)].shared[function_id.0].clone(),
             owned: Vec::new(),
             returns,
             charge,
@@ -672,7 +815,7 @@ impl Engine {
                 size,
                 object.layout.alignment(),
                 object.space,
-                Owner::Lane(self.grid, lane),
+                Owner::Lane(self.grid, actor.lane),
                 false,
                 cancellation,
             )?;
@@ -680,18 +823,7 @@ impl Engine {
             validate_address_size(address, size, self.code.module.address_size)?;
             frame.objects[id] = address;
             if matches!(object.role, FrameRole::Input | FrameRole::KernelInput) {
-                memory.copy_parameter(
-                    args[argument],
-                    address,
-                    size,
-                    Actor {
-                        device: self.device,
-                        grid: self.grid,
-                        cta,
-                        lane,
-                    },
-                    cancellation,
-                )?;
+                memory.copy_parameter(args[argument], address, size, actor, cancellation)?;
                 memory.protect(address);
                 argument += 1;
             }
@@ -709,11 +841,13 @@ impl Engine {
     }
 
     fn actor(&self, lane: usize) -> Actor {
+        let Lane { cta, thread, .. } = self.lanes[lane];
+        // A slot's next CTA reuses its lane indices, so memory names a lane by its index in the grid.
         Actor {
             device: self.device,
             grid: self.grid,
-            cta: self.lanes[lane].cta,
-            lane,
+            cta,
+            lane: cta * self.threads + thread,
         }
     }
 
@@ -738,7 +872,7 @@ impl Engine {
 
     fn object(&self, lane: usize, object: MemoryRef) -> u64 {
         match object {
-            MemoryRef::Global(id) => self.globals[self.lanes[lane].cta][id.0],
+            MemoryRef::Global(id) => self.slots[self.slot(lane)].globals[id.0],
             MemoryRef::Frame(id) => self.current(lane).objects[id.0],
         }
     }
@@ -990,8 +1124,13 @@ impl Engine {
             return Ok(None);
         }
 
+        if self.is_admitting() {
+            self.admit(cancellation, global)?;
+            return Ok(None);
+        }
+
         let asynchronous_progress = self.advance_async(global, cancellation)?;
-        let is_dirty = !self.dirty_ctas.is_empty() || !self.dirty_warps.is_empty();
+        let is_dirty = !self.dirty_slots.is_empty() || !self.dirty_warps.is_empty();
         if is_dirty {
             self.resolve_waiters(cancellation)?;
         }
@@ -1009,6 +1148,12 @@ impl Engine {
             }
 
             if self.lanes.iter().all(|lane| lane.frames.is_empty()) {
+                if self.next_cta < self.ctas {
+                    return Err(ExecutionError::Invalid(
+                        "resident CTAs exited without retiring".into(),
+                    ));
+                }
+
                 global.publish_grid(self.grid);
                 return Ok(Some(self.take_report()));
             }
@@ -1138,22 +1283,53 @@ impl Engine {
 
     fn pop(&mut self, lane: usize, memory: &mut Memory) {
         self.mark_waiting(lane);
-        if let Some(frame) = self.lanes[lane].frames.pop() {
+        let Some(frame) = self.lanes[lane].frames.pop() else {
+            return;
+        };
+        if !self.lanes[lane].frames.is_empty() {
             for address in frame.owned {
                 memory.release(address);
             }
 
             memory.release_execution(self.grid, frame.charge);
+            return;
         }
-        if self.lanes[lane].frames.is_empty() {
-            self.request_async(lane, self.lanes[lane].asynchronous.issued);
-            self.report.completed_lanes += 1;
-            let cta = self.lanes[lane].cta;
-            self.remaining_lanes[cta] -= 1;
-            if self.remaining_lanes[cta] == 0 {
-                self.report.completed_ctas += 1;
-            }
+
+        // The entry frame's storage stays reserved for the lane the slot's next CTA puts here.
+        for address in frame.owned {
+            memory.recycle(address);
         }
+
+        self.request_async(lane, self.lanes[lane].asynchronous.issued);
+        self.report.completed_lanes += 1;
+        let slot = self.slot(lane);
+        self.slots[slot].remaining_lanes -= 1;
+        if self.slots[slot].remaining_lanes == 0 {
+            self.report.completed_ctas += 1;
+            self.retire(slot, memory);
+        }
+    }
+
+    fn retire(&mut self, slot: usize, memory: &mut Memory) {
+        if self.slots[slot].cta.is_none()
+            || self.slots[slot].remaining_lanes != 0
+            || !self.lanes[self.slot_lanes(slot)]
+                .iter()
+                .all(|lane| lane.asynchronous.is_idle())
+        {
+            return;
+        }
+
+        let mut allocations = mem::take(&mut self.slots[slot].allocations);
+        for &address in &allocations {
+            let size = memory.recycle(address);
+            self.forget_barriers(address..address + size as u64, memory);
+        }
+
+        allocations.clear();
+        self.slots[slot].allocations = allocations;
+        self.slots[slot].cta = None;
+        self.free_slots.push(slot);
     }
 
     fn wait_warp(&mut self, lane: usize, mask: u32, operation: WarpOperation) -> Result<()> {
@@ -1168,12 +1344,11 @@ impl Engine {
         Ok(())
     }
 
-    /// Schedules the lane's CTA and warp for waiter resolution after its state changes.
+    /// Schedules the lane's slot and warp for waiter resolution after its state changes.
     fn mark_waiting(&mut self, lane: usize) {
-        let (cta, thread) = (self.lanes[lane].cta, self.lanes[lane].thread);
-        // Warps are laid out warp-major: every CTA's first warp, then every second warp.
-        let warp = thread / WARP_SIZE * self.globals.len() + cta;
-        self.dirty_ctas.mark(cta);
+        let slot = self.slot(lane);
+        let warp = self.lanes[lane].thread / WARP_SIZE * self.slots.len() + slot;
+        self.dirty_slots.mark(slot);
         self.dirty_warps.mark(warp);
     }
 
@@ -1182,34 +1357,33 @@ impl Engine {
         self.current_mut(lane).pc += 1;
     }
 
-    /// Resolves waiters in the CTAs and warps whose state changed since the last turn.
+    /// Resolves waiters in the slots and warps whose state changed since the last turn.
     fn resolve_waiters(&mut self, cancellation: &AtomicBool) -> Result<()> {
-        let ctas = self.dirty_ctas.take();
+        let slots = self.dirty_slots.take();
         let warps = self.dirty_warps.take();
-        let result = self.resolve_marked(&ctas, &warps, cancellation);
-        self.dirty_ctas.restore(ctas);
+        let result = self.resolve_marked(&slots, &warps, cancellation);
+        self.dirty_slots.restore(slots);
         self.dirty_warps.restore(warps);
         result
     }
 
     fn resolve_marked(
         &mut self,
-        ctas: &[usize],
+        slots: &[usize],
         warps: &[usize],
         cancellation: &AtomicBool,
     ) -> Result<()> {
         self.resolve_matrices(warps, cancellation)?;
-        for &cta in ctas {
+        for &slot in slots {
             cancel(cancellation)?;
-            self.resolve_cta_barriers(cta)?;
+            self.resolve_cta_barriers(slot)?;
         }
         self.resolve_warp_collectives(warps, cancellation)
     }
 
-    /// Releases every named barrier of one CTA whose arrival condition holds.
-    fn resolve_cta_barriers(&mut self, cta: usize) -> Result<()> {
-        let threads = product(self.config.block)?;
-        let range = cta * threads..(cta + 1) * threads;
+    /// Releases every named barrier of the CTA in one slot whose arrival condition holds.
+    fn resolve_cta_barriers(&mut self, slot: usize) -> Result<()> {
+        let range = self.slot_lanes(slot);
         // One membership bit per lane, grouped into warp masks.
         let mut live = [0u32; WARPS_PER_CTA];
         let mut live_count = 0;
@@ -1231,7 +1405,7 @@ impl Engine {
             else {
                 continue;
             };
-            if generation != self.generations[cta][barrier] {
+            if generation != self.slots[slot].generations[barrier] {
                 continue;
             }
 
@@ -1273,7 +1447,7 @@ impl Engine {
                 continue;
             }
 
-            self.generations[cta][barrier] += 1;
+            self.slots[slot].generations[barrier] += 1;
             for (warp, mut arrived) in participants.into_iter().enumerate() {
                 while arrived != 0 {
                     let bit = arrived.trailing_zeros() as usize;

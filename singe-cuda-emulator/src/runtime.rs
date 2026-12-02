@@ -504,6 +504,7 @@ unsafe extern "C" fn error_name(error: cudaError_t) -> *const c_char {
         CUresult::CUDA_ERROR_NOT_READY => c"cudaErrorNotReady",
         CUresult::CUDA_ERROR_ILLEGAL_ADDRESS => c"cudaErrorIllegalAddress",
         CUresult::CUDA_ERROR_LAUNCH_OUT_OF_RESOURCES => c"cudaErrorLaunchOutOfResources",
+        CUresult::CUDA_ERROR_COOPERATIVE_LAUNCH_TOO_LARGE => c"cudaErrorCooperativeLaunchTooLarge",
         CUresult::CUDA_ERROR_PEER_ACCESS_ALREADY_ENABLED => c"cudaErrorPeerAccessAlreadyEnabled",
         CUresult::CUDA_ERROR_PEER_ACCESS_NOT_ENABLED => c"cudaErrorPeerAccessNotEnabled",
         CUresult::CUDA_ERROR_ASSERT => c"cudaErrorAssert",

@@ -58,6 +58,10 @@ impl Budget {
         debug_assert!(previous >= bytes);
     }
 
+    pub(crate) fn available(&self) -> usize {
+        self.limit - self.used.load(Ordering::Acquire)
+    }
+
     #[cfg(test)]
     pub(crate) fn used(&self) -> usize {
         self.used.load(Ordering::Acquire)

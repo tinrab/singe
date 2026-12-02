@@ -82,12 +82,8 @@ fn half(value: u16) -> u32 {
 
 impl Engine {
     fn matrix_warp(&self, lane: usize) -> Result<()> {
-        let start = lane - self.lanes[lane].thread % WARP_SIZE;
-        if self
-            .lanes
-            .get(start + 31)
-            .is_none_or(|last| last.cta != self.lanes[lane].cta)
-        {
+        let thread = self.lanes[lane].thread;
+        if (thread / WARP_SIZE + 1) * WARP_SIZE > self.threads {
             return Err(ExecutionError::Invalid(
                 "matrix operation requires a full 32-lane warp".into(),
             ));

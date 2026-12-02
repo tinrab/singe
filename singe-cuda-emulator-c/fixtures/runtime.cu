@@ -1,4 +1,5 @@
 // Pitched and 3D memory, stream capture into a graph launched three times, and stream, limit, and pointer queries.
+// A grid of more CTAs than stay resident at once, each waiting for the CTA before it, occupancy, and cooperative launches.
 #include <cstdio>
 #include <cuda_runtime.h>
 
@@ -20,6 +21,18 @@ __global__ void add_rows(int* rows, size_t pitch, int width, int value) {
 
 __global__ void increment(int* counter) {
   atomicAdd(counter, 1);
+}
+
+__global__ void chain(int* tiles) {
+  if (threadIdx.x == 0) {
+    int previous = 0;
+    if (blockIdx.x > 0) {
+      while ((previous = ((volatile int*)tiles)[blockIdx.x - 1]) == 0) {
+      }
+    }
+    tiles[blockIdx.x] = previous + 1;
+    __threadfence();
+  }
 }
 
 int main() {
@@ -115,6 +128,29 @@ int main() {
   int local = 0;
   CUDA(cudaPointerGetAttributes(&attributes, &local));
   printf("stack variable: %s\n", attributes.type == cudaMemoryTypeUnregistered ? "unregistered" : "other");
+
+  const int ctas = 256;
+  int* tiles = nullptr;
+  CUDA(cudaMalloc(&tiles, ctas * sizeof(int)));
+  CUDA(cudaMemset(tiles, 0, ctas * sizeof(int)));
+  chain<<<ctas, 64>>>(tiles);
+  CUDA(cudaGetLastError());
+  int last = 0;
+  CUDA(cudaMemcpy(&last, tiles + ctas - 1, sizeof(int), cudaMemcpyDeviceToHost));
+  printf("chain of %d CTAs: %d\n", ctas, last);
+  CUDA(cudaFree(tiles));
+
+  int blocks = 0;
+  CUDA(cudaOccupancyMaxActiveBlocksPerMultiprocessor(&blocks, increment, 64, 0));
+  printf("resident CTAs of 64 threads: %d\n", blocks);
+  void* arguments[] = {&counter};
+  CUDA(cudaLaunchCooperativeKernel((void*)increment, blocks, 64, arguments));
+  cudaError_t oversized = cudaLaunchCooperativeKernel((void*)increment, 1024, 64, arguments);
+  printf("cooperative launch of 1024 CTAs: %s\n", cudaGetErrorName(oversized));
+  cudaGetLastError();
+  int after = 0;
+  CUDA(cudaMemcpy(&after, counter, sizeof(int), cudaMemcpyDeviceToHost));
+  printf("counter after a cooperative launch: %d\n", after);
 
   CUDA(cudaStreamDestroy(stream));
   CUDA(cudaFree(counter));

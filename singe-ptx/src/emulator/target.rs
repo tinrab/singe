@@ -27,6 +27,8 @@ pub(crate) const MAX_GRID_DIMENSIONS: [u32; 3] = [i32::MAX.cast_unsigned(), 65_5
 /// Warps in the largest CTA.
 pub(crate) const WARPS_PER_CTA: usize = MAX_BLOCK_THREADS as usize / WARP_SIZE;
 
+pub const MAX_RESIDENT_CTAS: usize = 32;
+
 /// Named CTA barriers available to `bar` and `barrier`.
 pub(crate) const NAMED_BARRIERS: usize = 16;
 

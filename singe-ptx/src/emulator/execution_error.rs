@@ -40,6 +40,8 @@ pub enum SubmitError {
     /// An argument is invalid, such as a launch argument that does not match its parameter.
     #[error("invalid argument: {0}")]
     InvalidArgument(String),
+    #[error("cooperative grid of {ctas} ctas exceeds the {resident} the emulator keeps resident")]
+    CooperativeLaunchTooLarge { ctas: usize, resident: usize },
     /// The module layout or kernel failed validation.
     #[error(transparent)]
     Compile(#[from] CompileError),
@@ -156,6 +158,8 @@ pub enum ExecutionError {
     /// The kernel broke a PTX execution rule, such as an out-of-range barrier number or a `ret` from a `.noreturn` function.
     #[error("invalid execution: {0}")]
     Invalid(String),
+    #[error("cta ({}, {}, {}) {}", cta[0], cta[1], cta[2], if *retired { "has retired" } else { "has not started" })]
+    CtaNotResident { cta: [u32; 3], retired: bool },
     /// Every remaining lane is waiting at a barrier or collective that cannot complete.
     #[error("scheduler stalled with {} waiting lanes", .0.len())]
     Stall(Vec<StalledLane>),

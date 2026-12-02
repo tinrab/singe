@@ -9,7 +9,9 @@ use singe_cuda_sys::driver::{
     CUmemAllocationGranularity_flags, CUmemAllocationProp, CUmemGenericAllocationHandle,
     CUmemLocation, CUmemLocationType, CUmodule, CUresult, CUstream, size_t,
 };
-use singe_ptx::emulator::{Kernel, KernelArg, LaunchConfig, ParsedModule, SubmitError};
+use singe_ptx::emulator::{
+    Kernel, KernelArg, LaunchConfig, MAX_RESIDENT_CTAS, ParsedModule, SubmitError,
+};
 
 #[cfg(feature = "c-library")]
 use crate::library;
@@ -30,8 +32,6 @@ pub(crate) const VERSION: c_int = 13040;
 pub(crate) const MAX_SHARED_BYTES: c_int = 49_152;
 
 pub(crate) const MAX_THREADS_PER_BLOCK: c_int = 1024;
-
-pub(crate) const MAX_BLOCKS_PER_MULTIPROCESSOR: c_int = 32;
 
 pub(crate) fn provide(name: &CStr) -> Option<*const ()> {
     provide_symbols!(
@@ -187,7 +187,7 @@ pub(crate) fn attribute_value(
         | CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_REGISTERS_PER_MULTIPROCESSOR => 65_536,
         CUdevice_attribute::CU_DEVICE_ATTRIBUTE_WARP_SIZE => 32,
         CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_BLOCKS_PER_MULTIPROCESSOR => {
-            MAX_BLOCKS_PER_MULTIPROCESSOR
+            c_int::try_from(MAX_RESIDENT_CTAS).expect("the resident CTA bound fits a C int")
         }
         CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MULTIPROCESSOR_COUNT
         | CUdevice_attribute::CU_DEVICE_ATTRIBUTE_CONCURRENT_KERNELS
@@ -574,6 +574,7 @@ unsafe extern "C" fn launch_kernel(
                     block: [block_x, block_y, block_z],
                     shared_bytes,
                     stream,
+                    cooperative: false,
                 },
                 arguments,
             )
@@ -604,6 +605,7 @@ unsafe extern "C" fn launch_with_config(
                     block: [config.blockDimX, config.blockDimY, config.blockDimZ],
                     shared_bytes: config.sharedMemBytes,
                     stream: config.hStream,
+                    cooperative: false,
                 },
                 arguments,
             )
@@ -617,6 +619,7 @@ pub(crate) struct Launch {
     pub(crate) block: [u32; 3],
     pub(crate) shared_bytes: c_uint,
     pub(crate) stream: CUstream,
+    pub(crate) cooperative: bool,
 }
 
 pub(crate) unsafe fn launch(
@@ -648,19 +651,25 @@ pub(crate) unsafe fn launch(
     let kernel = kernel.clone();
     let device = kernel.module().device();
     machine()?.enqueue(launch.stream, device, move |stream| {
+        let submitted = if launch.cooperative {
+            kernel.launch_cooperative_on(stream, config, values.clone())
+        } else {
+            kernel.launch_on(stream, config, values.clone())
+        };
         drop(
-            kernel
-                .launch_on(stream, config, values.clone())
+            submitted
                 .map_err(|error| match error {
                     SubmitError::ExecutionStateLimit => {
                         #[cfg(feature = "c-library")]
                         library::report(&format!(
-                            "kernel `{}` with grid {:?} and block {:?} does not fit the emulator's execution storage",
+                            "one CTA of kernel `{}` with block {:?} does not fit the emulator's execution storage",
                             kernel.name(),
-                            launch.grid,
                             launch.block,
                         ));
                         CUresult::CUDA_ERROR_LAUNCH_OUT_OF_RESOURCES
+                    }
+                    SubmitError::CooperativeLaunchTooLarge { .. } => {
+                        CUresult::CUDA_ERROR_COOPERATIVE_LAUNCH_TOO_LARGE
                     }
                     error => submit_status(&error),
                 })?,
@@ -1047,6 +1056,10 @@ pub(crate) fn describe(error: CUresult) -> (&'static CStr, &'static CStr) {
         CUresult::CUDA_ERROR_LAUNCH_OUT_OF_RESOURCES => (
             c"CUDA_ERROR_LAUNCH_OUT_OF_RESOURCES",
             c"too many resources requested for launch",
+        ),
+        CUresult::CUDA_ERROR_COOPERATIVE_LAUNCH_TOO_LARGE => (
+            c"CUDA_ERROR_COOPERATIVE_LAUNCH_TOO_LARGE",
+            c"too many blocks in cooperative launch",
         ),
         CUresult::CUDA_ERROR_PEER_ACCESS_ALREADY_ENABLED => (
             c"CUDA_ERROR_PEER_ACCESS_ALREADY_ENABLED",

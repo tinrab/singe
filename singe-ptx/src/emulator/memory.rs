@@ -636,6 +636,16 @@ impl Memory {
         Ok(id)
     }
 
+    pub(crate) fn has_grids(&self) -> bool {
+        !self.grids.is_empty()
+    }
+
+    pub(crate) fn can_reserve_grid(&self, charge: usize) -> bool {
+        charge
+            .checked_add(allocation::<(GridId, GridStorage)>())
+            .is_some_and(|charge| charge <= self.execution_budget.available())
+    }
+
     pub(crate) fn reserve_execution(&mut self, grid: GridId, charge: usize) -> Result<()> {
         let current = self
             .grids
@@ -885,6 +895,19 @@ impl Memory {
         } else if let Owner::Device(device) = allocation.owner {
             self.used[device] -= allocation.charge;
         }
+    }
+
+    pub(crate) fn recycle(&mut self, address: u64) -> usize {
+        let Some(allocation) = self.allocations.remove(&address) else {
+            return 0;
+        };
+        self.forget_pending(address);
+        if let Some(grid) = allocation.owner.grid() {
+            let storage = self.grids.get_mut(&grid).expect("live allocation grid");
+            storage.allocations.remove(&address);
+            storage.allocation_credit += allocation.charge;
+        }
+        allocation.size
     }
 
     fn locate(

@@ -351,7 +351,8 @@ pub(crate) struct LaunchWork {
     pub(crate) code: CompiledKernel,
     pub(crate) loaded: Arc<Loaded>,
     pub(crate) config: LaunchConfig,
-    pub(crate) args: Vec<Vec<u8>>,
+    pub(crate) cooperative: bool,
+    pub(crate) args: Arc<[Vec<u8>]>,
     pub(crate) _leases: Vec<AllocationRef>,
     pub(crate) staging: Staging,
     pub(crate) engine: Option<Engine>,
@@ -374,7 +375,10 @@ impl LaunchWork {
         if self.engine.is_none() {
             match self.build_grid(worker) {
                 Poll::Ready(Ok(())) => {}
-                Poll::Ready(Err(error)) => return Poll::Ready(Err(error)),
+                Poll::Ready(Err(error)) => {
+                    worker.fault(worker.device, &error, None);
+                    return Poll::Ready(Err(error));
+                }
                 Poll::Pending => return Poll::Pending,
             }
         }
@@ -480,29 +484,30 @@ impl LaunchWork {
         }
     }
 
-    /// Constructs the grid in bounded turns, then identifies the finished engine.
+    /// Waits for execution storage, constructs the first wave of CTAs in bounded turns, then identifies the finished engine.
     fn build_grid(&mut self, worker: &mut Worker) -> Poll<Result<(), ExecutionError>> {
         if self.builder.is_none() {
-            self.builder = Some(GridBuilder::create(
+            let Some(builder) = GridBuilder::create(
                 &self.code,
-                self.loaded.addresses.len(),
+                &self.loaded.addresses,
+                Arc::clone(&self.args),
                 self.config,
+                self.cooperative,
                 &worker.shared.options,
                 &mut worker.memory,
                 worker.device,
-            )?);
+            )?
+            else {
+                return Poll::Pending;
+            };
+            self.builder = Some(builder);
         }
 
         let builder = self
             .builder
             .as_mut()
             .ok_or_else(|| ExecutionError::Invalid("missing grid builder".into()))?;
-        let advanced = builder.advance(
-            &self.loaded.addresses,
-            &self.args,
-            &worker.shared.cancel,
-            &mut worker.memory,
-        );
+        let advanced = builder.advance(&worker.shared.cancel, &mut worker.memory);
         #[cfg(test)]
         if let Some(hook) = lock(&worker.shared.hooks.initialization).as_mut() {
             hook(self.staging.launch_id.unwrap_or_default());

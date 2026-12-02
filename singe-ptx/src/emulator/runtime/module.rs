@@ -164,7 +164,7 @@ impl Kernel {
     ///
     /// # Errors
     ///
-    /// Returns an error if `stream` or a buffer belongs to another emulator, `stream` orders another device than the module's, `config` does not meet the kernel's block requirements, the grid's lanes exceed the whole execution storage, an argument does not match its parameter, staging storage cannot hold the arguments, or the command is not admitted.
+    /// Returns an error if `stream` or a buffer belongs to another emulator, `stream` orders another device than the module's, `config` does not meet the kernel's block requirements, one CTA does not fit the whole execution storage, an argument does not match its parameter, staging storage cannot hold the arguments, or the command is not admitted.
     /// Execution faults are reported through the submission.
     pub fn launch_on(
         &self,
@@ -172,11 +172,19 @@ impl Kernel {
         config: LaunchConfig,
         arguments: impl IntoIterator<Item = KernelArg>,
     ) -> Result<Submission<ExecutionReport>, SubmitError> {
-        foreign(&self.module.client, &stream.client)?;
-        if stream.device != self.module.loaded.device {
-            return Err(SubmitError::ForeignResource);
-        }
+        self.submit(stream, config, false, arguments)
+    }
 
+    pub fn launch_cooperative_on(
+        &self,
+        stream: &Stream,
+        config: LaunchConfig,
+        arguments: impl IntoIterator<Item = KernelArg>,
+    ) -> Result<Submission<ExecutionReport>, SubmitError> {
+        self.submit(stream, config, true, arguments)
+    }
+
+    pub fn get_resident_ctas(&self, config: LaunchConfig) -> Result<usize, SubmitError> {
         self.code
             .launch_requirements()
             .validate_block(config.block)?;
@@ -186,7 +194,32 @@ impl Kernel {
             config,
             &self.module.client.shared.options,
         )
-        .map_err(|_| SubmitError::ExecutionStateLimit)?;
+        .map(|charge| charge.resident)
+        .map_err(|_| SubmitError::ExecutionStateLimit)
+    }
+
+    fn submit(
+        &self,
+        stream: &Stream,
+        config: LaunchConfig,
+        cooperative: bool,
+        arguments: impl IntoIterator<Item = KernelArg>,
+    ) -> Result<Submission<ExecutionReport>, SubmitError> {
+        foreign(&self.module.client, &stream.client)?;
+        if stream.device != self.module.loaded.device {
+            return Err(SubmitError::ForeignResource);
+        }
+
+        let resident = self.get_resident_ctas(config)?;
+        let ctas = config
+            .grid
+            .iter()
+            .map(|&count| count as usize)
+            .product::<usize>();
+        if cooperative && ctas > resident {
+            return Err(SubmitError::CooperativeLaunchTooLarge { ctas, resident });
+        }
+
         let arguments: Vec<_> = arguments.into_iter().collect();
         if arguments.len() != self.code.parameters().len() {
             return Err(SubmitError::InvalidArgument("parameter count".into()));
@@ -230,7 +263,8 @@ impl Kernel {
                     code,
                     loaded,
                     config,
-                    args: bytes,
+                    cooperative,
+                    args: bytes.into(),
                     _leases: leases,
                     staging,
                     engine: None,

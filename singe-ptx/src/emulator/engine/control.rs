@@ -42,14 +42,7 @@ impl Engine {
                     .map(|arg| self.object(lane, *arg))
                     .collect();
                 let returns = returns.iter().map(|r| self.object(lane, *r)).collect();
-                let frame = self.frame(
-                    *function,
-                    self.actor(lane),
-                    &values,
-                    returns,
-                    cancellation,
-                    global,
-                )?;
+                let frame = self.frame(*function, lane, &values, returns, cancellation, global)?;
                 self.lanes[lane]
                     .frames
                     .try_reserve_exact(1)

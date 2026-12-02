@@ -13,12 +13,12 @@ use singe_cuda_sys::{
         cudaLaunchConfig_t, cudaMemcpyKind, cudaStream_t, dim3,
     },
 };
-use singe_ptx::emulator::{Kernel, Module, ParsedModule};
+use singe_ptx::emulator::{
+    Kernel, LaunchConfig, MAX_RESIDENT_CTAS, Module, ParsedModule, SubmitError,
+};
 
 use crate::{
-    driver::{
-        self, Launch, MAX_BLOCKS_PER_MULTIPROCESSOR, MAX_SHARED_BYTES, MAX_THREADS_PER_BLOCK,
-    },
+    driver::{self, Launch, MAX_SHARED_BYTES, MAX_THREADS_PER_BLOCK},
     fatbinary, library,
     machine::{Status, installed, machine, size, store},
     runtime::{self, INVALID_DEVICE_FUNCTION, INVALID_SYMBOL, MISSING_CONFIGURATION, status},
@@ -304,6 +304,7 @@ unsafe fn launch_registered(
     host_function: *const c_void,
     configuration: Configuration,
     arguments: *mut *mut c_void,
+    cooperative: bool,
 ) -> Status {
     let kernel = kernel(host_function)?;
     let shared_bytes = c_uint::try_from(configuration.shared_bytes)
@@ -321,6 +322,7 @@ unsafe fn launch_registered(
         ],
         shared_bytes,
         stream: configuration.stream,
+        cooperative,
     };
     // SAFETY: the caller passes one argument pointer per kernel parameter.
     unsafe { driver::launch(&kernel, launch, arguments) }
@@ -364,7 +366,7 @@ pub(crate) unsafe extern "C" fn launch_kernel(
         stream,
     };
     // SAFETY: the caller passes one argument pointer per kernel parameter.
-    status(|| unsafe { launch_registered(host_function, configuration, arguments) })
+    status(|| unsafe { launch_registered(host_function, configuration, arguments, false) })
 }
 
 #[unsafe(export_name = "cudaLaunchCooperativeKernel")]
@@ -376,9 +378,14 @@ pub(crate) unsafe extern "C" fn launch_cooperative_kernel(
     shared_bytes: size_t,
     stream: cudaStream_t,
 ) -> cudaError_t {
-    // Every CTA of an emulated grid is resident at once, so a cooperative launch is an ordinary one.
+    let configuration = Configuration {
+        grid,
+        block,
+        shared_bytes,
+        stream,
+    };
     // SAFETY: the caller passes one argument pointer per kernel parameter.
-    unsafe { launch_kernel(host_function, grid, block, arguments, shared_bytes, stream) }
+    status(|| unsafe { launch_registered(host_function, configuration, arguments, true) })
 }
 
 #[unsafe(export_name = "cudaLaunchKernelExC")]
@@ -397,7 +404,7 @@ pub(crate) unsafe extern "C" fn launch_kernel_ex(
             stream: config.stream,
         };
         // SAFETY: the caller passes one argument pointer per kernel parameter.
-        unsafe { launch_registered(host_function, configuration, arguments) }
+        unsafe { launch_registered(host_function, configuration, arguments, false) }
     })
 }
 
@@ -438,13 +445,27 @@ unsafe extern "C" fn set_function_attribute(
     })
 }
 
-fn occupancy(blocks: *mut c_int, host_function: *const c_void, block_size: c_int) -> Status {
-    kernel(host_function)?;
-    if block_size <= 0 {
-        return Err(CUresult::CUDA_ERROR_INVALID_VALUE);
-    }
-
-    let resident = (MAX_THREADS_PER_BLOCK / block_size).min(MAX_BLOCKS_PER_MULTIPROCESSOR);
+fn occupancy(
+    blocks: *mut c_int,
+    host_function: *const c_void,
+    block_size: c_int,
+    dynamic_shared_bytes: size_t,
+) -> Status {
+    let kernel = kernel(host_function)?;
+    let threads = u32::try_from(block_size)
+        .ok()
+        .filter(|threads| *threads > 0)
+        .ok_or(CUresult::CUDA_ERROR_INVALID_VALUE)?;
+    let ctas = u32::try_from(MAX_RESIDENT_CTAS).expect("the resident CTA bound fits a grid");
+    let config = LaunchConfig::create([ctas, 1, 1], [threads, 1, 1], size(dynamic_shared_bytes)?)
+        .map_err(|_| CUresult::CUDA_ERROR_INVALID_VALUE)?;
+    let fitting = match kernel.get_resident_ctas(config) {
+        Ok(fitting) => fitting,
+        Err(SubmitError::ExecutionStateLimit) => 0,
+        Err(_) => return Err(CUresult::CUDA_ERROR_INVALID_VALUE),
+    };
+    let resident = (MAX_THREADS_PER_BLOCK / block_size)
+        .min(c_int::try_from(fitting).expect("the resident CTA count fits a C int"));
     // SAFETY: `blocks` is the caller's output slot.
     unsafe { store(blocks, resident) }
 }
@@ -462,9 +483,9 @@ unsafe extern "C" fn max_active_blocks(
     blocks: *mut c_int,
     host_function: *const c_void,
     block_size: c_int,
-    _dynamic_shared_bytes: size_t,
+    dynamic_shared_bytes: size_t,
 ) -> cudaError_t {
-    status(|| occupancy(blocks, host_function, block_size))
+    status(|| occupancy(blocks, host_function, block_size, dynamic_shared_bytes))
 }
 
 #[unsafe(export_name = "cudaOccupancyMaxActiveBlocksPerMultiprocessorWithFlags")]
@@ -472,10 +493,10 @@ unsafe extern "C" fn max_active_blocks_with_flags(
     blocks: *mut c_int,
     host_function: *const c_void,
     block_size: c_int,
-    _dynamic_shared_bytes: size_t,
+    dynamic_shared_bytes: size_t,
     _flags: c_uint,
 ) -> cudaError_t {
-    status(|| occupancy(blocks, host_function, block_size))
+    status(|| occupancy(blocks, host_function, block_size, dynamic_shared_bytes))
 }
 
 fn symbol_range(

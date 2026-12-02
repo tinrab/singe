@@ -5,6 +5,7 @@
 
 use std::{
     collections::BTreeMap,
+    ops::Range,
     sync::{Arc, atomic::AtomicBool},
 };
 
@@ -32,6 +33,12 @@ pub(crate) struct AsyncLane {
     last_commit: u64,
     scheduled: bool,
     next_ready: Option<usize>,
+}
+
+impl AsyncLane {
+    pub(crate) fn is_idle(&self) -> bool {
+        self.pending.is_empty() && !self.scheduled
+    }
 }
 
 #[derive(Default)]
@@ -321,6 +328,10 @@ impl Engine {
             let completed = state.completed;
             let requested = state.requested;
             self.request_async(lane, requested);
+            if self.lanes[lane].frames.is_empty() {
+                self.retire(self.slot(lane), memory);
+            }
+
             if matches!(self.lanes[lane].waiting, Some(Waiting::Async { through }) if through <= completed)
             {
                 self.release_waiter(lane);
@@ -411,6 +422,14 @@ impl Engine {
             },
         );
         Ok(())
+    }
+
+    pub(crate) fn forget_barriers(&mut self, addresses: Range<u64>, memory: &mut Memory) {
+        // A CTA may retire without `mbarrier.inval`, so its shared storage can still hold barriers.
+        while let Some((&address, _)) = self.asynchronous.barriers.range(addresses.clone()).next() {
+            self.asynchronous.barriers.remove(&address);
+            memory.release_execution(self.grid, BARRIER_CHARGE);
+        }
     }
 
     pub(crate) fn invalidate_barrier(&mut self, memory: &mut Memory, address: u64) -> Result<()> {

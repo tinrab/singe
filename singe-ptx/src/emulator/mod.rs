@@ -42,6 +42,7 @@ pub use crate::emulator::{
         PtxScalar, Schedule, Shutdown, ShutdownMode, Stream, Submission, Topology,
     },
     snapshot::{FrameSnapshot, LaneSnapshot, RegisterSnapshot},
+    target::MAX_RESIDENT_CTAS,
 };
 use crate::{
     ast,

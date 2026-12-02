@@ -67,6 +67,7 @@ pub struct EmulatorOptions {
     /// Defaults to 1 GiB.
     pub device_storage_bytes: usize,
     /// Bytes available for command state, lane frames, shared variables, and fault reports.
+    /// A launch keeps as many CTAs resident as fit, up to [`MAX_RESIDENT_CTAS`](crate::emulator::MAX_RESIDENT_CTAS), and waits while running launches hold what it needs.
     /// Defaults to 512 MiB.
     pub execution_storage_bytes: usize,
     /// Bytes available for upload copies and unconsumed download results.

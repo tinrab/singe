@@ -121,6 +121,7 @@ LD_LIBRARY_PATH=target/emulator/lib:$LD_LIBRARY_PATH SINGE_EMULATOR=4 ./program
 ```
 
 `SINGE_EMULATOR` takes `4` or `2x4` as above and defaults to one GPU.
+Programs with large inputs can raise the budgets after the topology, as in `4,instructions=1000000000,device_memory=4GiB`: a launch runs 100 million instructions and a GPU holds 1 GiB by default.
 Programs built with `--default-stream per-thread` get a default stream per host thread.
 Virtual GPUs are not available to C++ programs.
 Device `printf`, `assert`, `malloc`, Thrust, and CUB work.
@@ -139,7 +140,8 @@ nvcc -cudart none -gencode arch=compute_80,code=compute_80 program.cu -o program
 
 - Ranks must run in one process.
 - Emulated GPUs serve no NVIDIA library besides CUDA and NCCL.
-- An emulated GPU holds a grid's lanes all at once, so a launch whose lane state does not fit 512 MiB fails with `cudaErrorLaunchOutOfResources`; a kernel with many registers reaches that at about 100,000 threads.
+- An emulated GPU keeps at most 32 CTAs of a grid resident and starts the next as one finishes, so a cooperative launch of more CTAs fails with `cudaErrorCooperativeLaunchTooLarge`.
+  A launch fails with `cudaErrorLaunchOutOfResources` when the lane state of one CTA does not fit 512 MiB.
 - Virtual GPUs do not support NCCL multimem.
   A call that waits for the whole real GPU, such as `cuMemFree`, can hang while a rank waits for a peer that has not reached the same NCCL call.
 - C++ programs must not be built with `-rdc=true` or CUDA 12.

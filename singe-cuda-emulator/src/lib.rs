@@ -90,7 +90,7 @@ pub enum InstallError {
     },
     /// `SINGE_EMULATOR` holds no topology, such as `4`, `2x2`, `gpu:4`, or `gpu:2x2`, or an option it does not know.
     #[error(
-        "the `SINGE_EMULATOR` variable must hold a device count or nodes and devices per node, such as `4` or `2x2`, after an optional `gpu:`, then for emulated devices `,seed=N`, `,seed=random` or `,memory=weak`, not `{0}`"
+        "the `SINGE_EMULATOR` variable must hold a device count or nodes and devices per node, such as `4` or `2x2`, after an optional `gpu:`, then for emulated devices options such as `,seed=N`, `,memory=weak` or `,instructions=N`, not `{0}`"
     )]
     Variable(String),
 }
@@ -197,6 +197,7 @@ pub fn install_on_gpu(options: GpuOptions) -> Result<(), InstallError> {
 /// The variable holds a topology: a device count, such as `4`, for one node, or nodes and devices per node, such as `2x2`.
 /// A bare topology installs PTX-emulated devices; one after `gpu:`, such as `gpu:4`, installs virtual GPUs on GPU 0.
 /// Emulated devices take options after the topology, separated by commas: `seed=N` or `seed=random` for a seeded schedule, whose seed is printed to stderr, and `memory=weak` for weak memory, as in `4,seed=7,memory=weak`.
+/// `instructions=N` sets each launch's instruction budget, and `device_memory=SIZE` and `execution_memory=SIZE` the device and execution storage, where `SIZE` is bytes with an optional `KiB`, `MiB` or `GiB` suffix.
 /// When the variable is unset, nothing is installed and CUDA calls reach the real libraries.
 ///
 /// # Errors
@@ -242,10 +243,21 @@ pub fn parse_request(text: &str) -> Option<Request> {
             ("seed", seed) => options.schedule = Schedule::Seeded(seed.parse().ok()?),
             ("memory", "weak") => options.memory = MemoryModel::Weak,
             ("memory", "sequential") => options.memory = MemoryModel::Sequential,
+            ("instructions", count) => options.launch_instructions = count.parse().ok()?,
+            ("device_memory", size) => options.device_storage_bytes = parse_size(size)?,
+            ("execution_memory", size) => options.execution_storage_bytes = parse_size(size)?,
             _ => return None,
         }
     }
     Some(Request::Emulated(options))
+}
+
+fn parse_size(text: &str) -> Option<usize> {
+    let (count, shift) = [("KiB", 10), ("MiB", 20), ("GiB", 30)]
+        .into_iter()
+        .find_map(|(suffix, shift)| text.strip_suffix(suffix).map(|count| (count, shift)))
+        .unwrap_or((text, 0));
+    count.parse::<usize>().ok()?.checked_mul(1 << shift)
 }
 
 pub fn announce_seed(options: &EmulatorOptions) {

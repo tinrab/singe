@@ -6,4 +6,8 @@ stream flags 1, priority 0, device 0
 heap limit: 16777216
 rows: device memory on device 0
 stack variable: unregistered
+chain of 256 CTAs: 256
+resident CTAs of 64 threads: 16
+cooperative launch of 1024 CTAs: cudaErrorCooperativeLaunchTooLarge
+counter after a cooperative launch: 1054
 last error: cudaSuccess

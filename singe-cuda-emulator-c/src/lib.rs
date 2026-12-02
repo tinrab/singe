@@ -28,7 +28,7 @@ pub enum SingeCudaEmulatorStatus {
 
 /// Starts the emulator with `settings` before the program's first CUDA or NCCL call.
 ///
-/// `settings` takes the form `SINGE_EMULATOR` does: a device count, such as `"4"`, or nodes and devices per node, such as `"2x4"`, then options such as `",seed=7"`, `",seed=random"` or `",memory=weak"`; null means one device.
+/// `settings` takes the form `SINGE_EMULATOR` does: a device count, such as `"4"`, or nodes and devices per node, such as `"2x4"`, then options such as `",seed=7"`, `",memory=weak"`, `",instructions=1000000000"` or `",device_memory=4GiB"`; null means one device.
 /// Without this call, the first CUDA or NCCL call starts the emulator with the settings in `SINGE_EMULATOR`, or one device.
 /// Installing again with the same settings succeeds and does nothing.
 ///

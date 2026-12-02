@@ -1,21 +1,20 @@
 //! Grid construction.
-//! The storage of the whole grid is reserved up front, then the grid is built in bounded scheduler turns so other streams keep running.
+//! A grid reserves the storage of its resident CTAs up front, then builds each CTA into a free slot in bounded scheduler turns so other streams keep running.
+//! A slot whose CTA retired takes the next CTA in linear order, as a GPU dispatches them.
 
-use std::sync::atomic::AtomicBool;
+use std::sync::{Arc, atomic::AtomicBool};
 
 use crate::{
     ast::StateSpace,
     emulator::{
         CompiledKernel,
-        engine::{
-            AsyncLane, Engine, Frame, Lane, Register, Result, Warp, cancel, frame_charge, product,
-        },
+        engine::{AsyncLane, Engine, Frame, Lane, Register, Result, cancel, frame_charge, product},
         execution_error::ExecutionError,
-        ir::FrameRole,
-        layout::StorageLayout,
+        ir::{FrameObject, FrameRole},
+        layout::{ModuleVariable, StorageLayout},
         memory::{CHUNK_BYTES, Memory, Owner, validate_address_size},
         runtime::{EmulatorOptions, LaunchConfig},
-        target::{NAMED_BARRIERS, WARP_SIZE},
+        target::NAMED_BARRIERS,
     },
 };
 
@@ -23,7 +22,6 @@ const TABLE_CHUNK: usize = CHUNK_BYTES / size_of::<u64>();
 
 #[derive(Clone, Copy)]
 enum Phase {
-    Cta,
     DynamicShared,
     Globals,
     Shared,
@@ -31,8 +29,6 @@ enum Phase {
     Registers,
     Objects,
     FrameAllocations,
-    Warps,
-    Ready,
 }
 
 struct PendingAllocation {
@@ -42,19 +38,22 @@ struct PendingAllocation {
     offset: usize,
 }
 
-pub(crate) struct GridBuilder {
-    engine: Engine,
-    storage: StoragePlan,
-    dynamic_address: u64,
-    phase: Phase,
+pub(crate) struct Admission {
+    slot: usize,
     cta: usize,
+    phase: Phase,
+    dynamic_address: u64,
     function: usize,
     object: usize,
     argument: usize,
+    thread: usize,
     frame: Option<Frame>,
     pending: Option<PendingAllocation>,
-    warp: usize,
     work_bytes: usize,
+}
+
+pub(crate) struct GridBuilder {
+    engine: Engine,
 }
 
 pub(crate) struct StoragePlan {
@@ -119,16 +118,9 @@ pub(crate) fn storage_plan(code: &CompiledKernel, config: LaunchConfig) -> Resul
             )
             .ok_or(ExecutionError::ExecutionStateLimit)
         })?;
-    let charge = product(config.grid)?
-        .checked_mul(
-            shared
-                .checked_add(
-                    product(config.block)?
-                        .checked_mul(local)
-                        .ok_or(ExecutionError::ExecutionStateLimit)?,
-                )
-                .ok_or(ExecutionError::ExecutionStateLimit)?,
-        )
+    let charge = product(config.block)?
+        .checked_mul(local)
+        .and_then(|local| local.checked_add(shared))
         .ok_or(ExecutionError::ExecutionStateLimit)?;
     Ok(StoragePlan {
         charge,
@@ -139,44 +131,38 @@ pub(crate) fn storage_plan(code: &CompiledKernel, config: LaunchConfig) -> Resul
 impl GridBuilder {
     pub(crate) fn create(
         code: &CompiledKernel,
-        global_count: usize,
+        globals: &[u64],
+        args: Arc<[Vec<u8>]>,
         config: LaunchConfig,
+        cooperative: bool,
         options: &EmulatorOptions,
         memory: &mut Memory,
         device: usize,
-    ) -> Result<Self> {
-        let storage = storage_plan(code, config)?;
+    ) -> Result<Option<Self>> {
+        let charge = Engine::grid_charge(code, globals.len(), config, options)?;
+        if memory.has_grids() && !memory.can_reserve_grid(charge.total(charge.resident)?) {
+            return Ok(None);
+        }
+
         let grid = memory.begin_grid()?;
-        let engine = match Engine::reserve_grid(
+        match Engine::reserve_grid(
             code,
-            global_count,
+            globals,
+            args,
             config,
+            cooperative,
             options,
             memory,
             device,
             grid,
-            &storage,
+            charge,
         ) {
-            Ok(engine) => engine,
+            Ok(engine) => Ok(Some(Self { engine })),
             Err(error) => {
                 memory.release_grid(grid);
-                return Err(error);
+                Err(error)
             }
-        };
-        Ok(Self {
-            engine,
-            storage,
-            dynamic_address: 0,
-            phase: Phase::Cta,
-            cta: 0,
-            function: 0,
-            object: 0,
-            argument: 0,
-            frame: None,
-            pending: None,
-            warp: 0,
-            work_bytes: 0,
-        })
+        }
     }
 
     pub(crate) fn release(&self, memory: &mut Memory) {
@@ -189,54 +175,100 @@ impl GridBuilder {
 
     pub(crate) fn advance(
         &mut self,
-        globals: &[u64],
-        args: &[Vec<u8>],
         cancellation: &AtomicBool,
         memory: &mut Memory,
     ) -> Result<bool> {
-        self.work_bytes = 0;
+        self.engine.admit(cancellation, memory)?;
+        Ok(!self.engine.is_admitting())
+    }
+}
+
+impl Engine {
+    pub(crate) fn is_admitting(&self) -> bool {
+        self.admission.is_some() || (!self.free_slots.is_empty() && self.next_cta < self.ctas)
+    }
+
+    pub(crate) fn admit(&mut self, cancellation: &AtomicBool, memory: &mut Memory) -> Result<()> {
+        let mut admission = if let Some(admission) = self.admission.take() {
+            admission
+        } else {
+            let Some(slot) = self.free_slots.pop() else {
+                return Ok(());
+            };
+            let cta = self.next_cta;
+            self.next_cta += 1;
+            self.begin_cta(slot, cta)
+        };
+        admission.work_bytes = 0;
         for _ in 0..64 {
-            if self.advance_one(globals, args, cancellation, memory)? {
-                return Ok(true);
+            if admission.advance_one(self, cancellation, memory)? {
+                self.order.admit(self.slot_warps(admission.slot));
+                return Ok(());
             }
-            if self.work_bytes >= CHUNK_BYTES {
+            if admission.work_bytes >= CHUNK_BYTES {
                 break;
             }
         }
-        Ok(false)
+
+        self.admission = Some(admission);
+        Ok(())
     }
 
-    /// Performs one bounded unit of construction, returning whether the grid is ready.
+    fn begin_cta(&mut self, slot: usize, cta: usize) -> Admission {
+        let state = &mut self.slots[slot];
+        state.cta = Some(cta);
+        state.globals.clear();
+        for objects in &mut state.shared {
+            objects.clear();
+        }
+
+        state.generations = [0; NAMED_BARRIERS];
+        state.remaining_lanes = self.threads;
+        state.allocations.clear();
+        Admission {
+            slot,
+            cta,
+            phase: Phase::DynamicShared,
+            dynamic_address: 0,
+            function: 0,
+            object: 0,
+            argument: 0,
+            thread: 0,
+            frame: None,
+            pending: None,
+            work_bytes: 0,
+        }
+    }
+}
+
+impl Admission {
+    /// Performs one bounded unit of construction, returning whether the CTA is ready.
     fn advance_one(
         &mut self,
-        globals: &[u64],
-        args: &[Vec<u8>],
+        engine: &mut Engine,
         cancellation: &AtomicBool,
         memory: &mut Memory,
     ) -> Result<bool> {
         cancel(cancellation)?;
         if self.pending.is_some() {
-            self.initialize_pending(args, memory)?;
+            self.initialize_pending(engine, memory)?;
             return Ok(false);
         }
 
         match self.phase {
-            Phase::Cta => self.begin_cta(globals)?,
-            Phase::DynamicShared => self.reserve_dynamic_shared(memory)?,
-            Phase::Globals => self.bind_globals(globals, memory)?,
-            Phase::Shared => self.bind_shared(memory)?,
-            Phase::Lane => self.begin_lane()?,
-            Phase::Registers => self.fill_registers()?,
-            Phase::Objects => self.bind_frame_objects()?,
-            Phase::FrameAllocations => self.allocate_frame_object(memory)?,
-            Phase::Warps => self.build_warp()?,
-            Phase::Ready => {}
+            Phase::DynamicShared => self.reserve_dynamic_shared(engine, memory)?,
+            Phase::Globals => self.bind_globals(engine, memory)?,
+            Phase::Shared => self.bind_shared(engine, memory)?,
+            Phase::Lane => return self.begin_lane(engine),
+            Phase::Registers => self.fill_registers(engine)?,
+            Phase::Objects => self.bind_frame_objects(engine)?,
+            Phase::FrameAllocations => self.allocate_frame_object(engine, memory)?,
         }
-        Ok(matches!(self.phase, Phase::Ready))
+        Ok(false)
     }
 
     /// Zero-initializes the pending allocation, then copies its kernel argument, one chunk per turn.
-    fn initialize_pending(&mut self, args: &[Vec<u8>], memory: &mut Memory) -> Result<()> {
+    fn initialize_pending(&mut self, engine: &Engine, memory: &mut Memory) -> Result<()> {
         let Some(pending) = &mut self.pending else {
             return Ok(());
         };
@@ -247,7 +279,7 @@ impl GridBuilder {
         }
 
         if let Some(argument) = pending.argument {
-            let value = &args[argument];
+            let value = &engine.args[argument];
             let end = pending.offset.saturating_add(CHUNK_BYTES).min(value.len());
             memory.initialize(pending.address, pending.offset, &value[pending.offset..end])?;
             self.work_bytes += end - pending.offset;
@@ -266,6 +298,7 @@ impl GridBuilder {
     /// Reserves storage for one object and schedules its initialization.
     fn reserve(
         &mut self,
+        engine: &Engine,
         layout: &StorageLayout,
         space: StateSpace,
         owner: Owner,
@@ -273,11 +306,20 @@ impl GridBuilder {
         memory: &mut Memory,
     ) -> Result<u64> {
         let size = storage_size(layout)?;
-        self.reserve_bytes(size, layout.alignment(), space, owner, argument, memory)
+        self.reserve_bytes(
+            engine,
+            size,
+            layout.alignment(),
+            space,
+            owner,
+            argument,
+            memory,
+        )
     }
 
     fn reserve_bytes(
         &mut self,
+        engine: &Engine,
         size: usize,
         alignment: u32,
         space: StateSpace,
@@ -286,7 +328,7 @@ impl GridBuilder {
         memory: &mut Memory,
     ) -> Result<u64> {
         let address = memory.reserve(size, alignment, space, owner)?;
-        validate_address_size(address, size, self.engine.code.module.address_size)?;
+        validate_address_size(address, size, engine.code.module.address_size)?;
         self.pending = Some(PendingAllocation {
             address,
             argument,
@@ -296,40 +338,32 @@ impl GridBuilder {
         Ok(address)
     }
 
-    /// Starts the next CTA, or moves on to warp construction after the last one.
-    fn begin_cta(&mut self, globals: &[u64]) -> Result<()> {
-        let engine = &mut self.engine;
-        if self.cta == product(engine.config.grid)? {
-            self.cta = 0;
-            self.phase = Phase::Warps;
-            return Ok(());
-        }
-
-        let mut addresses = Vec::new();
-        addresses
-            .try_reserve_exact(globals.len())
-            .map_err(|_| ExecutionError::ExecutionStateLimit)?;
-        let mut functions = Vec::new();
-        functions
-            .try_reserve_exact(engine.code.functions.len())
-            .map_err(|_| ExecutionError::ExecutionStateLimit)?;
-        engine.globals.push(addresses);
-        engine.shared.push(functions);
-        engine.generations.push([0; NAMED_BARRIERS]);
-        engine.remaining_lanes.push(product(engine.config.block)?);
-        self.object = 0;
-        self.dynamic_address = 0;
-        self.phase = Phase::DynamicShared;
-        Ok(())
+    fn reserve_shared(
+        &mut self,
+        engine: &mut Engine,
+        size: usize,
+        alignment: u32,
+        memory: &mut Memory,
+    ) -> Result<u64> {
+        let owner = Owner::Cta(engine.grid, self.cta);
+        let address = self.reserve_bytes(
+            engine,
+            size,
+            alignment,
+            StateSpace::Shared,
+            owner,
+            None,
+            memory,
+        )?;
+        engine.slots[self.slot].allocations.push(address);
+        Ok(address)
     }
 
     /// Reserves the CTA's dynamic shared region, which every dynamic declaration aliases.
-    fn reserve_dynamic_shared(&mut self, memory: &mut Memory) -> Result<()> {
-        if let Some(alignment) = self.storage.dynamic_alignment {
-            let owner = Owner::Cta(self.engine.grid, self.cta);
-            let size = self.engine.config.shared_bytes;
-            self.dynamic_address =
-                self.reserve_bytes(size, alignment, StateSpace::Shared, owner, None, memory)?;
+    fn reserve_dynamic_shared(&mut self, engine: &mut Engine, memory: &mut Memory) -> Result<()> {
+        if let Some(alignment) = engine.storage.dynamic_alignment {
+            let size = engine.config.shared_bytes;
+            self.dynamic_address = self.reserve_shared(engine, size, alignment, memory)?;
         }
 
         self.phase = Phase::Globals;
@@ -337,8 +371,9 @@ impl GridBuilder {
     }
 
     /// Copies the module global addresses for this CTA, then binds its shared module variables one per turn.
-    fn bind_globals(&mut self, globals: &[u64], memory: &mut Memory) -> Result<()> {
-        let addresses = &mut self.engine.globals[self.cta];
+    fn bind_globals(&mut self, engine: &mut Engine, memory: &mut Memory) -> Result<()> {
+        let addresses = &mut engine.slots[self.slot].globals;
+        let globals = &engine.module_globals;
         if addresses.len() < globals.len() {
             let end = addresses
                 .len()
@@ -349,7 +384,7 @@ impl GridBuilder {
             return Ok(());
         }
 
-        let variables = &self.engine.code.module.variables;
+        let variables = &engine.code.module.variables;
         if self.object == variables.len() {
             self.object = 0;
             self.function = 0;
@@ -359,38 +394,41 @@ impl GridBuilder {
 
         let id = self.object;
         self.object += 1;
-        let variable = &variables[id];
-        let address = if variable.dynamic {
+        let ModuleVariable {
+            dynamic,
+            space,
+            layout,
+            ..
+        } = variables[id];
+        let address = if dynamic {
             self.dynamic_address
-        } else if variable.space == StateSpace::Shared {
-            let layout = variable.layout;
-            let owner = Owner::Cta(self.engine.grid, self.cta);
-            self.reserve(&layout, StateSpace::Shared, owner, None, memory)?
+        } else if space == StateSpace::Shared {
+            self.reserve_shared(engine, storage_size(&layout)?, layout.alignment(), memory)?
         } else {
             return Ok(());
         };
-        self.engine.globals[self.cta][id] = address;
+        engine.slots[self.slot].globals[id] = address;
         Ok(())
     }
 
     /// Builds each function's table of CTA-shared objects, one object per turn.
-    fn bind_shared(&mut self, memory: &mut Memory) -> Result<()> {
-        let engine = &mut self.engine;
+    fn bind_shared(&mut self, engine: &mut Engine, memory: &mut Memory) -> Result<()> {
         if self.function == engine.code.functions.len() {
             self.phase = Phase::Lane;
             return Ok(());
         }
 
         let function = &engine.code.functions[self.function];
-        if engine.shared[self.cta].len() == self.function {
+        let tables = &mut engine.slots[self.slot].shared;
+        if tables.len() == self.function {
             let mut objects = Vec::new();
             objects
                 .try_reserve_exact(function.objects.len())
                 .map_err(|_| ExecutionError::ExecutionStateLimit)?;
-            engine.shared[self.cta].push(objects);
+            tables.push(objects);
         }
 
-        let objects = &mut engine.shared[self.cta][self.function];
+        let objects = &mut tables[self.function];
         if objects.len() < function.objects.len() {
             let end = objects
                 .len()
@@ -409,28 +447,27 @@ impl GridBuilder {
 
         let id = self.object;
         self.object += 1;
-        let object = &function.objects[id];
-        let address = if object.dynamic {
+        let FrameObject {
+            dynamic,
+            space,
+            layout,
+            ..
+        } = function.objects[id];
+        let address = if dynamic {
             self.dynamic_address
-        } else if object.space == StateSpace::Shared {
-            let layout = object.layout;
-            let owner = Owner::Cta(engine.grid, self.cta);
-            self.reserve(&layout, StateSpace::Shared, owner, None, memory)?
+        } else if space == StateSpace::Shared {
+            self.reserve_shared(engine, storage_size(&layout)?, layout.alignment(), memory)?
         } else {
             return Ok(());
         };
-        self.engine.shared[self.cta][self.function][id] = address;
+        engine.slots[self.slot].shared[self.function][id] = address;
         Ok(())
     }
 
-    /// Starts the next lane's entry frame, or the next CTA after its last lane.
-    fn begin_lane(&mut self) -> Result<()> {
-        let engine = &mut self.engine;
-        let threads = product(engine.config.block)?;
-        if engine.lanes.len() == (self.cta + 1) * threads {
-            self.cta += 1;
-            self.phase = Phase::Cta;
-            return Ok(());
+    /// Starts the next lane's entry frame, returning whether the CTA's last lane is in place.
+    fn begin_lane(&mut self, engine: &Engine) -> Result<bool> {
+        if self.thread == engine.threads {
+            return Ok(true);
         }
 
         let function = engine.code.entry_function();
@@ -458,7 +495,7 @@ impl GridBuilder {
         self.object = 0;
         self.argument = 0;
         self.phase = Phase::Registers;
-        Ok(())
+        Ok(false)
     }
 
     fn frame(&mut self) -> Result<&mut Frame> {
@@ -467,9 +504,9 @@ impl GridBuilder {
             .ok_or_else(|| ExecutionError::Invalid("missing initial frame".into()))
     }
 
-    fn fill_registers(&mut self) -> Result<()> {
+    fn fill_registers(&mut self, engine: &Engine) -> Result<()> {
         let function = self.frame()?.function;
-        let count = self.engine.code.function(function).registers.len();
+        let count = engine.code.function(function).registers.len();
         let frame = self.frame()?;
         let end = frame
             .registers
@@ -486,12 +523,12 @@ impl GridBuilder {
     }
 
     /// Copies the CTA-shared object addresses into the entry frame.
-    fn bind_frame_objects(&mut self) -> Result<()> {
+    fn bind_frame_objects(&mut self, engine: &Engine) -> Result<()> {
         let frame = self
             .frame
             .as_mut()
             .ok_or_else(|| ExecutionError::Invalid("missing initial frame".into()))?;
-        let objects = &self.engine.shared[self.cta][frame.function.0];
+        let objects = &engine.slots[self.slot].shared[frame.function.0];
         let end = frame
             .objects
             .len()
@@ -507,31 +544,30 @@ impl GridBuilder {
         Ok(())
     }
 
-    /// Allocates one lane-owned frame object per turn, then adds the finished lane.
-    fn allocate_frame_object(&mut self, memory: &mut Memory) -> Result<()> {
+    /// Allocates one lane-owned frame object per turn, then puts the finished lane in its slot.
+    fn allocate_frame_object(&mut self, engine: &mut Engine, memory: &mut Memory) -> Result<()> {
         let function = self.frame()?.function;
-        if self.object == self.engine.code.function(function).objects.len() {
+        if self.object == engine.code.function(function).objects.len() {
             let frame = self
                 .frame
                 .take()
                 .ok_or_else(|| ExecutionError::Invalid("missing initial frame".into()))?;
-            let engine = &mut self.engine;
-            let threads = product(engine.config.block)?;
-            engine.lanes.push(Lane {
+            engine.lanes[self.slot * engine.threads + self.thread] = Lane {
                 cta: self.cta,
-                thread: engine.lanes.len() % threads,
+                thread: self.thread,
                 frames: vec![frame],
                 waiting: None,
                 carry: None,
                 asynchronous: AsyncLane::default(),
-            });
+            };
+            self.thread += 1;
             self.phase = Phase::Lane;
             return Ok(());
         }
 
         let id = self.object;
         self.object += 1;
-        let object = self.engine.code.function(function).objects[id].clone();
+        let object = engine.code.function(function).objects[id].clone();
         if object.space == StateSpace::Shared {
             return Ok(());
         }
@@ -542,40 +578,25 @@ impl GridBuilder {
         } else {
             None
         };
-        let owner = Owner::Lane(self.engine.grid, self.engine.lanes.len());
-        let address = self.reserve(&object.layout, object.space, owner, argument, memory)?;
+        let owner = Owner::Lane(engine.grid, self.cta * engine.threads + self.thread);
+        let address = self.reserve(
+            engine,
+            &object.layout,
+            object.space,
+            owner,
+            argument,
+            memory,
+        )?;
         let frame = self.frame()?;
         frame.objects[id] = address;
         frame.owned.push(address);
-        Ok(())
-    }
-
-    /// Adds one warp per turn, warp-major across CTAs, then marks the grid ready.
-    fn build_warp(&mut self) -> Result<()> {
-        let engine = &mut self.engine;
-        let threads = product(engine.config.block)?;
-        if self.warp == threads.div_ceil(WARP_SIZE) {
-            self.phase = Phase::Ready;
-            return Ok(());
-        }
-
-        let start = self.cta * threads + self.warp * WARP_SIZE;
-        engine.warps.push(Warp {
-            lanes: start..(start + WARP_SIZE).min((self.cta + 1) * threads),
-            cursor: 0,
-        });
-        self.cta += 1;
-        if self.cta == product(engine.config.grid)? {
-            self.cta = 0;
-            self.warp += 1;
-        }
         Ok(())
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use std::sync::{Arc, atomic::Ordering};
+    use std::sync::atomic::Ordering;
 
     use super::*;
     use crate::emulator::{ParsedModule, budget::Budget, runtime::Topology};
@@ -594,24 +615,35 @@ mod tests {
         for size in [0, CHUNK_BYTES + 1] {
             let config = LaunchConfig::create([2, 1, 1], [1; 3], size).unwrap();
             let storage = storage_plan(&code, config).unwrap();
-            assert_eq!(storage.charge, 2 * Memory::charge(size).unwrap());
+            assert_eq!(storage.charge, Memory::charge(size).unwrap());
             assert_eq!(storage.dynamic_alignment, Some(64));
             let options = EmulatorOptions::default();
             let budget = Arc::new(Budget::new(options.execution_storage_bytes));
             let mut memory = Memory::new(0, Topology::default(), Arc::clone(&budget));
             let flag = AtomicBool::new(false);
-            let builder = GridBuilder::create(&code, 2, config, &options, &mut memory, 0).unwrap();
+            let builder = GridBuilder::create(
+                &code,
+                &[0, 0],
+                Arc::new([]),
+                config,
+                false,
+                &options,
+                &mut memory,
+                0,
+            )
+            .unwrap()
+            .unwrap();
             let reserved = budget.used();
             builder.release(&mut memory);
             assert_eq!(budget.used(), 0);
             let mut engine =
                 Engine::create(&code, &[0, 0], config, &[], &options, &flag, &mut memory).unwrap();
             assert_eq!(budget.used(), reserved);
-            for cta in 0..2 {
-                let address = engine.globals[cta][0];
+            for slot in &engine.slots {
+                let address = slot.globals[0];
                 assert!(address.is_multiple_of(64));
-                assert_eq!(engine.globals[cta][1], address);
-                assert_eq!(engine.shared[cta][0][0], address);
+                assert_eq!(slot.globals[1], address);
+                assert_eq!(slot.shared[0][0], address);
                 if size == 0 {
                     assert!(memory.read(address, 0, 1, None, None).unwrap().is_empty());
                 } else {
@@ -621,7 +653,7 @@ mod tests {
                     ));
                 }
             }
-            assert_ne!(engine.globals[0][0], engine.globals[1][0]);
+            assert_ne!(engine.slots[0].globals[0], engine.slots[1].globals[0]);
             while engine.step(&mut memory, &flag).unwrap().is_none() {}
             engine.release(&mut memory);
             assert_eq!(budget.used(), 0);
@@ -629,7 +661,16 @@ mod tests {
             let limited = Arc::new(Budget::new(reserved - 1));
             let mut memory = Memory::new(0, Topology::default(), Arc::clone(&limited));
             assert!(matches!(
-                GridBuilder::create(&code, 2, config, &options, &mut memory, 0),
+                GridBuilder::create(
+                    &code,
+                    &[0, 0],
+                    Arc::new([]),
+                    config,
+                    false,
+                    &options,
+                    &mut memory,
+                    0
+                ),
                 Err(ExecutionError::ExecutionStateLimit)
             ));
             assert_eq!(limited.used(), 0);
@@ -716,20 +757,28 @@ mod tests {
         let code = parsed.compile("k").unwrap();
         let config = LaunchConfig::create([2, 1, 1], [2, 1, 1], 131_073).unwrap();
         let options = EmulatorOptions::default();
-        let arguments = [vec![19; 131_073]];
+        let arguments: Arc<[Vec<u8>]> = Arc::new([vec![19; 131_073]]);
         let mut checkpoints = 0;
         loop {
             let budget = Arc::new(Budget::new(options.execution_storage_bytes));
             let mut memory = Memory::new(0, Topology::default(), Arc::clone(&budget));
             let cancellation = AtomicBool::new(false);
-            let mut builder =
-                GridBuilder::create(&code, 1, config, &options, &mut memory, 0).unwrap();
+            let mut builder = GridBuilder::create(
+                &code,
+                &[0],
+                Arc::clone(&arguments),
+                config,
+                false,
+                &options,
+                &mut memory,
+                0,
+            )
+            .unwrap()
+            .unwrap();
             let reserved = budget.used();
             let mut complete = false;
             for _ in 0..checkpoints {
-                complete = builder
-                    .advance(&[0], &arguments, &cancellation, &mut memory)
-                    .unwrap();
+                complete = builder.advance(&cancellation, &mut memory).unwrap();
                 assert_eq!(budget.used(), reserved);
                 if complete {
                     break;
@@ -745,7 +794,7 @@ mod tests {
             }
             cancellation.store(true, Ordering::Release);
             assert!(matches!(
-                builder.advance(&[0], &arguments, &cancellation, &mut memory),
+                builder.advance(&cancellation, &mut memory),
                 Err(ExecutionError::Cancelled)
             ));
             builder.release(&mut memory);
