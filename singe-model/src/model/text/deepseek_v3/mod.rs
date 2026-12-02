@@ -149,7 +149,7 @@ pub(crate) const MODEL: ModelEntry = ModelEntry {
 pub fn load(loader: &mut Loader<'_>) -> Result<DeepseekV3> {
     let config: DeepseekV3Config = loader.config(transformers::config)?;
     let options = loader.options();
-    let model = Schema::parallel_model(options.data_type, options.rank, |schema| {
+    let model = Schema::parallel_model(options.data_type, options.rank, options.split, |schema| {
         decoder(schema, &config)
     })?;
     loader.load_whole(&model, &transformers::rules(&config))

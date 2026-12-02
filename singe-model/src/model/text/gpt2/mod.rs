@@ -4,11 +4,11 @@ pub(crate) mod transformers;
 
 use serde::{Deserialize, Serialize};
 use singe::{
-    DataType, Device, Result as SingeResult, Tensor,
+    DataType, Device, Error as SingeError, Result as SingeResult, Tensor,
     nn::{
         Activation, AttentionInput, CacheSize, DecodeStep, DecoderModel, DecodingLayer, Embedding,
-        GroupedQueryAttention, KvCache, KvCacheSpec, LayerNorm, Linear, Mlp, Model, ModelState,
-        PreNormBlock,
+        GroupedQueryAttention, KvCache, KvCacheSpec, LayerNorm, Linear, LogitHead, Mlp, Model,
+        ModelState, PreNormBlock, StageInput, StageOutput,
     },
 };
 
@@ -66,32 +66,73 @@ fn block(schema: &mut Schema<'_>, config: &Gpt2Config) -> SingeResult<Block> {
 /// GPT-2 shares no assembly with the Llama family, so its layers and their `forward` are written out here.
 #[derive(Debug)]
 pub struct Gpt2Layers {
+    input: StageInput<Gpt2Embeddings>,
+    blocks: Vec<Block>,
+    output: StageOutput<LogitHead<LayerNorm>>,
+    cache: KvCacheSpec,
+}
+
+#[derive(Debug)]
+struct Gpt2Embeddings {
     tokens: Embedding,
     positions: Embedding,
-    blocks: Vec<Block>,
-    norm: LayerNorm,
-    head: Linear,
-    cache: KvCacheSpec,
 }
 
 impl Gpt2Layers {
     /// Creates GPT-2's state: `embeddings.tokens`, `embeddings.positions`, `blocks.N`, `norm`, and `head`, which shares the token embeddings' weight.
+    /// A pipeline stage creates only its range of the blocks, the embeddings if it is the first, and the norm and the head, with the token embeddings it shares, if it is the last.
     pub fn create(schema: &mut Schema<'_>, config: &Gpt2Config) -> SingeResult<Self> {
         let width = config.width;
-        let tokens = schema.parameter("embeddings.tokens.weight", [config.vocab_size, width])?;
-        let positions =
-            schema.parameter("embeddings.positions.weight", [config.max_positions, width])?;
-        let blocks = (0..config.layers)
+        let received = schema.received(width);
+        let sent = schema.sent(width);
+        let tokens = if received.is_none() || sent.is_none() {
+            Some(schema.parameter("embeddings.tokens.weight", [config.vocab_size, width])?)
+        } else {
+            schema.elsewhere("embeddings.tokens");
+            None
+        };
+        let input = match (received, &tokens) {
+            (Some(link), _) => {
+                schema.elsewhere("embeddings.positions");
+                StageInput::Received(link)
+            }
+            (None, Some(tokens)) => StageInput::Embedded(Gpt2Embeddings {
+                tokens: Embedding::new(tokens.clone()),
+                positions: Embedding::new(
+                    schema
+                        .parameter("embeddings.positions.weight", [config.max_positions, width])?,
+                ),
+            }),
+            (None, None) => {
+                return Err(SingeError::missing_input(
+                    "the embedding table on a pipeline stage that holds it",
+                ));
+            }
+        };
+        let blocks = schema
+            .stage_layers("blocks", config.layers)?
             .map(|layer| block(&mut schema.scope(format!("blocks.{layer}")), config))
             .collect::<SingeResult<Vec<_>>>()?;
-        let norm = schema.layer_norm("norm", width, config.eps)?;
-        let head = schema.tie("head.weight", &tokens)?;
+        let output = match (sent, tokens) {
+            (Some(link), _) => {
+                schema.elsewhere("norm");
+                schema.elsewhere("head");
+                StageOutput::Sent(link)
+            }
+            (None, Some(tokens)) => StageOutput::Head(LogitHead {
+                norm: schema.layer_norm("norm", width, config.eps)?,
+                head: Linear::new(schema.tie("head.weight", &tokens)?, None),
+            }),
+            (None, None) => {
+                return Err(SingeError::missing_input(
+                    "the embedding table on a pipeline stage that holds it",
+                ));
+            }
+        };
         Ok(Self {
-            tokens: Embedding::new(tokens),
-            positions: Embedding::new(positions),
+            input,
             blocks,
-            norm,
-            head: Linear::new(head, None),
+            output,
             cache: KvCacheSpec {
                 kv_heads: config.heads,
                 head_dim: width / config.heads,
@@ -126,10 +167,13 @@ impl DecoderModel for Gpt2Layers {
         caches: &[KvCache],
         state: &ModelState,
     ) -> SingeResult<Tensor> {
-        let mut hidden = step
-            .tokens()
-            .apply(&self.tokens, state)?
-            .add(&step.positions().apply(&self.positions, state)?)?;
+        let mut hidden = match &self.input {
+            StageInput::Embedded(Gpt2Embeddings { tokens, positions }) => step
+                .tokens()
+                .apply(tokens, state)?
+                .add(&step.positions().apply(positions, state)?)?,
+            StageInput::Received(link) => link.receive(step)?,
+        };
         for (block, cache) in self.blocks.iter().zip(caches) {
             hidden = block.decode(
                 &AttentionInput {
@@ -141,10 +185,16 @@ impl DecoderModel for Gpt2Layers {
                 state,
             )?;
         }
-        hidden
-            .apply(&self.norm, state)?
-            .index_select(0, step.last_rows())?
-            .apply(&self.head, state)
+        match &self.output {
+            StageOutput::Head(LogitHead { norm, head }) => hidden
+                .apply(norm, state)?
+                .index_select(0, step.last_rows())?
+                .apply(head, state),
+            StageOutput::Sent(link) => {
+                link.send(&hidden)?;
+                Ok(hidden)
+            }
+        }
     }
 }
 
@@ -158,7 +208,8 @@ pub(crate) const MODEL: ModelEntry = ModelEntry {
 
 pub fn load(loader: &mut Loader<'_>) -> Result<Gpt2> {
     let config: Gpt2Config = loader.config(transformers::config)?;
-    let model = Schema::model(loader.options().data_type, |schema| {
+    let options = loader.options();
+    let model = Schema::staged_model(options.data_type, options.rank, |schema| {
         Gpt2Layers::create(schema, &config)
     })?;
     loader.load_whole(&model, &transformers::rules())

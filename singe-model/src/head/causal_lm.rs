@@ -37,6 +37,8 @@ pub trait CausalLm: Debug {
     ) -> Result<LoopStepSet>;
 
     fn expert_cache(&self) -> Option<&Arc<ExpertCache>>;
+
+    fn fitted(&self, options: DecoderOptions) -> Result<DecoderOptions>;
 }
 
 impl<L: DecoderModel> CausalLm for Model<L> {
@@ -77,6 +79,10 @@ impl<L: DecoderModel> CausalLm for Model<L> {
 
     fn expert_cache(&self) -> Option<&Arc<ExpertCache>> {
         self.state().expert_cache()
+    }
+
+    fn fitted(&self, options: DecoderOptions) -> Result<DecoderOptions> {
+        Ok(options.fitted(self)?)
     }
 }
 
@@ -119,6 +125,7 @@ impl ParallelCausalLm {
 
 impl CausalLm for ParallelCausalLm {
     fn decoder(&self, options: DecoderOptions, _compile: bool) -> Result<Box<dyn Decoder>> {
+        let options = self.fitted(options)?;
         // Collectives run only in eager steps, so every rank decodes eagerly.
         let key = self.key;
         let decoder = ParallelDecoder::create(&self.group, move |store| {
@@ -148,6 +155,19 @@ impl CausalLm for ParallelCausalLm {
 
     fn expert_cache(&self) -> Option<&Arc<ExpertCache>> {
         None
+    }
+
+    fn fitted(&self, options: DecoderOptions) -> Result<DecoderOptions> {
+        let key = self.key;
+        let fitted = self
+            .group
+            .run(move |store| store.get::<RankModel>(key)?.fitted(options))?;
+        // Each rank's decoder schedules its own cache pages, so every rank takes the fewest cache tokens any rank's caches fit, and shares prefixes only if every rank can.
+        Ok(DecoderOptions {
+            cache_tokens: fitted.iter().filter_map(|fitted| fitted.cache_tokens).min(),
+            shared_prefixes: fitted.iter().all(|fitted| fitted.shared_prefixes),
+            ..options
+        })
     }
 }
 

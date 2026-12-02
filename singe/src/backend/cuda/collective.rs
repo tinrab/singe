@@ -1,4 +1,4 @@
-use std::sync::Mutex;
+use std::{iter, sync::Mutex};
 
 use singe_cuda::types::{bf16, f16};
 use singe_nccl::{
@@ -25,6 +25,12 @@ pub(crate) enum Collective {
     AllReduce,
     AllGather { count: usize },
     Broadcast { root: i32 },
+}
+
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum Transfer {
+    Send { peer: i32 },
+    Receive { peer: i32 },
 }
 
 pub(crate) fn run(
@@ -54,6 +60,72 @@ pub(crate) fn run(
         data_type => Err(DistributedError::DataType { data_type }.into()),
     }?;
     Ok(output)
+}
+
+pub(crate) fn transfer(
+    communicator: &Mutex<Communicator>,
+    transfer: Transfer,
+    tensor: &Tensor,
+    ready: impl FnOnce() -> Result<()>,
+) -> Result<()> {
+    ready()?;
+    match tensor.data_type() {
+        DataType::F32 => enqueue_transfer::<f32>(communicator, transfer, tensor),
+        DataType::F16 => enqueue_transfer::<f16>(communicator, transfer, tensor),
+        DataType::Bf16 => enqueue_transfer::<bf16>(communicator, transfer, tensor),
+        DataType::I64 => enqueue_transfer::<i64>(communicator, transfer, tensor),
+        DataType::I32 => enqueue_transfer::<i32>(communicator, transfer, tensor),
+        DataType::U8 => enqueue_transfer::<u8>(communicator, transfer, tensor),
+        DataType::I8 => enqueue_transfer::<i8>(communicator, transfer, tensor),
+        data_type => Err(DistributedError::DataType { data_type }.into()),
+    }
+}
+
+fn enqueue_transfer<T: DataTypeLike>(
+    communicator: &Mutex<Communicator>,
+    transfer: Transfer,
+    tensor: &Tensor,
+) -> Result<()> {
+    let device = tensor.device();
+    let context = cuda::execution_context(device)?;
+    let stream = kernel_stream_for_context(&context, device)?;
+    let data_type = tensor.data_type();
+    match transfer {
+        Transfer::Send { peer } => {
+            let send = tensor_view_with_len::<T>(
+                tensor,
+                data_type,
+                tensor.element_count(),
+                "sent tensor",
+            )?;
+            // SAFETY: the view covers the contiguous tensor on the communicator's device, whose current stream the send runs on, and the stream retains it until the send completes, as it does for a kernel's operand.
+            unsafe {
+                stream.complete_or_record([tensor], &[], || {
+                    communicator.locked("rank communicator")?.send_async(
+                        send,
+                        peer,
+                        stream.raw(),
+                    )?;
+                    Ok(())
+                })
+            }
+        }
+        Transfer::Receive { peer } => {
+            let region = tensor.tensor_region()?;
+            let recv = tensor_output_view::<T>(region, data_type, "received tensor")?;
+            // SAFETY: the view covers the tensor made for this receive, on the communicator's device, whose current stream the receive runs on, and the stream retains it until the receive completes, as it does for a kernel's output.
+            unsafe {
+                stream.complete_or_record(iter::empty::<&Tensor>(), &[region], || {
+                    communicator.locked("rank communicator")?.recv_async(
+                        recv,
+                        peer,
+                        stream.raw(),
+                    )?;
+                    Ok(())
+                })
+            }
+        }
+    }
 }
 
 fn enqueue<T: DataTypeLike>(

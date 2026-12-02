@@ -1,6 +1,8 @@
 //! DeepSeek-V3, through a tiny random checkpoint of a dense layer and a mixture-of-experts layer, generating greedily after two prompts, the second also with its experts in host memory and in its files behind a device cache, as `verify.py` generates with `transformers`' `generate`.
 
-use singe_model::{ExpertPlacement, task::text::text_generation::TextGenerationPipeline};
+use singe_model::{
+    ExpertPlacement, source::Split, task::text::text_generation::TextGenerationPipeline,
+};
 
 use crate::support::Session;
 
@@ -9,6 +11,16 @@ pub fn verify(session: &mut Session) {
     session.check::<TextGenerationPipeline>("story");
     // A bank of the mixture's 256 experts, each 3 KiB in F32.
     session.check_cached::<TextGenerationPipeline>("story", 256 * 3 << 10);
-    session.check_parallel::<TextGenerationPipeline>("story", 2, ExpertPlacement::Device);
-    session.check_parallel::<TextGenerationPipeline>("story", 4, ExpertPlacement::Device);
+    session.check_parallel::<TextGenerationPipeline>(
+        "story",
+        2,
+        Split::Model,
+        ExpertPlacement::Device,
+    );
+    session.check_parallel::<TextGenerationPipeline>(
+        "story",
+        4,
+        Split::Model,
+        ExpertPlacement::Device,
+    );
 }

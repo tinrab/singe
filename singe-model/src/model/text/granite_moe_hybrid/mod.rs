@@ -131,7 +131,7 @@ pub(crate) const MODEL: ModelEntry = ModelEntry {
 pub fn load(loader: &mut Loader<'_>) -> Result<GraniteMoeHybrid> {
     let config: GraniteMoeHybridConfig = loader.config(transformers::config)?;
     let options = loader.options();
-    let model = Schema::parallel_model(options.data_type, options.rank, |schema| {
+    let model = Schema::parallel_model(options.data_type, options.rank, options.split, |schema| {
         layers(schema, &config)
     })?;
     loader.load_whole(

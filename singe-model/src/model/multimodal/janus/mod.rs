@@ -15,8 +15,8 @@ use singe::{
     graph::capture,
     nn::{
         Activation, CacheSize, CausalLm, CausalLmParts, DecodeStep, DecoderModel, Embedding,
-        GatedMlp, GroupedQueryAttention, KvCache, Layer, Linear, Model, ModelState, PatchTokens,
-        PreNormBlock, RmsNorm, RotaryTable, SourcedCausalLm,
+        GatedMlp, GroupedQueryAttention, KvCache, Layer, Linear, LogitHead, Model, ModelState,
+        PatchTokens, PreNormBlock, RmsNorm, RotaryTable, SourcedCausalLm, StageInput, StageOutput,
     },
 };
 
@@ -327,14 +327,13 @@ impl JanusImageDecoder {
         let caches = (0..blocks.len()).map(|_| text.kv_cache()).collect();
         Ok(Self {
             lm: CausalLm::new(CausalLmParts {
-                embedding: Embedding::new(table.clone()),
+                input: StageInput::Embedded(Embedding::new(table.clone())),
                 embedding_scale: None,
                 logit_scale: None,
                 logit_cap: None,
                 rotary: Some(text.rotary()),
                 blocks,
-                norm,
-                head,
+                output: StageOutput::Head(LogitHead { norm, head }),
                 caches,
             }),
             text: Embedding::new(table),

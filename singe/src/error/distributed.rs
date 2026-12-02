@@ -59,6 +59,15 @@ pub enum DistributedError {
     #[error("root rank {root} is outside a group of {count}")]
     Root { root: usize, count: usize },
 
+    #[error("peer rank {peer} is outside a group of {count}")]
+    Peer { peer: usize, count: usize },
+
+    #[error("rank {rank} names itself as its peer")]
+    OwnPeer { rank: usize },
+
+    #[error("rank {from} sent a tensor of another type or shape than its receiver expects")]
+    Received { from: usize },
+
     #[error("rank store has no value of the requested type under its key")]
     Stored,
 }

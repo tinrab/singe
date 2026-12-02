@@ -4,7 +4,7 @@ use std::path::PathBuf;
 
 use anyhow::{Result, bail};
 use clap::Args;
-use singe_model::{function::DimensionRange, tune::TuneConfig};
+use singe_model::{function::DimensionRange, source::Split, tune::TuneConfig};
 use singe_server::{
     config::{ModelConfig, ServerConfig},
     server,
@@ -13,7 +13,7 @@ use tokio::runtime::Runtime;
 use tracing_subscriber::EnvFilter;
 
 use crate::{
-    arguments::{LoadArguments, QuantizeChoice},
+    arguments::{LoadArguments, QuantizeChoice, SplitChoice},
     export::{TuneArguments, named_ranges, named_shapes, parse_dim, parse_input, parse_range},
 };
 
@@ -78,6 +78,12 @@ struct ModelArguments {
     cache_tokens: Option<usize>,
     #[arg(long)]
     gpu_memory_utilization: Option<f64>,
+    /// How a text generation model splits over the devices `--device` lists.
+    #[arg(long, value_enum)]
+    split: Option<SplitChoice>,
+    /// The copies of a text generation model that serve requests, each on its own share of the devices `--device` lists, in order.
+    #[arg(long)]
+    data_parallel_size: Option<usize>,
     #[arg(long)]
     max_queued_requests: Option<usize>,
     #[arg(long)]
@@ -139,6 +145,11 @@ impl ModelArguments {
 
                 config.quantize = self.load.quantize.map(QuantizeChoice::quantize);
                 config.experts = self.load.experts.unwrap_or_default();
+                config.split = self.split.map_or_else(Split::default, SplitChoice::split);
+                if let Some(copies) = self.data_parallel_size {
+                    config.data_parallel_size = copies;
+                }
+
                 config.eager = self.eager;
                 config.max_model_len = self.max_model_len;
                 config.max_num_seqs = self.max_num_seqs;
@@ -175,6 +186,8 @@ impl ModelArguments {
         self.load.data_type.is_some()
             || self.load.quantize.is_some()
             || self.load.experts.is_some()
+            || self.split.is_some()
+            || self.data_parallel_size.is_some()
             || self.eager
             || self.cache_tokens.is_some()
             || self.gpu_memory_utilization.is_some()

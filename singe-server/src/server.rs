@@ -114,6 +114,9 @@ pub fn load_model(config: &ModelConfig) -> Result<ServedModel, ServerError> {
     let devices = config
         .get_devices()
         .map_err(|error| failed(error.to_string()))?;
+    let copies = config
+        .get_copies()
+        .map_err(|error| failed(error.to_string()))?;
     if devices.len() > 1 && !matches!(source, ModelSource::Snapshot(_)) {
         return Err(failed(format!(
             "device {}, where exported programs and ONNX files run on one device",
@@ -184,11 +187,20 @@ pub fn load_model(config: &ModelConfig) -> Result<ServedModel, ServerError> {
         return Err(failed(format!("task {} has no pipeline yet", task.id())));
     }
 
+    if copies.len() > 1 && task != Task::TextGeneration {
+        return Err(failed(format!(
+            "a data_parallel_size of {} for a {} model, where only text generation runs copies",
+            copies.len(),
+            task.id()
+        )));
+    }
+
     let options = LoadOptions {
         quantize: config.quantize,
         experts: config.experts,
+        split: config.split,
         ..LoadOptions::on_devices(
-            &devices,
+            &copies[0],
             config.data_type.resolve(&source).map_err(model_error)?,
         )
         .map_err(model_error)?
@@ -210,8 +222,14 @@ pub fn load_model(config: &ModelConfig) -> Result<ServedModel, ServerError> {
                 source,
             }
         })?;
-        let engine = TextEngine::spawn(&name, device, engine_options, move || {
-            Ok(TextGenerationPipeline::load(&source, options)?.with_tuning(tuning))
+        let engine = TextEngine::spawn(&name, copies, engine_options, move |devices| {
+            let placed = LoadOptions::on_devices(devices, options.data_type)?;
+            let options = LoadOptions {
+                device: placed.device,
+                devices: placed.devices,
+                ..options
+            };
+            Ok(TextGenerationPipeline::load(&source, options)?.with_tuning(tuning.clone()))
         })?;
         Engine::Text {
             engine,
@@ -293,7 +311,9 @@ fn load_generator(
             source,
         })?;
     let model = ProgramModel::new(directory.to_owned(), device);
-    let engine = TextEngine::spawn(&name, device, engine_options, move || Ok(model))?;
+    let engine = TextEngine::spawn(&name, vec![vec![device]], engine_options, move |_| {
+        Ok(model.clone())
+    })?;
     Ok(ServedModel {
         name,
         task: task.id().to_owned(),

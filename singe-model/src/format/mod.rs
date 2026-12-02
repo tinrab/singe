@@ -180,7 +180,9 @@ impl<'a> Loader<'a> {
     /// Loads part `part` of the model, whose layers and state `model` builds on metadata.
     /// A native directory stores each part under Singe's names in `{part}.flashpack` or `{part}.safetensors`, read in that order; another format's checkpoint goes through `rules`.
     pub fn load<L>(&mut self, part: &str, model: &Model<L>, rules: &RuleSet) -> Result<Model<L>> {
-        if self.options.rank.is_some_and(|rank| rank.count > 1) && model.state().slices().is_empty()
+        if self.options.rank.is_some_and(|rank| rank.count > 1)
+            && model.state().slices().is_empty()
+            && model.state().elsewhere().is_empty()
         {
             return Err(Error::unsupported(format!(
                 "{} models split over ranks",
@@ -208,7 +210,8 @@ impl<'a> Loader<'a> {
                 directory.join(WeightFormat::Safetensors.file(part))
             };
             let checkpoint = Checkpoint::open([file])?;
-            let plan = LoadPlan::identity(&checkpoint);
+            let mut plan = LoadPlan::identity(&checkpoint);
+            plan.retain(|target| !model.state().is_elsewhere(target));
             if from_files {
                 files = expert_files(&checkpoint, &plan, model.state().slices())?;
             }
@@ -217,7 +220,9 @@ impl<'a> Loader<'a> {
             let quantization = self.stored_quantization()?;
             let quantize = self.options.quantize;
             let checkpoint = self.checkpoint()?;
-            let (plan, matched) = rules.plan(checkpoint.names())?;
+            let (mut plan, matched) = rules.plan(checkpoint.names())?;
+            // Other pipeline stages read what their own layers hold, and the checkpoint counts it read all the same.
+            plan.retain(|target| !model.state().is_elsewhere(target));
             let plan = match (quantization, quantize) {
                 (Some(quantization), _) => quantization.rewrite(plan, checkpoint)?,
                 (None, Some(quantize)) => {

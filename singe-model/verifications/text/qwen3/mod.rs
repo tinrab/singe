@@ -2,6 +2,7 @@
 
 use singe_model::{
     ExpertPlacement,
+    source::Split,
     task::{multimodal::decision::DecisionPipeline, text::text_generation::TextGenerationPipeline},
 };
 
@@ -9,8 +10,18 @@ use crate::support::Session;
 
 pub fn verify(session: &mut Session) {
     session.check::<TextGenerationPipeline>("prompt");
-    session.check_parallel::<TextGenerationPipeline>("prompt", 2, ExpertPlacement::Device);
-    session.check_parallel::<TextGenerationPipeline>("prompt", 4, ExpertPlacement::Device);
+    session.check_parallel::<TextGenerationPipeline>(
+        "prompt",
+        2,
+        Split::Model,
+        ExpertPlacement::Device,
+    );
+    session.check_parallel::<TextGenerationPipeline>(
+        "prompt",
+        4,
+        Split::Model,
+        ExpertPlacement::Device,
+    );
     session.check_exported("prompt");
     session.check::<TextGenerationPipeline>("chat");
     session.check::<TextGenerationPipeline>("prompt-bf16");

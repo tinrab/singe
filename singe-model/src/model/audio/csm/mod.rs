@@ -10,8 +10,8 @@ use singe::{
     generation::{CachedDecoder, Decoder, DecoderOptions, PromptChunking},
     nn::{
         CausalLm, CausalLmParts, DenseAttentionInput, Embedding, GatedMlp, GroupedQueryAttention,
-        Layer, Linear, Model, ModelState, PreNormBlock, RmsNorm, RotarySpec, SourcedCausalLm,
-        StateKey,
+        Layer, Linear, LogitHead, Model, ModelState, PreNormBlock, RmsNorm, RotarySpec,
+        SourcedCausalLm, StageInput, StageOutput, StateKey,
     },
 };
 
@@ -415,14 +415,16 @@ pub fn load(loader: &mut Loader<'_>) -> Result<CsmSpeaker> {
             .collect();
         Ok::<_, SingeError>(SourcedCausalLm::new(
             CausalLm::new(CausalLmParts {
-                embedding: Embedding::new(table),
+                input: StageInput::Embedded(Embedding::new(table)),
                 embedding_scale: None,
                 logit_scale: None,
                 logit_cap: None,
                 rotary: Some(backbone_config.rotary()),
                 blocks,
-                norm,
-                head: Linear::new(head, None),
+                output: StageOutput::Head(LogitHead {
+                    norm,
+                    head: Linear::new(head, None),
+                }),
                 caches,
             }),
             config.audio_token_id,

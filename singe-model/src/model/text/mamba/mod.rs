@@ -4,10 +4,10 @@ mod transformers;
 
 use serde::{Deserialize, Serialize};
 use singe::{
-    Result as SingeResult,
+    Error as SingeError, Result as SingeResult,
     nn::{
-        self, CausalLm, CausalLmParts, Embedding, Linear, MambaMixer, MambaSpec, Model,
-        PreNormResidual, RmsNorm,
+        self, CausalLm, CausalLmParts, Embedding, Linear, LogitHead, MambaMixer, MambaSpec, Model,
+        PreNormResidual, RmsNorm, StageInput, StageOutput,
     },
 };
 
@@ -55,10 +55,19 @@ fn mixer(schema: &mut Schema<'_>, config: &MambaConfig) -> SingeResult<MambaMixe
 }
 
 /// Creates Mamba's state: `embeddings.tokens`, `blocks.N` of a `norm` and a `mixer`, `norm`, and `head`, tied to the embeddings when the config says so.
+/// A pipeline stage creates only its range of the blocks, the embeddings if it is the first, and the norm and head if it is the last.
 pub fn layers(schema: &mut Schema<'_>, config: &MambaConfig) -> SingeResult<MambaLayers> {
     let table = [config.vocab_size, config.width];
-    let embedding = schema.parameter("embeddings.tokens.weight", table)?;
-    let blocks = (0..config.layers)
+    let received = schema.received(config.width);
+    let sent = schema.sent(config.width);
+    let embedding = if received.is_none() || (sent.is_none() && config.tied) {
+        Some(schema.parameter("embeddings.tokens.weight", table)?)
+    } else {
+        schema.elsewhere("embeddings.tokens");
+        None
+    };
+    let blocks = schema
+        .stage_layers("blocks", config.layers)?
         .map(|layer| {
             let mut block = schema.scope(format!("blocks.{layer}"));
             let norm = block.rms_norm("norm", config.width, config.eps)?;
@@ -68,22 +77,39 @@ pub fn layers(schema: &mut Schema<'_>, config: &MambaConfig) -> SingeResult<Mamb
             ))
         })
         .collect::<SingeResult<Vec<_>>>()?;
-    let norm: RmsNorm = schema.rms_norm("norm", config.width, config.eps)?;
-    let head = if config.tied {
-        schema.tie("head.weight", &embedding)?
-    } else {
-        schema.parameter("head.weight", table)?
-    };
     let caches = vec![config.mixer.cache(); blocks.len()];
+    let output = if let Some(link) = sent {
+        schema.elsewhere("norm");
+        schema.elsewhere("head");
+        StageOutput::Sent(link)
+    } else {
+        let norm: RmsNorm = schema.rms_norm("norm", config.width, config.eps)?;
+        let head = match &embedding {
+            Some(embedding) if config.tied => schema.tie("head.weight", embedding)?,
+            _ => schema.parameter("head.weight", table)?,
+        };
+        StageOutput::Head(LogitHead {
+            norm,
+            head: Linear::new(head, None),
+        })
+    };
+    let input = match (received, embedding) {
+        (Some(link), _) => StageInput::Received(link),
+        (None, Some(embedding)) => StageInput::Embedded(Embedding::new(embedding)),
+        (None, None) => {
+            return Err(SingeError::missing_input(
+                "the embedding table on a pipeline stage that holds it",
+            ));
+        }
+    };
     Ok(CausalLm::new(CausalLmParts {
-        embedding: Embedding::new(embedding),
+        input,
         embedding_scale: None,
         logit_scale: None,
         logit_cap: None,
         rotary: None,
         blocks,
-        norm,
-        head: Linear::new(head, None),
+        output,
         caches,
     }))
 }
@@ -96,6 +122,9 @@ pub(crate) const MODEL: ModelEntry = ModelEntry {
 
 pub fn load(loader: &mut Loader<'_>) -> Result<Mamba> {
     let config: MambaConfig = loader.config(transformers::config)?;
-    let model = Schema::model(loader.options().data_type, |schema| layers(schema, &config))?;
+    let options = loader.options();
+    let model = Schema::staged_model(options.data_type, options.rank, |schema| {
+        layers(schema, &config)
+    })?;
     loader.load_whole(&model, &transformers::rules())
 }

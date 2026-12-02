@@ -41,7 +41,10 @@ pub use self::{
     linear::{
         BitLinear, Flatten, GgmlWeight, Linear, LinearParallel, LinearWeight, QuantizedWeight,
     },
-    networks::{CausalLm, CausalLmParts, Decoder, MultiTokenPrediction, SourcedCausalLm},
+    networks::{
+        CausalLm, CausalLmParts, Decoder, LogitHead, MultiTokenPrediction, SourcedCausalLm,
+        StageInput, StageLink, StageOutput,
+    },
     normalization::{BatchNorm, GroupNorm, LayerNorm, LayerScale, OffsetRmsNorm, RmsNorm},
     positional::{
         Llama3Frequencies, RotaryAngles, RotaryFrequencies, RotaryLayout, RotarySpec, RotaryTable,

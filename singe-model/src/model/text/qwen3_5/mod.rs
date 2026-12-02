@@ -158,7 +158,7 @@ fn load_decoder(loader: &mut Loader<'_>, draft: Draft) -> Result<Qwen35> {
     }
 
     let options = loader.options();
-    let model = Schema::parallel_model(options.data_type, options.rank, |schema| {
+    let model = Schema::parallel_model(options.data_type, options.rank, options.split, |schema| {
         text::decoder(schema, &config.text, draft)
     })?;
     let rules = decoder_rules(&config, draft, Vision::Skipped);

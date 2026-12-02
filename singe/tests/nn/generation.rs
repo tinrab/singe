@@ -16,8 +16,9 @@ use singe::{
     },
     nn::{
         Activation, CausalLm, CausalLmParts, Embedding, GatedMlp, GroupedQueryAttention,
-        GroupedQueryLayers, HeadProjection, KvCacheSpec, Linear, Model, PreNormBlock, RmsNorm,
-        RotaryFrequencies, RotaryLayout, RotarySpec, StateBuilder, StateKey,
+        GroupedQueryLayers, HeadProjection, KvCacheSpec, Linear, LogitHead, Model, PreNormBlock,
+        RmsNorm, RotaryFrequencies, RotaryLayout, RotarySpec, StageInput, StageOutput,
+        StateBuilder, StateKey,
     },
     random::Generator,
     tensor::{AttentionOptions, SamplingOptions},
@@ -110,7 +111,7 @@ fn tiny_model() -> Model<TinyDecoder> {
     let mut builder = weights.builder;
     let head = builder.tie("head", &embedding).unwrap();
     let decoder = CausalLm::new(CausalLmParts {
-        embedding: Embedding::new(embedding),
+        input: StageInput::Embedded(Embedding::new(embedding)),
         embedding_scale: None,
         logit_scale: None,
         logit_cap: None,
@@ -127,8 +128,10 @@ fn tiny_model() -> Model<TinyDecoder> {
             blocks.len()
         ],
         blocks,
-        norm,
-        head: Linear::new(head, None),
+        output: StageOutput::Head(LogitHead {
+            norm,
+            head: Linear::new(head, None),
+        }),
     });
     Model::new(decoder, builder.finish().unwrap())
 }

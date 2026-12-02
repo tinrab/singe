@@ -19,6 +19,7 @@ use singe::{
 use singe_model::{
     ExpertPlacement, LoadOptions,
     quantization::Quantize,
+    source::Split,
     tune::{TuneConfig, TuneLevel},
 };
 use singe_testing::snapshot_if_set;
@@ -217,6 +218,11 @@ impl Arguments {
                 .map(str::parse::<Quantize>)
                 .transpose()?,
             experts,
+            split: self
+                .value("split")
+                .map(str::parse::<Split>)
+                .transpose()?
+                .unwrap_or_default(),
             ..LoadOptions::on_devices(&self.devices, data_type)?
         })
     }

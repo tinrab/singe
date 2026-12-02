@@ -53,7 +53,7 @@ pub(crate) const MODEL: ModelEntry = ModelEntry {
 pub fn load(loader: &mut Loader<'_>) -> Result<Qwen3> {
     let config: DecoderConfig = loader.config(transformers::config)?;
     let options = loader.options();
-    let model = Schema::parallel_model(options.data_type, options.rank, |schema| {
+    let model = Schema::parallel_model(options.data_type, options.rank, options.split, |schema| {
         grouped_decoder(schema, &config, causal())
     })?;
     // Qwen3-Embedding stores the bare `Qwen3Model`, without the language model's prefix.

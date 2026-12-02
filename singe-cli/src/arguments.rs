@@ -1,7 +1,9 @@
 //! Values more than one command takes.
 
 use clap::{Args, ValueEnum};
-use singe_model::{ExpertPlacement, processor::video::VideoDecoder, quantization::Quantize};
+use singe_model::{
+    ExpertPlacement, processor::video::VideoDecoder, quantization::Quantize, source::Split,
+};
 use singe_server::config::DataTypeChoice;
 
 #[derive(Args)]
@@ -19,7 +21,7 @@ pub struct LoadArguments {
     #[arg(long)]
     pub experts: Option<ExpertPlacement>,
     /// `cuda`, `cuda:N`, or `cpu`.
-    /// `singe serve` also takes several `cuda:N` separated by commas, such as `cuda:0,cuda:1`, which a text generation model splits over, each device holding a share of its weights.
+    /// `singe serve` also takes several `cuda:N` separated by commas, such as `cuda:0,cuda:1`, which a text generation model splits over, each device holding a share of its weights, as `--split` says.
     #[arg(long)]
     pub device: Option<String>,
     /// How video files decode.
@@ -61,6 +63,23 @@ impl QuantizeChoice {
             Self::Fp8 => Quantize::Fp8,
             Self::Int8 => Quantize::Int8,
             Self::Int4 => Quantize::Int4,
+        }
+    }
+}
+
+#[derive(Clone, Copy, ValueEnum)]
+pub enum SplitChoice {
+    /// By the model's tensors or experts where it can, and by its layers otherwise.
+    Model,
+    /// A range of the model's layers on each device, which passes its hidden state to the next.
+    Layers,
+}
+
+impl SplitChoice {
+    pub const fn split(self) -> Split {
+        match self {
+            Self::Model => Split::Model,
+            Self::Layers => Split::Layers,
         }
     }
 }

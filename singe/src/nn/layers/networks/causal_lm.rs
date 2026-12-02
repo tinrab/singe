@@ -7,24 +7,23 @@ use crate::{
     generation::DraftingModel,
     nn::{
         AttentionInput, CacheSize, DecodeCache, DecodeStep, DecoderModel, DecodingLayer,
-        DenseAttentionInput, Embedding, GatedMlp, Layer, Linear, ModelState, PositionCache,
-        PreNormBlock, RmsNorm, RotaryAngles, RotarySpec, RotaryTable, SourceCache, SourceCacheSpec,
-        SourcedCache,
+        DenseAttentionInput, Embedding, GatedMlp, Layer, Linear, LogitHead, ModelState,
+        PositionCache, PreNormBlock, RmsNorm, RotaryAngles, RotarySpec, RotaryTable, SourceCache,
+        SourceCacheSpec, SourcedCache, StageInput, StageOutput,
     },
     tensor::Tensor,
 };
 
 /// What a [`CausalLm`] is assembled from.
 pub struct CausalLmParts<B: DecodingLayer, N = RmsNorm> {
-    pub embedding: Embedding,
+    pub input: StageInput<Embedding>,
     /// What each token's embedding is multiplied by, if anything.
     pub embedding_scale: Option<f32>,
     pub logit_scale: Option<f32>,
     pub logit_cap: Option<f32>,
     pub rotary: Option<RotarySpec>,
     pub blocks: Vec<B>,
-    pub norm: N,
-    pub head: Linear,
+    pub output: StageOutput<LogitHead<N>>,
     /// Each block's cache, in the blocks' order, since a hybrid model's layers hold caches of different kinds.
     pub caches: Vec<<B::Cache as DecodeCache>::Spec>,
 }
@@ -88,7 +87,7 @@ impl<B: DecodingLayer, N> CausalLm<B, N> {
 
     fn embed_tokens(&self, tokens: &Tensor, state: &ModelState) -> Result<Tensor> {
         let parts = &self.parts;
-        let hidden = tokens.apply(&parts.embedding, state)?;
+        let hidden = tokens.apply(parts.input.embedded()?, state)?;
         match parts.embedding_scale {
             Some(scale) => hidden.mul_scalar(scale),
             None => Ok(hidden),
@@ -102,14 +101,13 @@ impl<B: DecodingLayer, N: Debug> Debug for CausalLm<B, N> {
         let parts = &self.parts;
         formatter
             .debug_struct("CausalLm")
-            .field("embedding", &parts.embedding)
+            .field("input", &parts.input)
             .field("embedding_scale", &parts.embedding_scale)
             .field("logit_scale", &parts.logit_scale)
             .field("logit_cap", &parts.logit_cap)
             .field("rotary", &parts.rotary)
             .field("blocks", &parts.blocks)
-            .field("norm", &parts.norm)
-            .field("head", &parts.head)
+            .field("output", &parts.output)
             .field("caches", &parts.caches)
             .field("draft", &self.draft)
             .finish()
@@ -165,7 +163,11 @@ where
         caches: &[B::Cache],
         state: &ModelState,
     ) -> Result<Tensor> {
-        self.forward_embedded(step, self.embed(step, state)?, tables, caches, state)
+        let hidden = match &self.parts.input {
+            StageInput::Embedded(_) => self.embed(step, state)?,
+            StageInput::Received(link) => link.receive(step)?,
+        };
+        self.forward_embedded(step, hidden, tables, caches, state)
     }
 }
 
@@ -193,6 +195,7 @@ where
     }
 
     /// Runs the step from its embeddings, `[T, W]`, rotating by `angles` rather than by its positions.
+    /// A pipeline stage before the last sends its blocks' output, `[T, W]`, on to the next stage, and returns it.
     pub fn forward_rotated(
         &self,
         step: &DecodeStep,
@@ -201,13 +204,33 @@ where
         caches: &[B::Cache],
         state: &ModelState,
     ) -> Result<Tensor> {
-        self.hidden_rotated(step, hidden, angles, caches, state)?
-            .index_select(0, step.last_rows())?
-            .apply(&self.parts.head, state)
-            .and_then(|logits| self.scale_logits(logits))
+        let hidden = self.run_blocks(step, hidden, angles, caches, state)?;
+        match &self.parts.output {
+            StageOutput::Head(LogitHead { norm, head }) => hidden
+                .apply(norm, state)?
+                .index_select(0, step.last_rows())?
+                .apply(head, state)
+                .and_then(|logits| self.scale_logits(logits)),
+            StageOutput::Sent(link) => {
+                link.send(&hidden)?;
+                Ok(hidden)
+            }
+        }
     }
 
     fn hidden_rotated(
+        &self,
+        step: &DecodeStep,
+        hidden: Tensor,
+        angles: Option<&RotaryAngles>,
+        caches: &[B::Cache],
+        state: &ModelState,
+    ) -> Result<Tensor> {
+        self.run_blocks(step, hidden, angles, caches, state)?
+            .apply(&self.parts.output.head()?.norm, state)
+    }
+
+    fn run_blocks(
         &self,
         step: &DecodeStep,
         mut hidden: Tensor,
@@ -215,8 +238,7 @@ where
         caches: &[B::Cache],
         state: &ModelState,
     ) -> Result<Tensor> {
-        let parts = &self.parts;
-        for (block, cache) in parts.blocks.iter().zip(caches) {
+        for (block, cache) in self.parts.blocks.iter().zip(caches) {
             hidden = block.decode(
                 &AttentionInput {
                     hidden: &hidden,
@@ -227,7 +249,7 @@ where
                 state,
             )?;
         }
-        hidden.apply(&parts.norm, state)
+        Ok(hidden)
     }
 
     fn draft_layer(&self) -> Result<&MultiTokenPrediction<B, N>> {
@@ -266,7 +288,7 @@ where
                 state,
             )?;
         }
-        hidden.apply(&parts.norm, state)
+        hidden.apply(&parts.output.head()?.norm, state)
     }
 }
 
@@ -295,7 +317,7 @@ where
             state,
         )?;
         Ok((
-            self.scale_logits(hidden.apply(&self.parts.head, state)?)?,
+            self.scale_logits(hidden.apply(&self.parts.output.head()?.head, state)?)?,
             hidden,
         ))
     }
@@ -340,20 +362,20 @@ where
                 state,
             )?
             .apply(&draft.norm, state)?;
+        let output = &self.parts.output.head()?.head;
         let logits = match state.named_tensor(DRAFT_HEAD) {
-            Some(head) => {
-                self.parts
-                    .head
-                    .forward_with(&hidden.cast(head.data_type())?, head, state)?
-            }
-            None => hidden.apply(&self.parts.head, state)?,
+            Some(head) => output.forward_with(&hidden.cast(head.data_type())?, head, state)?,
+            None => hidden.apply(output, state)?,
         };
         Ok((self.scale_logits(logits)?, hidden))
     }
 
     fn draft_buffers(&self, state: &ModelState) -> Result<Vec<(String, Tensor)>> {
         // A draft only proposes, and the check decides in the weights' own type, so an F32 head drafts from a BF16 copy, which reads half as much.
-        let Some(head) = self.parts.head.dense_weight() else {
+        let StageOutput::Head(LogitHead { head, .. }) = &self.parts.output else {
+            return Ok(Vec::new());
+        };
+        let Some(head) = head.dense_weight() else {
             return Ok(Vec::new());
         };
         let head = state.tensor(head)?;

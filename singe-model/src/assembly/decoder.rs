@@ -10,8 +10,9 @@ use singe::{
     nn::{
         Activation, CacheSize, CausalLm, CausalLmParts, DecodeCache, Decoder, DecodingLayer,
         Embedding, GatedMlp, GgmlWeight, GroupedQueryAttention, GroupedQueryLayers, HeadProjection,
-        KvCache, KvCacheSpec, Layer, Linear, LinearParallel, LinearWeight, MultiTokenPrediction,
-        PreNormBlock, RotaryFrequencies, RotaryLayout, RotarySpec, VocabularyPart,
+        KvCache, KvCacheSpec, Layer, Linear, LinearParallel, LinearWeight, LogitHead,
+        MultiTokenPrediction, PreNormBlock, RotaryFrequencies, RotaryLayout, RotarySpec,
+        StageInput, StageOutput, VocabularyPart,
     },
     tensor::AttentionOptions,
 };
@@ -20,6 +21,7 @@ use crate::{
     format::{RuleSet, join},
     quantization::{LayerQuantization, QuantizationScheme},
     schema::{Part, Schema, SchemaNorm},
+    utility::to_usize,
 };
 
 /// A decoder's sizes and settings, from which its attention, cache, and rotary table derive.
@@ -313,6 +315,7 @@ where
 }
 
 /// Builds a causal model on [`Device::Meta`]: `embeddings.tokens`, `blocks.N` from `block`, `norm`, and `head`, tied to the embeddings when the config says so, and the spec's draft layer when it has one.
+/// A pipeline stage builds only its range of the blocks, the embeddings if it is the first, and the norm and head if it is the last.
 pub fn causal_lm<B, N, C>(
     schema: &mut Schema<'_>,
     config: &DecoderConfig,
@@ -327,7 +330,9 @@ where
     let table = [config.vocab_size, config.width];
     let vocabulary = schema.part(config.vocab_size, "vocabulary tokens")?;
     let split = schema.rank().filter(|_| !vocabulary.is_whole());
-    if split.is_some() && spec.draft.is_some() {
+    let received = schema.received(config.width);
+    let sent = schema.sent(config.width);
+    if (split.is_some() || received.is_some() || sent.is_some()) && spec.draft.is_some() {
         return Err(SingeError::unsupported_operation(
             "a draft layer split over ranks",
         ));
@@ -340,22 +345,36 @@ where
         _ => None,
     };
     let embedding_format = ggml_format("embeddings.tokens");
-    let embedding = match embedding_format {
-        Some(format) => schema.blocks(
-            "embeddings.tokens.weight",
-            config.vocab_size,
-            config.width,
-            format,
-        )?,
-        None => schema.split_parameter("embeddings.tokens.weight", table, 0, vocabulary)?,
-    };
     let head_format = if config.tied {
         embedding_format
     } else {
         ggml_format("head")
     };
-    let blocks = (0..config.layers)
-        .zip(0_usize..)
+    if split.is_some() && (embedding_format.is_some() || head_format.is_some()) {
+        return Err(SingeError::unsupported_operation(
+            "ggml embeddings split over ranks",
+        ));
+    }
+
+    // The last pipeline stage of a model whose head is its embedding table holds the table too.
+    let embedding = if received.is_none() || (sent.is_none() && config.tied) {
+        Some(match embedding_format {
+            Some(format) => schema.blocks(
+                "embeddings.tokens.weight",
+                config.vocab_size,
+                config.width,
+                format,
+            )?,
+            None => schema.split_parameter("embeddings.tokens.weight", table, 0, vocabulary)?,
+        })
+    } else {
+        schema.elsewhere("embeddings.tokens");
+        None
+    };
+    let layers = schema.stage_layers("blocks", config.layers)?;
+    let indices = to_usize(layers.start, "first layer")?..to_usize(layers.end, "last layer")?;
+    let blocks = layers
+        .zip(indices.clone())
         .map(|(layer, index)| {
             block(
                 &mut schema.quantized_scope(format!("blocks.{layer}"), quantization.clone()),
@@ -363,51 +382,65 @@ where
             )
         })
         .collect::<SingeResult<Vec<_>>>()?;
-    let norm = N::register(schema, "norm", config.width, config.eps)?;
-    let caches = (0..blocks.len()).map(spec.cache).collect();
-    let head = if config.tied {
-        schema.tie("head.weight", &embedding)?
-    } else if let Some(format) = head_format {
-        schema.blocks("head.weight", config.vocab_size, config.width, format)?
+    let caches = indices.map(spec.cache).collect();
+    let output = if let Some(link) = sent {
+        schema.elsewhere("norm");
+        schema.elsewhere("head");
+        StageOutput::Sent(link)
     } else {
-        schema.split_parameter("head.weight", table, 0, vocabulary)?
+        let norm = N::register(schema, "norm", config.width, config.eps)?;
+        let head = match (&embedding, head_format) {
+            (Some(embedding), _) if config.tied => schema.tie("head.weight", embedding)?,
+            (_, Some(format)) => {
+                schema.blocks("head.weight", config.vocab_size, config.width, format)?
+            }
+            _ => schema.split_parameter("head.weight", table, 0, vocabulary)?,
+        };
+        let head = match head_format {
+            Some(format) => LinearWeight::Ggml(GgmlWeight {
+                blocks: head,
+                format,
+            }),
+            None => LinearWeight::Dense(head),
+        };
+        let head = Linear::new(head, None);
+        let head = match split {
+            Some(rank) => head.with_parallel(LinearParallel::Gather(rank.group)),
+            None => head,
+        };
+        StageOutput::Head(LogitHead { norm, head })
     };
-    let head = match head_format {
-        Some(format) => LinearWeight::Ggml(GgmlWeight {
-            blocks: head,
-            format,
-        }),
-        None => LinearWeight::Dense(head),
-    };
-    let mut embedding = match embedding_format {
-        Some(format) => Embedding::ggml(embedding, format, schema.data_type()),
-        None => Embedding::new(embedding),
-    };
-    let mut head = Linear::new(head, None);
-    if let Some(rank) = split {
-        if embedding_format.is_some() || head_format.is_some() {
-            return Err(SingeError::unsupported_operation(
-                "ggml embeddings split over ranks",
+    let input = match (received, embedding) {
+        (Some(link), _) => StageInput::Received(link),
+        (None, Some(embedding)) => {
+            let embedding = match embedding_format {
+                Some(format) => Embedding::ggml(embedding, format, schema.data_type()),
+                None => Embedding::new(embedding),
+            };
+            StageInput::Embedded(match split {
+                Some(rank) => embedding.with_part(VocabularyPart {
+                    group: rank.group,
+                    start: vocabulary.start,
+                    length: vocabulary.length,
+                }),
+                None => embedding,
+            })
+        }
+        (None, None) => {
+            return Err(SingeError::missing_input(
+                "the embedding table on a pipeline stage that holds it",
             ));
         }
-
-        embedding = embedding.with_part(VocabularyPart {
-            group: rank.group,
-            start: vocabulary.start,
-            length: vocabulary.length,
-        });
-        head = head.with_parallel(LinearParallel::Gather(rank.group));
-    }
+    };
 
     let model = CausalLm::new(CausalLmParts {
-        embedding,
+        input,
         embedding_scale: spec.embedding_scale,
         logit_scale: spec.logit_scale,
         logit_cap: spec.logit_cap,
         rotary: spec.rotary,
         blocks,
-        norm,
-        head,
+        output,
         caches,
     });
     match spec.draft {

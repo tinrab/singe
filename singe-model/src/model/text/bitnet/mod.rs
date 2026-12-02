@@ -104,7 +104,8 @@ fn feed_forward(schema: &mut Schema<'_>, config: &DecoderConfig) -> SingeResult<
 
 pub fn load(loader: &mut Loader<'_>) -> Result<BitNet> {
     let config: DecoderConfig = loader.config(transformers::config)?;
-    let model = Schema::model(loader.options().data_type, |schema| {
+    let options = loader.options();
+    let model = Schema::staged_model(options.data_type, options.rank, |schema| {
         causal_lm(
             schema,
             &config,

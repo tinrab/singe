@@ -84,6 +84,7 @@ impl Decoder for ParallelDecoder {
     fn step(&mut self, tokens: &[&[i64]], previous: Option<&Tensor>) -> Result<Tensor> {
         let tokens = tokens.iter().map(|row| row.to_vec()).collect::<Vec<_>>();
         let previous = previous.cloned();
+        // Ranks split by tensors all return the logits, and of pipeline stages only the last does, so the last rank's are the step's.
         let logits = self.each(move |decoder, rank| {
             let rows = tokens.iter().map(Vec::as_slice).collect::<Vec<_>>();
             let previous = previous
@@ -91,11 +92,11 @@ impl Decoder for ParallelDecoder {
                 .map(|previous| previous.to_device(rank.device))
                 .transpose()?;
             let logits = decoder.step(&rows, previous.as_ref())?;
-            Ok((rank.index == 0).then_some(logits))
+            Ok((rank.index + 1 == rank.count).then_some(logits))
         })?;
         logits
             .into_iter()
-            .next()
+            .last()
             .flatten()
             .ok_or_else(|| DistributedError::Stopped.into())
     }

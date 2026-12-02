@@ -2,6 +2,7 @@
 
 use singe_model::{
     ExpertPlacement,
+    source::Split,
     task::{
         multimodal::{any_to_any::AnyToAnyPipeline, image_text_to_text::ImageTextToTextPipeline},
         text::text_generation::TextGenerationPipeline,
@@ -19,12 +20,29 @@ pub fn verify(session: &mut Session) {
     session.check::<TextGenerationPipeline>("experts");
     // A bank of one layer's 128 experts, each 3 KiB in F32, so the four layers evict each other's.
     session.check_cached::<TextGenerationPipeline>("experts", 128 * 3 << 10);
-    session.check_parallel::<TextGenerationPipeline>("experts", 2, ExpertPlacement::Device);
-    session.check_parallel::<TextGenerationPipeline>("experts", 4, ExpertPlacement::Device);
+    session.check_parallel::<TextGenerationPipeline>(
+        "experts",
+        2,
+        Split::Model,
+        ExpertPlacement::Device,
+    );
+    session.check_parallel::<TextGenerationPipeline>(
+        "experts",
+        4,
+        Split::Model,
+        ExpertPlacement::Device,
+    );
+    session.check_parallel::<TextGenerationPipeline>(
+        "experts",
+        2,
+        Split::Layers,
+        ExpertPlacement::Device,
+    );
     // Each of 2 ranks holds 64 of a layer's 128 experts, and a bank of one layer's share, so its four layers evict each other's.
     session.check_parallel::<TextGenerationPipeline>(
         "experts",
         2,
+        Split::Model,
         ExpertPlacement::File {
             cache_bytes: 64 * 3 << 10,
         },

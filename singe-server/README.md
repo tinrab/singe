@@ -117,6 +117,8 @@ model = "nvidia/parakeet-tdt-0.6b-v3"
 voice_activity = "onnx-community/silero-vad"
 ```
 
+A text generator splits over the devices `device` lists, by tensors or experts where it can and by layers otherwise, or always by layers with `split = "layers"`.
+`data_parallel_size` serves several copies of it, dividing the devices among them.
 [`config.rs`](src/config.rs) documents every field.
 Media URLs in requests may name any public `http` or `https` address unless `[media]` restricts them, and `file://` URLs only under `allowed_local_path`.
 

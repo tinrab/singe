@@ -8,6 +8,10 @@ use std::{
     io,
     panic::{self, AssertUnwindSafe},
     path::{Path, PathBuf},
+    sync::{
+        Arc,
+        atomic::{AtomicUsize, Ordering},
+    },
     thread,
 };
 
@@ -224,6 +228,16 @@ pub enum GenerationEvent {
 #[derive(Debug)]
 pub struct GenerationStream {
     events: mpsc::UnboundedReceiver<GenerationEvent>,
+    _in_flight: InFlight,
+}
+
+#[derive(Debug)]
+struct InFlight(Arc<AtomicUsize>);
+
+impl Drop for InFlight {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::AcqRel);
+    }
 }
 
 impl GenerationStream {
@@ -244,59 +258,60 @@ struct Running {
     stop_tokens: Vec<i64>,
 }
 
-/// A handle to a text model's engine thread, which requests are submitted through.
+/// A handle to a text model's engine threads, one per copy of the model, which requests are submitted through.
 #[derive(Clone)]
 pub struct TextEngine {
     name: String,
-    submissions: mpsc::Sender<Submission>,
-    state: watch::Receiver<ModelState>,
+    copies: Arc<[EngineCopy]>,
     limits: TextLimits,
 }
 
+#[derive(Clone)]
+struct EngineCopy {
+    submissions: mpsc::Sender<Submission>,
+    state: watch::Receiver<ModelState>,
+    requests: Arc<AtomicUsize>,
+}
+
 impl TextEngine {
-    /// Spawns the engine's thread, named `singe-{name}`, which loads its model on `device` with `load` once no other model loads there, sizes its cache, then generates, on a stream of its own on a CUDA device.
-    /// A load that fails or panics, or a later failure that stops the engine, leaves it [`ModelState::Failed`].
+    /// Spawns an engine thread per entry of `copies`, named `singe-{name}`, or `singe-{name}-{index}` for several, which loads a copy of the model on the entry's devices with `load` once no other model loads there, sizes its cache, then generates, on a stream of its own on the first device if it is a CUDA device.
+    /// A model split over several devices sizes its cache by the device with the least room.
+    /// A load that fails or panics, or a later failure that stops a copy, leaves the engine [`ModelState::Failed`].
     ///
     /// # Errors
     ///
-    /// Returns an error if the thread cannot be spawned.
+    /// Returns an error if `copies` or one of its entries is empty, or if a thread cannot be spawned.
     pub fn spawn<M: TextModel>(
         name: &str,
-        device: Device,
+        copies: Vec<Vec<Device>>,
         options: TextEngineOptions,
-        load: impl FnOnce() -> Result<M, LoadError> + Send + 'static,
+        load: impl Fn(&[Device]) -> Result<M, LoadError> + Send + Sync + 'static,
     ) -> io::Result<Self> {
-        let (submissions, mut receiver) = mpsc::channel(options.max_queued_requests.max(1));
-        let (states, state) = watch::channel(ModelState::Loading);
-        thread::Builder::new()
-            .name(format!("singe-{name}"))
-            .spawn(move || {
-                let _stream = match worker::own_stream(device) {
-                    Ok(stream) => stream,
-                    Err(error) => {
-                        states.send_replace(ModelState::Failed(error_chain(&error)));
-                        return;
-                    }
+        if copies.is_empty() {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "a text engine of no copies",
+            ));
+        }
+
+        let load = Arc::new(load);
+        let count = copies.len();
+        let copies = copies
+            .into_iter()
+            .enumerate()
+            .map(|(index, devices)| {
+                let thread = if count > 1 {
+                    format!("singe-{name}-{index}")
+                } else {
+                    format!("singe-{name}")
                 };
-                // A failure before the first step fails the load; a later one stops the engine.
-                let failure = panic::catch_unwind(AssertUnwindSafe(|| {
-                    let turn = LoadTurn::wait(device);
-                    match load() {
-                        Ok(model) => run(&model, device, options, &mut receiver, &states, turn)
-                            .err()
-                            .map(|error| error_chain(&error)),
-                        Err(error) => Some(error_chain(&*error)),
-                    }
-                }))
-                .unwrap_or_else(|_| Some("the engine panicked".to_owned()));
-                if let Some(failure) = failure {
-                    states.send_replace(ModelState::Failed(failure));
-                }
-            })?;
+                let load = Arc::clone(&load);
+                spawn_copy(thread, devices, options, move |devices| load(devices))
+            })
+            .collect::<io::Result<Vec<_>>>()?;
         Ok(Self {
             name: name.to_owned(),
-            submissions,
-            state,
+            copies: Arc::from(copies),
             limits: options.limits(),
         })
     }
@@ -307,19 +322,33 @@ impl TextEngine {
         self.limits
     }
 
-    /// Returns whether the engine can take requests.
+    /// Returns whether the engine can take requests: ready once every copy is, and failed once any copy failed.
     #[must_use]
     pub fn state(&self) -> ModelState {
-        self.state.borrow().clone()
+        let mut state = ModelState::Ready;
+        for copy in self.copies.iter() {
+            match &*copy.state.borrow() {
+                ModelState::Ready => {}
+                ModelState::Loading => state = ModelState::Loading,
+                failed @ ModelState::Failed(_) => return failed.clone(),
+            }
+        }
+        state
     }
 
-    /// Waits until the model has loaded or failed to.
+    /// Waits until every copy of the model has loaded, or one failed to.
     pub async fn loaded(&self) -> ModelState {
-        worker::loaded(self.state.clone()).await
+        for copy in self.copies.iter() {
+            let state = worker::loaded(copy.state.clone()).await;
+            if state != ModelState::Ready {
+                return state;
+            }
+        }
+        ModelState::Ready
     }
 
     /// Queues a request to generate after `prompt` as `options` asks, and returns its events.
-    /// The request joins the running batch once a row is free and the cache has room for its prompt.
+    /// The request goes to the ready copy with the fewest requests in flight, and joins its running batch once a row is free and the cache has room for its prompt.
     ///
     /// # Errors
     ///
@@ -329,7 +358,7 @@ impl TextEngine {
         prompt: Vec<i64>,
         options: SequenceOptions,
     ) -> ApiResult<GenerationStream> {
-        worker::ready(&self.name, &self.state)?;
+        let (copy, in_flight) = self.reserve()?;
         if prompt.is_empty() {
             return Err(ApiError::invalid("an empty prompt"));
         }
@@ -345,7 +374,7 @@ impl TextEngine {
             options,
             events,
         };
-        self.submissions
+        copy.submissions
             .try_send(submission)
             .map_err(|error| match error {
                 TrySendError::Full(_) => ApiError::busy(&self.name),
@@ -353,13 +382,85 @@ impl TextEngine {
                     ApiError::internal(format!("model {}'s engine stopped", self.name))
                 }
             })?;
-        Ok(GenerationStream { events: receiver })
+        Ok(GenerationStream {
+            events: receiver,
+            _in_flight: in_flight,
+        })
     }
+
+    fn reserve(&self) -> ApiResult<(&EngineCopy, InFlight)> {
+        // Requests that arrive together each count themselves in before the next chooses, so they spread over the copies.
+        loop {
+            let least = self
+                .copies
+                .iter()
+                .filter(|copy| *copy.state.borrow() == ModelState::Ready)
+                .map(|copy| (copy, copy.requests.load(Ordering::Acquire)))
+                .min_by_key(|&(_, requests)| requests);
+            let Some((copy, requests)) = least else {
+                for copy in self.copies.iter() {
+                    worker::ready(&self.name, &copy.state)?;
+                }
+                return Err(ApiError::loading(&self.name));
+            };
+            if copy
+                .requests
+                .compare_exchange(requests, requests + 1, Ordering::AcqRel, Ordering::Acquire)
+                .is_ok()
+            {
+                return Ok((copy, InFlight(Arc::clone(&copy.requests))));
+            }
+        }
+    }
+}
+
+fn spawn_copy<M: TextModel>(
+    thread: String,
+    devices: Vec<Device>,
+    options: TextEngineOptions,
+    load: impl FnOnce(&[Device]) -> Result<M, LoadError> + Send + 'static,
+) -> io::Result<EngineCopy> {
+    let &device = devices.first().ok_or_else(|| {
+        io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "a copy of a text model on no devices",
+        )
+    })?;
+    let (submissions, mut receiver) = mpsc::channel(options.max_queued_requests.max(1));
+    let (states, state) = watch::channel(ModelState::Loading);
+    thread::Builder::new().name(thread).spawn(move || {
+        let _stream = match worker::own_stream(device) {
+            Ok(stream) => stream,
+            Err(error) => {
+                states.send_replace(ModelState::Failed(error_chain(&error)));
+                return;
+            }
+        };
+        // A failure before the first step fails the load; a later one stops the engine.
+        let failure = panic::catch_unwind(AssertUnwindSafe(|| {
+            let turn = LoadTurn::wait(&devices);
+            match load(&devices) {
+                Ok(model) => run(&model, &devices, options, &mut receiver, &states, turn)
+                    .err()
+                    .map(|error| error_chain(&error)),
+                Err(error) => Some(error_chain(&*error)),
+            }
+        }))
+        .unwrap_or_else(|_| Some("the engine panicked".to_owned()));
+        if let Some(failure) = failure {
+            states.send_replace(ModelState::Failed(failure));
+        }
+    })?;
+    Ok(EngineCopy {
+        submissions,
+        state,
+        requests: Arc::new(AtomicUsize::new(0)),
+    })
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct CacheBudget {
-    limit: usize,
+    device: Device,
     loaded: usize,
     steps: usize,
     cache: usize,
@@ -368,38 +469,68 @@ struct CacheBudget {
 #[cfg(feature = "cuda_13_4")]
 fn cache_budget<M: TextModel>(
     model: &M,
-    device: Device,
+    devices: &[Device],
     profiled: DecoderOptions,
     options: &TextEngineOptions,
 ) -> singe_model::Result<Option<CacheBudget>> {
-    if device.cuda_id().is_none() {
+    let devices = devices
+        .iter()
+        .copied()
+        .filter(|device| device.cuda_id().is_some())
+        .collect::<Vec<_>>();
+    if devices.is_empty() {
         return Ok(None);
     }
 
     // As vLLM's profiling run: what the steps hold and what the costliest step allocates on top, the allocator's peak, plus what grows outside the allocator, such as library workspaces and instantiated graphs.
-    let before = memory_info(device)?;
-    let active = allocator_stats(device)?.active_bytes();
-    reset_peak_memory(device)?;
+    let mut before = Vec::with_capacity(devices.len());
+    for &device in &devices {
+        before.push((
+            memory_info(device)?,
+            allocator_stats(device)?.active_bytes(),
+        ));
+        reset_peak_memory(device)?;
+    }
+
     let mut decoder = model.decoder(profiled, options.compile)?;
     decoder.compile_steps()?;
     profile(decoder.as_mut(), options.max_model_len)?;
-    let peak = allocator_stats(device)?.peak_bytes();
-    let during = memory_info(device)?;
-    let held = allocator_stats(device)?.active_bytes();
+    // A model split over devices holds a cache on each, and reports the largest.
     let sequence = to_usize(decoder.cache_bytes()?, "profiled cache bytes")?;
+    let mut budgets = Vec::with_capacity(devices.len());
+    for (&device, (before, active)) in devices.iter().zip(before) {
+        let peak = allocator_stats(device)?.peak_bytes();
+        let during = memory_info(device)?;
+        let held = allocator_stats(device)?.active_bytes();
+        let outside = before
+            .free
+            .saturating_sub(during.free)
+            .saturating_sub(held.saturating_sub(active));
+        let steps = peak.saturating_sub(active).saturating_sub(sequence) + outside;
+        let loaded = before.total - before.free;
+        let limit = memory_limit(before.total, options.gpu_memory_utilization);
+        budgets.push(CacheBudget {
+            device,
+            loaded,
+            steps,
+            cache: limit.saturating_sub(loaded + steps),
+        });
+    }
+
     drop(decoder);
 
-    let outside = before
-        .free
-        .saturating_sub(during.free)
-        .saturating_sub(held.saturating_sub(active));
-    let steps = peak.saturating_sub(active).saturating_sub(sequence) + outside;
-    let loaded = before.total - before.free;
-    let limit = (before.total as f64 * options.gpu_memory_utilization) as usize;
-    let cache = limit.saturating_sub(loaded + steps);
+    let Some(budget) = budgets.into_iter().min_by_key(|budget| budget.cache) else {
+        return Ok(None);
+    };
+    let CacheBudget {
+        device,
+        loaded,
+        steps,
+        cache,
+    } = budget;
     if cache < sequence {
         return Err(singe_model::Error::invalid(format!(
-            "a cache for one sequence of {} tokens, which takes {} MiB, where gpu_memory_utilization {} leaves {} MiB beside the {} MiB in use after loading and the {} MiB the steps take; lower max_model_len or max_num_seqs, or raise gpu_memory_utilization",
+            "a cache for one sequence of {} tokens, which takes {} MiB, where gpu_memory_utilization {} leaves {} MiB on {device} beside the {} MiB in use after loading and the {} MiB the steps take; lower max_model_len or max_num_seqs, or raise gpu_memory_utilization",
             options.max_model_len,
             sequence >> 20,
             options.gpu_memory_utilization,
@@ -409,18 +540,18 @@ fn cache_budget<M: TextModel>(
         )));
     }
 
-    Ok(Some(CacheBudget {
-        limit,
-        loaded,
-        steps,
-        cache,
-    }))
+    Ok(Some(budget))
+}
+
+#[cfg(feature = "cuda_13_4")]
+fn memory_limit(total: usize, utilization: f64) -> usize {
+    (total as f64 * utilization) as usize
 }
 
 #[cfg(not(feature = "cuda_13_4"))]
 const fn cache_budget<M: TextModel>(
     _model: &M,
-    _device: Device,
+    _devices: &[Device],
     _profiled: DecoderOptions,
     _options: &TextEngineOptions,
 ) -> singe_model::Result<Option<CacheBudget>> {
@@ -428,22 +559,26 @@ const fn cache_budget<M: TextModel>(
 }
 
 #[cfg(feature = "cuda_13_4")]
-fn check_memory(device: Device, limit: usize) -> singe_model::Result<()> {
-    let memory = memory_info(device)?;
-    let used = memory.total - memory.free;
-    if used > limit {
-        tracing::warn!(
-            used_mib = used >> 20,
-            limit_mib = limit >> 20,
-            "the device holds more than gpu_memory_utilization allows",
-        );
+fn check_memory(devices: &[Device], utilization: f64) -> singe_model::Result<()> {
+    for &device in devices.iter().filter(|device| device.cuda_id().is_some()) {
+        let memory = memory_info(device)?;
+        let used = memory.total - memory.free;
+        let limit = memory_limit(memory.total, utilization);
+        if used > limit {
+            tracing::warn!(
+                %device,
+                used_mib = used >> 20,
+                limit_mib = limit >> 20,
+                "the device holds more than gpu_memory_utilization allows",
+            );
+        }
     }
 
     Ok(())
 }
 
 #[cfg(not(feature = "cuda_13_4"))]
-const fn check_memory(_device: Device, _limit: usize) -> singe_model::Result<()> {
+const fn check_memory(_devices: &[Device], _utilization: f64) -> singe_model::Result<()> {
     Ok(())
 }
 
@@ -502,7 +637,7 @@ fn to_usize(value: u64, what: &str) -> singe_model::Result<usize> {
 
 fn run<M: TextModel>(
     model: &M,
-    device: Device,
+    devices: &[Device],
     options: TextEngineOptions,
     submissions: &mut mpsc::Receiver<Submission>,
     states: &watch::Sender<ModelState>,
@@ -520,7 +655,7 @@ fn run<M: TextModel>(
     } else {
         cache_budget(
             model,
-            device,
+            devices,
             decoder_options.with_cache_tokens(to_i64(longest, "cache tokens")?),
             &options,
         )?
@@ -539,8 +674,8 @@ fn run<M: TextModel>(
     // Each prompt length's step compiles before the first request, which would otherwise wait for it.
     decoder.compile_steps()?;
     // Releases the blocks compiling freed, which the allocator would otherwise keep beside the cache, before the next model on the device measures what is left.
-    if let Some(budget) = budget {
-        check_memory(device, budget.limit)?;
+    if budget.is_some() {
+        check_memory(devices, options.gpu_memory_utilization)?;
     }
 
     if let Some(pages) = decoder.free_pages() {
@@ -556,6 +691,8 @@ fn run<M: TextModel>(
         tracing::info!(
             cache_tokens = tokens,
             cache_mib = decoder.cache_bytes()? >> 20,
+            devices = ?devices,
+            least_room = budget.map(|budget| budget.device.to_string()),
             loaded_mib = budget.map(|budget| budget.loaded >> 20),
             steps_mib = budget.map(|budget| budget.steps >> 20),
             sequences_at_max_model_len = tokens / longest,

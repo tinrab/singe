@@ -1,4 +1,7 @@
-use std::sync::{Condvar, Mutex, MutexGuard};
+use std::{
+    collections::{HashMap, VecDeque},
+    sync::{Condvar, Mutex, MutexGuard},
+};
 
 use crate::{
     error::{DistributedError, Error, Result},
@@ -11,6 +14,21 @@ pub(crate) struct HostGroup {
     count: usize,
     state: Mutex<HostState>,
     arrived: Condvar,
+    pairs: Mutex<PairState>,
+    paired: Condvar,
+}
+
+#[derive(Debug, Default)]
+struct PairState {
+    sent: HashMap<(usize, usize), VecDeque<Tensor>>,
+    arrivals: HashMap<(usize, usize, Side), u64>,
+    aborted: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub(crate) enum Side {
+    Sender,
+    Receiver,
 }
 
 #[derive(Debug)]
@@ -32,6 +50,8 @@ impl HostGroup {
                 aborted: false,
             }),
             arrived: Condvar::new(),
+            pairs: Mutex::default(),
+            paired: Condvar::new(),
         }
     }
 
@@ -40,7 +60,74 @@ impl HostGroup {
             state.aborted = true;
         }
 
+        if let Ok(mut pairs) = self.pairs.lock() {
+            pairs.aborted = true;
+        }
+
         self.arrived.notify_all();
+        self.paired.notify_all();
+    }
+
+    pub(crate) fn post(&self, from: usize, to: usize, tensor: Tensor) -> Result<()> {
+        let mut pairs = self.pairs.locked("host rank pairs")?;
+        if pairs.aborted {
+            return Err(DistributedError::Failed.into());
+        }
+
+        pairs.sent.entry((from, to)).or_default().push_back(tensor);
+        drop(pairs);
+        self.paired.notify_all();
+        Ok(())
+    }
+
+    pub(crate) fn take(&self, from: usize, to: usize) -> Result<Tensor> {
+        let pairs = self.pairs.locked("host rank pairs")?;
+        self.wait_pairs(pairs, |pairs| {
+            pairs
+                .sent
+                .get_mut(&(from, to))
+                .and_then(VecDeque::pop_front)
+        })
+    }
+
+    pub(crate) fn meet_pair(&self, from: usize, to: usize, side: Side) -> Result<()> {
+        let other = match side {
+            Side::Sender => Side::Receiver,
+            Side::Receiver => Side::Sender,
+        };
+        let mut pairs = self.pairs.locked("host rank pairs")?;
+        let arrivals = pairs.arrivals.entry((from, to, side)).or_default();
+        *arrivals += 1;
+        let arrival = *arrivals;
+        self.paired.notify_all();
+        self.wait_pairs(pairs, |pairs| {
+            pairs
+                .arrivals
+                .get(&(from, to, other))
+                .is_some_and(|&arrivals| arrivals >= arrival)
+                .then_some(())
+        })
+    }
+
+    fn wait_pairs<T>(
+        &self,
+        mut pairs: MutexGuard<'_, PairState>,
+        mut ready: impl FnMut(&mut PairState) -> Option<T>,
+    ) -> Result<T> {
+        loop {
+            if pairs.aborted {
+                return Err(DistributedError::Failed.into());
+            }
+
+            if let Some(value) = ready(&mut pairs) {
+                return Ok(value);
+            }
+
+            pairs = self
+                .paired
+                .wait(pairs)
+                .map_err(|_| Error::poisoned("host rank pairs"))?;
+        }
     }
 
     pub(crate) fn meet(&self) -> Result<()> {

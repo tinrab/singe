@@ -40,25 +40,30 @@ static LOADED: Condvar = Condvar::new();
 
 #[derive(Debug)]
 pub(crate) struct LoadTurn {
-    device: Device,
+    devices: Vec<Device>,
 }
 
 impl LoadTurn {
-    pub(crate) fn wait(device: Device) -> Self {
+    pub(crate) fn wait(devices: &[Device]) -> Self {
         let loading = LOADING.lock().unwrap_or_else(PoisonError::into_inner);
+        // A model on several devices takes its turn on all of them at once, so two such models never wait on each other.
         let mut loading = LOADED
-            .wait_while(loading, |loading| loading.contains(&device))
+            .wait_while(loading, |loading| {
+                devices.iter().any(|device| loading.contains(device))
+            })
             .unwrap_or_else(PoisonError::into_inner);
-        loading.push(device);
+        loading.extend_from_slice(devices);
         drop(loading);
-        Self { device }
+        Self {
+            devices: devices.to_vec(),
+        }
     }
 }
 
 impl Drop for LoadTurn {
     fn drop(&mut self) {
         let mut loading = LOADING.lock().unwrap_or_else(PoisonError::into_inner);
-        loading.retain(|&device| device != self.device);
+        loading.retain(|device| !self.devices.contains(device));
         drop(loading);
         LOADED.notify_all();
     }
@@ -107,7 +112,7 @@ impl<M: 'static> Worker<M> {
                         return;
                     }
                 };
-                let turn = LoadTurn::wait(device);
+                let turn = LoadTurn::wait(&[device]);
                 let loaded = panic::catch_unwind(AssertUnwindSafe(load));
                 drop(turn);
                 let mut model = match loaded {

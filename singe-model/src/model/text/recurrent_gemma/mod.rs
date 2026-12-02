@@ -137,6 +137,9 @@ pub(crate) const MODEL: ModelEntry = ModelEntry {
 
 pub fn load(loader: &mut Loader<'_>) -> Result<RecurrentGemma> {
     let config: RecurrentGemmaConfig = loader.config(transformers::config)?;
-    let model = Schema::model(loader.options().data_type, |schema| layers(schema, &config))?;
+    let options = loader.options();
+    let model = Schema::staged_model(options.data_type, options.rank, |schema| {
+        layers(schema, &config)
+    })?;
     loader.load_whole(&model, &transformers::rules())
 }

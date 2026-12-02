@@ -40,6 +40,7 @@ use singe_model::{
     function::{self, DimensionRange, Shapes, program},
     processor::base64::file_value,
     quantization::Quantize,
+    source::Split,
     task::{self, Pipeline, Task},
     tune::{TuneConfig, TuneLevel},
 };
@@ -201,6 +202,7 @@ impl Session {
                 label,
                 ExpertPlacement::Device,
                 DeviceSet::empty(),
+                Split::Model,
             )
         });
     }
@@ -219,6 +221,7 @@ impl Session {
                 label,
                 experts,
                 DeviceSet::empty(),
+                Split::Model,
             )
         });
     }
@@ -227,11 +230,16 @@ impl Session {
         &mut self,
         name: &str,
         ranks: usize,
+        split: Split,
         experts: ExpertPlacement,
     ) {
+        let parts = match split {
+            Split::Model => "ranks",
+            Split::Layers => "layers",
+        };
         let label = match experts {
-            ExpertPlacement::Device => format!("{}/{name}/ranks{ranks}", self.name),
-            _ => format!("{}/{name}/ranks{ranks}/{}", self.name, place(experts)),
+            ExpertPlacement::Device => format!("{}/{name}/{parts}{ranks}", self.name),
+            _ => format!("{}/{name}/{parts}{ranks}/{}", self.name, place(experts)),
         };
         self.checked(&label, name, |case, snapshot, label| {
             let devices = usize::try_from(device_count()?)?;
@@ -251,6 +259,7 @@ impl Session {
                 label,
                 experts,
                 DeviceSet::create(&devices)?,
+                split,
             );
             for &device in &devices[1..] {
                 clear_cache(device)?;
@@ -420,6 +429,7 @@ fn run<R: Runner>(
     label: &str,
     experts: ExpertPlacement,
     devices: DeviceSet,
+    split: Split,
 ) -> Result<Outcome> {
     if case.task != R::TASK {
         bail!("a {} case run as {}", case.task, R::TASK);
@@ -432,6 +442,7 @@ fn run<R: Runner>(
                 quantize: case.quantize,
                 experts,
                 devices,
+                split,
                 ..LoadOptions::new(DEVICE, case.data_type)
             },
         )
@@ -551,6 +562,7 @@ fn run_cuda<R: Runner>(
         label,
         ExpertPlacement::Device,
         DeviceSet::empty(),
+        Split::Model,
     )
 }
 
@@ -584,6 +596,7 @@ fn run_served<R: Runner>(
         label,
         ExpertPlacement::Device,
         DeviceSet::empty(),
+        Split::Model,
     )
 }
 

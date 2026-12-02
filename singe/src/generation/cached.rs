@@ -155,6 +155,45 @@ impl DecoderOptions {
         };
         table.with_padding(self.chunk_sizes().last().copied().unwrap_or(0))
     }
+
+    pub fn fitted<L: DecoderModel>(self, model: &Model<L>) -> Result<Self> {
+        let data_type = model.state().floating_type()?;
+        let caches =
+            model
+                .layer()
+                .caches(data_type, Device::Meta, self.page_table()?.cache_size()?)?;
+        let options = Self {
+            shared_prefixes: self.shared_prefixes && caches.iter().all(DecodeCache::shares_pages),
+            ..self
+        };
+        let Some(budget) = self.cache_bytes else {
+            return Ok(options);
+        };
+        let bytes = caches_bytes(&caches)?;
+        if bytes <= budget {
+            return Ok(options);
+        }
+
+        let sequences = to_i64(self.sequences, "sequences")?;
+        let tokens = self
+            .cache_tokens
+            .unwrap_or_else(|| sequences.saturating_mul(self.capacity));
+        let fitting = to_i64(
+            i128::from(tokens) * i128::from(budget) / i128::from(bytes),
+            "cache tokens",
+        )?;
+        if fitting < self.capacity {
+            return Err(Error::invalid_argument(format!(
+                "a decoder cache for one sequence of {} tokens takes more than its budget of {budget} bytes",
+                self.capacity
+            )));
+        }
+
+        Ok(Self {
+            cache_tokens: Some(fitting),
+            ..options
+        })
+    }
 }
 
 // One decode step as a graph, the inputs it reads, and what it computed on them: the logits of each sequence's last token, or with a choice, the token each sequence chose.
@@ -225,45 +264,13 @@ fn step_forward<L: DecoderModel>(
     Ok(vec![chosen.tokens])
 }
 
-fn fitted_pages<L: DecoderModel>(
-    layer: &L,
-    data_type: DataType,
-    options: &DecoderOptions,
-) -> Result<PageTable> {
-    let pages = options.page_table()?;
-    let Some(budget) = options.cache_bytes else {
-        return Ok(pages);
-    };
-    let bytes = cache_bytes(layer, data_type, pages.cache_size()?)?;
-    if bytes <= budget {
-        return Ok(pages);
-    }
-
-    let sequences = to_i64(options.sequences, "sequences")?;
-    let tokens = options
-        .cache_tokens
-        .unwrap_or_else(|| sequences.saturating_mul(options.capacity));
-    let fitting = to_i64(
-        i128::from(tokens) * i128::from(budget) / i128::from(bytes),
-        "cache tokens",
-    )?;
-    if fitting < options.capacity {
-        return Err(Error::invalid_argument(format!(
-            "a decoder cache for one sequence of {} tokens takes more than its budget of {budget} bytes",
-            options.capacity
-        )));
-    }
-
-    DecoderOptions {
-        cache_tokens: Some(fitting),
-        ..*options
-    }
-    .page_table()
+fn cache_bytes<L: DecoderModel>(layer: &L, data_type: DataType, size: CacheSize) -> Result<u64> {
+    caches_bytes(&layer.caches(data_type, Device::Meta, size)?)
 }
 
-fn cache_bytes<L: DecoderModel>(layer: &L, data_type: DataType, size: CacheSize) -> Result<u64> {
+fn caches_bytes<C: DecodeCache>(caches: &[C]) -> Result<u64> {
     let mut bytes = 0_u64;
-    for cache in layer.caches(data_type, Device::Meta, size)? {
+    for cache in caches {
         for (_, tensor) in cache.named_tensors() {
             bytes = bytes.saturating_add(to_u64(tensor.byte_size()?, "decoder cache bytes")?);
         }
@@ -276,11 +283,12 @@ impl<L: DecoderModel> CachedDecoder<L> {
     pub fn create(model: &Model<L>, options: DecoderOptions) -> Result<Self> {
         let device = model.state().device()?;
         let data_type = model.state().floating_type()?;
-        let mut pages = fitted_pages(model.layer(), data_type, &options)?;
+        let options = options.fitted(model)?;
+        let mut pages = options.page_table()?;
         let caches = model
             .layer()
             .caches(data_type, device, pages.cache_size()?)?;
-        if options.shared_prefixes && caches.iter().all(DecodeCache::shares_pages) {
+        if options.shared_prefixes {
             pages = pages.with_shared_prefixes();
         }
         Ok(Self {

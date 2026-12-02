@@ -42,6 +42,7 @@ pub struct StateBuilder {
     tensors: HashMap<String, Tensor>,
     row_groups: Vec<Vec<String>>,
     slices: HashMap<String, StateSlice>,
+    elsewhere: Vec<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -214,6 +215,7 @@ impl StateBuilder {
             )?,
             row_groups: Arc::from(self.row_groups),
             slices: Arc::new(self.slices),
+            elsewhere: Arc::from(self.elsewhere),
             experts: None,
         })
     }
@@ -274,6 +276,11 @@ impl StateScope<'_> {
         Ok(key)
     }
 
+    pub fn elsewhere(&mut self, name: impl AsRef<str>) {
+        let name = self.named(name.as_ref());
+        self.builder.elsewhere.push(name);
+    }
+
     /// Registers `tensor` as a named persistent buffer under this scope.
     pub fn buffer(&mut self, name: impl AsRef<str>, tensor: Tensor) -> Result<StateKey> {
         let name = self.named(name.as_ref());
@@ -298,6 +305,7 @@ pub struct ModelState {
     owner: Arc<()>,
     row_groups: Arc<[Vec<String>]>,
     slices: Arc<HashMap<String, StateSlice>>,
+    elsewhere: Arc<[String]>,
     experts: Option<Arc<ExpertCache>>,
 }
 
@@ -378,6 +386,7 @@ impl ModelState {
             snapshot: StateSnapshot::create(Arc::new(StateSchema { bindings }), &tensors)?,
             row_groups: Arc::clone(&self.row_groups),
             slices: Arc::clone(&self.slices),
+            elsewhere: Arc::clone(&self.elsewhere),
             experts: self.experts.clone(),
         })
     }
@@ -385,6 +394,19 @@ impl ModelState {
     #[must_use]
     pub fn slices(&self) -> &HashMap<String, StateSlice> {
         &self.slices
+    }
+
+    #[must_use]
+    pub fn elsewhere(&self) -> &[String] {
+        &self.elsewhere
+    }
+
+    #[must_use]
+    pub fn is_elsewhere(&self, name: &str) -> bool {
+        self.elsewhere.iter().any(|prefix| {
+            name.strip_prefix(prefix.as_str())
+                .is_some_and(|rest| rest.is_empty() || rest.starts_with('.'))
+        })
     }
 
     #[must_use]
@@ -409,6 +431,7 @@ impl ModelState {
             snapshot: StateSnapshot::create(Arc::new(StateSchema { bindings }), &tensors)?,
             row_groups: self.row_groups,
             slices: self.slices,
+            elsewhere: self.elsewhere,
             experts: self.experts,
         };
         Ok((state, removed))
@@ -550,6 +573,7 @@ impl ModelState {
             snapshot: self.snapshot.replace(replacements)?,
             row_groups: Arc::clone(&self.row_groups),
             slices: Arc::clone(&self.slices),
+            elsewhere: Arc::clone(&self.elsewhere),
             experts: self.experts.clone(),
         })
     }
@@ -625,6 +649,7 @@ impl ModelState {
                 snapshot: self.snapshot.to_device(device)?,
                 row_groups: Arc::clone(&self.row_groups),
                 slices: Arc::clone(&self.slices),
+                elsewhere: Arc::clone(&self.elsewhere),
                 experts: self.experts.clone(),
             });
         }
@@ -664,6 +689,7 @@ impl ModelState {
             snapshot,
             row_groups: Arc::clone(&self.row_groups),
             slices: Arc::clone(&self.slices),
+            elsewhere: Arc::clone(&self.elsewhere),
             experts: self.experts.clone(),
         })
     }

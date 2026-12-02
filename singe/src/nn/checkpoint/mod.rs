@@ -674,6 +674,10 @@ impl LoadPlan {
         self.targets.get(target)
     }
 
+    pub fn retain(&mut self, mut keep: impl FnMut(&str) -> bool) {
+        self.targets.retain(|target, _| keep(target));
+    }
+
     /// Takes `target`'s source out of the plan.
     pub fn remove(&mut self, target: &str) -> Option<TensorSource> {
         self.targets.remove(target)

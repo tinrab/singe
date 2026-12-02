@@ -611,6 +611,28 @@ impl From<ExpertPlacement> for String {
     }
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Split {
+    #[default]
+    Model,
+    Layers,
+}
+
+impl FromStr for Split {
+    type Err = Error;
+
+    fn from_str(text: &str) -> Result<Self> {
+        match text {
+            "model" => Ok(Self::Model),
+            "layers" => Ok(Self::Layers),
+            other => Err(Error::invalid(format!(
+                "a split by `{other}`, not `model` or `layers`"
+            ))),
+        }
+    }
+}
+
 /// Where a load puts a model's weights, in what type, whether it joins sibling projections, what it rounds a dense checkpoint's decoder weights to, and where a mixture of experts keeps its routed experts.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct LoadOptions {
@@ -621,10 +643,13 @@ pub struct LoadOptions {
     pub join_projections: bool,
     pub quantize: Option<Quantize>,
     pub experts: ExpertPlacement,
-    /// The devices a text generation model splits over, in rank order, each holding a share of its weights.
-    /// Llama and Qwen3 also split their attention and its cache; DeepSeek-V3, Qwen3.5, and Granite-4.0-H split their experts, feed-forward layers, and vocabulary, and copy the rest, their caches included, to every device.
+    /// The devices a text generation model splits over, in rank order, each holding a share of its weights, as `split` says.
     /// With fewer than two, the model loads on `device` alone.
     pub devices: DeviceSet,
+    /// How a text generation model splits over `devices`.
+    /// With [`Split::Model`], Llama and Qwen3 split their attention, its cache, their feed-forward layers, and their vocabulary; DeepSeek-V3, Qwen3.5, and Granite-4.0-H split their experts, feed-forward layers, and vocabulary, and copy the rest, their caches included, to every device; and every other decoder splits by layers.
+    /// With [`Split::Layers`], every decoder gives each device a range of its layers and their caches, the first device also the embeddings, and the last the final norm and the head, and each step passes its hidden state from each device to the next.
+    pub split: Split,
     /// The rank whose share of the model this load reads, which a split model's loads on each rank set.
     pub rank: Option<Rank>,
 }
@@ -639,6 +664,7 @@ impl LoadOptions {
             quantize: None,
             experts: ExpertPlacement::Device,
             devices: DeviceSet::empty(),
+            split: Split::Model,
             rank: None,
         }
     }

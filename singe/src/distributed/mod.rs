@@ -26,20 +26,22 @@ use singe_cuda::device::Device as CudaDevice;
 #[cfg(feature = "cuda")]
 use singe_nccl::communicator::Communicator;
 
-use self::host::HostGroup;
+use self::host::{HostGroup, Side};
 #[cfg(feature = "cuda")]
 use crate::{
     backend::cuda::{
         CudaStream,
-        collective::{self, Collective},
+        collective::{self, Collective, Transfer},
         set_current_stream,
     },
     utility::to_i32,
 };
 use crate::{
+    data_type::DataType,
     device::Device,
     error::{DistributedError, Error, Result},
     graph::capture,
+    shape::Shape,
     tensor::Tensor,
     utility::to_i64,
 };
@@ -173,6 +175,18 @@ impl NcclRank {
                 .map_or(Ok(()), |rendezvous| rendezvous.meet())
         })
     }
+
+    fn transfer(&self, transfer: Transfer, tensor: &Tensor, from: usize, to: usize) -> Result<()> {
+        let side = match transfer {
+            Transfer::Send { .. } => Side::Sender,
+            Transfer::Receive { .. } => Side::Receiver,
+        };
+        collective::transfer(&self.communicator, transfer, tensor, || {
+            self.rendezvous
+                .as_ref()
+                .map_or(Ok(()), |rendezvous| rendezvous.meet_pair(from, to, side))
+        })
+    }
 }
 
 impl Backend {
@@ -197,6 +211,20 @@ impl Backend {
 struct Member {
     rank: Rank,
     backend: Backend,
+}
+
+impl Member {
+    fn check_peer(&self, peer: usize) -> Result<()> {
+        let Rank { index, count, .. } = self.rank;
+        if peer >= count {
+            return Err(DistributedError::Peer { peer, count }.into());
+        }
+
+        if peer == index {
+            return Err(DistributedError::OwnPeer { rank: index }.into());
+        }
+        Ok(())
+    }
 }
 
 thread_local! {
@@ -520,6 +548,49 @@ impl Tensor {
             Backend::Nccl(rank) => {
                 let root = to_i32(root, "root rank")?;
                 rank.run(Collective::Broadcast { root }, self)
+            }
+        }
+    }
+
+    pub fn send(&self, group: GroupId, to: usize) -> Result<()> {
+        let member = member(group, self.device())?;
+        member.check_peer(to)?;
+        let from = member.rank.index;
+        let tensor = self.contiguous()?;
+        match &member.backend {
+            Backend::Host(host) => host.post(from, to, tensor),
+            #[cfg(feature = "cuda")]
+            Backend::Nccl(rank) => {
+                let peer = to_i32(to, "peer rank")?;
+                rank.transfer(Transfer::Send { peer }, &tensor, from, to)
+            }
+        }
+    }
+
+    pub fn receive(
+        group: GroupId,
+        from: usize,
+        device: Device,
+        data_type: DataType,
+        shape: Shape,
+    ) -> Result<Self> {
+        let member = member(group, device)?;
+        member.check_peer(from)?;
+        let to = member.rank.index;
+        match &member.backend {
+            Backend::Host(host) => {
+                let tensor = host.take(from, to)?;
+                if tensor.data_type() != data_type || *tensor.shape() != shape {
+                    return Err(DistributedError::Received { from }.into());
+                }
+                Ok(tensor)
+            }
+            #[cfg(feature = "cuda")]
+            Backend::Nccl(rank) => {
+                let tensor = Self::zeroed_on(device, data_type, shape)?;
+                let peer = to_i32(from, "peer rank")?;
+                rank.transfer(Transfer::Receive { peer }, &tensor, from, to)?;
+                Ok(tensor)
             }
         }
     }

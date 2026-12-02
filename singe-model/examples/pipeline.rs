@@ -3,7 +3,7 @@
 //! `--task ID --snapshot DIR` with the inputs as positional JSON values, or `--inputs JSON` for one value or an array; a positional value that is not JSON is read as a string.
 //! A string naming an existing file or directory is replaced by its contents, as [`file_value`](singe_model::processor::base64::file_value) reads them, so images, clips, and frames are given as paths; chat messages take `{"role", "content"}` with text or `[{"type": "image", "image": PATH}, {"type": "text", "text": …}]`.
 //! `--parameters JSON` sets the pipeline's parameters, `--type f32|f16|bf16` the weights' type, F32 by default, `--quantize fp8|int8|int4` what a dense checkpoint's decoder weights are rounded to, and `--cpu` runs on the host.
-//! `--device cuda:0,cuda:1` splits a text generation model over the devices listed, each holding a share of its weights and cache.
+//! `--device cuda:0,cuda:1` splits a text generation model over the devices listed, each holding a share of its weights and cache, by its tensors or experts where it can and by layers otherwise, and `--split layers` by layers always.
 //! `--experts host:SIZE` keeps a mixture of experts' routed experts in host memory behind a device cache of `SIZE`, such as `4GiB`, and `--experts file:SIZE` leaves them in the checkpoint's files, and prints the cache's hits, misses, and bytes copied to standard error after a text generation run.
 //! For text generation, `--tune` compiles the decoder's steps with the records tuning measures, with the settings `support::Arguments::tuning` reads, saved to `--save-tune-records PATH`; `--tune-records PATH` reads records instead.
 //! For example: `--task text-generation --snapshot DIR "The capital of France is" --parameters '{"max_new_tokens": 24}'`.

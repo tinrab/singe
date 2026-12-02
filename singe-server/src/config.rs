@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use singe::{DataType, Device};
 use singe_model::{
     ExpertPlacement, Source, function::DimensionRange, processor::video::VideoDecoder,
-    quantization::Quantize, tune::TuneConfig,
+    quantization::Quantize, source::Split, tune::TuneConfig,
 };
 use toml::de::Error as TomlError;
 
@@ -127,10 +127,17 @@ pub struct ModelConfig {
     #[serde(default)]
     pub experts: ExpertPlacement,
     /// `cuda`, `cuda:N`, or `cpu`, `cuda:0` by default.
-    /// A text generator also takes several `cuda:N` separated by commas, such as `cuda:0,cuda:1`, which its model splits over, each device holding a share of its weights, as `LoadOptions::devices` describes.
-    /// Every device holds the same share, so `gpu_memory_utilization` and `cache_tokens` apply to each.
+    /// A text generator also takes several `cuda:N` separated by commas, such as `cuda:0,cuda:1`, which its model splits over, each device holding a share of its weights, as `split` says, or which its copies divide, as `data_parallel_size` says.
+    /// `gpu_memory_utilization` applies to each device, the cache holds as many tokens as the device with the least room has room for, and `cache_tokens` counts the tokens of each device's cache.
     #[serde(default = "default_device")]
     pub device: String,
+    /// How a text generator splits over several devices: `model`, the default, by its tensors or experts where it can and by layers otherwise, or `layers`, a range of its layers on each device, as `LoadOptions::split` describes.
+    #[serde(default)]
+    pub split: Split,
+    /// A text generator's: the copies of the model that serve requests, 1 by default, each on its own share of `device`'s devices, in order, and each with its own cache.
+    /// A request goes to the ready copy with the fewest requests in flight, so with `device = "cuda:0,cuda:1,cuda:2,cuda:3"`, 2 serves two copies, each split over two devices.
+    #[serde(default = "default_data_parallel_size")]
+    pub data_parallel_size: usize,
     /// Runs eager steps rather than compiled ones.
     #[serde(default)]
     pub eager: bool,
@@ -198,6 +205,8 @@ impl ModelConfig {
             quantize: None,
             experts: ExpertPlacement::Device,
             device: default_device(),
+            split: Split::Model,
+            data_parallel_size: default_data_parallel_size(),
             eager: false,
             max_model_len: None,
             max_num_seqs: None,
@@ -258,6 +267,12 @@ impl ModelConfig {
             ),
             ("quantize", self.quantize.is_some() && !snapshot, "snapshot"),
             ("eager", self.eager && !snapshot, "snapshot"),
+            ("split", self.split != Split::Model && !snapshot, "snapshot"),
+            (
+                "data_parallel_size",
+                self.data_parallel_size != default_data_parallel_size() && !snapshot,
+                "snapshot",
+            ),
             (
                 "max_model_len",
                 self.max_model_len.is_some() && file,
@@ -294,6 +309,27 @@ impl ModelConfig {
     pub fn get_devices(&self) -> Result<Vec<Device>, ConfigError> {
         self.device.split(',').map(parse_device).collect()
     }
+
+    /// Returns the devices of each of the `data_parallel_size` copies of the model, `device`'s devices divided in order.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if a device is not `cpu`, `cuda`, or `cuda:N`, or if `data_parallel_size` does not divide the devices evenly.
+    pub fn get_copies(&self) -> Result<Vec<Vec<Device>>, ConfigError> {
+        let devices = self.get_devices()?;
+        let copies = self.data_parallel_size;
+        if copies == 0 || devices.len() % copies != 0 {
+            return Err(ConfigError::Copies {
+                devices: devices.len(),
+                copies,
+            });
+        }
+
+        Ok(devices
+            .chunks(devices.len() / copies)
+            .map(<[Device]>::to_vec)
+            .collect())
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -305,6 +341,10 @@ pub enum ModelSource<'a> {
 
 fn default_device() -> String {
     "cuda:0".to_owned()
+}
+
+const fn default_data_parallel_size() -> usize {
+    1
 }
 
 const fn default_gpu_memory_utilization() -> f64 {
@@ -358,6 +398,8 @@ pub enum ConfigError {
     Device(String),
     #[error("a model of other than exactly one of model, program, and file")]
     Source,
+    #[error("{devices} devices, which a data_parallel_size of {copies} does not divide evenly")]
+    Copies { devices: usize, copies: usize },
     #[error("{option} applies to {models} models")]
     Misplaced {
         option: &'static str,

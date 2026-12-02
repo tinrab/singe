@@ -1,4 +1,4 @@
-use std::result::Result as StdResult;
+use std::{ops::Range, result::Result as StdResult};
 
 use singe::{
     DataType, Device, Error as SingeError, Result, Shape, Tensor,
@@ -9,13 +9,14 @@ use singe::{
         ConvTranspose1d, ConvTranspose1dConfig, ConvTranspose2d, ConvTranspose2dConfig, GatedMlp,
         GgmlWeight, GroupNorm, LayerNorm, Linear, LinearParallel, LinearWeight, Mlp, Model,
         OffsetRmsNorm, QuantizedWeight, Recurrent, RecurrentConfig, RecurrentDirection,
-        RecurrentLayer, RelativeAttention, RelativeAttentionLayers, RmsNorm, StateBuilder,
-        StateKey, StateScope, StateSlice,
+        RecurrentLayer, RelativeAttention, RelativeAttentionLayers, RmsNorm, StageLink,
+        StateBuilder, StateKey, StateScope, StateSlice,
     },
 };
 
 use crate::{
     quantization::{LayerQuantization, QuantizationScheme, ZeroPoint},
+    source::Split,
     utility::to_i64,
 };
 
@@ -49,6 +50,7 @@ pub struct Schema<'a> {
     data_type: DataType,
     quantization: LayerQuantization,
     rank: Option<Rank>,
+    stage: Option<Rank>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -96,22 +98,36 @@ impl Schema<'_> {
         data_type: DataType,
         build: impl FnOnce(&mut Schema<'_>) -> StdResult<L, E>,
     ) -> StdResult<Model<L>, E> {
-        Self::parallel_model(data_type, None, build)
+        Self::parallel_model(data_type, None, Split::Model, build)
     }
 
     pub fn parallel_model<L, E: From<SingeError>>(
         data_type: DataType,
         rank: Option<Rank>,
+        split: Split,
         build: impl FnOnce(&mut Schema<'_>) -> StdResult<L, E>,
     ) -> StdResult<Model<L>, E> {
+        let (rank, stage) = match split {
+            Split::Model => (rank, None),
+            Split::Layers => (None, rank),
+        };
         let mut builder = StateBuilder::new();
         let layer = build(&mut Schema {
             scope: builder.unscoped(),
             data_type,
             quantization: LayerQuantization::Dense,
             rank,
+            stage,
         })?;
         Ok(Model::new(layer, builder.finish()?))
+    }
+
+    pub fn staged_model<L, E: From<SingeError>>(
+        data_type: DataType,
+        stage: Option<Rank>,
+        build: impl FnOnce(&mut Schema<'_>) -> StdResult<L, E>,
+    ) -> StdResult<Model<L>, E> {
+        Self::parallel_model(data_type, stage, Split::Layers, build)
     }
 
     /// Returns a narrower schema, whose names also start with `name`.
@@ -121,6 +137,7 @@ impl Schema<'_> {
             data_type: self.data_type,
             quantization: self.quantization.clone(),
             rank: self.rank,
+            stage: self.stage,
         }
     }
 
@@ -130,12 +147,60 @@ impl Schema<'_> {
             data_type: self.data_type,
             quantization: self.quantization.clone(),
             rank: None,
+            stage: self.stage,
         }
     }
 
     #[must_use]
     pub const fn rank(&self) -> Option<Rank> {
         self.rank
+    }
+
+    pub fn stage_layers(&mut self, name: &str, layers: i64) -> Result<Range<i64>> {
+        let Some(stage) = self.stage else {
+            return Ok(0..layers);
+        };
+        let (index, count) = rank_position(stage)?;
+        if layers < count {
+            return Err(SingeError::invalid_argument(format!(
+                "{layers} layers, too few for {count} pipeline stages"
+            )));
+        }
+
+        // As vLLM's `get_pp_indices` divides them, each stage holds `layers / count`, and the stages before the last, from the second-to-last back, one more each of the rest, so the first and last, which also hold the embeddings and the head, hold fewer.
+        let (share, rest) = (layers / count, layers % count);
+        let length = |stage: i64| share + i64::from((count - 1 - rest..count - 1).contains(&stage));
+        let start = (0..index).map(length).sum::<i64>();
+        let end = start + length(index);
+        for layer in (0..start).chain(end..layers) {
+            self.scope.elsewhere(format!("{name}.{layer}"));
+        }
+        Ok(start..end)
+    }
+
+    #[must_use]
+    pub fn received(&self, width: i64) -> Option<StageLink> {
+        let stage = self.stage.filter(|stage| stage.index > 0)?;
+        Some(self.stage_link(stage, stage.index - 1, width))
+    }
+
+    #[must_use]
+    pub fn sent(&self, width: i64) -> Option<StageLink> {
+        let stage = self.stage.filter(|stage| stage.index + 1 < stage.count)?;
+        Some(self.stage_link(stage, stage.index + 1, width))
+    }
+
+    const fn stage_link(&self, stage: Rank, peer: usize, width: i64) -> StageLink {
+        StageLink {
+            group: stage.group,
+            peer,
+            width,
+            data_type: self.data_type,
+        }
+    }
+
+    pub fn elsewhere(&mut self, name: &str) {
+        self.scope.elsewhere(name);
     }
 
     pub fn part(&self, total: i64, what: &str) -> Result<Part> {
