@@ -309,6 +309,13 @@ impl<L: DecoderModel> CachedDecoder<L> {
     }
 
     fn compile_under(&mut self, options: GraphPrepareOptions) -> Result<()> {
+        if self.model.state().expert_cache().is_some() {
+            return Err(Error::unsupported_operation_with_details(
+                "compiling a decoder",
+                "its cached experts are chosen on the host, step by step",
+            ));
+        }
+
         // Only one step runs at a time, so the steps share their buffers.
         let options = options.sharing_buffers(&SharedArena::default());
         self.compiled = Some((CompiledStepCache::default(), options));

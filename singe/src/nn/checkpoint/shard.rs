@@ -1,6 +1,6 @@
 #[cfg(unix)]
 use std::os::unix::fs::FileExt;
-use std::{collections::HashMap, fs::File, ops::Range, path::Path, slice};
+use std::{collections::HashMap, fs::File, ops::Range, path::Path, slice, sync::Arc};
 #[cfg(windows)]
 use std::{io::ErrorKind, os::windows::fs::FileExt};
 
@@ -25,7 +25,7 @@ pub struct StoredTensor {
 /// Where a shard's bytes are: in memory already, or in a file read a range at a time.
 enum Source<'a> {
     Bytes(&'a [u8]),
-    File(File),
+    File(Arc<File>),
 }
 
 pub struct Shard<'a> {
@@ -48,7 +48,7 @@ impl<'a> Shard<'a> {
         } else {
             safetensors::index(&file)?
         };
-        Self::create(Source::File(file), tensors)
+        Self::create(Source::File(Arc::new(file)), tensors)
     }
 
     fn create(source: Source<'a>, mut tensors: Vec<(String, StoredTensor)>) -> Result<Self> {
@@ -93,6 +93,13 @@ impl<'a> Shard<'a> {
     /// The shard's tensor names, in the order their bytes lie.
     pub fn names(&self) -> Vec<String> {
         self.tensors.iter().map(|(name, _)| name.clone()).collect()
+    }
+
+    pub fn file(&self) -> Option<&Arc<File>> {
+        match &self.source {
+            Source::File(file) => Some(file),
+            Source::Bytes(_) => None,
+        }
     }
 
     pub fn stored(&self, name: &str) -> Result<StoredTensor> {
@@ -179,7 +186,12 @@ impl<'a> Shard<'a> {
 /// The bytes each thread reads of a larger range.
 const READ_PART: usize = 1 << 20;
 
-fn read_file_at(file: &File, at: u64, buffer: &mut [u8], parallelism: Parallelism) -> Result<()> {
+pub fn read_file_at(
+    file: &File,
+    at: u64,
+    buffer: &mut [u8],
+    parallelism: Parallelism,
+) -> Result<()> {
     parallel::for_each_chunk_mut(buffer, READ_PART, parallelism, |index, part| {
         read_exact_at(file, at + (index * READ_PART) as u64, part)
     })

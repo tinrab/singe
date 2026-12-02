@@ -1,4 +1,6 @@
-"""Qwen3.5, generating greedily after a prompt and about an image with `transformers`' `generate`, as `mod.rs` generates in Singe."""
+"""Qwen3.5, generating greedily after a prompt and about an image, and after a prompt through the mixture-of-experts model, a tiny random checkpoint of it and Qwen3.5-35B-A3B itself in BF16 on the host, with `transformers`' `generate`, as `mod.rs` generates in Singe."""
+
+import tempfile
 
 import torch
 from transformers import AutoModelForImageTextToText, AutoProcessor, pipeline
@@ -6,20 +8,36 @@ from transformers import AutoModelForImageTextToText, AutoProcessor, pipeline
 from support import DEVICE, Verification, generation
 
 
-def text_generation(snapshot, dtype):
+def text_generation(snapshot, dtype, offload=False):
+    """Generates on the GPU, or with `offload` on the host, where `accelerate` keeps what does not fit in 16 GiB of host memory in the snapshot's files and reads it as each layer runs."""
     processor = AutoProcessor.from_pretrained(snapshot)
-    model = (
-        AutoModelForImageTextToText.from_pretrained(snapshot, dtype=dtype)
-        .to(DEVICE)
-        .eval()
-    )
+    folder = None
+    if offload:
+        # `accelerate` reads offloaded weights straight from the snapshot's safetensors files and leaves this folder empty, but needs one named.
+        folder = tempfile.TemporaryDirectory()
+        model = AutoModelForImageTextToText.from_pretrained(
+            snapshot,
+            dtype=dtype,
+            device_map="auto",
+            max_memory={"cpu": "16GiB"},
+            offload_folder=folder.name,
+        ).eval()
+        assert set(model.hf_device_map.values()) <= {"cpu", "disk"}
+        device = "cpu"
+    else:
+        model = (
+            AutoModelForImageTextToText.from_pretrained(snapshot, dtype=dtype)
+            .to(DEVICE)
+            .eval()
+        )
+        device = DEVICE
 
     def run(prompts, parameters):
         outputs = []
         for prompt in prompts:
             ids = processor.tokenizer(
                 prompt, add_special_tokens=False, return_tensors="pt"
-            ).input_ids.to(DEVICE)
+            ).input_ids.to(device)
             with torch.no_grad():
                 generated = model.generate(
                     input_ids=ids,
@@ -29,6 +47,8 @@ def text_generation(snapshot, dtype):
             outputs.append(generation(model, generated[0, ids.shape[1] :].tolist()))
         return outputs
 
+    # A temporary directory is removed once collected, so `run` keeps it for as long as the model may read through it.
+    run.offload_folder = folder
     return run
 
 
@@ -91,4 +111,9 @@ def any_to_any(snapshot, dtype):
 
 
 verification.check("any", any_to_any)
+verification.check("experts", text_generation)
+# Qwen3.5-35B-A3B's 72 GB of BF16 weights fit neither the GPU nor host memory.
+verification.check(
+    "moe", lambda snapshot, dtype: text_generation(snapshot, dtype, offload=True)
+)
 verification.finish()

@@ -33,6 +33,11 @@ pub fn checked_mul_u64(lhs: u64, rhs: u64, name: &str) -> Result<u64> {
         .ok_or_else(|| Error::out_of_range(name.to_owned()))
 }
 
+pub fn checked_add_u64(lhs: u64, rhs: u64, name: &str) -> Result<u64> {
+    lhs.checked_add(rhs)
+        .ok_or_else(|| Error::out_of_range(name.to_owned()))
+}
+
 pub fn checked_add_i64(lhs: i64, rhs: i64, name: &str) -> Result<i64> {
     lhs.checked_add(rhs)
         .ok_or_else(|| Error::out_of_range(name.to_owned()))

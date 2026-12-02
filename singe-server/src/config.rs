@@ -9,8 +9,8 @@ use std::{
 use serde::{Deserialize, Serialize};
 use singe::{DataType, Device};
 use singe_model::{
-    Source, function::DimensionRange, processor::video::VideoDecoder, quantization::Quantize,
-    tune::TuneConfig,
+    ExpertPlacement, Source, function::DimensionRange, processor::video::VideoDecoder,
+    quantization::Quantize, tune::TuneConfig,
 };
 use toml::de::Error as TomlError;
 
@@ -123,6 +123,9 @@ pub struct ModelConfig {
     pub data_type: DataTypeChoice,
     /// What a dense snapshot's decoder weights are rounded to as they load: `fp8`, `int8`, or `int4`.
     pub quantize: Option<Quantize>,
+    /// Where a mixture of experts keeps its routed experts: `device`, the default, or `host:SIZE` or `file:SIZE`, in host memory or the snapshot's files behind a device cache of `SIZE`, such as `host:4GiB`.
+    #[serde(default)]
+    pub experts: ExpertPlacement,
     /// `cuda`, `cuda:N`, or `cpu`, `cuda:0` by default.
     #[serde(default = "default_device")]
     pub device: String,
@@ -191,6 +194,7 @@ impl ModelConfig {
             task: None,
             data_type: DataTypeChoice::default(),
             quantize: None,
+            experts: ExpertPlacement::Device,
             device: default_device(),
             eager: false,
             max_model_len: None,

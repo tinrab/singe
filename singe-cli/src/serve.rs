@@ -138,6 +138,7 @@ impl ModelArguments {
                 }
 
                 config.quantize = self.load.quantize.map(QuantizeChoice::quantize);
+                config.experts = self.load.experts.unwrap_or_default();
                 config.eager = self.eager;
                 config.max_model_len = self.max_model_len;
                 config.max_num_seqs = self.max_num_seqs;
@@ -173,6 +174,7 @@ impl ModelArguments {
     fn has_snapshot_options(&self) -> bool {
         self.load.data_type.is_some()
             || self.load.quantize.is_some()
+            || self.load.experts.is_some()
             || self.eager
             || self.cache_tokens.is_some()
             || self.gpu_memory_utilization.is_some()

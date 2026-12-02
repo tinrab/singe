@@ -1,8 +1,8 @@
-use std::fmt::Debug;
+use std::{fmt::Debug, sync::Arc};
 
 use singe::{
     generation::{CachedDecoder, Decoder, DecoderOptions, GenerationOptions},
-    nn::{DecoderModel, Model},
+    nn::{DecoderModel, ExpertCache, Model},
 };
 
 use crate::{
@@ -32,10 +32,14 @@ pub trait CausalLm: Debug {
         limits: &LoopLimits,
         generation: &GenerationOptions,
     ) -> Result<LoopStepSet>;
+
+    fn expert_cache(&self) -> Option<&Arc<ExpertCache>>;
 }
 
 impl<L: DecoderModel> CausalLm for Model<L> {
     fn decoder(&self, options: DecoderOptions, compile: bool) -> Result<Box<dyn Decoder>> {
+        // A model whose experts are cached reads its routing back each step, which only eager decoding can.
+        let compile = compile && self.expert_cache().is_none();
         Ok(Box::new(cached_decoder(self, options, compile)?))
     }
 
@@ -45,6 +49,10 @@ impl<L: DecoderModel> CausalLm for Model<L> {
         options: DecoderOptions,
         tuning: &TuneConfig,
     ) -> Result<Box<dyn Decoder>> {
+        if self.expert_cache().is_some() {
+            return self.decoder(options, false);
+        }
+
         Ok(Box::new(tuned_decoder(self, options, tuning)?))
     }
 
@@ -62,5 +70,9 @@ impl<L: DecoderModel> CausalLm for Model<L> {
             Some(limits.prompt_rows),
             &limits.prompt,
         )
+    }
+
+    fn expert_cache(&self) -> Option<&Arc<ExpertCache>> {
+        self.state().expert_cache()
     }
 }

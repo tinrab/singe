@@ -846,7 +846,8 @@ def unpacked(snapshot):
     return model
 
 
-def text_generation(snapshot, dtype):
+def text_generation(snapshot, dtype, device=DEVICE):
+    """Generates on `device`, the GPU unless a model does not fit there."""
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
     arguments = dequantized(snapshot)
@@ -861,7 +862,7 @@ def text_generation(snapshot, dtype):
         else AutoModelForCausalLM.from_pretrained(directory, dtype=dtype, **arguments)
     )
     # A quantizer may keep the stored tensors' half-precision type for those it does not dequantize, such as the embeddings.
-    model = model.to(DEVICE, dtype).eval()
+    model = model.to(device, dtype).eval()
 
     def run(prompts, parameters):
         outputs = []
@@ -876,7 +877,7 @@ def text_generation(snapshot, dtype):
                 )
             ids = tokenizer(
                 prompt, add_special_tokens=False, return_tensors="pt"
-            ).input_ids.to(DEVICE)
+            ).input_ids.to(device)
             with torch.no_grad():
                 generated = model.generate(
                     ids,

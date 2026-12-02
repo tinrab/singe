@@ -135,6 +135,7 @@ pub fn embed(arguments: &EmbedArguments, matches: &ArgMatches) -> Result<()> {
         .resolve(&source)?;
     let options = LoadOptions {
         quantize: arguments.load.quantize.map(QuantizeChoice::quantize),
+        experts: arguments.load.experts.unwrap_or_default(),
         ..LoadOptions::new(device, data_type)
     };
     let pipeline = task::load(task, &source, options)?;

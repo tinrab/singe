@@ -7,14 +7,20 @@ mod rule;
 pub mod transformers;
 
 use std::{
-    collections::{BTreeMap, BTreeSet},
+    collections::{BTreeMap, BTreeSet, HashMap},
     fs,
     path::{Path, PathBuf},
 };
 
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::Value;
-use singe::nn::{Checkpoint, CheckpointOptions, LoadPlan, Model, ModelState};
+use singe::{
+    Device,
+    nn::{
+        Checkpoint, CheckpointOptions, ExpertCache, ExpertFiles, ExpertSource, FileTensor,
+        LoadPlan, Model, ModelState, StatePiece, TensorSource,
+    },
+};
 
 pub(crate) use self::native::NativeConfig;
 pub use self::rule::{Matched, RuleSet, join};
@@ -22,8 +28,12 @@ use crate::{
     error::{Error, Result},
     head::Head,
     quantization::{self, StoredQuantization},
-    source::{Format, LoadOptions, Source},
+    source::{ExpertPlacement, Format, LoadOptions, Source},
 };
+
+const EXPERTS_GATE_UP: &str = ".experts.gate_up";
+
+const EXPERTS_DOWN: &str = ".experts.down";
 
 /// Returns the safetensors files a snapshot stores its checkpoint in under `stem`: the shards `{stem}.safetensors.index.json` names, or else `{stem}.safetensors`.
 /// When only `{stem}.fp16.safetensors` exists, returns that file.
@@ -172,7 +182,14 @@ impl<'a> Loader<'a> {
         let options = CheckpointOptions {
             device: Some(self.options.device),
             convert: true,
+            place: match self.options.experts {
+                ExpertPlacement::Device => None,
+                ExpertPlacement::Host { .. } => Some(experts_on_host),
+                ExpertPlacement::File { .. } => Some(experts_unread),
+            },
         };
+        let from_files = matches!(self.options.experts, ExpertPlacement::File { .. });
+        let mut files = HashMap::new();
         let state = if self.source.format() == Format::Native {
             let directory = self.source.directory();
             let flashpack = directory.join(WeightFormat::Flashpack.file(part));
@@ -183,6 +200,9 @@ impl<'a> Loader<'a> {
             };
             let checkpoint = Checkpoint::open([file])?;
             let plan = LoadPlan::identity(&checkpoint);
+            if from_files {
+                files = expert_files(&checkpoint, &plan)?;
+            }
             model.state().load_checkpoint(&checkpoint, &plan, options)?
         } else {
             let quantization = self.stored_quantization()?;
@@ -202,6 +222,10 @@ impl<'a> Loader<'a> {
                 (None, None) => plan,
             };
             let matched = matched.into_iter().map(str::to_owned).collect::<Vec<_>>();
+            if from_files {
+                files = expert_files(checkpoint, &plan)?;
+            }
+
             let state = model.state().load_checkpoint(checkpoint, &plan, options)?;
             self.consumed.extend(matched);
             state
@@ -211,6 +235,10 @@ impl<'a> Loader<'a> {
             state.join_projection_rows()?
         } else {
             state
+        };
+        let state = match self.options.experts.cache_bytes() {
+            Some(bytes) => cache_experts(state, files, bytes)?,
+            None => state,
         };
         self.parts.push((part.to_owned(), state.clone()));
         Ok(model.with_state(state)?)
@@ -332,4 +360,139 @@ impl<'a> Loader<'a> {
             (&self.parts, weights),
         )
     }
+}
+
+fn is_expert(name: &str) -> bool {
+    name.ends_with(EXPERTS_GATE_UP) || name.ends_with(EXPERTS_DOWN)
+}
+
+fn experts_on_host(name: &str) -> Option<Device> {
+    is_expert(name).then_some(Device::Cpu)
+}
+
+fn experts_unread(name: &str) -> Option<Device> {
+    is_expert(name).then_some(Device::Meta)
+}
+
+fn expert_files(
+    checkpoint: &Checkpoint<'_>,
+    plan: &LoadPlan,
+) -> Result<HashMap<String, Vec<Vec<FileTensor>>>> {
+    let mut files = HashMap::new();
+    for target in plan
+        .targets()
+        .into_iter()
+        .filter(|target| is_expert(target))
+    {
+        let experts = match plan.source(&target) {
+            Some(TensorSource::Stored(name)) => {
+                let packed = checkpoint.get_file_tensor(name)?;
+                let count = packed.shape().dimensions().first().copied().unwrap_or(0);
+                (0..count)
+                    .map(|expert| Ok(vec![packed.narrow(expert, 1)?]))
+                    .collect::<Result<Vec<_>>>()?
+            }
+            Some(TensorSource::Pieces(pieces)) => expert_pieces(checkpoint, &target, pieces)?,
+            _ => {
+                return Err(Error::unsupported(format!(
+                    "reading `{target}` from the checkpoint, which derives it from what it stores"
+                )));
+            }
+        };
+        files.insert(target, experts);
+    }
+    Ok(files)
+}
+
+fn expert_pieces(
+    checkpoint: &Checkpoint<'_>,
+    target: &str,
+    pieces: &[StatePiece],
+) -> Result<Vec<Vec<FileTensor>>> {
+    let mut placed = BTreeMap::<i64, Vec<(i64, FileTensor)>>::new();
+    for piece in pieces {
+        let &[expert, row, 0] = piece.origin.as_slice() else {
+            return Err(Error::unsupported(format!(
+                "reading `{target}` from pieces other than whole rows of an expert"
+            )));
+        };
+        placed
+            .entry(expert)
+            .or_default()
+            .push((row, checkpoint.get_file_tensor(&piece.name)?));
+    }
+
+    let mut experts = Vec::with_capacity(placed.len());
+    for (index, (expert, mut parts)) in placed.into_iter().enumerate() {
+        if usize::try_from(expert).ok() != Some(index) {
+            return Err(Error::unsupported(format!(
+                "`{target}` without expert {index}"
+            )));
+        }
+
+        parts.sort_by_key(|&(row, _)| row);
+        let mut next = 0;
+        for (row, part) in &parts {
+            let columns = part
+                .shape()
+                .dimensions()
+                .last()
+                .copied()
+                .unwrap_or(1)
+                .max(1);
+            if *row != next {
+                return Err(Error::unsupported(format!(
+                    "`{target}` with a gap or overlap in expert {expert}'s rows"
+                )));
+            }
+
+            next += i64::try_from(part.shape().element_count()).unwrap_or(i64::MAX) / columns;
+        }
+
+        experts.push(parts.into_iter().map(|(_, part)| part).collect());
+    }
+    Ok(experts)
+}
+
+fn cache_experts(
+    state: ModelState,
+    mut files: HashMap<String, Vec<Vec<FileTensor>>>,
+    bytes: usize,
+) -> Result<ModelState> {
+    let mut layers = state
+        .bindings()
+        .filter_map(|(binding, _)| {
+            let layer = binding.name().strip_suffix(EXPERTS_GATE_UP)?;
+            Some((binding.name().to_owned(), format!("{layer}{EXPERTS_DOWN}")))
+        })
+        .collect::<Vec<_>>();
+    if layers.is_empty() {
+        return Ok(state);
+    }
+
+    layers.sort();
+    let names = layers
+        .iter()
+        .flat_map(|(gate_up, down)| [gate_up.clone(), down.clone()])
+        .collect::<Vec<_>>();
+    let (state, mut tensors) = state.without(&names)?;
+    let mut source = |name: &str| -> Result<ExpertSource> {
+        let tensor = tensors
+            .remove(name)
+            .ok_or_else(|| Error::invalid(format!("expert state `{name}`")))?;
+        let Some(experts) = files.remove(name) else {
+            return Ok(ExpertSource::Host(tensor));
+        };
+        Ok(ExpertSource::File(ExpertFiles::create(
+            tensor.data_type(),
+            tensor.shape().clone(),
+            experts,
+        )?))
+    };
+    let layers = layers
+        .iter()
+        .map(|(gate_up, down)| Ok((gate_up.clone(), source(gate_up)?, source(down)?)))
+        .collect::<Result<Vec<_>>>()?;
+    let cache = ExpertCache::create(state.device()?, layers, bytes)?;
+    Ok(state.with_expert_cache(cache))
 }

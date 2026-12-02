@@ -90,6 +90,41 @@
           "generated_text": "A fluffy, snow-covered cat with a striped coat walks across a snowy ground in front of a chain-link fence."
         }
       ]
+    },
+    {
+      "name": "experts",
+      "snapshot": "QWEN35_MOE_TINY",
+      "task": "text-generation",
+      "data_type": "f32",
+      "inputs": ["Three basic science packs are"],
+      "parameters": {
+        "max_new_tokens": 16
+      },
+      "expected": [
+        {
+          "generated_token_ids": [
+            32948, 137553, 180952, 139019, 23635, 86749, 105156, 68414, 82356, 112087, 213572,
+            151761, 127899, 23635, 96421, 198253
+          ],
+          "end_token_ids": [248046, 248044]
+        }
+      ]
+    },
+    {
+      "name": "moe",
+      "snapshot": "QWEN35_MOE",
+      "task": "text-generation",
+      "data_type": "bf16",
+      "inputs": ["The capital of France is"],
+      "parameters": {
+        "max_new_tokens": 8
+      },
+      "expected": [
+        {
+          "generated_token_ids": [11751, 13, 198, 760, 6511, 314, 9338, 369],
+          "end_token_ids": [248046, 248044]
+        }
+      ]
     }
   ]
 }

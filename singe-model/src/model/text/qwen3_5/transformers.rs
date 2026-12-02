@@ -101,7 +101,10 @@ impl TextFields {
             top_k: self.num_experts_per_tok,
             inner: self.moe_intermediate_size,
             shared_inner: self.shared_expert_intermediate_size,
-            routing: ExpertRouting::Softmax,
+            routing: ExpertRouting::Softmax {
+                shared_gate: true,
+                scale: 1.0,
+            },
         });
         Ok(Qwen35TextConfig {
             decoder,
@@ -169,7 +172,7 @@ struct VisionLanguageFields {
     tie_word_embeddings: bool,
 }
 
-/// What the image front end reads from `preprocessor_config.json`.
+/// What the image front end reads from `preprocessor_config.json`, or from `processor_config.json`'s `image_processor` in newer snapshots.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 struct ProcessorFields {
     size: SizeFields,
@@ -183,7 +186,7 @@ struct SizeFields {
     longest_edge: i64,
 }
 
-/// Reads `config.json`, and for a model that reads images, `preprocessor_config.json`.
+/// Reads `config.json`, and for a model that reads images, its image processor's fields.
 pub(crate) fn config(source: &Source) -> Result<Qwen35Config> {
     let file: Value = source.json("config.json")?;
     if file.get("text_config").is_none() {
@@ -194,7 +197,7 @@ pub(crate) fn config(source: &Source) -> Result<Qwen35Config> {
     }
 
     let fields: VisionLanguageFields = parse(file)?;
-    let processor: ProcessorFields = source.json("preprocessor_config.json")?;
+    let processor = processor(source)?;
     let mut text = fields.text_config.config()?;
     text.decoder.tied = fields.tie_word_embeddings;
     Ok(Qwen35Config {
@@ -213,6 +216,17 @@ pub(crate) fn config(source: &Source) -> Result<Qwen35Config> {
             },
         }),
     })
+}
+
+fn processor(source: &Source) -> Result<ProcessorFields> {
+    if let Some(processor) = source.optional_json::<Value>("processor_config.json")?
+        && let Some(image) = processor.get("image_processor")
+    {
+        return serde_json::from_value(image.clone())
+            .map_err(Error::json_value("read Qwen3.5's image processor"));
+    }
+
+    source.json("preprocessor_config.json")
 }
 
 fn sections(rotary: &RotaryFields) -> Result<[i64; 3]> {

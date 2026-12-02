@@ -87,7 +87,9 @@ pub use self::{
     stream::{CudaStream, StreamHold},
     transfer::CudaTransfer,
 };
-pub(crate) use self::{compiled::build::compile, eager::storage::pinned_tensor};
+pub(crate) use self::{
+    compiled::build::compile, eager::storage::pinned_tensor, transfer::copy_pinned_async,
+};
 use crate::backend::cuda::{
     graph_binding::{validate_graph_matmul, validate_graph_matmul_add},
     runtime::CudaRuntime,

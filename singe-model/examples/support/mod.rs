@@ -17,7 +17,7 @@ use singe::{
     backend::cuda::{export::Library, synchronize},
 };
 use singe_model::{
-    LoadOptions,
+    ExpertPlacement, LoadOptions,
     quantization::Quantize,
     tune::{TuneConfig, TuneLevel},
 };
@@ -200,11 +200,17 @@ impl Arguments {
     }
 
     pub fn load_options(&self, data_type: DataType) -> Result<LoadOptions> {
+        let experts = self
+            .value("experts")
+            .map(str::parse::<ExpertPlacement>)
+            .transpose()?
+            .unwrap_or_default();
         Ok(LoadOptions {
             quantize: self
                 .value("quantize")
                 .map(str::parse::<Quantize>)
                 .transpose()?,
+            experts,
             ..LoadOptions::new(self.device(), data_type)
         })
     }

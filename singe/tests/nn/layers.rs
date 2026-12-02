@@ -1215,6 +1215,7 @@ fn test_checkpoints_read_shards_cast_to_the_schema_and_map_names() {
     let options = CheckpointOptions {
         device: Some(Device::Cpu),
         convert: true,
+        place: None,
     };
     let state = checkpoint_schema(DataType::F64)
         .load_checkpoint(&checkpoint, &plan, options)
@@ -1285,6 +1286,7 @@ fn test_checkpoints_refuse_ties_that_differ_across_shards() {
     let options = CheckpointOptions {
         device: Some(Device::Cpu),
         convert: false,
+        place: None,
     };
     assert!(
         checkpoint_schema(DataType::F32)

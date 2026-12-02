@@ -92,6 +92,7 @@ pub enum MoeRouting {
     },
     Softmax {
         top_k: i64,
+        scale: f64,
     },
 }
 
@@ -100,7 +101,7 @@ pub enum MoeRouting {
 pub struct MoeLayers {
     // The router's weight `[E, H]`.
     pub router: StateKey,
-    // Every expert's gate and up projections, `[E, 2I, H]`, gate first, and down projection, `[E, H, I]`.
+    // Every expert's gate and up projections, `[E, 2I, H]`, gate first, and down projection, `[E, H, I]`, unless the state's expert cache holds them under `gate_up`'s name.
     pub gate_up: StateKey,
     pub down: StateKey,
     // What every token also passes through, scaled by the sigmoid of `shared_gate`, `[H]` to one, if given.
@@ -145,8 +146,13 @@ impl Layer for MixtureOfExperts {
                 .cast(DataType::F32)?
                 .matmul(&router.cast(DataType::F32)?)?
                 .grouped_topk_routing(state.tensor(bias)?, *groups, *kept_groups, *top_k, *scale)?,
-            MoeRouting::Softmax { top_k } => {
+            MoeRouting::Softmax { top_k, scale } => {
                 let (experts, weights) = input.matmul(&router)?.softmax_topk_routing(*top_k)?;
+                let weights = if *scale == 1.0 {
+                    weights
+                } else {
+                    weights.mul_scalar(*scale)?
+                };
                 (experts, weights.cast(input.data_type())?)
             }
         };
@@ -155,14 +161,21 @@ impl Layer for MixtureOfExperts {
             shared_output = shared_output.mul(&input.apply(gate.as_ref(), state)?.sigmoid()?)?;
         }
 
-        input
-            .moe(
+        let routed = match state
+            .expert_cache()
+            .filter(|cache| cache.has_layer(gate_up.name()))
+        {
+            Some(cache) => cache.run(gate_up.name(), &experts, |slots, gate_up, down| {
+                input.moe(slots, &weights, gate_up, down)
+            })?,
+            None => input.moe(
                 &experts,
                 &weights,
                 state.tensor(gate_up)?,
                 state.tensor(down)?,
-            )?
-            .add(&shared_output)
+            )?,
+        };
+        routed.add(&shared_output)
     }
 }
 

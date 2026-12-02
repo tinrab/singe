@@ -178,6 +178,7 @@ pub fn load_model(config: &ModelConfig) -> Result<ServedModel, ServerError> {
 
     let options = LoadOptions {
         quantize: config.quantize,
+        experts: config.experts,
         ..LoadOptions::new(
             device,
             config.data_type.resolve(&source).map_err(model_error)?,

@@ -1,8 +1,11 @@
-//! Qwen3.5, generating greedily after a prompt and about an image, after each also as an exported CUDA C++ generation loop, as `verify.py` generates with `transformers`' `generate`.
+//! Qwen3.5, generating greedily after a prompt and about an image, after each also as an exported CUDA C++ generation loop, and after a prompt through a tiny random checkpoint of the mixture-of-experts model, also with its experts in host memory and in its files behind the smallest device cache, and through Qwen3.5-35B-A3B itself in BF16 with its experts in its files, as `verify.py` generates with `transformers`' `generate`.
 
-use singe_model::task::{
-    multimodal::{any_to_any::AnyToAnyPipeline, image_text_to_text::ImageTextToTextPipeline},
-    text::text_generation::TextGenerationPipeline,
+use singe_model::{
+    ExpertPlacement,
+    task::{
+        multimodal::{any_to_any::AnyToAnyPipeline, image_text_to_text::ImageTextToTextPipeline},
+        text::text_generation::TextGenerationPipeline,
+    },
 };
 
 use crate::support::Session;
@@ -13,4 +16,14 @@ pub fn verify(session: &mut Session) {
     session.check::<ImageTextToTextPipeline>("image");
     session.check_exported("image");
     session.check::<AnyToAnyPipeline>("any");
+    session.check::<TextGenerationPipeline>("experts");
+    // A bank of one layer's 128 experts, each 3 KiB in F32, so the four layers evict each other's.
+    session.check_cached::<TextGenerationPipeline>("experts", 128 * 3 << 10);
+    // Qwen3.5-35B-A3B's experts take 61.5 GiB in BF16, more than host memory, and the rest of its text model 4.6 GiB, so its experts stay in its files behind the smallest bank, 256 experts of 6 MiB.
+    session.check_placed::<TextGenerationPipeline>(
+        "moe",
+        ExpertPlacement::File {
+            cache_bytes: 256 * 6 << 20,
+        },
+    );
 }

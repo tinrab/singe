@@ -255,6 +255,38 @@ fn ensure_exclusive_pinned(tensor: &Tensor, name: &'static str) -> Result<()> {
     Ok(())
 }
 
+/// # Safety
+///
+/// `source` must stay allocated and unchanged until the stream eager work on `target`'s device runs on completes the copy.
+pub(crate) unsafe fn copy_pinned_async(target: &Tensor, source: &Tensor) -> Result<()> {
+    if target.data_type() != source.data_type() || target.shape() != source.shape() {
+        return Err(Error::invalid_argument(
+            "pinned copy between tensors of one type and shape",
+        ));
+    }
+
+    if !target.is_contiguous() || !source.is_contiguous() || !source.is_pinned() {
+        return Err(Error::unsupported_operation(
+            "pinned copy between tensors other than contiguous ones from page-locked memory",
+        ));
+    }
+
+    let bytes = source.shape().byte_size(source.data_type().size_bytes())?;
+    let context = cuda::execution_context(target.device())?;
+    let target = target.tensor_region()?.region().as_ptr();
+    // SAFETY: both ranges hold `bytes` contiguous bytes; work on the context's stream already enqueued finishes before the copy writes the target, and the caller keeps the source alive until the copy completes.
+    unsafe {
+        DeviceMemory::<u8>::copy_async(
+            target,
+            host_pointer(source)?,
+            bytes,
+            MemoryCopyKind::HostToDevice,
+            context.stream().raw(),
+        )?;
+    }
+    Ok(())
+}
+
 /// Returns the address of a contiguous CPU tensor's first logical byte.
 fn host_pointer(tensor: &Tensor) -> Result<*const u8> {
     let storage = tensor

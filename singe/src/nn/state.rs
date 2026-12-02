@@ -9,7 +9,7 @@ use crate::{
     error::{Error, Result},
     graph::{CaptureBindings, Graph, GraphProgram},
     layout::Layout,
-    nn::Linear,
+    nn::{ExpertCache, Linear},
     state::{StateBindingKind, StateBindingSpec, StateSchema, StateSnapshot},
     tensor::Tensor,
     value::ValueSpec,
@@ -178,6 +178,7 @@ impl StateBuilder {
                 &self.tensors,
             )?,
             row_groups: Arc::from(self.row_groups),
+            experts: None,
         })
     }
 }
@@ -241,6 +242,7 @@ pub struct ModelState {
     pub(crate) snapshot: StateSnapshot,
     owner: Arc<()>,
     row_groups: Arc<[Vec<String>]>,
+    experts: Option<Arc<ExpertCache>>,
 }
 
 impl ModelState {
@@ -319,7 +321,42 @@ impl ModelState {
             owner: Arc::clone(&self.owner),
             snapshot: StateSnapshot::create(Arc::new(StateSchema { bindings }), &tensors)?,
             row_groups: Arc::clone(&self.row_groups),
+            experts: self.experts.clone(),
         })
+    }
+
+    #[must_use]
+    pub fn expert_cache(&self) -> Option<&Arc<ExpertCache>> {
+        self.experts.as_ref()
+    }
+
+    pub fn without(self, names: &[String]) -> Result<(Self, HashMap<String, Tensor>)> {
+        let mut bindings = self.snapshot.schema.bindings.clone();
+        let mut tensors = (*self.snapshot.tensors).clone();
+        let mut removed = HashMap::with_capacity(names.len());
+        for name in names {
+            bindings.remove(name);
+            let tensor = tensors
+                .remove(name)
+                .ok_or_else(|| Error::invalid_argument(format!("model state name `{name}`")))?;
+            removed.insert(name.clone(), tensor);
+        }
+
+        let state = Self {
+            owner: self.owner,
+            snapshot: StateSnapshot::create(Arc::new(StateSchema { bindings }), &tensors)?,
+            row_groups: self.row_groups,
+            experts: self.experts,
+        };
+        Ok((state, removed))
+    }
+
+    #[must_use]
+    pub fn with_expert_cache(self, cache: ExpertCache) -> Self {
+        Self {
+            experts: Some(Arc::new(cache)),
+            ..self
+        }
     }
 
     /// Returns the immutable state publication and its binding schema.
@@ -449,6 +486,7 @@ impl ModelState {
             owner: Arc::clone(&self.owner),
             snapshot: self.snapshot.replace(replacements)?,
             row_groups: Arc::clone(&self.row_groups),
+            experts: self.experts.clone(),
         })
     }
 
@@ -502,6 +540,17 @@ impl ModelState {
             return Err(Error::invalid_argument("model floating dtype"));
         }
 
+        if let Some(cache) = &self.experts
+            && !device.is_meta()
+            && device != cache.device()
+        {
+            return Err(Error::device_mismatch(
+                "model state with cached experts",
+                cache.device(),
+                device,
+            ));
+        }
+
         let dtype_changed = self.bindings().any(|(_, tensor)| {
             tensor.data_type().is_float()
                 && floating_dtype.is_some_and(|dtype| dtype != tensor.data_type())
@@ -511,6 +560,7 @@ impl ModelState {
                 owner: Arc::clone(&self.owner),
                 snapshot: self.snapshot.to_device(device)?,
                 row_groups: Arc::clone(&self.row_groups),
+                experts: self.experts.clone(),
             });
         }
 
@@ -548,6 +598,7 @@ impl ModelState {
             owner: Arc::clone(&self.owner),
             snapshot,
             row_groups: Arc::clone(&self.row_groups),
+            experts: self.experts.clone(),
         })
     }
 }

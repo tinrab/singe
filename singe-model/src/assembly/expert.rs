@@ -15,7 +15,10 @@ use crate::{
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub enum ExpertRouting {
-    Softmax,
+    Softmax {
+        shared_gate: bool,
+        scale: f64,
+    },
     Grouped {
         groups: i64,
         kept_groups: i64,
@@ -55,14 +58,18 @@ pub fn mixture_of_experts(
     let shared =
         feed_forward.gated_mlp("shared", [width, shared_inner, width], activation, false)?;
     let (shared_gate, routing) = match routing {
-        ExpertRouting::Softmax => (
-            Some(Box::new(feed_forward.linear(
-                "shared_gate",
-                width,
-                1,
-                false,
-            )?)),
-            MoeRouting::Softmax { top_k },
+        ExpertRouting::Softmax { shared_gate, scale } => (
+            if shared_gate {
+                Some(Box::new(feed_forward.linear(
+                    "shared_gate",
+                    width,
+                    1,
+                    false,
+                )?))
+            } else {
+                None
+            },
+            MoeRouting::Softmax { top_k, scale },
         ),
         ExpertRouting::Grouped {
             groups,

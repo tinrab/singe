@@ -1,9 +1,12 @@
 //! `text-generation`: a prompt or a conversation to the text a causal language model generates after it.
 
+use std::sync::Arc;
+
 use serde::Deserialize;
 use serde_json::{Map, Value};
 use singe::{
     generation::{Decoder, DecoderOptions, GenerationOptions, PenaltySet, generate_batch},
+    nn::ExpertCache,
     random::Generator,
     tensor::SamplingOptions,
 };
@@ -119,6 +122,11 @@ impl TextGenerationPipeline {
             (Some(_), true) => Err(Error::unsupported("tuning without CUDA")),
             _ => self.model.decoder(options, compile),
         }
+    }
+
+    #[must_use]
+    pub fn expert_cache(&self) -> Option<&Arc<ExpertCache>> {
+        self.model.expert_cache()
     }
 
     #[must_use]

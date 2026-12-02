@@ -24,5 +24,5 @@ mod utility;
 pub use self::{
     batch::{BatchOptions, TokenSink},
     error::{Error, Result},
-    source::{Format, LoadOptions, Source},
+    source::{ExpertPlacement, Format, LoadOptions, Source},
 };

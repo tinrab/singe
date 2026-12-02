@@ -4,13 +4,16 @@
 pub mod checkpoint;
 mod decode;
 mod encode;
+mod experts;
 mod layers;
 mod model;
 mod state;
 
 pub(crate) use self::state::joined_rows;
 pub use self::{
-    checkpoint::{Checkpoint, CheckpointOptions, Derivation, LoadPlan, StatePiece, TensorSource},
+    checkpoint::{
+        Checkpoint, CheckpointOptions, Derivation, FileTensor, LoadPlan, StatePiece, TensorSource,
+    },
     decode::{
         CacheSize, DecodeCache, DecodeStep, DecoderModel, DecodingLayer, EncoderDecoderCache,
         EncoderDecoderCacheSpec, HybridCache, HybridCacheSpec, InputGroup, KvCache, KvCacheSpec,
@@ -19,6 +22,7 @@ pub use self::{
         StateCacheSpec, TensorGroup, caches_from_inputs, named_cache_inputs,
     },
     encode::{Placement, TokenBatch},
+    experts::{ExpertCache, ExpertCacheStatistics, ExpertFiles, ExpertSource},
     layers::*,
     model::{Layer, Model, ModelProgram, Sequential},
     state::{ModelState, StateBuilder, StateKey, StateScope},

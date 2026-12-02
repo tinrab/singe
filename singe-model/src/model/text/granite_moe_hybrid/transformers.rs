@@ -1,10 +1,10 @@
-//! Reads a `transformers` Granite-4.0-H config and imports its checkpoint, folding the residual multiplier into each branch's output projection.
+//! Reads a `transformers` Granite-4.0-H config and imports its checkpoint, folding the residual multiplier into each branch's output projection; a mixture of experts scales its routing weights by it instead, so its experts stay as stored.
 
 use serde::Deserialize;
 use singe::nn::Mamba2Spec;
 
 use crate::{
-    assembly::{llama_rules, rename_scaled},
+    assembly::{ExpertRouting, ExpertsConfig, llama_rules, rename_scaled},
     error::{Error, Result},
     format::{
         RuleSet,
@@ -21,6 +21,8 @@ struct Fields {
     shared_intermediate_size: i64,
     #[serde(default)]
     num_local_experts: i64,
+    #[serde(default)]
+    num_experts_per_tok: i64,
     position_embedding_type: Option<String>,
     attention_multiplier: f32,
     embedding_multiplier: f32,
@@ -39,10 +41,23 @@ struct Fields {
 
 pub(crate) fn config(source: &Source) -> Result<GraniteMoeHybridConfig> {
     let fields: Fields = source.json("config.json")?;
-    if fields.num_local_experts > 0 {
-        return Err(Error::unsupported("granite-4.0-h experts"));
-    }
-
+    let experts = if fields.num_local_experts > 0 {
+        Some(ExpertsConfig {
+            count: fields.num_local_experts,
+            top_k: fields.num_experts_per_tok,
+            inner: fields.decoder.intermediate_size.ok_or_else(|| {
+                Error::invalid("granite-4.0-h experts without `intermediate_size`")
+            })?,
+            shared_inner: fields.shared_intermediate_size,
+            // The residual multiplier scales the routing weights, not the down rows, so the experts stay as stored and can be read from the checkpoint as a layer misses them.
+            routing: ExpertRouting::Softmax {
+                shared_gate: false,
+                scale: f64::from(fields.residual_multiplier),
+            },
+        })
+    } else {
+        None
+    };
     let mut decoder = fields.decoder.config(DecoderDefaults {
         tied: true,
         head_dim: None,
@@ -64,6 +79,7 @@ pub(crate) fn config(source: &Source) -> Result<GraniteMoeHybridConfig> {
             state: fields.mamba_d_state,
             kernel: fields.mamba_d_conv,
         },
+        experts,
         attention_layers,
         rotary: fields
             .position_embedding_type
@@ -77,42 +93,62 @@ pub(crate) fn config(source: &Source) -> Result<GraniteMoeHybridConfig> {
     })
 }
 
-pub(crate) fn rules(residual_scale: f32) -> RuleSet {
+pub(crate) fn rules(residual_scale: f32, experts: bool) -> RuleSet {
     let layers = "model.layers.*";
-    rename_scaled(
-        &format!("{layers}.self_attn.o_proj.weight"),
-        "blocks.*.attention.output.weight",
-        residual_scale,
-    )
-    .then(rename_scaled(
-        &format!("{layers}.mamba.out_proj.weight"),
-        "blocks.*.mixer.output.weight",
-        residual_scale,
-    ))
-    .then(rename_scaled(
-        &format!("{layers}.shared_mlp.output_linear.weight"),
-        "blocks.*.feed_forward.down.weight",
-        residual_scale,
-    ))
-    .split(
-        &format!("{layers}.shared_mlp.input_linear.weight"),
-        0,
-        &[
-            "blocks.*.feed_forward.gate.weight",
-            "blocks.*.feed_forward.up.weight",
-        ],
-    )
-    .rename_each(
-        &format!("{layers}.mamba"),
-        "blocks.*.mixer",
-        &[
-            ("in_proj", "input"),
-            ("conv1d", "convolution"),
-            ("dt_bias", "step_bias"),
-            ("A_log", "decay_log"),
-            ("D", "skip"),
-            ("norm", "norm"),
-        ],
-    )
-    .then(llama_rules("model"))
+    let shared = if experts {
+        "blocks.*.feed_forward.shared"
+    } else {
+        "blocks.*.feed_forward"
+    };
+    let (shared_gate, shared_up) = (
+        format!("{shared}.gate.weight"),
+        format!("{shared}.up.weight"),
+    );
+    let moe = format!("{layers}.block_sparse_moe");
+    RuleSet::new()
+        .rename(
+            &format!("{moe}.router.layer.weight"),
+            "blocks.*.feed_forward.router.weight",
+        )
+        .rename(
+            &format!("{moe}.input_linear.weight"),
+            "blocks.*.feed_forward.experts.gate_up",
+        )
+        .rename(
+            &format!("{moe}.output_linear.weight"),
+            "blocks.*.feed_forward.experts.down",
+        )
+        .then(rename_scaled(
+            &format!("{layers}.self_attn.o_proj.weight"),
+            "blocks.*.attention.output.weight",
+            residual_scale,
+        ))
+        .then(rename_scaled(
+            &format!("{layers}.mamba.out_proj.weight"),
+            "blocks.*.mixer.output.weight",
+            residual_scale,
+        ))
+        .then(rename_scaled(
+            &format!("{layers}.shared_mlp.output_linear.weight"),
+            &format!("{shared}.down.weight"),
+            residual_scale,
+        ))
+        .split(
+            &format!("{layers}.shared_mlp.input_linear.weight"),
+            0,
+            &[shared_gate.as_str(), shared_up.as_str()],
+        )
+        .rename_each(
+            &format!("{layers}.mamba"),
+            "blocks.*.mixer",
+            &[
+                ("in_proj", "input"),
+                ("conv1d", "convolution"),
+                ("dt_bias", "step_bias"),
+                ("A_log", "decay_log"),
+                ("D", "skip"),
+                ("norm", "norm"),
+            ],
+        )
+        .then(llama_rules("model"))
 }

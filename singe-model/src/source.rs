@@ -2,12 +2,16 @@
 
 use std::{
     collections::BTreeMap,
-    env, fs,
+    env,
+    fmt::{Display, Formatter, Result as FmtResult},
+    fs,
     path::{Path, PathBuf},
+    str::FromStr,
     sync::Arc,
 };
 
-use serde::{Deserialize, de::DeserializeOwned};
+use bytesize::ByteSize;
+use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::Value;
 use singe::{DataType, Device};
 
@@ -528,7 +532,83 @@ pub(crate) fn read_json<T: DeserializeOwned>(path: &Path) -> Result<T> {
     serde_json::from_str(&text).map_err(Error::json(path))
 }
 
-/// Where a load puts a model's weights, in what type, whether it joins sibling projections, and what it rounds a dense checkpoint's decoder weights to.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(try_from = "String", into = "String")]
+pub enum ExpertPlacement {
+    #[default]
+    Device,
+    Host {
+        cache_bytes: usize,
+    },
+    File {
+        cache_bytes: usize,
+    },
+}
+
+impl ExpertPlacement {
+    #[must_use]
+    pub const fn cache_bytes(self) -> Option<usize> {
+        match self {
+            Self::Device => None,
+            Self::Host { cache_bytes } | Self::File { cache_bytes } => Some(cache_bytes),
+        }
+    }
+}
+
+impl FromStr for ExpertPlacement {
+    type Err = Error;
+
+    fn from_str(text: &str) -> Result<Self> {
+        if text == "device" {
+            return Ok(Self::Device);
+        }
+
+        let refused = || {
+            Error::invalid(format!(
+                "experts placed at `{text}`, not `device`, `host:SIZE`, or `file:SIZE`"
+            ))
+        };
+        let (place, size) = text.split_once(':').ok_or_else(refused)?;
+        let cache_bytes = size
+            .parse::<ByteSize>()
+            .ok()
+            .and_then(|size| usize::try_from(size.as_u64()).ok())
+            .ok_or_else(refused)?;
+        match place {
+            "host" => Ok(Self::Host { cache_bytes }),
+            "file" => Ok(Self::File { cache_bytes }),
+            _ => Err(refused()),
+        }
+    }
+}
+
+impl TryFrom<String> for ExpertPlacement {
+    type Error = Error;
+
+    fn try_from(text: String) -> Result<Self> {
+        text.parse()
+    }
+}
+
+impl Display for ExpertPlacement {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> FmtResult {
+        let (place, bytes) = match *self {
+            Self::Device => return formatter.write_str("device"),
+            Self::Host { cache_bytes } => ("host", cache_bytes),
+            Self::File { cache_bytes } => ("file", cache_bytes),
+        };
+        let size = ByteSize::b(u64::try_from(bytes).unwrap_or(u64::MAX));
+        write!(formatter, "{place}:{}", size.display().iec_short())
+    }
+}
+
+impl From<ExpertPlacement> for String {
+    fn from(placement: ExpertPlacement) -> Self {
+        placement.to_string()
+    }
+}
+
+/// Where a load puts a model's weights, in what type, whether it joins sibling projections, what it rounds a dense checkpoint's decoder weights to, and where a mixture of experts keeps its routed experts.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct LoadOptions {
     pub device: Device,
@@ -537,6 +617,7 @@ pub struct LoadOptions {
     /// An export, which traces its graphs and runs no layer eagerly, keeps each weight apart.
     pub join_projections: bool,
     pub quantize: Option<Quantize>,
+    pub experts: ExpertPlacement,
 }
 
 impl LoadOptions {
@@ -547,6 +628,7 @@ impl LoadOptions {
             data_type,
             join_projections: true,
             quantize: None,
+            experts: ExpertPlacement::Device,
         }
     }
 }

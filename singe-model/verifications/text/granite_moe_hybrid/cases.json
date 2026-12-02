@@ -39,6 +39,43 @@
           "end_token_ids": [100257]
         }
       ]
+    },
+    {
+      "name": "experts",
+      "snapshot": "GRANITE4_H_TINY_RANDOM",
+      "task": "text-generation",
+      "data_type": "f32",
+      "inputs": ["The factory must"],
+      "parameters": {
+        "max_new_tokens": 16
+      },
+      "expected": [
+        {
+          "generated_token_ids": [
+            78308, 65122, 78308, 65122, 78308, 65122, 78308, 65122, 78308, 65122, 78308, 65122,
+            78308, 65122, 78308, 65122
+          ],
+          "end_token_ids": [100257]
+        }
+      ]
+    },
+    {
+      "name": "tiny",
+      "snapshot": "GRANITE4_H_TINY",
+      "task": "text-generation",
+      "data_type": "bf16",
+      "inputs": ["The factory must"],
+      "parameters": {
+        "max_new_tokens": 16
+      },
+      "expected": [
+        {
+          "generated_token_ids": [
+            387, 3025, 311, 8356, 279, 2027, 520, 264, 4827, 2853, 1109, 279, 3157, 3430, 13, 1115
+          ],
+          "end_token_ids": [100257]
+        }
+      ]
     }
   ]
 }

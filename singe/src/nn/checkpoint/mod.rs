@@ -6,12 +6,13 @@ mod shard;
 use std::{
     collections::{BTreeMap, BTreeSet, HashMap, HashSet},
     fmt::{Debug, Formatter, Result as FmtResult},
-    fs, iter, mem,
+    fs::{self, File},
+    iter, mem,
     path::Path,
     sync::Arc,
 };
 
-use self::shard::{AlignedBytes, Shard, StoredTensor};
+use self::shard::{AlignedBytes, Shard, StoredTensor, read_file_at};
 #[cfg(feature = "cuda")]
 use crate::{backend::cuda::upload::CudaUpload, layout::Layout, utility::checked_add};
 use crate::{
@@ -19,11 +20,11 @@ use crate::{
     device::Device,
     error::{CheckpointError, Error, Result},
     nn::ModelState,
-    parallel,
+    parallel::{self, Parallelism},
     shape::Shape,
     state::StateBindingSpec,
     tensor::Tensor,
-    utility::{to_i64, to_usize},
+    utility::{checked_add_u64, checked_mul_u64, to_i64, to_usize},
 };
 
 impl ModelState {
@@ -100,9 +101,34 @@ impl ModelState {
     ) -> Result<Self> {
         self.check_plan(checkpoint, plan)?;
         let mut loading = Loading::default();
-        self.load_stored(checkpoint, plan, options, &mut loading)?;
-        self.load_derived(checkpoint, plan, options, &mut loading)?;
+        let plan = self.leave_unread(plan, options, &mut loading)?;
+        self.load_stored(checkpoint, &plan, options, &mut loading)?;
+        self.load_derived(checkpoint, &plan, options, &mut loading)?;
         self.publish(&loading)
+    }
+
+    fn leave_unread(
+        &self,
+        plan: &LoadPlan,
+        options: CheckpointOptions,
+        loading: &mut Loading,
+    ) -> Result<LoadPlan> {
+        let mut rest = LoadPlan::new();
+        for (target, source) in &plan.targets {
+            if !self.target_device(target, options)?.is_meta() {
+                rest.targets.insert(target.clone(), source.clone());
+                continue;
+            }
+
+            let binding = &self.snapshot.schema.bindings[target];
+            let tensor = Tensor::zeroed_on(
+                Device::Meta,
+                binding.spec().data_type(),
+                binding.spec().shape().clone(),
+            )?;
+            loading.insert(binding.id(), target, tensor)?;
+        }
+        Ok(rest)
     }
 
     /// Refuses a plan that names a target outside this state's schema, leaves a binding without a source, or reads a tensor `checkpoint` lacks.
@@ -360,8 +386,12 @@ impl ModelState {
         Ok(())
     }
 
-    /// Where `target`'s tensor goes: the options' device, or its binding's current one.
+    /// Where `target`'s tensor goes: where the options place it, else the options' device, or its binding's current one.
     fn target_device(&self, target: &str, options: CheckpointOptions) -> Result<Device> {
+        if let Some(device) = options.place.and_then(|place| place(target)) {
+            return Ok(device);
+        }
+
         options
             .device
             .map_or_else(|| self.named_tensor(target).map(Tensor::device), Some)
@@ -467,6 +497,17 @@ impl<'a> Checkpoint<'a> {
     #[must_use]
     pub fn contains(&self, name: &str) -> bool {
         self.locations.contains_key(name)
+    }
+
+    pub fn get_file_tensor(&self, name: &str) -> Result<FileTensor> {
+        let (shard, stored) = self.stored(name)?;
+        let file = self.shards[shard].file().ok_or_else(|| {
+            Error::unsupported_operation("reading later a checkpoint tensor held in memory")
+        })?;
+        Ok(FileTensor {
+            file: Arc::clone(file),
+            stored,
+        })
     }
 
     /// Returns the shape a stored tensor has.
@@ -627,6 +668,95 @@ impl Debug for Derivation {
     }
 }
 
+#[derive(Debug, Clone)]
+pub struct FileTensor {
+    file: Arc<File>,
+    stored: StoredTensor,
+}
+
+impl FileTensor {
+    #[must_use]
+    pub fn data_type(&self) -> DataType {
+        self.stored.data_type
+    }
+
+    #[must_use]
+    pub fn shape(&self) -> &Shape {
+        &self.stored.shape
+    }
+
+    pub fn narrow(&self, start: i64, length: i64) -> Result<Self> {
+        let dimensions = self.stored.shape.dimensions();
+        let Some(&rows) = dimensions.first() else {
+            return Err(Error::invalid_argument(
+                "rows of a scalar checkpoint tensor",
+            ));
+        };
+        if start < 0 || length < 0 || start + length > rows {
+            return Err(Error::out_of_range("rows of a checkpoint tensor"));
+        }
+
+        let row = self.byte_size() / rows.max(1).unsigned_abs();
+        let offset =
+            |rows: i64| checked_mul_u64(row, rows.unsigned_abs(), "checkpoint tensor rows");
+        let from = checked_add_u64(
+            self.stored.bytes.start,
+            offset(start)?,
+            "checkpoint tensor rows",
+        )?;
+        let mut shape = dimensions.to_vec();
+        shape[0] = length;
+        Ok(Self {
+            file: Arc::clone(&self.file),
+            stored: StoredTensor {
+                data_type: self.stored.data_type,
+                shape: Shape::create(shape)?,
+                bytes: from..checked_add_u64(from, offset(length)?, "checkpoint tensor rows")?,
+            },
+        })
+    }
+
+    #[must_use]
+    pub fn byte_size(&self) -> u64 {
+        self.stored.bytes.end - self.stored.bytes.start
+    }
+}
+
+pub(crate) fn read_parts<'a>(
+    parts: impl IntoIterator<Item = &'a FileTensor>,
+    buffer: &mut [u8],
+) -> Result<()> {
+    let mut parts = parts.into_iter().peekable();
+    let mut at = 0;
+    while let Some(first) = parts.next() {
+        let mut end = first.stored.bytes.end;
+        while let Some(next) = parts
+            .next_if(|next| Arc::ptr_eq(&next.file, &first.file) && next.stored.bytes.start == end)
+        {
+            end = next.stored.bytes.end;
+        }
+
+        let length = to_usize(end - first.stored.bytes.start, "checkpoint read")?;
+        let part = buffer
+            .get_mut(at..at + length)
+            .ok_or_else(|| Error::out_of_range("checkpoint read buffer"))?;
+        read_file_at(
+            &first.file,
+            first.stored.bytes.start,
+            part,
+            Parallelism::Pool,
+        )?;
+        at += length;
+    }
+
+    if at != buffer.len() {
+        return Err(Error::invalid_argument(
+            "checkpoint parts that fill their buffer",
+        ));
+    }
+    Ok(())
+}
+
 /// How a load places and types what it reads.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct CheckpointOptions {
@@ -634,6 +764,7 @@ pub struct CheckpointOptions {
     pub device: Option<Device>,
     /// Casts floating tensors to the schema's type rather than refusing a different one.
     pub convert: bool,
+    pub place: Option<fn(&str) -> Option<Device>>,
 }
 
 /// What a load has gathered: each logical binding's tensor, and where the first of each tie lies, across shards.

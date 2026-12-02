@@ -1,7 +1,7 @@
-//! Granite-4.0-H: blocks of Mamba2 mixers or attention without positions, each followed by a gated feed-forward layer, with scaled embeddings, residual branches, and logits.
+//! Granite-4.0-H: blocks of Mamba2 mixers or attention without positions, each followed by a gated feed-forward layer or a mixture of experts beside a shared one, with scaled embeddings, residual branches, and logits.
 //!
 //! A block is `attention_norm`, `attention` or `mixer`, `feed_forward_norm`, and `feed_forward`.
-//! The residual multiplier is folded into the output projection of each branch when the checkpoint loads.
+//! The residual multiplier is folded into the output projection of each branch when the checkpoint loads, and a mixture of experts scales its routing weights by it.
 
 mod transformers;
 
@@ -9,16 +9,16 @@ use serde::{Deserialize, Serialize};
 use singe::{
     Result as SingeResult,
     nn::{
-        Decoder, GatedMlp, GroupedQueryAttention, HybridCacheSpec, HybridLayer, Mamba2Mixer,
-        Mamba2Spec, Model, PreNormBlock,
+        Decoder, DecoderFeedForward, GroupedQueryAttention, HybridCacheSpec, HybridLayer,
+        Mamba2Mixer, Mamba2Spec, Model, PreNormBlock,
     },
     tensor::AttentionOptions,
 };
 
 use crate::{
     assembly::{
-        CausalLmSpec, DecoderConfig, Mamba2Layout, causal, causal_lm, gated_mlp, grouped_attention,
-        mamba2_mixer,
+        CausalLmSpec, DecoderConfig, ExpertsConfig, Mamba2Layout, causal, causal_lm, gated_mlp,
+        grouped_attention, mamba2_mixer, mixture_of_experts,
     },
     error::Result,
     format::Loader,
@@ -32,6 +32,7 @@ use crate::{
 pub struct GraniteMoeHybridConfig {
     pub decoder: DecoderConfig,
     pub mixer: Mamba2Spec,
+    pub experts: Option<ExpertsConfig>,
     /// The blocks whose layer is attention; the others are mixers.
     pub attention_layers: Vec<usize>,
     /// Whether attention rotates its queries and keys, which Granite-4.0-H does not.
@@ -46,7 +47,7 @@ pub struct GraniteMoeHybridConfig {
 
 pub type GraniteMoeHybridLayer = HybridLayer<GroupedQueryAttention, Mamba2Mixer>;
 
-pub type GraniteMoeHybridLayers = Decoder<GraniteMoeHybridLayer, GatedMlp>;
+pub type GraniteMoeHybridLayers = Decoder<GraniteMoeHybridLayer, DecoderFeedForward>;
 
 pub type GraniteMoeHybrid = Model<GraniteMoeHybridLayers>;
 
@@ -54,7 +55,7 @@ fn block(
     schema: &mut Schema<'_>,
     config: &GraniteMoeHybridConfig,
     index: usize,
-) -> SingeResult<PreNormBlock<GraniteMoeHybridLayer, GatedMlp>> {
+) -> SingeResult<PreNormBlock<GraniteMoeHybridLayer, DecoderFeedForward>> {
     let decoder = &config.decoder;
     let attention_norm = schema.rms_norm("attention_norm", decoder.width, decoder.eps)?;
     let layer = if config.attention_layers.contains(&index) {
@@ -81,7 +82,15 @@ fn block(
         )?)
     };
     let feed_forward_norm = schema.rms_norm("feed_forward_norm", decoder.width, decoder.eps)?;
-    let feed_forward = gated_mlp(schema, decoder)?;
+    let feed_forward = match &config.experts {
+        Some(experts) => DecoderFeedForward::Moe(mixture_of_experts(
+            schema,
+            experts,
+            decoder.width,
+            decoder.activation,
+        )?),
+        None => DecoderFeedForward::Dense(gated_mlp(schema, decoder)?),
+    };
     Ok(PreNormBlock::new(
         attention_norm,
         layer,
@@ -122,5 +131,8 @@ pub(crate) const MODEL: ModelEntry = ModelEntry {
 pub fn load(loader: &mut Loader<'_>) -> Result<GraniteMoeHybrid> {
     let config: GraniteMoeHybridConfig = loader.config(transformers::config)?;
     let model = Schema::model(loader.options().data_type, |schema| layers(schema, &config))?;
-    loader.load_whole(&model, &transformers::rules(config.residual_scale))
+    loader.load_whole(
+        &model,
+        &transformers::rules(config.residual_scale, config.experts.is_some()),
+    )
 }

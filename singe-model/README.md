@@ -80,6 +80,19 @@ fn main() -> anyhow::Result<()> {
 Each [task](https://huggingface.co/tasks) has a pipeline in `task`, which takes the same inputs and parameters and returns the same outputs as the [Transformers pipeline](https://huggingface.co/docs/transformers/main_classes/pipelines) of that task.
 `task::load` loads any task's pipeline for a model, and its `run_json` runs it on JSON.
 
+## Experts in host memory
+
+A mixture-of-experts model can keep its routed experts in page-locked host memory, or leave them in its checkpoint's files, so a model larger than the GPU runs on it.
+`LoadOptions::experts` set to `ExpertPlacement::Host { cache_bytes }` or `ExpertPlacement::File { cache_bytes }` loads everything else onto the device, along with one bank of `cache_bytes` holding expert slots that every layer shares.
+Each layer reads back the experts its router chose, copies the ones missing from the bank into slots whose experts have gone longest unused for how often they were used, and runs on the bank.
+Experts read from files must be stored as the model holds them, whole or one by one, in any floating type.
+The bank holds at least one layer's experts, and loading fails when `cache_bytes` is smaller.
+Such a model decodes eagerly, because a compiled step cannot read back its routing.
+
+```sh
+cargo run --release -p singe-model --example pipeline -- --task text-generation --snapshot DIR --type bf16 --experts file:2GiB "The capital of France is"
+```
+
 ## Cargo features
 
 The default feature, `full`, turns on every model and every optional dependency.

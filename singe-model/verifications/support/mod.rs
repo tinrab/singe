@@ -28,7 +28,7 @@ use singe::{
     },
 };
 use singe_model::{
-    LoadOptions, Source,
+    ExpertPlacement, LoadOptions, Source,
     export::{
         cuda::{
             WeightsFile,
@@ -186,7 +186,29 @@ impl Session {
     pub fn check<R: Runner>(&mut self, name: &str) {
         let label = format!("{}/{name}", self.name);
         self.checked(&label, name, |case, snapshot, label| {
-            run::<R>(case, Source::open(snapshot)?, label)
+            run::<R>(
+                case,
+                Source::open(snapshot)?,
+                label,
+                ExpertPlacement::Device,
+            )
+        });
+    }
+
+    pub fn check_cached<R: Runner>(&mut self, name: &str, bytes: usize) {
+        self.check_placed::<R>(name, ExpertPlacement::Host { cache_bytes: bytes });
+        self.check_placed::<R>(name, ExpertPlacement::File { cache_bytes: bytes });
+    }
+
+    pub fn check_placed<R: Runner>(&mut self, name: &str, experts: ExpertPlacement) {
+        let place = match experts {
+            ExpertPlacement::Device => "device",
+            ExpertPlacement::Host { .. } => "host",
+            ExpertPlacement::File { .. } => "file",
+        };
+        let label = format!("{}/{name}/{place}", self.name);
+        self.checked(&label, name, |case, snapshot, label| {
+            run::<R>(case, Source::open(snapshot)?, label, experts)
         });
     }
 
@@ -345,7 +367,12 @@ fn verdict(label: &str, matched: bool, details: &[String]) -> Outcome {
     }
 }
 
-fn run<R: Runner>(case: &Case, source: Source, label: &str) -> Result<Outcome> {
+fn run<R: Runner>(
+    case: &Case,
+    source: Source,
+    label: &str,
+    experts: ExpertPlacement,
+) -> Result<Outcome> {
     if case.task != R::TASK {
         bail!("a {} case run as {}", case.task, R::TASK);
     }
@@ -355,6 +382,7 @@ fn run<R: Runner>(case: &Case, source: Source, label: &str) -> Result<Outcome> {
             &source,
             LoadOptions {
                 quantize: case.quantize,
+                experts,
                 ..LoadOptions::new(DEVICE, case.data_type)
             },
         )
@@ -468,7 +496,7 @@ fn run_cuda<R: Runner>(
         &options,
     )?;
     let source = Source::open(snapshot)?.with_function(program::open(&directory, None, DEVICE)?);
-    run::<R>(case, source, label)
+    run::<R>(case, source, label, ExpertPlacement::Device)
 }
 
 fn run_served<R: Runner>(
@@ -495,7 +523,12 @@ fn run_served<R: Runner>(
     let (program, state) = onnx_export::program(&source, Task::from_id(&case.task)?, &options)?;
     onnx_export::write(&program, &state, &directory, options.weights)?;
     let function = function::onnx::open(&directory.join("model.onnx"), shapes, DEVICE, None)?;
-    run::<R>(case, source.with_function(function), label)
+    run::<R>(
+        case,
+        source.with_function(function),
+        label,
+        ExpertPlacement::Device,
+    )
 }
 
 fn run_onnx(case: &Case, snapshot: &Path, label: &str) -> Result<Outcome> {

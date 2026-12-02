@@ -1,7 +1,7 @@
 //! Values more than one command takes.
 
 use clap::{Args, ValueEnum};
-use singe_model::{processor::video::VideoDecoder, quantization::Quantize};
+use singe_model::{ExpertPlacement, processor::video::VideoDecoder, quantization::Quantize};
 use singe_server::config::DataTypeChoice;
 
 #[derive(Args)]
@@ -15,6 +15,9 @@ pub struct LoadArguments {
     /// What a dense checkpoint's decoder weights are rounded to as they load.
     #[arg(long, value_enum)]
     pub quantize: Option<QuantizeChoice>,
+    /// Where a mixture of experts keeps its routed experts: `device`, or `host:SIZE` or `file:SIZE`, in host memory or the checkpoint's files behind a device cache of `SIZE`, such as `host:4GiB`.
+    #[arg(long)]
+    pub experts: Option<ExpertPlacement>,
     /// `cuda`, `cuda:N`, or `cpu`.
     #[arg(long)]
     pub device: Option<String>,
