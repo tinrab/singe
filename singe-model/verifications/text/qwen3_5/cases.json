@@ -111,6 +111,46 @@
       ]
     },
     {
+      "name": "experts-int8",
+      "snapshot": "QWEN35_MOE_TINY",
+      "task": "text-generation",
+      "data_type": "f32",
+      "inputs": ["Three basic science packs are"],
+      "parameters": {
+        "max_new_tokens": 16
+      },
+      "quantize": "int8",
+      "expected": [
+        {
+          "generated_token_ids": [
+            32948, 137553, 180952, 139019, 23635, 86749, 105156, 68414, 82356, 112087, 213572,
+            151761, 127899, 23635, 96421, 198253
+          ],
+          "end_token_ids": [248046, 248044]
+        }
+      ]
+    },
+    {
+      "name": "experts-int4",
+      "snapshot": "QWEN35_MOE_TINY",
+      "task": "text-generation",
+      "data_type": "f32",
+      "inputs": ["Three basic science packs are"],
+      "parameters": {
+        "max_new_tokens": 16
+      },
+      "quantize": "int4",
+      "expected": [
+        {
+          "generated_token_ids": [
+            32948, 137553, 180952, 117917, 159891, 60006, 47353, 27568, 32546, 215567, 126336,
+            145337, 189654, 156883, 180952, 198253
+          ],
+          "end_token_ids": [248046, 248044]
+        }
+      ]
+    },
+    {
       "name": "moe",
       "snapshot": "QWEN35_MOE",
       "task": "text-generation",

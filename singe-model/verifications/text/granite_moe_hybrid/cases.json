@@ -60,6 +60,26 @@
       ]
     },
     {
+      "name": "experts-fp8",
+      "snapshot": "GRANITE4_H_TINY_RANDOM",
+      "task": "text-generation",
+      "data_type": "f32",
+      "inputs": ["The factory must"],
+      "parameters": {
+        "max_new_tokens": 16
+      },
+      "quantize": "fp8",
+      "expected": [
+        {
+          "generated_token_ids": [
+            78308, 65122, 78308, 65122, 78308, 65122, 78308, 65122, 78308, 65122, 78308, 65122,
+            78308, 65122, 78308, 65122
+          ],
+          "end_token_ids": [100257]
+        }
+      ]
+    },
+    {
       "name": "tiny",
       "snapshot": "GRANITE4_H_TINY",
       "task": "text-generation",

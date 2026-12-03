@@ -5,11 +5,11 @@ import tempfile
 import torch
 from transformers import AutoModelForImageTextToText, AutoProcessor, pipeline
 
-from support import DEVICE, Verification, generation
+from support import DEVICE, Verification, generation, round_decoder
 
 
-def text_generation(snapshot, dtype, offload=False):
-    """Generates on the GPU, or with `offload` on the host, where `accelerate` keeps what does not fit in 16 GiB of host memory in the snapshot's files and reads it as each layer runs."""
+def text_generation(snapshot, dtype, offload=False, quantize=None, device=DEVICE):
+    """Generates on `device`, or with `offload` on the host, where `accelerate` keeps what does not fit in 16 GiB of host memory in the snapshot's files and reads it as each layer runs."""
     processor = AutoProcessor.from_pretrained(snapshot)
     folder = None
     if offload:
@@ -27,10 +27,11 @@ def text_generation(snapshot, dtype, offload=False):
     else:
         model = (
             AutoModelForImageTextToText.from_pretrained(snapshot, dtype=dtype)
-            .to(DEVICE)
+            .to(device)
             .eval()
         )
-        device = DEVICE
+    if quantize is not None:
+        round_decoder(model, quantize)
 
     def run(prompts, parameters):
         outputs = []
@@ -112,6 +113,17 @@ def any_to_any(snapshot, dtype):
 
 verification.check("any", any_to_any)
 verification.check("experts", text_generation)
+verification.check(
+    "experts-int8",
+    lambda snapshot, dtype: text_generation(snapshot, dtype, quantize="int8"),
+)
+# On the GPU, the reference picks another token at the ninth step, where its two likeliest are 0.007 apart; on the host, in F32 as in F64, it picks Singe's.
+verification.check(
+    "experts-int4",
+    lambda snapshot, dtype: text_generation(
+        snapshot, dtype, quantize="int4", device="cpu"
+    ),
+)
 # Qwen3.5-35B-A3B's 72 GB of BF16 weights fit neither the GPU nor host memory.
 verification.check(
     "moe", lambda snapshot, dtype: text_generation(snapshot, dtype, offload=True)

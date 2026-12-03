@@ -29,6 +29,7 @@ pub enum ModuleKernel {
     RotaryCacheWrite,
     // A query's norm and rotation with its attention over a paged cache, when a record asks.
     RotaryAttention,
+    DequantizedGroupedMatMul,
 }
 
 /// Enabled CUDA graph lowering providers used to filter operation candidates.

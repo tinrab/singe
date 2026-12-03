@@ -6,11 +6,11 @@ use singe::{
     distributed::Rank,
     nn::{
         Activation, BatchNorm, Conv1d, Conv1dConfig, Conv2d, Conv2dConfig, Conv3d, Conv3dConfig,
-        ConvTranspose1d, ConvTranspose1dConfig, ConvTranspose2d, ConvTranspose2dConfig, GatedMlp,
-        GgmlWeight, GroupNorm, LayerNorm, Linear, LinearParallel, LinearWeight, Mlp, Model,
-        OffsetRmsNorm, QuantizedWeight, Recurrent, RecurrentConfig, RecurrentDirection,
-        RecurrentLayer, RelativeAttention, RelativeAttentionLayers, RmsNorm, StageLink,
-        StateBuilder, StateKey, StateScope, StateSlice,
+        ConvTranspose1d, ConvTranspose1dConfig, ConvTranspose2d, ConvTranspose2dConfig,
+        ExpertWeight, GatedMlp, GgmlWeight, GroupNorm, LayerNorm, Linear, LinearParallel,
+        LinearWeight, Mlp, Model, OffsetRmsNorm, QuantizedWeight, Recurrent, RecurrentConfig,
+        RecurrentDirection, RecurrentLayer, RelativeAttention, RelativeAttentionLayers, RmsNorm,
+        StageLink, StateBuilder, StateKey, StateScope, StateSlice,
     },
 };
 
@@ -395,6 +395,28 @@ impl Schema<'_> {
         })
     }
 
+    pub fn expert_weight(
+        &mut self,
+        name: &str,
+        shape: [i64; 3],
+        experts: Part,
+    ) -> Result<ExpertWeight> {
+        match self.quantization.scheme(&self.full_name(name)) {
+            None => Ok(ExpertWeight::Dense(self.split_parameter(
+                &format!("{name}.weight"),
+                shape,
+                0,
+                experts,
+            )?)),
+            Some(QuantizationScheme::Ggml { .. }) => Err(SingeError::unsupported_operation(
+                format!("experts `{}` in ggml blocks", self.full_name(name)),
+            )),
+            Some(scheme) => Ok(ExpertWeight::Quantized(Box::new(
+                self.quantized_weight(name, scheme, shape, 0, experts)?,
+            ))),
+        }
+    }
+
     /// Registers `name` as `rows` rows of `columns` weights stored in `format`'s blocks, `U8` `[rows, row bytes]`, keeping `part` of the rows on axis 0 or of the columns on axis 1.
     pub fn split_blocks(
         &mut self,
@@ -434,22 +456,24 @@ impl Schema<'_> {
         self.data_type
     }
 
-    fn quantized_weight(
+    fn quantized_weight<const N: usize>(
         &mut self,
         name: &str,
         scheme: QuantizationScheme,
-        [out, input]: [i64; 2],
+        shape: [i64; N],
         axis: usize,
         part: Part,
     ) -> Result<QuantizedWeight> {
         let weight = format!("{name}.weight");
+        let input_axis = N - 1;
+        let input = shape[input_axis];
         let (values, packed) = match scheme {
             QuantizationScheme::Fp8 { .. } => (
-                self.split_parameter_typed(&weight, [out, input], DataType::F8E4M3, axis, part)?,
+                self.split_parameter_typed(&weight, shape, DataType::F8E4M3, axis, part)?,
                 None,
             ),
             QuantizationScheme::Int8 { .. } => (
-                self.split_parameter_typed(&weight, [out, input], DataType::I8, axis, part)?,
+                self.split_parameter_typed(&weight, shape, DataType::I8, axis, part)?,
                 None,
             ),
             QuantizationScheme::Int4 { .. } => {
@@ -459,19 +483,15 @@ impl Schema<'_> {
                     )));
                 }
 
-                let part = if axis == 1 {
+                let part = if axis == input_axis {
                     self.aligned(&weight, part, 2, "packed bytes")?
                 } else {
                     part
                 };
+                let mut bytes = shape;
+                bytes[input_axis] = input / 2;
                 (
-                    self.split_parameter_typed(
-                        &weight,
-                        [out, input / 2],
-                        DataType::I8,
-                        axis,
-                        part,
-                    )?,
+                    self.split_parameter_typed(&weight, bytes, DataType::I8, axis, part)?,
                     Some(PackedFormat::Int4),
                 )
             }
@@ -482,15 +502,19 @@ impl Schema<'_> {
             }
         };
         let groups = scheme.groups(input)?;
-        let scale_part = match (axis, scheme.group()) {
-            (1, Some(group)) => self.aligned(&weight, part, group, "quantization groups")?,
-            // A scale per output feature scales each rank's partial sum of its row alike, so a split of the inputs keeps it whole, as vLLM's `marlin_repeat_scales_on_all_ranks` does.
-            (1, None) => Part::whole(groups),
-            _ => part,
+        let scale_part = if axis != input_axis {
+            part
+        } else if groups == 1 {
+            // A scale per output feature scales each rank's partial sum of its row alike, so a split of the input_axis keeps it whole, as vLLM's `marlin_repeat_scales_on_all_ranks` does.
+            Part::whole(1)
+        } else {
+            self.aligned(&weight, part, input / groups, "quantization groups")?
         };
+        let mut scales = shape;
+        scales[input_axis] = groups;
         let scale = self.split_parameter_typed(
             &format!("{name}.weight_scale"),
-            [out, groups],
+            scales,
             DataType::F32,
             axis,
             scale_part,
@@ -502,7 +526,7 @@ impl Schema<'_> {
         .map(|data_type| {
             self.split_parameter_typed(
                 &format!("{name}.weight_zero_point"),
-                [out, groups],
+                scales,
                 data_type,
                 axis,
                 scale_part,

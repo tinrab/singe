@@ -6,12 +6,12 @@ use crate::{
     backend::{
         cuda::{
             compiled::plan::fusion::{
-                DequantizedWeight, FusionGroup, GroupKind, ModuleKind, RotaryAttention,
-                RotaryCacheWrite, Rotation, WeightDecoding,
+                DequantizedGroupedMatMul, DequantizedWeight, FusionGroup, GroupKind, ModuleKind,
+                RotaryAttention, RotaryCacheWrite, Rotation, WeightDecoding,
             },
             kernel_plan::{
-                KernelInput, KernelParameters, KernelPlan, KernelPlanner, QueryRotation,
-                RotaryCacheInputs, RotationNorm, parameter_key,
+                DecodedWeights, GroupedWeights, KernelInput, KernelParameters, KernelPlan,
+                KernelPlanner, QueryRotation, RotaryCacheInputs, RotationNorm, parameter_key,
             },
         },
         kernel_lowering::{
@@ -109,8 +109,72 @@ pub fn plan_group_kernel(
                 outputs: vec![module.attention],
             }))
         }
+        GroupKind::Module(ModuleKind::DequantizedGroupedMatMul(module)) => {
+            let (values, inputs) = dequantized_grouped_operands(ir, module)?;
+            let (rows, weights, offsets) = decoded_weights(&module.weight, &inputs)?;
+            Ok(Some(GroupKernel {
+                plan: planner.grouped_matmul(rows, &weights, offsets)?,
+                inputs: values,
+                outputs: vec![module.matmul],
+            }))
+        }
         _ => plan_elementwise(planner, ir, group),
     }
+}
+
+fn dequantized_grouped_operands(
+    ir: &Graph,
+    module: &DequantizedGroupedMatMul,
+) -> Result<(Vec<ValueId>, Vec<KernelInput>)> {
+    let operation = ir.required_operation_for_value(module.matmul)?;
+    let &[rows, _, offsets] = operation.inputs() else {
+        return Err(Error::missing_input("cuda grouped matmul operands"));
+    };
+    let mut values = vec![rows];
+    values.extend(module.weight.inputs());
+    values.push(offsets);
+    let inputs = values
+        .iter()
+        .map(|&value| kernel_input(ir, value))
+        .collect::<Result<Vec<_>>>()?;
+    Ok((values, inputs))
+}
+
+fn decoded_weights<'a>(
+    weight: &DequantizedWeight,
+    inputs: &'a [KernelInput],
+) -> Result<(&'a KernelInput, GroupedWeights<'a>, &'a KernelInput)> {
+    let (
+        WeightDecoding::Affine {
+            attributes,
+            zero_point,
+            ..
+        },
+        [rows, values, scale, rest @ ..],
+    ) = (&weight.decoding, inputs)
+    else {
+        return Err(Error::unsupported_operation(
+            "cuda grouped matmul of weights other than affine quantized ones",
+        ));
+    };
+    let (zero_point, offsets) = match (zero_point, rest) {
+        (Some(_), [zero_point, offsets]) => (Some(zero_point), offsets),
+        (None, [offsets]) => (None, offsets),
+        _ => return Err(Error::missing_input("cuda grouped matmul offsets")),
+    };
+    let block = attributes
+        .block_size
+        .ok_or_else(|| Error::missing_input("cuda grouped matmul quantization block"))?;
+    let weights = GroupedWeights::Decoded(DecodedWeights {
+        values,
+        scale,
+        zero_point,
+        block: to_usize(block, "cuda grouped matmul quantization block")?,
+        packed: attributes.packed,
+        output: attributes.data_type.unwrap_or(DataType::F32),
+        rounded: weight.rounded,
+    });
+    Ok((rows, weights, offsets))
 }
 
 /// What the fused attention kernel reads, as kernel inputs and as values, and the attention's attributes.
@@ -165,6 +229,11 @@ pub fn module_parameters(
                     .map(KernelParameters::Attention)
                     .collect(),
             ))
+        }
+        ModuleKind::DequantizedGroupedMatMul(module) => {
+            let (_, inputs) = dequantized_grouped_operands(ir, module)?;
+            let (rows, weights, offsets) = decoded_weights(&module.weight, &inputs)?;
+            Ok(planner.grouped_parameters(rows, &weights, offsets))
         }
     }
 }

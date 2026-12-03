@@ -1,9 +1,12 @@
 use crate::{
     data_type::DataType,
     distributed::GroupId,
-    error::Result,
+    error::{Error, Result},
     graph::capture,
-    nn::{Activation, Layer, Linear, ModelState, StateKey, layers::linear::joined_forward},
+    nn::{
+        Activation, Layer, Linear, ModelState, QuantizedWeight, StateKey,
+        layers::linear::joined_forward,
+    },
     tensor::Tensor,
 };
 
@@ -111,12 +114,58 @@ pub enum MoeRouting {
 pub struct MoeLayers {
     // The router's weight `[E, H]`.
     pub router: StateKey,
-    // Every expert's gate and up projections, `[E, 2I, H]`, gate first, and down projection, `[E, H, I]`, unless the state's expert cache holds them under `gate_up`'s name.
-    pub gate_up: StateKey,
-    pub down: StateKey,
+    // Every expert's gate and up projections, `[E, 2I, H]`, gate first, and down projection, `[E, H, I]`, unless the state's expert cache holds them under the name of `gate_up`'s first part.
+    pub gate_up: ExpertWeight,
+    pub down: ExpertWeight,
     // What every token also passes through, scaled by the sigmoid of `shared_gate`, `[H]` to one, if given.
     pub shared: GatedMlp,
     pub shared_gate: Option<Box<Linear>>,
+}
+
+#[derive(Debug, Clone)]
+pub enum ExpertWeight {
+    Dense(StateKey),
+    Quantized(Box<QuantizedWeight>),
+}
+
+impl ExpertWeight {
+    #[must_use]
+    pub fn keys(&self) -> Vec<&StateKey> {
+        match self {
+            Self::Dense(weight) => vec![weight],
+            Self::Quantized(weight) => weight.keys(),
+        }
+    }
+
+    fn name(&self) -> &str {
+        match self {
+            Self::Dense(weight) => weight.name(),
+            Self::Quantized(weight) => weight.values.name(),
+        }
+    }
+
+    fn tensor(&self, state: &ModelState, data_type: DataType) -> Result<Tensor> {
+        match self {
+            Self::Dense(weight) => Ok(state.tensor(weight)?.clone()),
+            Self::Quantized(weight) => weight.tensor(state, data_type),
+        }
+    }
+
+    fn banked(&self, parts: &[Tensor], data_type: DataType) -> Result<Tensor> {
+        match (self, parts) {
+            (Self::Dense(_), [weight]) => Ok(weight.clone()),
+            (Self::Quantized(weight), [values, scale, zero_point @ ..]) => {
+                QuantizedWeight::dequantized(
+                    values,
+                    scale,
+                    zero_point.first(),
+                    weight.packed,
+                    data_type,
+                )
+            }
+            _ => Err(Error::missing_input("an expert weight's stored parts")),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -209,18 +258,27 @@ impl Layer for MixtureOfExperts {
             shared_output = shared_output.mul(&input.apply(gate.as_ref(), state)?.sigmoid()?)?;
         }
 
+        let data_type = input.data_type();
         let routed = match state
             .expert_cache()
             .filter(|cache| cache.has_layer(gate_up.name()))
         {
-            Some(cache) => cache.run(gate_up.name(), &experts, |slots, gate_up, down| {
-                input.moe(slots, &weights, gate_up, down)
+            Some(cache) => cache.run(gate_up.name(), &experts, |slots, banks| {
+                let (gate_up_parts, down_parts) = banks
+                    .split_at_checked(gate_up.keys().len())
+                    .ok_or_else(|| Error::missing_input("an expert cache's banks"))?;
+                input.moe(
+                    slots,
+                    &weights,
+                    &gate_up.banked(gate_up_parts, data_type)?,
+                    &down.banked(down_parts, data_type)?,
+                )
             })?,
             None => input.moe(
                 &experts,
                 &weights,
-                state.tensor(gate_up)?,
-                state.tensor(down)?,
+                &gate_up.tensor(state, data_type)?,
+                &down.tensor(state, data_type)?,
             )?,
         };
         let output = routed.add(&shared_output)?;

@@ -12,6 +12,7 @@ use crate::{
     graph::capture,
     nn::{Layer, ModelState, RmsNorm, StateKey, joined_rows},
     tensor::Tensor,
+    utility::to_i64,
 };
 
 /// Affine projection with checkpoint weights in `[out_features, in_features]` order.
@@ -51,6 +52,7 @@ impl From<StateKey> for LinearWeight {
 ///
 /// `values` is `[out_features, in_features]` in `I8`, `U8`, or FP8, or `[out_features, in_features / 2]` with two 4-bit values per byte when `packed` is set.
 /// `scale` is `[out_features, groups]` in `F16`, `BF16`, or `F32`, where `groups` divides `in_features`, and `zero_point`, when present, has the scale's shape and an integer type, or `F16`, `BF16`, or `F32` for the formats that store a minimum per group.
+/// Each part may have leading axes before those two, as a mixture of experts stacks its experts along one.
 #[derive(Debug, Clone)]
 pub struct QuantizedWeight {
     pub values: StateKey,
@@ -60,7 +62,7 @@ pub struct QuantizedWeight {
 }
 
 impl QuantizedWeight {
-    fn keys(&self) -> Vec<&StateKey> {
+    pub(crate) fn keys(&self) -> Vec<&StateKey> {
         let mut keys = vec![&self.values, &self.scale];
         keys.extend(&self.zero_point);
         keys
@@ -78,12 +80,19 @@ impl QuantizedWeight {
         packed: Option<PackedFormat>,
         data_type: DataType,
     ) -> Result<Tensor> {
-        let (&[_, stored], &[_, groups]) =
-            (values.shape().dimensions(), scale.shape().dimensions())
-        else {
-            return Err(Error::invalid_argument(
-                "a quantized weight needs values and scales of rank two",
-            ));
+        let (values_dimensions, scale_dimensions) =
+            (values.shape().dimensions(), scale.shape().dimensions());
+        let (stored, groups) = match (values_dimensions, scale_dimensions) {
+            (&[_, .., stored], &[.., groups])
+                if values_dimensions.len() == scale_dimensions.len() =>
+            {
+                (stored, groups)
+            }
+            _ => {
+                return Err(Error::invalid_argument(
+                    "a quantized weight needs values and scales of one rank, two or more",
+                ));
+            }
         };
         let features = if packed.is_some() { 2 * stored } else { stored };
         if groups <= 0 || features % groups != 0 {
@@ -96,7 +105,7 @@ impl QuantizedWeight {
             scale,
             zero_point,
             QuantizationAttributes {
-                axis: Some(1),
+                axis: Some(to_i64(values_dimensions.len() - 1, "quantization axis")?),
                 block_size: Some(features / groups),
                 data_type: Some(data_type),
                 packed,
@@ -104,7 +113,7 @@ impl QuantizedWeight {
         )
     }
 
-    fn tensor(&self, state: &ModelState, data_type: DataType) -> Result<Tensor> {
+    pub(crate) fn tensor(&self, state: &ModelState, data_type: DataType) -> Result<Tensor> {
         let zero_point = self
             .zero_point
             .as_ref()

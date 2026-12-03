@@ -1,4 +1,4 @@
-//! The dequantized weights generated matmuls compute as they load them, and which matmuls run as generated kernels.
+//! The dequantized weights generated matmuls and grouped matmuls compute as they load them, and which matmuls run as generated kernels.
 
 use std::{
     collections::{HashMap, HashSet},
@@ -14,7 +14,8 @@ use crate::{
         },
         kernel_lowering::WordView,
         registry::{
-            GgmlQuantizationAttributes, Operation, OperationAttributes, QuantizationAttributes,
+            GgmlQuantizationAttributes, Operation, OperationAttributes, PackedFormat,
+            QuantizationAttributes,
         },
         spec,
     },
@@ -121,6 +122,56 @@ pub fn fusible_weights<S: BuildHasher, T: BuildHasher>(
     users: &HashMap<ValueId, Vec<ValueId>, S>,
     graph_outputs: &HashSet<ValueId, T>,
 ) -> Result<Vec<(ValueId, DequantizedWeight)>> {
+    chained_weights(
+        ir,
+        execution_order,
+        users,
+        graph_outputs,
+        Operation::MatMul,
+        2,
+    )
+}
+
+pub fn grouped_weights<S: BuildHasher, T: BuildHasher>(
+    ir: &Graph,
+    execution_order: &[ValueId],
+    users: &HashMap<ValueId, Vec<ValueId>, S>,
+    graph_outputs: &HashSet<ValueId, T>,
+) -> Result<Vec<(ValueId, DequantizedWeight)>> {
+    let weights = chained_weights(
+        ir,
+        execution_order,
+        users,
+        graph_outputs,
+        Operation::GroupedMatMul,
+        3,
+    )?;
+    Ok(weights
+        .into_iter()
+        .filter(|(_, weight)| {
+            let WeightDecoding::Affine { attributes, .. } = weight.decoding else {
+                return false;
+            };
+            let decoded = weight
+                .rounded
+                .or(attributes.data_type)
+                .unwrap_or(DataType::F32);
+            weight.transposed
+                && attributes.block_size.is_some()
+                && matches!(attributes.packed, None | Some(PackedFormat::Int4))
+                && matches!(decoded, DataType::F32 | DataType::F16 | DataType::Bf16)
+        })
+        .collect())
+}
+
+fn chained_weights<S: BuildHasher, T: BuildHasher>(
+    ir: &Graph,
+    execution_order: &[ValueId],
+    users: &HashMap<ValueId, Vec<ValueId>, S>,
+    graph_outputs: &HashSet<ValueId, T>,
+    product: Operation,
+    rank: i64,
+) -> Result<Vec<(ValueId, DequantizedWeight)>> {
     let mut weights = Vec::new();
     for &id in execution_order {
         let Ok(operation) = ir.required_operation_for_value(id) else {
@@ -131,19 +182,22 @@ pub fn fusible_weights<S: BuildHasher, T: BuildHasher>(
             operation.opcode(),
             operation.attributes(),
             operation.inputs(),
+            rank,
         )?
         else {
             continue;
         };
-        let Some((matmul, weight)) = weight_matmul(ir, users, graph_outputs, id, decoding)? else {
+        let Some((matmul, weight)) =
+            weight_matmul(ir, users, graph_outputs, id, decoding, product, rank)?
+        else {
             continue;
         };
         // Blocks run along the contraction: the input features of a weight the matmul reads transposed.
         let along_contraction = match &weight.decoding {
             WeightDecoding::Affine { attributes, .. } => {
                 attributes.block_size.is_none()
-                    || attributes.axis.map(|axis| axis.rem_euclid(2))
-                        == Some(i64::from(weight.transposed))
+                    || attributes.axis.map(|axis| axis.rem_euclid(rank))
+                        == Some(rank - 2 + i64::from(weight.transposed))
             }
             WeightDecoding::Ggml { .. } => weight.transposed,
         };
@@ -154,12 +208,13 @@ pub fn fusible_weights<S: BuildHasher, T: BuildHasher>(
     Ok(weights)
 }
 
-/// Returns how a dequantization of `inputs` decodes a matrix the fused kernel can read, or `None` for another operation or one it cannot.
+/// Returns how a dequantization of `inputs` decodes a weight of `rank` axes the fused kernel can read, or `None` for another operation or one it cannot.
 fn decoding(
     ir: &Graph,
     opcode: Option<Operation>,
     attributes: &OperationAttributes,
     inputs: &[ValueId],
+    rank: i64,
 ) -> Result<Option<WeightDecoding>> {
     match (opcode, inputs) {
         (Some(Operation::Dequantize), &[quantized, scale, ref zero_point @ ..]) => {
@@ -170,7 +225,7 @@ fn decoding(
             let zero_point_type = zero_point
                 .map(|zero_point| ir.required_value_data_type(zero_point))
                 .transpose()?;
-            if ir.required_value_shape(quantized)?.rank() != 2
+            if ir.required_value_shape(quantized)?.rank() != rank
                 || !spec::can_dequantize(
                     ir.required_value_data_type(quantized)?,
                     attributes.packed.is_some(),
@@ -193,7 +248,7 @@ fn decoding(
             let Some(&attributes) = attributes.ggml_quantization() else {
                 return Ok(None);
             };
-            if ir.required_value_shape(blocks)?.rank() != 2 {
+            if rank != 2 || ir.required_value_shape(blocks)?.rank() != 2 {
                 return Ok(None);
             }
 
@@ -208,13 +263,15 @@ fn decoding(
     }
 }
 
-/// Follows dequantization `id`'s only reader through at most one cast and one transpose to the matmul whose right operand they compute, and returns that matmul and the weight `decoding` gives it.
+/// Follows dequantization `id`'s only reader through at most one cast and one transpose of the last two of `rank` axes to the `product` whose second operand they compute, and returns that product and the weight `decoding` gives it.
 fn weight_matmul<S: BuildHasher, T: BuildHasher>(
     ir: &Graph,
     users: &HashMap<ValueId, Vec<ValueId>, S>,
     graph_outputs: &HashSet<ValueId, T>,
     id: ValueId,
     decoding: WeightDecoding,
+    product: Operation,
+    rank: i64,
 ) -> Result<Option<(ValueId, DequantizedWeight)>> {
     let mut members = vec![id];
     let (mut rounded, mut transposed) = (None, false);
@@ -235,15 +292,15 @@ fn weight_matmul<S: BuildHasher, T: BuildHasher>(
                 let Some(transpose) = attributes.transpose() else {
                     return Ok(None);
                 };
-                let mut dims = [transpose.dim0, transpose.dim1].map(|dim| dim.rem_euclid(2));
+                let mut dims = [transpose.dim0, transpose.dim1].map(|dim| dim.rem_euclid(rank));
                 dims.sort_unstable();
-                if dims != [0, 1] {
+                if dims != [rank - 2, rank - 1] {
                     return Ok(None);
                 }
 
                 transposed = true;
             }
-            (Some(Operation::MatMul), _) if next.inputs().get(1) == Some(&current) => {
+            (Some(opcode), _) if opcode == product && next.inputs().get(1) == Some(&current) => {
                 return Ok(Some((
                     reader,
                     DequantizedWeight {

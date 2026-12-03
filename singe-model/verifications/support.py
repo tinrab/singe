@@ -846,8 +846,56 @@ def unpacked(snapshot):
     return model
 
 
-def text_generation(snapshot, dtype, device=DEVICE):
-    """Generates on `device`, the GPU unless a model does not fit there."""
+# The largest magnitude each format `quantize` rounds to takes, and the input features a scale covers, or `None` for a row.
+ROUNDED_FORMATS = {"fp8": (448.0, None), "int8": (127.0, None), "int4": (7.0, 128)}
+
+
+def round_weights(weights, quantize):
+    """Replaces each of `weights`, `[..., rows, columns]`, by its rounding to `quantize`, dequantized, as `rounded_plan` in `quantization.rs` rounds it: each group of a row's columns has its largest magnitude map to the format's largest value, a row narrower than a group is one group, and integers round half to even."""
+    largest, group = ROUNDED_FORMATS[quantize]
+    for weight in weights:
+        data = weight.data.float()
+        columns = data.shape[-1]
+        width = group if group is not None and group < columns else columns
+        groups = data.reshape(*data.shape[:-1], columns // width, width)
+        scale = groups.abs().amax(-1, keepdim=True).clamp(min=1e-30) / largest
+        scaled = groups / scale
+        if quantize == "fp8":
+            values = scaled.to(torch.float8_e4m3fn).float()
+        else:
+            values = scaled.round().clamp(-largest - 1, largest)
+        weight.data = (values * scale).reshape(data.shape).to(weight.dtype)
+
+
+def decoder_weights(model):
+    """The weights of a decoder's blocks that `--quantize` rounds: each linear weight but a router's, and each mixture of experts' stacked experts.
+    DeepSeek-V3's `kv_b_proj` stays dense, as Singe's `latent_expand` does."""
+    weights = []
+    for name, module in model.named_modules():
+        if ".layers." not in name or "visual" in name or "mtp" in name:
+            continue
+        if isinstance(module, torch.nn.Linear):
+            if "router" not in name and not name.endswith("kv_b_proj"):
+                weights.append(module.weight)
+            continue
+        if name.endswith((".experts", "input_linear", "output_linear")) and (
+            "shared" not in name
+        ):
+            weights.extend(
+                parameter
+                for parameter in module.parameters(recurse=False)
+                if parameter.dim() == 3
+            )
+    return weights
+
+
+def round_decoder(model, quantize):
+    """Rounds the decoder's weights to `quantize` as Singe rounds them at load."""
+    round_weights(decoder_weights(model), quantize)
+
+
+def text_generation(snapshot, dtype, device=DEVICE, quantize=None):
+    """Generates on `device`, the GPU unless a model does not fit there, with the decoder's weights rounded to `quantize` as Singe rounds them at load."""
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
     arguments = dequantized(snapshot)
@@ -863,6 +911,8 @@ def text_generation(snapshot, dtype, device=DEVICE):
     )
     # A quantizer may keep the stored tensors' half-precision type for those it does not dequantize, such as the embeddings.
     model = model.to(device, dtype).eval()
+    if quantize is not None:
+        round_decoder(model, quantize)
 
     def run(prompts, parameters):
         outputs = []

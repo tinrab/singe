@@ -37,6 +37,26 @@
           "end_token_ids": [1]
         }
       ]
+    },
+    {
+      "name": "story-int8",
+      "snapshot": "DEEPSEEK_V3_TINY",
+      "task": "text-generation",
+      "data_type": "f32",
+      "inputs": ["Once upon a time, on a planet rich in iron ore,"],
+      "parameters": {
+        "max_new_tokens": 16
+      },
+      "quantize": "int8",
+      "expected": [
+        {
+          "generated_token_ids": [
+            24233, 104740, 47611, 90036, 108233, 89062, 27324, 97077, 55722, 1665, 38288, 81396,
+            111082, 10658, 92172, 94118
+          ],
+          "end_token_ids": [1]
+        }
+      ]
     }
   ]
 }

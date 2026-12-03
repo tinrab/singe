@@ -1,5 +1,6 @@
 use std::{
     collections::HashMap,
+    iter,
     sync::{Mutex, MutexGuard},
 };
 
@@ -122,9 +123,8 @@ impl ExpertFiles {
 #[derive(Debug)]
 pub struct ExpertCache {
     device: Device,
-    gate_up: Tensor,
-    down: Tensor,
-    staging: Option<(Tensor, Tensor)>,
+    banks: Vec<Tensor>,
+    staging: Vec<Option<Tensor>>,
     layers: HashMap<String, CachedLayer>,
     slots: Mutex<Slots>,
 }
@@ -132,8 +132,7 @@ pub struct ExpertCache {
 #[derive(Debug)]
 struct CachedLayer {
     index: usize,
-    gate_up: ExpertSource,
-    down: ExpertSource,
+    parts: Vec<ExpertSource>,
 }
 
 #[derive(Debug)]
@@ -167,33 +166,39 @@ const CLASSES: i32 = 8;
 impl ExpertCache {
     pub fn create(
         device: Device,
-        layers: Vec<(String, ExpertSource, ExpertSource)>,
+        layers: Vec<(String, Vec<ExpertSource>)>,
         bytes: usize,
     ) -> Result<Self> {
-        let Some((_, first_gate_up, first_down)) = layers.first() else {
+        let Some((_, first)) = layers.first() else {
             return Err(Error::missing_input("a layer of experts to cache"));
         };
-        let (&[_, doubled, hidden], &[_, _, inner]) =
-            (first_gate_up.dimensions(), first_down.dimensions())
-        else {
-            return Err(Error::invalid_argument(
-                "cached experts need [E, 2I, H] gate and up rows and [E, H, I] down rows",
-            ));
-        };
-        let data_type = first_gate_up.data_type();
+        let parts = first
+            .iter()
+            .map(|source| match source.dimensions() {
+                [_, expert @ ..] if !expert.is_empty() => Ok((source.data_type(), expert.to_vec())),
+                _ => Err(Error::invalid_argument(
+                    "cached experts need parts of rank two or more, [E, …]",
+                )),
+            })
+            .collect::<Result<Vec<_>>>()?;
         let mut counts = Vec::with_capacity(layers.len());
-        for (name, gate_up, down) in &layers {
-            let (&[experts, d, h], &[e, h2, i]) = (gate_up.dimensions(), down.dimensions()) else {
+        for (name, sources) in &layers {
+            let experts = sources
+                .first()
+                .and_then(|source| source.dimensions().first().copied())
+                .ok_or_else(|| Error::missing_input(format!("experts of `{name}`")))?;
+            let alike = sources.len() == parts.len()
+                && sources
+                    .iter()
+                    .zip(&parts)
+                    .all(|(source, (data_type, expert))| {
+                        source.data_type() == *data_type
+                            && source.dimensions().split_first()
+                                == Some((&experts, expert.as_slice()))
+                    });
+            if !alike {
                 return Err(Error::invalid_argument(format!(
-                    "experts of `{name}` in [E, 2I, H] and [E, H, I]"
-                )));
-            };
-            if (d, h, h2, i, e) != (doubled, hidden, hidden, inner, experts)
-                || gate_up.data_type() != data_type
-                || down.data_type() != data_type
-            {
-                return Err(Error::invalid_argument(format!(
-                    "experts of `{name}` shaped and typed as the other cached layers'"
+                    "experts of `{name}` stored in the parts, shapes, and types of the other cached layers'"
                 )));
             }
 
@@ -202,8 +207,13 @@ impl ExpertCache {
 
         let most = counts.iter().copied().max().unwrap_or(0);
         let total = counts.iter().sum::<usize>();
-        let expert_bytes =
-            to_usize(doubled * hidden + hidden * inner, "expert size")? * data_type.size_bytes();
+        let expert_bytes = parts
+            .iter()
+            .map(|(data_type, expert)| {
+                Ok(to_usize(expert.iter().product::<i64>(), "expert size")?
+                    * data_type.size_bytes())
+            })
+            .sum::<Result<usize>>()?;
         let slots = (bytes / expert_bytes.max(1)).min(total);
         if slots < most {
             return Err(Error::invalid_argument(format!(
@@ -212,52 +222,50 @@ impl ExpertCache {
         }
 
         let count = to_i64(slots, "slot count")?;
-        let gate_up =
-            Tensor::zeroed_on(device, data_type, Shape::create([count, doubled, hidden])?)?;
-        let down = Tensor::zeroed_on(device, data_type, Shape::create([count, hidden, inner])?)?;
-        // A miss read from a file passes through a host buffer of one layer's experts, as they are stored, pinned for a CUDA device.
-        let stored = layers
-            .iter()
-            .flat_map(|(_, gate_up, down)| [gate_up, down])
-            .filter_map(|source| match source {
-                ExpertSource::File(files) => Some(files.stored),
-                ExpertSource::Host(_) => None,
-            })
-            .collect::<Vec<_>>();
-        let staging = if let Some(&stored_type) = stored.first() {
-            if stored.iter().any(|&other| other != stored_type) {
-                return Err(Error::invalid_argument(
-                    "experts in a checkpoint stored in one type",
-                ));
-            }
-
-            let most = to_i64(most, "expert count")?;
-            Some((
-                staging_tensor(device, stored_type, Shape::create([most, doubled, hidden])?)?,
-                staging_tensor(device, stored_type, Shape::create([most, hidden, inner])?)?,
-            ))
-        } else {
-            None
+        let most = to_i64(most, "expert count")?;
+        let rows = |count: i64, expert: &[i64]| {
+            Shape::create(iter::once(count).chain(expert.iter().copied()))
         };
+        let banks = parts
+            .iter()
+            .map(|(data_type, expert)| Tensor::zeroed_on(device, *data_type, rows(count, expert)?))
+            .collect::<Result<Vec<_>>>()?;
+        // A miss read from a file passes through a host buffer of one layer's experts of each part, as they are stored, pinned for a CUDA device.
+        let mut staging = Vec::with_capacity(parts.len());
+        for (index, (_, expert)) in parts.iter().enumerate() {
+            let stored = layers
+                .iter()
+                .filter_map(|(_, sources)| match &sources[index] {
+                    ExpertSource::File(files) => Some(files.stored),
+                    ExpertSource::Host(_) => None,
+                })
+                .collect::<Vec<_>>();
+            staging.push(match stored.first() {
+                Some(&stored_type) if stored.iter().all(|&other| other == stored_type) => {
+                    Some(staging_tensor(device, stored_type, rows(most, expert)?)?)
+                }
+                Some(_) => {
+                    return Err(Error::invalid_argument(
+                        "experts in a checkpoint stored in one type",
+                    ));
+                }
+                None => None,
+            });
+        }
 
         let mut cached = HashMap::new();
-        for (index, (name, gate_up, down)) in layers.into_iter().enumerate() {
-            // Each layer's host copy replaces the tensor it came from before the next is made, so host memory holds one extra layer at a time.
-            let (gate_up, down) = (host_copy(gate_up, device)?, host_copy(down, device)?);
-            cached.insert(
-                name,
-                CachedLayer {
-                    index,
-                    gate_up,
-                    down,
-                },
-            );
+        for (index, (name, sources)) in layers.into_iter().enumerate() {
+            // Each layer's host copies replace the tensors they came from before the next layer's are made, so host memory holds one extra layer at a time.
+            let parts = sources
+                .into_iter()
+                .map(|source| host_copy(source, device))
+                .collect::<Result<Vec<_>>>()?;
+            cached.insert(name, CachedLayer { index, parts });
         }
 
         Ok(Self {
             device,
-            gate_up,
-            down,
+            banks,
             staging,
             layers: cached,
             slots: Mutex::new(Slots {
@@ -296,7 +304,7 @@ impl ExpertCache {
         &self,
         layer: &str,
         experts: &Tensor,
-        run: impl FnOnce(&Tensor, &Tensor, &Tensor) -> Result<Tensor>,
+        run: impl FnOnce(&Tensor, &[Tensor]) -> Result<Tensor>,
     ) -> Result<Tensor> {
         let cached = self
             .layers
@@ -320,7 +328,7 @@ impl ExpertCache {
         self.fill(cached, &runs, &mut slots.statistics)?;
         let assigned = Tensor::from_vec(self.device, experts.shape().clone(), assigned)?;
         // The slots stay locked until the layer's work is enqueued, so no other call evicts them first.
-        let output = run(&assigned, &self.gate_up, &self.down);
+        let output = run(&assigned, &self.banks);
         drop(slots);
         output
     }
@@ -332,18 +340,6 @@ impl ExpertCache {
         statistics: &mut ExpertCacheStatistics,
     ) -> Result<()> {
         let index = |value: usize| to_i64(value, "expert index");
-        let banks = [
-            (
-                &self.gate_up,
-                &cached.gate_up,
-                self.staging.as_ref().map(|(gate_up, _)| gate_up),
-            ),
-            (
-                &self.down,
-                &cached.down,
-                self.staging.as_ref().map(|(_, down)| down),
-            ),
-        ];
         let mut staged = 0;
         let mut waited = false;
         for &Run {
@@ -352,7 +348,8 @@ impl ExpertCache {
             count,
         } in runs
         {
-            for (bank, source, staging) in banks {
+            for ((bank, source), staging) in self.banks.iter().zip(&cached.parts).zip(&self.staging)
+            {
                 let target = bank.narrow(0, index(slot)?, index(count)?)?;
                 let source = match (source, staging) {
                     (ExpertSource::Host(host), _) => {

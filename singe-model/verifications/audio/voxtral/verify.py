@@ -8,35 +8,18 @@ import torch
 from safetensors import safe_open
 from transformers import AutoProcessor, VoxtralForConditionalGeneration
 
-from support import Verification, find_snapshot
+from support import Verification, find_snapshot, round_weights
 
 DEVICE = "cpu"
 
-# The largest magnitude each format's rounded values take, and the input features a scale covers, or `None` for a row.
-FORMATS = {"fp8": (448.0, None), "int8": (127.0, None), "int4": (7.0, 128)}
 
-
-def round_decoder(model, quantize):
-    """Replaces each linear weight of the decoder's blocks by its rounding to `quantize`, dequantized, as `rounded_plan` in `quantization.rs` rounds it: each group's largest magnitude maps to the format's largest value, and integers round half to even."""
-    largest, group = FORMATS[quantize]
-    for name, module in model.named_modules():
-        if "language_model.layers." not in name or not isinstance(
-            module, torch.nn.Linear
-        ):
-            continue
-        weight = module.weight.data.float()
-        rows, columns = weight.shape
-        width = group or columns
-        groups = weight.reshape(rows, columns // width, width)
-        scale = groups.abs().amax(-1, keepdim=True).clamp(min=1e-30) / largest
-        scaled = groups / scale
-        if quantize == "fp8":
-            values = scaled.to(torch.float8_e4m3fn).float()
-        else:
-            values = scaled.round().clamp(-largest - 1, largest)
-        module.weight.data = (
-            (values * scale).reshape(rows, columns).to(module.weight.dtype)
-        )
+def decoder_linears(model):
+    """The linear weights of the decoder's blocks, which Singe's rounding rounds."""
+    return [
+        module.weight
+        for name, module in model.named_modules()
+        if "language_model.layers." in name and isinstance(module, torch.nn.Linear)
+    ]
 
 
 # How the snapshots name their tensors, by `VoxtralForConditionalGeneration`'s names.
@@ -78,7 +61,7 @@ def loaded(snapshot, dtype, quantize, stored_fp8=False):
         model.load_state_dict(dequantized_state(snapshot, dtype), strict=True)
     model = model.to(DEVICE).eval()
     if quantize is not None:
-        round_decoder(model, quantize)
+        round_weights(decoder_linears(model), quantize)
     return processor, model
 
 

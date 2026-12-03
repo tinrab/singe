@@ -1,6 +1,6 @@
 //! The mixture of experts of a Llama-family decoder layer, and the rules that import its experts.
 //!
-//! Singe packs a layer's experts as `feed_forward.experts.gate_up`, `[E, 2 · I, W]`, each expert's gate rows then its up rows, and `feed_forward.experts.down`, `[E, W, I]`.
+//! Singe packs a layer's experts as `feed_forward.experts.gate_up.weight`, `[E, 2 · I, W]`, each expert's gate rows then its up rows, and `feed_forward.experts.down.weight`, `[E, W, I]`, quantized as the layer's other linear weights are.
 
 use serde::{Deserialize, Serialize};
 use singe::{
@@ -58,8 +58,8 @@ pub fn mixture_of_experts(
     let mut feed_forward = schema.scope("feed_forward");
     let router = feed_forward.parameter("router.weight", [count, width])?;
     let gate_up =
-        feed_forward.split_parameter("experts.gate_up", [count, 2 * inner, width], 0, experts)?;
-    let down = feed_forward.split_parameter("experts.down", [count, width, inner], 0, experts)?;
+        feed_forward.expert_weight("experts.gate_up", [count, 2 * inner, width], experts)?;
+    let down = feed_forward.expert_weight("experts.down", [count, width, inner], experts)?;
     // A split shared expert's sum is reduced with the routed experts', in the layer's one all-reduce.
     let shared = feed_forward
         .gated_mlp("shared", [width, shared_inner, width], activation, false)?
@@ -119,7 +119,7 @@ pub fn expert_rules(model: &str, inner: i64) -> RuleSet {
     let piece = move |matched: &Matched<'_>, packed: &str, row: i64| {
         let expert = matched.number(1)?;
         Ok(vec![(
-            matched.target(&format!("blocks.*.feed_forward.experts.{packed}")),
+            matched.target(&format!("blocks.*.feed_forward.experts.{packed}.weight")),
             TensorSource::Pieces(vec![StatePiece {
                 name: matched.name.to_owned(),
                 origin: vec![expert, row, 0],
@@ -139,10 +139,10 @@ pub fn expert_rules(model: &str, inner: i64) -> RuleSet {
         })
         .rename(
             &format!("{experts}.gate_up_proj"),
-            "blocks.*.feed_forward.experts.gate_up",
+            "blocks.*.feed_forward.experts.gate_up.weight",
         )
         .rename(
             &format!("{experts}.down_proj"),
-            "blocks.*.feed_forward.experts.down",
+            "blocks.*.feed_forward.experts.down.weight",
         )
 }

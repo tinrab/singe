@@ -29,7 +29,7 @@ use singe::{
     DataType, Error as SingeError, Result as SingeResult, Shape, Tensor,
     backend::registry::GgmlFormat,
     graph::capture,
-    nn::{Checkpoint, Derivation, LoadPlan, TensorSource, checkpoint::gguf::GgmlType},
+    nn::{Checkpoint, Derivation, LoadPlan, StatePiece, TensorSource, checkpoint::gguf::GgmlType},
 };
 
 use crate::{
@@ -89,13 +89,13 @@ impl QuantizationScheme {
         }
     }
 
-    /// Returns the number of groups each output feature's `input` features split into.
+    /// Returns the number of groups each output feature's `input` features split into, one when they are fewer than a group.
     ///
     /// # Errors
     ///
     /// Returns an error if the group size does not divide `input`.
     pub fn groups(self, input: i64) -> SingeResult<i64> {
-        let group = self.group().unwrap_or(input);
+        let group = self.group().filter(|&group| group < input).unwrap_or(input);
         if group <= 0 || input % group != 0 {
             return Err(SingeError::invalid_argument(format!(
                 "quantization groups of {group} do not divide {input} input features"
@@ -195,14 +195,94 @@ pub(crate) fn rounded_plan(
         }
 
         let scale = format!("{layer}.weight_scale");
-        let name = stored(&mut plan, &target)?;
+        let weight = match plan.remove(&target) {
+            Some(TensorSource::Stored(name)) => {
+                Derivation::new(vec![name], |inputs| Ok(inputs[0].clone()))
+            }
+            Some(TensorSource::Pieces(pieces)) => {
+                let (names, experts) = expert_rows(&target, pieces)?;
+                Derivation::new(names, move |inputs| assembled(inputs, &experts))
+            }
+            Some(TensorSource::Derived(derivation)) => derivation,
+            None => return Err(Error::invalid(format!("quantized tensor `{target}`"))),
+        };
         plan.insert(
             target.clone(),
-            derived(name.clone(), move |weight| rounded(weight, scheme)),
+            TensorSource::Derived(
+                weight
+                    .clone()
+                    .then(move |weight| by_rows(&weight, |rows| rounded(rows, scheme))),
+            ),
         )?;
-        plan.insert(scale, derived(name, move |weight| scales(weight, scheme)))?;
+        plan.insert(
+            scale,
+            TensorSource::Derived(
+                weight.then(move |weight| by_rows(&weight, |rows| scales(rows, scheme))),
+            ),
+        )?;
     }
     Ok(plan)
+}
+
+fn assembled(inputs: &[Tensor], experts: &[Vec<usize>]) -> SingeResult<Tensor> {
+    let experts = experts
+        .iter()
+        .map(|pieces| {
+            let rows = pieces
+                .iter()
+                .map(|&piece| {
+                    let piece = &inputs[piece];
+                    match piece.shape().dimensions() {
+                        &[1, rows, columns] => piece.reshape([rows, columns]),
+                        _ => Ok(piece.clone()),
+                    }
+                })
+                .collect::<SingeResult<Vec<_>>>()?;
+            Tensor::concat(&rows, 0)
+        })
+        .collect::<SingeResult<Vec<_>>>()?;
+    Tensor::stack(&experts, 0)
+}
+
+fn expert_rows(target: &str, pieces: Vec<StatePiece>) -> Result<(Vec<String>, Vec<Vec<usize>>)> {
+    let mut placed = BTreeMap::<i64, Vec<(i64, usize)>>::new();
+    for (index, piece) in pieces.iter().enumerate() {
+        let &[expert, row, 0] = piece.origin.as_slice() else {
+            return Err(Error::unsupported(format!(
+                "rounding `{target}` from pieces other than whole rows of an expert"
+            )));
+        };
+        placed.entry(expert).or_default().push((row, index));
+    }
+
+    let mut experts = Vec::with_capacity(placed.len());
+    for (position, (expert, mut rows)) in placed.into_iter().enumerate() {
+        if usize::try_from(expert).ok() != Some(position) {
+            return Err(Error::unsupported(format!(
+                "rounding `{target}` without expert {position}"
+            )));
+        }
+
+        rows.sort_unstable();
+        experts.push(rows.into_iter().map(|(_, index)| index).collect());
+    }
+
+    let names = pieces.into_iter().map(|piece| piece.name).collect();
+    Ok((names, experts))
+}
+
+fn by_rows(weight: &Tensor, round: impl Fn(&Tensor) -> SingeResult<Tensor>) -> SingeResult<Tensor> {
+    let dimensions = weight.shape().dimensions();
+    let Some((&columns, leading)) = dimensions.split_last() else {
+        return Err(SingeError::invalid_argument("rounding a scalar weight"));
+    };
+    if leading.len() <= 1 {
+        return round(weight);
+    }
+
+    let result = round(&weight.reshape([leading.iter().product(), columns])?)?;
+    let width = result.shape().dimensions().last().copied().unwrap_or(1);
+    result.reshape(leading.iter().copied().chain([width]).collect::<Vec<_>>())
 }
 
 fn largest(scheme: QuantizationScheme) -> SingeResult<f64> {

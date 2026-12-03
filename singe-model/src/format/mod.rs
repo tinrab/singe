@@ -32,9 +32,11 @@ use crate::{
     utility::to_usize,
 };
 
-const EXPERTS_GATE_UP: &str = ".experts.gate_up";
+const EXPERTS_GATE_UP: &str = ".experts.gate_up.";
 
-const EXPERTS_DOWN: &str = ".experts.down";
+const EXPERTS_DOWN: &str = ".experts.down.";
+
+const EXPERT_PARTS: &[&str] = &["weight", "weight_scale", "weight_zero_point"];
 
 /// Returns the safetensors files a snapshot stores its checkpoint in under `stem`: the shards `{stem}.safetensors.index.json` names, or else `{stem}.safetensors`.
 /// When only `{stem}.fp16.safetensors` exists, returns that file.
@@ -377,7 +379,7 @@ impl<'a> Loader<'a> {
 }
 
 fn is_expert(name: &str) -> bool {
-    name.ends_with(EXPERTS_GATE_UP) || name.ends_with(EXPERTS_DOWN)
+    name.contains(EXPERTS_GATE_UP) || name.contains(EXPERTS_DOWN)
 }
 
 fn experts_on_host(name: &str) -> Option<Device> {
@@ -410,7 +412,7 @@ fn expert_files(
             Some(TensorSource::Pieces(pieces)) => expert_pieces(checkpoint, &target, pieces)?,
             _ => {
                 return Err(Error::unsupported(format!(
-                    "reading `{target}` from the checkpoint, which derives it from what it stores"
+                    "keeping `{target}` in the checkpoint's files, which derives it from what it stores"
                 )));
             }
         };
@@ -490,8 +492,20 @@ fn cache_experts(
     let mut layers = state
         .bindings()
         .filter_map(|(binding, _)| {
-            let layer = binding.name().strip_suffix(EXPERTS_GATE_UP)?;
-            Some((binding.name().to_owned(), format!("{layer}{EXPERTS_DOWN}")))
+            let layer = binding
+                .name()
+                .strip_suffix(&format!("{EXPERTS_GATE_UP}weight"))?;
+            // A layer's experts are banked part by part, in the order `ExpertWeight::keys` gives them: each projection's values, scale, and zero point.
+            let parts = [EXPERTS_GATE_UP, EXPERTS_DOWN]
+                .into_iter()
+                .flat_map(|projection| {
+                    EXPERT_PARTS
+                        .iter()
+                        .map(move |part| format!("{layer}{projection}{part}"))
+                })
+                .filter(|name| state.named_tensor(name).is_some())
+                .collect::<Vec<_>>();
+            Some((binding.name().to_owned(), parts))
         })
         .collect::<Vec<_>>();
     if layers.is_empty() {
@@ -501,7 +515,7 @@ fn cache_experts(
     layers.sort();
     let names = layers
         .iter()
-        .flat_map(|(gate_up, down)| [gate_up.clone(), down.clone()])
+        .flat_map(|(_, parts)| parts.iter().cloned())
         .collect::<Vec<_>>();
     let (state, mut tensors) = state.without(&names)?;
     let mut source = |name: &str| -> Result<ExpertSource> {
@@ -519,7 +533,13 @@ fn cache_experts(
     };
     let layers = layers
         .iter()
-        .map(|(gate_up, down)| Ok((gate_up.clone(), source(gate_up)?, source(down)?)))
+        .map(|(layer, parts)| {
+            let parts = parts
+                .iter()
+                .map(|part| source(part))
+                .collect::<Result<Vec<_>>>()?;
+            Ok((layer.clone(), parts))
+        })
         .collect::<Result<Vec<_>>>()?;
     let cache = ExpertCache::create(state.device()?, layers, bytes)?;
     Ok(state.with_expert_cache(cache))

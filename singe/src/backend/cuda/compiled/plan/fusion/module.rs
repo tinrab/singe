@@ -11,7 +11,10 @@ use crate::{
     backend::{
         cuda::{
             compiled::plan::{
-                fusion::Planner,
+                fusion::{
+                    Planner,
+                    weight::{DequantizedWeight, grouped_weights},
+                },
                 lowering::{CudaGraphProvider, ModuleKernel},
             },
             tuning::{TunedChoice, TunedWay, TuningRecordSet, fused_attention_key, group_key},
@@ -29,6 +32,7 @@ use crate::{
 pub enum ModuleKind {
     RotaryCacheWrite(RotaryCacheWrite),
     RotaryAttention(RotaryAttention),
+    DequantizedGroupedMatMul(DequantizedGroupedMatMul),
 }
 
 impl ModuleKind {
@@ -37,6 +41,7 @@ impl ModuleKind {
         match self {
             Self::RotaryCacheWrite(_) => "rotary cache write",
             Self::RotaryAttention(_) => "rotary attention",
+            Self::DequantizedGroupedMatMul(_) => "dequantized grouped matmul",
         }
     }
 }
@@ -72,6 +77,12 @@ pub struct RotaryAttention {
     pub attention: ValueId,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DequantizedGroupedMatMul {
+    pub matmul: ValueId,
+    pub weight: DequantizedWeight,
+}
+
 // A module the recognizer found: its members and its kernel.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RecognizedModule {
@@ -100,6 +111,7 @@ impl<S: BuildHasher, T: BuildHasher> Planner<'_, S, T> {
         execution_order: &[ValueId],
         records: Option<&TuningRecordSet>,
     ) -> Result<Vec<RecognizedModule>> {
+        let mut modules = self.dequantized_grouped(execution_order, records)?;
         let fused_attention = records.is_some_and(|records| {
             records.get(&fused_attention_key(self.ir)) == Some(TunedChoice::FusedAttention)
         }) && self
@@ -110,7 +122,7 @@ impl<S: BuildHasher, T: BuildHasher> Planner<'_, S, T> {
                 .lowering_plan
                 .allows_module(ModuleKernel::RotaryCacheWrite)
         {
-            return Ok(Vec::new());
+            return Ok(modules);
         }
 
         let mut rotations = Vec::new();
@@ -128,7 +140,6 @@ impl<S: BuildHasher, T: BuildHasher> Planner<'_, S, T> {
             }
         }
 
-        let mut modules = Vec::new();
         let mut claimed = HashSet::new();
         if fused_attention {
             for &id in execution_order {
@@ -236,6 +247,49 @@ impl<S: BuildHasher, T: BuildHasher> Planner<'_, S, T> {
 
             claimed.extend(module.members.iter().copied());
             modules.push(module);
+        }
+        Ok(modules)
+    }
+
+    fn dequantized_grouped(
+        &self,
+        execution_order: &[ValueId],
+        records: Option<&TuningRecordSet>,
+    ) -> Result<Vec<RecognizedModule>> {
+        if !self
+            .lowering_plan
+            .allows_module(ModuleKernel::DequantizedGroupedMatMul)
+        {
+            return Ok(Vec::new());
+        }
+
+        let mut modules = Vec::new();
+        for (matmul, weight) in
+            grouped_weights(self.ir, execution_order, self.users, self.graph_outputs)?
+        {
+            if !self
+                .lowering_plan
+                .should_try_provider(matmul, CudaGraphProvider::Kernel)
+            {
+                continue;
+            }
+
+            let members = weight.members_with(matmul).into_iter().collect();
+            if let Some(records) = records {
+                let key = group_key(self.ir, &self.in_order(&members))?;
+                if records.get(&key) == Some(TunedChoice::Way(TunedWay::Separate)) {
+                    records.note_used();
+                    continue;
+                }
+            }
+
+            modules.push(RecognizedModule {
+                members,
+                kind: ModuleKind::DequantizedGroupedMatMul(DequantizedGroupedMatMul {
+                    matmul,
+                    weight,
+                }),
+            });
         }
         Ok(modules)
     }

@@ -35,7 +35,8 @@ pub use self::{
     },
     embedding::{Embedding, PatchTokens, TokenEmbeddings, VocabularyPart},
     feed_forward::{
-        DecoderFeedForward, ExpertPart, GatedMlp, MixtureOfExperts, Mlp, MoeLayers, MoeRouting,
+        DecoderFeedForward, ExpertPart, ExpertWeight, GatedMlp, MixtureOfExperts, Mlp, MoeLayers,
+        MoeRouting,
     },
     heads::{Pooling, PoolingInput, PoolingMode},
     linear::{

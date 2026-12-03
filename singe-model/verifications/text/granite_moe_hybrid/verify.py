@@ -6,6 +6,10 @@ verification = Verification(__file__)
 verification.check("prompt", text_generation)
 verification.check("long", text_generation)
 verification.check("experts", text_generation)
+verification.check(
+    "experts-fp8",
+    lambda snapshot, dtype: text_generation(snapshot, dtype, quantize="fp8"),
+)
 # granite-4.0-h-tiny's 13 GiB of BF16 weights do not fit on the GPU, so the reference generates on the host.
 verification.check(
     "tiny", lambda snapshot, dtype: text_generation(snapshot, dtype, device="cpu")

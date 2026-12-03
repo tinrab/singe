@@ -6,4 +6,8 @@ from support import Verification, text_generation
 verification = Verification(__file__)
 verification.check("prompt", text_generation)
 verification.check("story", text_generation)
+verification.check(
+    "story-int8",
+    lambda snapshot, dtype: text_generation(snapshot, dtype, quantize="int8"),
+)
 verification.finish()

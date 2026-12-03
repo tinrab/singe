@@ -112,11 +112,11 @@ pub(crate) fn rules(residual_scale: f32, experts: bool) -> RuleSet {
         )
         .rename(
             &format!("{moe}.input_linear.weight"),
-            "blocks.*.feed_forward.experts.gate_up",
+            "blocks.*.feed_forward.experts.gate_up.weight",
         )
         .rename(
             &format!("{moe}.output_linear.weight"),
-            "blocks.*.feed_forward.experts.down",
+            "blocks.*.feed_forward.experts.down.weight",
         )
         .then(rename_scaled(
             &format!("{layers}.self_attn.o_proj.weight"),

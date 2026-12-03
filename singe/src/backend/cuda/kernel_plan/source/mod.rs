@@ -61,6 +61,7 @@ pub use self::{
         cudnn_paging, plan_cudnn_paging_indices, plan_cudnn_paging_results,
         plan_cudnn_query_lengths,
     },
+    grouped::{DecodedWeights, GroupedWeights},
     paged_attention::QueryRotation,
     parameters::{KernelParameters, SplitParameters, has_tcgen05, parameter_key},
     rotary_cache::{RotaryCacheInputs, RotationNorm},
@@ -319,16 +320,10 @@ impl KernelPlanner {
                         .collect(),
                 ))
             }
-            (Operation::GroupedMatMul, [input, ..])
+            (Operation::GroupedMatMul, [input, weights, offsets])
                 if parameters::half_precision(input.data_type) =>
             {
-                Some((
-                    parameter_key("grouped_matmul", inputs, ""),
-                    self.grouped_candidates()
-                        .into_iter()
-                        .map(KernelParameters::Grouped)
-                        .collect(),
-                ))
+                Some(self.grouped_parameters(input, &GroupedWeights::Plain(weights), offsets))
             }
             _ => None,
         }
@@ -374,7 +369,7 @@ impl KernelPlanner {
         }
 
         if let (Operation::GroupedMatMul, [input, weights, offsets]) = (operation, inputs) {
-            return self.grouped_matmul(input, weights, offsets);
+            return self.grouped_matmul(input, &GroupedWeights::Plain(weights), offsets);
         }
 
         if let (Operation::MatMul, [lhs, rhs]) = (operation, inputs) {

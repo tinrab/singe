@@ -741,6 +741,12 @@ impl Derivation {
             derive: Arc::new(derive),
         }
     }
+
+    #[must_use]
+    pub fn then(self, next: impl Fn(Tensor) -> Result<Tensor> + Send + Sync + 'static) -> Self {
+        let derive = self.derive;
+        Self::new(self.inputs, move |inputs| next(derive(inputs)?))
+    }
 }
 
 impl Debug for Derivation {

@@ -19,7 +19,10 @@ use std::{
 
 use self::weight::{dequantized_weights, generated};
 pub use self::{
-    module::{ModuleKind, RecognizedModule, RotaryAttention, RotaryCacheWrite, Rotation},
+    module::{
+        DequantizedGroupedMatMul, ModuleKind, RecognizedModule, RotaryAttention, RotaryCacheWrite,
+        Rotation,
+    },
     weight::{DequantizedWeight, WeightDecoding, fusible_weights},
 };
 use crate::{
