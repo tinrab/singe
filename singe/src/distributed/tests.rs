@@ -44,6 +44,7 @@ fn check_collectives(devices: &[Device]) {
                     tensor.all_reduce(id)?,
                     tensor.all_gather(id, -1)?,
                     tensor.broadcast(id, last)?,
+                    tensor.all_gather(id, 0)?.reduce_scatter(id, 0)?,
                 ])
             };
             // The capture runs the collectives eagerly, and the compiled graph replays them with inputs scaled by the other scales.
@@ -70,6 +71,7 @@ fn check_collectives(devices: &[Device]) {
         })
         .unwrap();
     let ranks = (0..devices.len()).map(value).collect::<Vec<_>>();
+    let ranks_count = f32::from(u8::try_from(devices.len()).unwrap());
     let gathered_width = 2 * i64::try_from(devices.len()).unwrap();
     for (index, runs) in results.into_iter().enumerate() {
         for (run, &scale) in runs.iter().zip(SCALES) {
@@ -90,6 +92,7 @@ fn check_collectives(devices: &[Device]) {
                     scaled(&[row.clone(), row].concat()),
                 ),
                 (vec![2, 2], scaled(&[value(last); 4])),
+                (vec![2, 2], scaled(&[ranks_count * value(index); 4])),
             ];
             assert_eq!(run, &expected, "rank {index}, inputs scaled by {scale}");
         }

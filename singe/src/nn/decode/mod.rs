@@ -12,7 +12,10 @@ pub use self::{
         SourceCache, SourceCacheSpec, SourcedCache, SourcedCacheSpec, StateCache, StateCacheSpec,
         caches_from_inputs, named_cache_inputs,
     },
-    step::{DecodeStep, PACKED_ORDER, PageLayout, PageTable, PlannedStep, context_tokens},
+    step::{
+        ContextRows, ContextSplit, ContextStep, DecodeStep, PACKED_ORDER, PageLayout, PageTable,
+        PlannedStep, context_tokens,
+    },
 };
 use crate::{
     data_type::DataType,

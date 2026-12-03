@@ -44,6 +44,7 @@ fn provider_lowering(operation: Operation) -> Option<ProviderLowering> {
         Operation::Rfft | Operation::Irfft => lower_fft,
         Operation::AllReduce
         | Operation::AllGather
+        | Operation::ReduceScatter
         | Operation::Broadcast
         | Operation::Send
         | Operation::Receive => lower_collective,

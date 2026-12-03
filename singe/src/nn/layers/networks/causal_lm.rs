@@ -206,9 +206,8 @@ where
     ) -> Result<Tensor> {
         let hidden = self.run_blocks(step, hidden, angles, caches, state)?;
         match &self.parts.output {
-            StageOutput::Head(LogitHead { norm, head }) => hidden
-                .apply(norm, state)?
-                .index_select(0, step.last_rows())?
+            StageOutput::Head(LogitHead { norm, head }) => step
+                .last_hidden(&hidden.apply(norm, state)?)?
                 .apply(head, state)
                 .and_then(|logits| self.scale_logits(logits)),
             StageOutput::Sent(link) => link.send(&hidden),

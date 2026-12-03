@@ -62,8 +62,7 @@ impl CompiledStepCache {
             capture_step(
                 &real.to(Device::Meta, None)?,
                 &layer.tables(data_type, Device::Meta, pages.capacity())?,
-                &DecodeStep::meta(tokens, sequences, pages.table_length()?)?
-                    .with_context(pages.context()),
+                &DecodeStep::meta(tokens, sequences, pages.table_length()?, pages.context())?,
                 meta,
                 extra,
                 forward,
@@ -87,11 +86,11 @@ impl CompiledStepCache {
         extra: impl FnOnce(usize) -> Result<Vec<(String, Tensor)>>,
         written: impl FnOnce(&DecodeStep) -> Result<()>,
     ) -> Result<Vec<Tensor>> {
-        let total = PageTable::step_tokens(tokens);
+        let total = pages.step_rows(tokens)?;
         let largest = self.largest().unwrap_or(0);
         let (&size, executor) = self.executors.range_mut(total..).next().ok_or_else(|| {
             Error::invalid_argument(format!(
-                "a decode step of {total} tokens is larger than the largest compiled step, of {largest}"
+                "a decode step of {total} rows is larger than the largest compiled step, of {largest}"
             ))
         })?;
         let planned = pages.step_padded(device, tokens, size)?;

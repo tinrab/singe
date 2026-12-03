@@ -91,6 +91,12 @@ fn build_collective_graph(
                 count: collective.ranks,
             }),
         ),
+        (Operation::ReduceScatter, OperationAttributes::Collective(collective)) => (
+            collective.group,
+            Call::Collective(Collective::ReduceScatter {
+                count: collective.ranks,
+            }),
+        ),
         (Operation::Broadcast, OperationAttributes::Collective(collective)) => (
             collective.group,
             Call::Collective(Collective::Broadcast {

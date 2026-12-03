@@ -609,6 +609,7 @@ pub fn register_kernels(builder: &mut RegistryBuilder) {
             distributed::all_reduce as fn(CollectiveAttributes, &Tensor) -> Result<Tensor>,
         ),
         (Operation::AllGather, distributed::all_gather),
+        (Operation::ReduceScatter, distributed::reduce_scatter),
         (Operation::Broadcast, distributed::broadcast),
         (Operation::Send, distributed::send),
     ] {

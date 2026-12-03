@@ -30,6 +30,7 @@ use crate::{
 pub(crate) enum Collective {
     AllReduce,
     AllGather { count: usize },
+    ReduceScatter { count: usize },
     Broadcast { root: i32 },
 }
 
@@ -51,6 +52,9 @@ pub(crate) fn run(
             checked_mul(input.element_count(), count, "gathered elements")?,
             "gathered elements",
         )?])?,
+        Collective::ReduceScatter { count } => {
+            Shape::create([to_i64(input.element_count() / count, "scattered elements")?])?
+        }
         Collective::AllReduce | Collective::Broadcast { .. } => input.shape().clone(),
     };
     let output = Tensor::zeroed_on(input.device(), input.data_type(), shape)?;
@@ -161,6 +165,13 @@ fn enqueue<T: DataTypeLike>(
                 Collective::AllGather { .. } => {
                     communicator.all_gather_async(send, recv, &options, raw)
                 }
+                Collective::ReduceScatter { .. } => communicator.reduce_scatter_async(
+                    send,
+                    recv,
+                    ReductionOperator::Sum,
+                    &options,
+                    raw,
+                ),
                 Collective::Broadcast { root } => {
                     communicator.broadcast_async(send, recv, root, &options, raw)
                 }
@@ -220,6 +231,14 @@ fn capture_typed<T: DataTypeLike>(
                 &options,
                 stream,
             )?,
+            Call::Collective(Collective::ReduceScatter { .. }) => communicator
+                .reduce_scatter_async(
+                    graph_input::<T>(input)?,
+                    graph_output::<T>(output)?,
+                    ReductionOperator::Sum,
+                    &options,
+                    stream,
+                )?,
             Call::Collective(Collective::Broadcast { root }) => communicator.broadcast_async(
                 graph_input::<T>(input)?,
                 graph_output::<T>(output)?,

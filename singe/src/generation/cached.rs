@@ -14,8 +14,9 @@ use crate::{
     },
     graph::{Graph, GraphExecutor, GraphPrepareOptions, SharedArena},
     nn::{
-        CacheSize, DecodeCache, DecodeStep, DecoderModel, Model, ModelState, PageLayout, PageTable,
-        TensorGroup, caches_from_inputs, context_tokens, named_cache_inputs,
+        CacheSize, ContextRows, ContextSplit, DecodeCache, DecodeStep, DecoderModel, Model,
+        ModelState, PageLayout, PageTable, TensorGroup, caches_from_inputs, context_tokens,
+        named_cache_inputs,
     },
     shape::Shape,
     tensor::{DrawSource, Tensor},
@@ -89,7 +90,7 @@ pub struct DecoderOptions {
     // Whether sequences that start with the same tokens share their cache pages, where every cache allows it.
     pub shared_prefixes: bool,
     // The rank this decoder runs on when its group splits each sequence's cache by tokens, so its caches hold about `1 / N` of every sequence.
-    pub context: Option<Rank>,
+    pub context: Option<ContextSplit>,
 }
 
 impl DecoderOptions {
@@ -141,9 +142,13 @@ impl DecoderOptions {
     }
 
     // Caches only `rank`'s share of each sequence's tokens, as `PageTable::with_context` describes; `cache_tokens` and `cache_bytes` then count the rank's tokens.
+    // The rank runs only the tokens it caches, unless `fitted` finds a layer whose state follows every token.
     #[must_use]
     pub const fn with_context(mut self, rank: Rank) -> Self {
-        self.context = Some(rank);
+        self.context = Some(ContextSplit {
+            rank,
+            rows: ContextRows::Own,
+        });
         self
     }
 
@@ -155,8 +160,8 @@ impl DecoderOptions {
 
     // Returns the most tokens of one sequence this decoder's caches hold.
     fn cached_capacity(&self) -> Result<i64> {
-        self.context.map_or(Ok(self.capacity), |rank| {
-            context_tokens(self.capacity, rank)
+        self.context.map_or(Ok(self.capacity), |split| {
+            context_tokens(self.capacity, split.rank)
         })
     }
 
@@ -183,8 +188,8 @@ impl DecoderOptions {
             )?,
             None => PageTable::create(self.sequences, self.capacity, self.page_size)?,
         };
-        if let Some(rank) = self.context {
-            table = table.with_context(rank);
+        if let Some(split) = self.context {
+            table = table.with_context(split);
         }
         table.with_padding(self.chunk_sizes().last().copied().unwrap_or(0))
     }
@@ -195,11 +200,19 @@ impl DecoderOptions {
             model
                 .layer()
                 .caches(data_type, Device::Meta, self.page_table()?.cache_size()?)?;
+        let attention_only = caches.iter().all(DecodeCache::shares_pages);
         // A rank of a context split holds every `N`th token of a sequence, so its pages hold no run of a prompt's tokens another sequence could share.
+        // A recurrent layer's state follows every token in turn, so a model with one runs every token on every rank.
         let options = Self {
-            shared_prefixes: self.shared_prefixes
-                && self.context.is_none()
-                && caches.iter().all(DecodeCache::shares_pages),
+            shared_prefixes: self.shared_prefixes && self.context.is_none() && attention_only,
+            context: self.context.map(|split| ContextSplit {
+                rows: if attention_only {
+                    ContextRows::Own
+                } else {
+                    ContextRows::Every
+                },
+                ..split
+            }),
             ..self
         };
         let Some(budget) = self.cache_bytes else {
@@ -399,7 +412,7 @@ impl<L: DecoderModel> CachedDecoder<L> {
 
     // Compiles the step a step of `tokens` runs, the smallest of the planned sizes that holds it, if it is not yet compiled.
     fn compile_for(&mut self, tokens: &[&[i64]]) -> Result<()> {
-        let (total, sequences) = (PageTable::step_tokens(tokens), self.pages.sequences());
+        let (total, sequences) = (self.pages.step_rows(tokens)?, self.pages.sequences());
         let needed = iter::once(0)
             .chain(self.chunks.iter().copied())
             .find(|&chunk| chunk + sequences >= total);
@@ -705,7 +718,12 @@ impl<L: DecoderModel> Decoder for CachedDecoder<L> {
         let (steps, _) = self.compiled.as_ref()?;
         let sequences = self.pages.sequences();
         let compiled = steps.largest().map(|tokens| tokens - sequences);
-        compiled.max(self.chunks.last().copied())
+        let rows = compiled.max(self.chunks.last().copied())?;
+        // A rank that runs its own rows runs at most `⌈t / N⌉` of a sequence's `t` tokens, so a step of `N` times as many extra tokens fits the rows it compiled.
+        match self.pages.context() {
+            Some(split) if split.rows == ContextRows::Own => rows.checked_mul(split.rank.count),
+            _ => Some(rows),
+        }
     }
 
     fn compile_steps(&mut self) -> Result<()> {

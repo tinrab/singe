@@ -558,7 +558,7 @@ mod tests {
 
     #[test]
     fn test_the_loop_packs_a_step_as_decode_step_unpacks_it() {
-        let step = DecodeStep::meta(2, 1, 4).unwrap();
+        let step = DecodeStep::meta(2, 1, 4, None).unwrap();
         let names = step
             .named_tensors()
             .into_iter()

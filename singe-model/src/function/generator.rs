@@ -132,7 +132,7 @@ impl Decoder for ProgramDecoder {
     }
 
     fn step(&mut self, tokens: &[&[i64]], previous: Option<&Tensor>) -> singe::Result<Tensor> {
-        let total = PageTable::step_tokens(tokens);
+        let total = self.pages.step_rows(tokens)?;
         let step = self
             .steps
             .iter()

@@ -150,7 +150,7 @@ impl GroupedQueryAttention {
         let key = rotate(key)?;
         input.cache.write(input.step, &key, &value)?;
         let attended = match input.step.context() {
-            Some(rank) => context::attend(input, rank, &query, &key, &value, bias, self.options)?,
+            Some(context) => context::attend(input, context, &query, bias, self.options)?,
             None => {
                 query
                     .paged_attention(

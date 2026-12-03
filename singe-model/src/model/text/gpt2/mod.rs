@@ -186,9 +186,8 @@ impl DecoderModel for Gpt2Layers {
             )?;
         }
         match &self.output {
-            StageOutput::Head(LogitHead { norm, head }) => hidden
-                .apply(norm, state)?
-                .index_select(0, step.last_rows())?
+            StageOutput::Head(LogitHead { norm, head }) => step
+                .last_hidden(&hidden.apply(norm, state)?)?
                 .apply(head, state),
             StageOutput::Sent(link) => link.send(&hidden),
         }

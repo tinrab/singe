@@ -544,6 +544,28 @@ impl Tensor {
         gathered.movedim(0, axis)?.flatten(axis, axis + 1)
     }
 
+    pub fn reduce_scatter(&self, group: GroupId, dim: i64) -> Result<Self> {
+        let attributes = attributes(group, 0)?;
+        let axis = normalize_dim_usize(dim, self.shape().rank())?;
+        let ranks = to_i64(attributes.ranks, "ranks")?;
+        let mut dimensions = self.shape().dimensions().to_vec();
+        let length = dimensions[axis];
+        if length % ranks != 0 {
+            return Err(Error::invalid_argument(format!(
+                "a reduce-scatter of {length} rows over {ranks} ranks"
+            )));
+        }
+
+        dimensions[axis] = length / ranks;
+        dimensions.insert(axis, ranks);
+        // The ranks' parts move to a leading axis, which the reduce-scatter takes one row of.
+        let parts = self
+            .reshape(dimensions)?
+            .movedim(to_i64(axis, "scattered axis")?, 0)?
+            .contiguous()?;
+        call_one(Operation::ReduceScatter, attributes.into(), &[&parts])
+    }
+
     pub fn broadcast(&self, group: GroupId, root: usize) -> Result<Self> {
         let attributes = attributes(group, root)?;
         if root >= attributes.ranks {
@@ -605,6 +627,22 @@ pub(crate) fn all_gather(attributes: CollectiveAttributes, input: &Tensor) -> Re
             let mut dimensions = vec![to_i64(count, "ranks")?];
             dimensions.extend_from_slice(input.shape().dimensions());
             gathered.reshape(dimensions)
+        }
+    }
+}
+
+pub(crate) fn reduce_scatter(attributes: CollectiveAttributes, input: &Tensor) -> Result<Tensor> {
+    let member = member(attributes.group, input.device())?;
+    match &member.backend {
+        Backend::Host(host) => host
+            .all_reduce(member.rank.index, input)?
+            .select(0, to_i64(member.rank.index, "rank")?)?
+            .contiguous(),
+        #[cfg(feature = "cuda")]
+        Backend::Nccl(rank) => {
+            let count = member.rank.count;
+            let scattered = rank.run(Collective::ReduceScatter { count }, input)?;
+            scattered.reshape(input.shape().dimensions()[1..].to_vec())
         }
     }
 }
