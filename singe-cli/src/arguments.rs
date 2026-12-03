@@ -73,6 +73,8 @@ pub enum SplitChoice {
     Model,
     /// A range of the model's layers on each device, which passes its hidden state to the next.
     Layers,
+    /// The whole model on each device, and each sequence's attention cache dealt out a token to each device in turn.
+    Context,
 }
 
 impl SplitChoice {
@@ -80,6 +82,7 @@ impl SplitChoice {
         match self {
             Self::Model => Split::Model,
             Self::Layers => Split::Layers,
+            Self::Context => Split::Context,
         }
     }
 }

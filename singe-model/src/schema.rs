@@ -110,6 +110,7 @@ impl Schema<'_> {
         let (rank, stage) = match split {
             Split::Model => (rank, None),
             Split::Layers => (None, rank),
+            Split::Context => (None, None),
         };
         let mut builder = StateBuilder::new();
         let layer = build(&mut Schema {

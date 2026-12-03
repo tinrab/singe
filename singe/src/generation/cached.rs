@@ -5,6 +5,7 @@ use crate::graph::GraphCudaOptions;
 use crate::{
     data_type::DataType,
     device::Device,
+    distributed::Rank,
     error::{Error, Result},
     generation::{
         Choice, Decoder, GenerationOptions, choose,
@@ -14,7 +15,7 @@ use crate::{
     graph::{Graph, GraphExecutor, GraphPrepareOptions, SharedArena},
     nn::{
         CacheSize, DecodeCache, DecodeStep, DecoderModel, Model, ModelState, PageLayout, PageTable,
-        TensorGroup, caches_from_inputs, named_cache_inputs,
+        TensorGroup, caches_from_inputs, context_tokens, named_cache_inputs,
     },
     shape::Shape,
     tensor::{DrawSource, Tensor},
@@ -87,6 +88,8 @@ pub struct DecoderOptions {
     pub prompt_chunks: PromptChunking,
     // Whether sequences that start with the same tokens share their cache pages, where every cache allows it.
     pub shared_prefixes: bool,
+    // The rank this decoder runs on when its group splits each sequence's cache by tokens, so its caches hold about `1 / N` of every sequence.
+    pub context: Option<Rank>,
 }
 
 impl DecoderOptions {
@@ -100,6 +103,7 @@ impl DecoderOptions {
             cache_bytes: None,
             prompt_chunks: PromptChunking::STANDARD,
             shared_prefixes: false,
+            context: None,
         }
     }
 
@@ -136,15 +140,41 @@ impl DecoderOptions {
         self
     }
 
+    // Caches only `rank`'s share of each sequence's tokens, as `PageTable::with_context` describes; `cache_tokens` and `cache_bytes` then count the rank's tokens.
+    #[must_use]
+    pub const fn with_context(mut self, rank: Rank) -> Self {
+        self.context = Some(rank);
+        self
+    }
+
     // Returns the extra tokens of each prompt step a compiled decoder compiles, smallest first.
     #[must_use]
     pub fn chunk_sizes(&self) -> Vec<usize> {
         self.prompt_chunks.sizes(self.capacity)
     }
 
+    // Returns the most tokens of one sequence this decoder's caches hold.
+    fn cached_capacity(&self) -> Result<i64> {
+        self.context.map_or(Ok(self.capacity), |rank| {
+            context_tokens(self.capacity, rank)
+        })
+    }
+
     // Plans the pages of a decoder with these options, with room in each step's page table to pad it up to the largest prompt step.
     pub fn page_table(&self) -> Result<PageTable> {
-        let table = match self.cache_tokens {
+        let cache_tokens = match (self.cache_tokens, self.context) {
+            (None, Some(_)) => {
+                // Every sequence may end part way into a page of its own.
+                let pages = (self.cached_capacity()? - 1) / self.page_size + 1;
+                Some(
+                    to_i64(self.sequences, "sequences")?
+                        .checked_mul(pages * self.page_size)
+                        .ok_or_else(|| Error::out_of_range("page table size"))?,
+                )
+            }
+            (cache_tokens, _) => cache_tokens,
+        };
+        let mut table = match cache_tokens {
             Some(cache_tokens) => PageTable::create_shared(
                 self.sequences,
                 self.capacity,
@@ -153,6 +183,9 @@ impl DecoderOptions {
             )?,
             None => PageTable::create(self.sequences, self.capacity, self.page_size)?,
         };
+        if let Some(rank) = self.context {
+            table = table.with_context(rank);
+        }
         table.with_padding(self.chunk_sizes().last().copied().unwrap_or(0))
     }
 
@@ -162,8 +195,11 @@ impl DecoderOptions {
             model
                 .layer()
                 .caches(data_type, Device::Meta, self.page_table()?.cache_size()?)?;
+        // A rank of a context split holds every `N`th token of a sequence, so its pages hold no run of a prompt's tokens another sequence could share.
         let options = Self {
-            shared_prefixes: self.shared_prefixes && caches.iter().all(DecodeCache::shares_pages),
+            shared_prefixes: self.shared_prefixes
+                && self.context.is_none()
+                && caches.iter().all(DecodeCache::shares_pages),
             ..self
         };
         let Some(budget) = self.cache_bytes else {
@@ -175,14 +211,15 @@ impl DecoderOptions {
         }
 
         let sequences = to_i64(self.sequences, "sequences")?;
+        let capacity = self.cached_capacity()?;
         let tokens = self
             .cache_tokens
-            .unwrap_or_else(|| sequences.saturating_mul(self.capacity));
+            .unwrap_or_else(|| sequences.saturating_mul(capacity));
         let fitting = to_i64(
             i128::from(tokens) * i128::from(budget) / i128::from(bytes),
             "cache tokens",
         )?;
-        if fitting < self.capacity {
+        if fitting < capacity {
             return Err(Error::invalid_argument(format!(
                 "a decoder cache for one sequence of {} tokens takes more than its budget of {budget} bytes",
                 self.capacity

@@ -236,6 +236,7 @@ impl Session {
         let parts = match split {
             Split::Model => "ranks",
             Split::Layers => "layers",
+            Split::Context => "context",
         };
         let label = match experts {
             ExpertPlacement::Device => format!("{}/{name}/{parts}{ranks}", self.name),

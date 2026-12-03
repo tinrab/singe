@@ -1,4 +1,4 @@
-//! Granite-4.0-H, through granite-4.0-h-350m, generating greedily after a short prompt and after one longer than the reference's scan chunk, the first also as an exported CUDA C++ generation loop, and through a tiny random checkpoint of granite-4.0-h-tiny's mixture of experts, also with its experts in host memory and in its files behind the smallest device cache, and through granite-4.0-h-tiny itself in BF16 with its experts in host memory and in its files, as `verify.py` generates with `transformers`' `generate`.
+//! Granite-4.0-H, through granite-4.0-h-350m, generating greedily after a short prompt and after one longer than the reference's scan chunk, the first also split by tensors, by layers and by context over 2 devices, and as an exported CUDA C++ generation loop, and through a tiny random checkpoint of granite-4.0-h-tiny's mixture of experts, also with its experts in host memory and in its files behind the smallest device cache, and through granite-4.0-h-tiny itself in BF16 with its experts in host memory and in its files, as `verify.py` generates with `transformers`' `generate`.
 
 use singe_model::{
     ExpertPlacement, source::Split, task::text::text_generation::TextGenerationPipeline,
@@ -18,6 +18,12 @@ pub fn verify(session: &mut Session) {
         "prompt",
         2,
         Split::Layers,
+        ExpertPlacement::Device,
+    );
+    session.check_parallel::<TextGenerationPipeline>(
+        "prompt",
+        2,
+        Split::Context,
         ExpertPlacement::Device,
     );
     session.check_exported("prompt");

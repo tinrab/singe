@@ -1,7 +1,7 @@
 use std::{fmt::Debug, sync::Arc};
 
 use singe::{
-    distributed::{DeviceSet, RankGroup, StoreKey},
+    distributed::{DeviceSet, Rank, RankGroup, StoreKey},
     generation::{CachedDecoder, Decoder, DecoderOptions, GenerationOptions, ParallelDecoder},
     nn::{DecoderModel, ExpertCache, Model},
 };
@@ -11,7 +11,7 @@ use crate::{
     error::{Error, Result},
     head::{LoopLimits, LoopStepSet},
     model,
-    source::{LoadOptions, Source},
+    source::{LoadOptions, Source, Split},
 };
 #[cfg(feature = "cuda_13_4")]
 use crate::{decoder_cache::tuned_decoder, tune::TuneConfig};
@@ -92,6 +92,7 @@ type RankModel = Box<dyn CausalLm>;
 pub struct ParallelCausalLm {
     group: Arc<RankGroup>,
     key: StoreKey,
+    split: Split,
 }
 
 impl ParallelCausalLm {
@@ -99,14 +100,16 @@ impl ParallelCausalLm {
         let group = Arc::new(RankGroup::create(&options.devices.devices())?);
         let key = StoreKey::next();
         let source = source.clone();
+        let split = options.split;
         let loaded = group.run(move |store| {
             let rank = store.rank();
+            // A context split loads the whole model on every rank, and gives the rank to its decoders instead.
             let rank_model: RankModel = model::load(
                 &source,
                 LoadOptions {
                     device: rank.device,
                     devices: DeviceSet::empty(),
-                    rank: Some(rank),
+                    rank: (split != Split::Context).then_some(rank),
                     ..options
                 },
             )?;
@@ -119,7 +122,15 @@ impl ParallelCausalLm {
             return Err(error.into());
         }
 
-        Ok(Self { group, key })
+        Ok(Self { group, key, split })
+    }
+
+    // Returns `options` for `rank`'s decoder: with the rank under a context split, so it caches its share of each sequence's tokens.
+    fn rank_options(split: Split, options: DecoderOptions, rank: Rank) -> DecoderOptions {
+        match split {
+            Split::Context => options.with_context(rank),
+            Split::Model | Split::Layers => options,
+        }
     }
 }
 
@@ -128,8 +139,9 @@ impl CausalLm for ParallelCausalLm {
         let options = self.fitted(options)?;
         // A compiled step on the emulator's virtual GPUs posts each collective from its stream, which can queue on the real GPU behind a stream of another rank waiting at that collective, while an eager step posts it from the host.
         let compile = compile && !self.group.is_virtual();
-        let key = self.key;
+        let (key, split) = (self.key, self.split);
         let decoder = ParallelDecoder::create(&self.group, move |store| {
+            let options = Self::rank_options(split, options, store.rank());
             store.get::<RankModel>(key)?.decoder(options, compile)
         })?;
         Ok(Box::new(decoder))
@@ -160,10 +172,11 @@ impl CausalLm for ParallelCausalLm {
     }
 
     fn fitted(&self, options: DecoderOptions) -> Result<DecoderOptions> {
-        let key = self.key;
-        let fitted = self
-            .group
-            .run(move |store| store.get::<RankModel>(key)?.fitted(options))?;
+        let (key, split) = (self.key, self.split);
+        let fitted = self.group.run(move |store| {
+            let options = Self::rank_options(split, options, store.rank());
+            store.get::<RankModel>(key)?.fitted(options)
+        })?;
         // Each rank's decoder schedules its own cache pages, so every rank takes the fewest cache tokens any rank's caches fit, and shares prefixes only if every rank can.
         Ok(DecoderOptions {
             cache_tokens: fitted.iter().filter_map(|fitted| fitted.cache_tokens).min(),

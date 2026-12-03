@@ -1,4 +1,4 @@
-//! Qwen3, generating greedily after a prompt, also as an exported CUDA C++ generation loop, and after a chat and answering decision questions, and from FP8, 4-bit, AWQ, GPTQ and GGUF checkpoints after a prompt, as `verify.py` generates with `transformers`' `generate`.
+//! Qwen3, generating greedily after a prompt, also split by tensors over 2 and 4 devices and by context over 2, and as an exported CUDA C++ generation loop, and after a chat and answering decision questions, and from FP8, 4-bit, AWQ, GPTQ and GGUF checkpoints after a prompt, as `verify.py` generates with `transformers`' `generate`.
 
 use singe_model::{
     ExpertPlacement,
@@ -20,6 +20,12 @@ pub fn verify(session: &mut Session) {
         "prompt",
         4,
         Split::Model,
+        ExpertPlacement::Device,
+    );
+    session.check_parallel::<TextGenerationPipeline>(
+        "prompt",
+        2,
+        Split::Context,
         ExpertPlacement::Device,
     );
     session.check_exported("prompt");

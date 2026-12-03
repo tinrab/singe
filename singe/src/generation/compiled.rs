@@ -62,7 +62,8 @@ impl CompiledStepCache {
             capture_step(
                 &real.to(Device::Meta, None)?,
                 &layer.tables(data_type, Device::Meta, pages.capacity())?,
-                &DecodeStep::meta(tokens, sequences, pages.table_length()?)?,
+                &DecodeStep::meta(tokens, sequences, pages.table_length()?)?
+                    .with_context(pages.context()),
                 meta,
                 extra,
                 forward,

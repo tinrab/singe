@@ -6,6 +6,7 @@ use std::{
 use crate::{
     data_type::DataType,
     device::Device,
+    distributed::Rank,
     error::{Error, Result},
     graph::capture,
     index::TensorIndex,
@@ -32,6 +33,7 @@ pub struct DecodeStep {
     last_rows: Tensor,
     real_tokens: Tensor,
     sequence_ids: Tensor,
+    context: Option<Rank>,
 }
 
 pub const PACKED_ORDER: &[&str] = &[
@@ -85,7 +87,15 @@ impl DecodeStep {
             real_tokens: part(sequences)?,
             sequence_ids: part(tokens)?,
             packed: packed.clone(),
+            context: None,
         })
+    }
+
+    // Marks this step as run on `context`, a rank of a group that splits each sequence's cache by tokens, or on no such rank.
+    #[must_use]
+    pub const fn with_context(mut self, context: Option<Rank>) -> Self {
+        self.context = context;
+        self
     }
 
     // Returns a step of `tokens` tokens over `sequences` sequences and a page table of `table` entries, carrying shapes and no values, for capturing a program.
@@ -100,12 +110,13 @@ impl DecodeStep {
             [length, ..] => Ok(length),
             [] => Err(Error::invalid_argument("decode step part")),
         };
-        Self::unpack(
+        Ok(Self::unpack(
             packed,
             length(&self.tokens)?,
             length(&self.last_rows)?,
             length(&self.pages)?,
-        )
+        )?
+        .with_context(self.context))
     }
 
     pub fn follow(&self, previous: &Tensor) -> Result<Self> {
@@ -155,7 +166,14 @@ impl DecodeStep {
         &self.sequence_ids
     }
 
+    // Returns the rank this step runs on when its group splits each sequence's cache by tokens, which `PageTable::with_context` describes.
+    #[must_use]
+    pub const fn context(&self) -> Option<Rank> {
+        self.context
+    }
+
     // Returns where this step's queries and their keys sit, as attention reads them.
+    // On a rank of a context split, the keys are the rank's own tokens from before the step.
     #[must_use]
     pub const fn paging(&self) -> Paging<'_> {
         Paging {
@@ -221,11 +239,13 @@ pub struct PageTable {
     sequences: Vec<SequencePaging>,
     // Changes whenever the table does, so a step planned before a change can't be committed after it.
     version: u64,
+    context: Option<Rank>,
 }
 
 #[derive(Debug, Clone)]
 struct SequencePaging {
     pages: Vec<i64>,
+    // The sequence's tokens, all of which a rank of a context split counts, though it caches only its own.
     length: i64,
     // The prefix id of each full page from the start that the index names, in order.
     prefixes: Vec<u64>,
@@ -377,6 +397,19 @@ fn page_slot(page: i64) -> Result<usize> {
     usize::try_from(page).map_err(|_| Error::out_of_range("decoder cache page"))
 }
 
+// Returns how many of a sequence's first `length` tokens `rank` caches, when its group deals them out one at a time: token `t` to rank `t mod N`.
+pub fn context_tokens(length: i64, rank: Rank) -> Result<i64> {
+    let (index, count) = rank_position(rank)?;
+    Ok((length + count - 1 - index) / count)
+}
+
+fn rank_position(rank: Rank) -> Result<(i64, i64)> {
+    Ok((
+        i64::try_from(rank.index).map_err(|_| Error::out_of_range("rank"))?,
+        i64::try_from(rank.count).map_err(|_| Error::out_of_range("rank count"))?,
+    ))
+}
+
 // A full page's identity: the prefix id of the page before it, and its own tokens.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 struct PageKey {
@@ -480,6 +513,7 @@ impl PageTable {
             index: None,
             sequences: vec![SequencePaging::default(); sequences],
             version: 0,
+            context: None,
         })
     }
 
@@ -501,6 +535,44 @@ impl PageTable {
     #[must_use]
     pub const fn shares_prefixes(&self) -> bool {
         self.index.is_some()
+    }
+
+    // Caches only the tokens `rank` holds of each sequence, which its group deals out one at a time, densely and in order in the rank's own pages.
+    // A step writes the other tokens to the scratch page, and pages each sequence's own tokens from before the step, which its attention merges with the other ranks' and with the step's own keys.
+    // The caller sizes the pool for the rank's tokens.
+    #[must_use]
+    pub const fn with_context(mut self, rank: Rank) -> Self {
+        self.context = Some(rank);
+        self
+    }
+
+    // Returns the rank whose tokens this table caches, in a context split.
+    #[must_use]
+    pub const fn context(&self) -> Option<Rank> {
+        self.context
+    }
+
+    // Returns how many of a sequence's first `length` tokens this table caches.
+    fn cached(&self, length: i64) -> Result<i64> {
+        self.context
+            .map_or(Ok(length), |rank| context_tokens(length, rank))
+    }
+
+    // Returns the slot `position` takes among the tokens this table caches, or `None` if another rank caches it.
+    fn cached_slot(&self, position: i64) -> Result<Option<i64>> {
+        let Some(rank) = self.context else {
+            return Ok(Some(position));
+        };
+        let (index, count) = rank_position(rank)?;
+        Ok((position % count == index).then_some(position / count))
+    }
+
+    const fn pages_for(&self, tokens: i64) -> i64 {
+        if tokens == 0 {
+            0
+        } else {
+            (tokens - 1) / self.page_size + 1
+        }
     }
 
     // Forgets every sequence and every indexed page, so the next step starts at position zero.
@@ -607,17 +679,18 @@ impl PageTable {
             ));
         }
 
-        let page_size = self.page_size;
-        let paging = self
+        let current = self
             .sequences
-            .get_mut(sequence)
-            .ok_or_else(|| Error::out_of_range("decoder sequence"))?;
-        if length < 0 || length > paging.length {
+            .get(sequence)
+            .ok_or_else(|| Error::out_of_range("decoder sequence"))?
+            .length;
+        if length < 0 || length > current {
             return Err(Error::out_of_range("decoder sequence length"));
         }
 
-        let kept = usize::try_from((length + page_size - 1) / page_size)
+        let kept = usize::try_from(self.pages_for(self.cached(length)?))
             .map_err(|_| Error::out_of_range("decoder cache pages"))?;
+        let paging = &mut self.sequences[sequence];
         for page in paging.pages.drain(kept..).rev() {
             self.pages.drop_holder(page, false)?;
         }
@@ -677,12 +750,7 @@ impl PageTable {
             .get(sequence)
             .ok_or_else(|| Error::out_of_range("decoder sequence"))?;
         let added = i64::try_from(added).map_err(|_| Error::out_of_range("step tokens"))?;
-        let end = paging.length + added;
-        if end == 0 {
-            return Ok(0);
-        }
-
-        let pages = usize::try_from((end - 1) / self.page_size + 1)
+        let pages = usize::try_from(self.pages_for(self.cached(paging.length + added)?))
             .map_err(|_| Error::out_of_range("decoder cache pages"))?;
         Ok(pages.saturating_sub(paging.pages.len()))
     }
@@ -810,11 +878,9 @@ impl PageTable {
                 return Err(Error::out_of_range("decoder cache capacity"));
             }
 
-            if added > 0 {
-                let held = i64::try_from(sequence.pages.len())
-                    .map_err(|_| Error::out_of_range("step tokens"))?;
-                fresh += ((sequence.length + added - 1) / self.page_size + 1 - held).max(0);
-            }
+            let held = i64::try_from(sequence.pages.len())
+                .map_err(|_| Error::out_of_range("step tokens"))?;
+            fresh += (self.pages_for(self.cached(sequence.length + added)?) - held).max(0);
         }
 
         let fresh = usize::try_from(fresh).map_err(|_| Error::out_of_range("step tokens"))?;
@@ -835,16 +901,22 @@ impl PageTable {
             let mut length = sequence.length;
             let mut own = sequence.pages.clone();
             for &token in *tokens {
-                let page = usize::try_from(length / self.page_size)
-                    .map_err(|_| Error::out_of_range("decoder cache page"))?;
-                if page == own.len() {
-                    own.push(free.next().ok_or(Error::CacheFull)?);
-                }
-
                 flat.push(token);
                 positions.push(length);
-                write_pages.push(own[page]);
-                write_slots.push(length % self.page_size);
+                if let Some(slot) = self.cached_slot(length)? {
+                    let page = usize::try_from(slot / self.page_size)
+                        .map_err(|_| Error::out_of_range("decoder cache page"))?;
+                    if page == own.len() {
+                        own.push(free.next().ok_or(Error::CacheFull)?);
+                    }
+
+                    write_pages.push(own[page]);
+                    write_slots.push(slot % self.page_size);
+                } else {
+                    write_pages.push(self.pool);
+                    write_slots.push(length % self.page_size);
+                }
+
                 length += 1;
             }
 
@@ -857,7 +929,11 @@ impl PageTable {
 
             let last =
                 i64::try_from(flat.len()).map_err(|_| Error::out_of_range("step tokens"))? - 1;
-            let mut keys = length;
+            // A rank of a context split pages its own tokens from before the step, and attends the step's keys apart.
+            let mut keys = match self.context {
+                Some(_) => self.cached(sequence.length)?,
+                None => length,
+            };
             if row == padded {
                 for position in length..length + padding {
                     flat.push(0);
@@ -866,7 +942,9 @@ impl PageTable {
                     write_slots.push(position % self.page_size);
                 }
 
-                keys += padding;
+                if self.context.is_none() {
+                    keys += padding;
+                }
             }
 
             let end = i64::try_from(flat.len()).map_err(|_| Error::out_of_range("step tokens"))?;
@@ -880,7 +958,7 @@ impl PageTable {
                 .push(i64::try_from(tokens.len()).map_err(|_| Error::out_of_range("step tokens"))?);
 
             if keys == 0 {
-                // An idle row reads the scratch page, since every attention kernel takes a key.
+                // An idle row, or a rank of a context split that caches none of the sequence's earlier tokens, reads the scratch page, since every attention kernel takes a key.
                 table.push(self.pool);
                 last_page_lengths.push(1);
             } else {
@@ -925,7 +1003,8 @@ impl PageTable {
         let length = rows(&packed)?;
         let packed = Tensor::from_vec(device, Shape::create([length])?, packed)?;
         Ok(PlannedStep {
-            step: DecodeStep::unpack(&packed, step_tokens, sequences, table_length)?,
+            step: DecodeStep::unpack(&packed, step_tokens, sequences, table_length)?
+                .with_context(self.context),
             version: self.version,
             taken,
             tokens: tokens.iter().map(|tokens| tokens.to_vec()).collect(),

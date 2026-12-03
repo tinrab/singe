@@ -19,7 +19,7 @@ pub use self::{
         EncoderDecoderCacheSpec, HybridCache, HybridCacheSpec, InputGroup, KvCache, KvCacheSpec,
         LatentKvCache, LatentKvCacheSpec, PACKED_ORDER, PageLayout, PageTable, PlannedStep,
         PositionCache, SourceCache, SourceCacheSpec, SourcedCache, SourcedCacheSpec, StateCache,
-        StateCacheSpec, TensorGroup, caches_from_inputs, named_cache_inputs,
+        StateCacheSpec, TensorGroup, caches_from_inputs, context_tokens, named_cache_inputs,
     },
     encode::{Placement, TokenBatch},
     experts::{ExpertCache, ExpertCacheStatistics, ExpertFiles, ExpertSource},

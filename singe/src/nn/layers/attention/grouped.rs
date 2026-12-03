@@ -3,7 +3,8 @@ use crate::{
     graph::DimensionExpr,
     nn::{
         AttentionInput, DecodingLayer, DenseAttentionInput, HeadProjection, KvCache, Layer, Linear,
-        ModelState, layers::linear::joined_forward,
+        ModelState,
+        layers::{attention::context, linear::joined_forward},
     },
     tensor::{AttentionOptions, Tensor},
 };
@@ -148,13 +149,20 @@ impl GroupedQueryAttention {
         let query = rotate(query)?;
         let key = rotate(key)?;
         input.cache.write(input.step, &key, &value)?;
-        let (attended, _) = query.paged_attention(
-            input.cache.keys(),
-            input.cache.values(),
-            input.step.paging(),
-            bias,
-            self.options,
-        )?;
+        let attended = match input.step.context() {
+            Some(rank) => context::attend(input, rank, &query, &key, &value, bias, self.options)?,
+            None => {
+                query
+                    .paged_attention(
+                        input.cache.keys(),
+                        input.cache.values(),
+                        input.step.paging(),
+                        bias,
+                        self.options,
+                    )?
+                    .0
+            }
+        };
         let shape = [
             hidden.dimension(0)?,
             (layers.query.heads() * layers.query.head_dim()).into(),

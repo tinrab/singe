@@ -89,6 +89,12 @@ impl DecodingLayer for MultiHeadLatentAttention {
         input: &AttentionInput<'_, LatentKvCache>,
         state: &ModelState,
     ) -> Result<Tensor> {
+        if input.step.context().is_some() {
+            return Err(Error::invalid_argument(
+                "multi-head latent attention over a cache split by tokens",
+            ));
+        }
+
         let layers = &self.layers;
         let hidden = input.hidden;
         let (heads, key_dim, rotary_dim, value_dim, latent_dim) = (
