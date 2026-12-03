@@ -350,21 +350,12 @@ where
     } else {
         ggml_format("head")
     };
-    if split.is_some() && (embedding_format.is_some() || head_format.is_some()) {
-        return Err(SingeError::unsupported_operation(
-            "ggml embeddings split over ranks",
-        ));
-    }
-
     // The last pipeline stage of a model whose head is its embedding table holds the table too.
     let embedding = if received.is_none() || (sent.is_none() && config.tied) {
         Some(match embedding_format {
-            Some(format) => schema.blocks(
-                "embeddings.tokens.weight",
-                config.vocab_size,
-                config.width,
-                format,
-            )?,
+            Some(format) => {
+                schema.split_blocks("embeddings.tokens.weight", table, format, 0, vocabulary)?
+            }
             None => schema.split_parameter("embeddings.tokens.weight", table, 0, vocabulary)?,
         })
     } else {
@@ -392,7 +383,7 @@ where
         let head = match (&embedding, head_format) {
             (Some(embedding), _) if config.tied => schema.tie("head.weight", embedding)?,
             (_, Some(format)) => {
-                schema.blocks("head.weight", config.vocab_size, config.width, format)?
+                schema.split_blocks("head.weight", table, format, 0, vocabulary)?
             }
             _ => schema.split_parameter("head.weight", table, 0, vocabulary)?,
         };

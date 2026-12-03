@@ -1,4 +1,4 @@
-//! Qwen3, generating greedily after a prompt, also split by tensors over 2 and 4 devices and by context over 2, and as an exported CUDA C++ generation loop, and after a chat and answering decision questions, and from FP8, 4-bit, AWQ, GPTQ and GGUF checkpoints after a prompt, as `verify.py` generates with `transformers`' `generate`.
+//! Qwen3, generating greedily after a prompt, also split by tensors over 2 and 4 devices and by context over 2, and as an exported CUDA C++ generation loop, and after a chat and answering decision questions, and from FP8, 4-bit, AWQ, GPTQ and GGUF checkpoints after a prompt, the F32 and asymmetric ones also split by tensors over 2 devices and the 4-bit and Q4_K_M ones over 4, as `verify.py` generates with `transformers`' `generate`.
 
 use singe_model::{
     ExpertPlacement,
@@ -32,17 +32,71 @@ pub fn verify(session: &mut Session) {
     session.check::<TextGenerationPipeline>("chat");
     session.check::<TextGenerationPipeline>("prompt-bf16");
     session.check::<TextGenerationPipeline>("fp8");
+    session.check_parallel::<TextGenerationPipeline>(
+        "fp8",
+        2,
+        Split::Model,
+        ExpertPlacement::Device,
+    );
     session.check::<TextGenerationPipeline>("fp8-bf16");
     session.check::<TextGenerationPipeline>("fp8-block-bf16");
     session.check::<TextGenerationPipeline>("w4a16");
+    session.check_parallel::<TextGenerationPipeline>(
+        "w4a16",
+        2,
+        Split::Model,
+        ExpertPlacement::Device,
+    );
+    session.check_parallel::<TextGenerationPipeline>(
+        "w4a16",
+        4,
+        Split::Model,
+        ExpertPlacement::Device,
+    );
     session.check::<TextGenerationPipeline>("w4a16-bf16");
     session.check::<TextGenerationPipeline>("w4a16-asymmetric-bf16");
+    session.check_parallel::<TextGenerationPipeline>(
+        "w4a16-asymmetric-bf16",
+        2,
+        Split::Model,
+        ExpertPlacement::Device,
+    );
     session.check::<TextGenerationPipeline>("gguf-q8_0");
+    session.check_parallel::<TextGenerationPipeline>(
+        "gguf-q8_0",
+        2,
+        Split::Model,
+        ExpertPlacement::Device,
+    );
     session.check::<TextGenerationPipeline>("gguf-q4_k_m");
+    session.check_parallel::<TextGenerationPipeline>(
+        "gguf-q4_k_m",
+        2,
+        Split::Model,
+        ExpertPlacement::Device,
+    );
+    session.check_parallel::<TextGenerationPipeline>(
+        "gguf-q4_k_m",
+        4,
+        Split::Model,
+        ExpertPlacement::Device,
+    );
     session.check::<TextGenerationPipeline>("gguf-q4_k_m-bf16");
     session.check::<TextGenerationPipeline>("awq");
+    session.check_parallel::<TextGenerationPipeline>(
+        "awq",
+        2,
+        Split::Model,
+        ExpertPlacement::Device,
+    );
     session.check::<TextGenerationPipeline>("awq-bf16");
     session.check::<TextGenerationPipeline>("gptq");
+    session.check_parallel::<TextGenerationPipeline>(
+        "gptq",
+        2,
+        Split::Model,
+        ExpertPlacement::Device,
+    );
     session.check::<TextGenerationPipeline>("gptq-bf16");
     session.check::<DecisionPipeline>("decision");
 }
