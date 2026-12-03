@@ -37,6 +37,7 @@ impl OperationSupport {
                 CudaGraphProvider::Cutensor => "cutensor",
                 CudaGraphProvider::Cufft => "cufft",
                 CudaGraphProvider::Fusion => "fusion",
+                CudaGraphProvider::Nccl => "nccl",
             })
             .collect::<Vec<_>>()
             .join(", ")

@@ -5,7 +5,7 @@ use singe_cuda::submission::{AccessMode, Resources};
 use crate::{
     backend::cuda::{
         compiled::executable::{
-            CudaCompiledGraph,
+            CudaCompiledGraph, LibraryResource,
             replay::{ReplayOutputTarget, ReplaySubmission},
         },
         graph_value::CudaGraphValue,
@@ -166,9 +166,23 @@ pub fn run_replay_submission(
             resources.extend(step.submission_resources()?);
         }
 
+        // On virtual GPUs a launch holds this rank's stream at each collective until every rank reaches it, and the emulator's host thread completes it, which host work that waits for the whole GPU, such as loading a module, blocks.
+        // So ranks launch together, after such work, and wait for the launch before doing more.
+        let mut is_virtual = false;
+        for resource in &graph.library_resources {
+            if let LibraryResource::Nccl(rank) = resource {
+                rank.meet()?;
+                is_virtual |= rank.is_virtual();
+            }
+        }
+
         // SAFETY: the declared resources retain every buffer and the stream orders all access to them.
         unsafe {
             submission.enqueue(resources, || Ok(executable.launch_async(stream.raw())?))?;
+        }
+
+        if is_virtual {
+            stream.synchronize()?;
         }
 
         drop(executable);

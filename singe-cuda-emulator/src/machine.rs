@@ -253,15 +253,19 @@ impl Machine {
     }
 
     pub(crate) fn refuse_capture(&self, handle: CUstream, device: usize) -> Status {
-        if is_default_stream(handle) {
-            return Ok(());
-        }
-
-        let id = self.named_stream(handle, device)?.id();
-        if self.state().captures.contains_key(&id) {
+        if self.is_capturing(handle, device)? {
             return Err(CUresult::CUDA_ERROR_STREAM_CAPTURE_UNSUPPORTED);
         }
         Ok(())
+    }
+
+    pub(crate) fn is_capturing(&self, handle: CUstream, device: usize) -> Result<bool, CUresult> {
+        if is_default_stream(handle) {
+            return Ok(false);
+        }
+
+        let id = self.named_stream(handle, device)?.id();
+        Ok(self.state().captures.contains_key(&id))
     }
 
     /// Resolves a stream handle for new work, as [`named_stream`](Self::named_stream) does, and drops the stream's pending `cudaStreamQuery` event, which no longer covers all of its work.

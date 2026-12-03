@@ -124,12 +124,13 @@ impl ParallelCausalLm {
 }
 
 impl CausalLm for ParallelCausalLm {
-    fn decoder(&self, options: DecoderOptions, _compile: bool) -> Result<Box<dyn Decoder>> {
+    fn decoder(&self, options: DecoderOptions, compile: bool) -> Result<Box<dyn Decoder>> {
         let options = self.fitted(options)?;
-        // Collectives run only in eager steps, so every rank decodes eagerly.
+        // A compiled step on the emulator's virtual GPUs posts each collective from its stream, which can queue on the real GPU behind a stream of another rank waiting at that collective, while an eager step posts it from the host.
+        let compile = compile && !self.group.is_virtual();
         let key = self.key;
         let decoder = ParallelDecoder::create(&self.group, move |store| {
-            store.get::<RankModel>(key)?.decoder(options, false)
+            store.get::<RankModel>(key)?.decoder(options, compile)
         })?;
         Ok(Box::new(decoder))
     }
@@ -140,7 +141,8 @@ impl CausalLm for ParallelCausalLm {
         options: DecoderOptions,
         _tuning: &TuneConfig,
     ) -> Result<Box<dyn Decoder>> {
-        self.decoder(options, false)
+        // Tuning measures each rank's candidates on its own, and a measured step that calls a collective would wait for ranks measuring something else, so the ranks compile untuned.
+        self.decoder(options, true)
     }
 
     fn loop_steps(

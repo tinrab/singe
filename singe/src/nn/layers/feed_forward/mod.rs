@@ -2,6 +2,7 @@ use crate::{
     data_type::DataType,
     distributed::GroupId,
     error::Result,
+    graph::capture,
     nn::{Activation, Layer, Linear, ModelState, StateKey, layers::linear::joined_forward},
     tensor::Tensor,
 };
@@ -130,8 +131,8 @@ impl ExpertPart {
         // An expert another rank holds maps to one past this part's last, which sorts after every group of `moe`, so it gives that expert's routes no rows.
         let device = experts.device();
         let data_type = experts.data_type();
-        let zero = Tensor::scalar(device, 0_i64)?.cast(data_type)?;
-        let length = Tensor::scalar(device, self.length)?.cast(data_type)?;
+        let zero = capture::scalar(device, 0_i64)?.cast(data_type)?;
+        let length = capture::scalar(device, self.length)?.cast(data_type)?;
         let local = experts.sub_scalar(self.start)?;
         let inside = local
             .greater_equal(&zero)?

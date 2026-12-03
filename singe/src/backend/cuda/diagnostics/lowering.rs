@@ -99,6 +99,9 @@ pub fn lowering_decision_name(record: &LoweringDecisionRecord) -> String {
         LoweringDecision::Fusion { operation } => {
             format!("fusion({})", operation_name(*operation))
         }
+        LoweringDecision::Nccl { operation } => {
+            format!("nccl({})", operation_name(*operation))
+        }
         LoweringDecision::Unsupported { reason } => {
             format!("unsupported({reason})")
         }

@@ -1,9 +1,18 @@
+use std::collections::HashMap;
+
 #[cfg(feature = "cuda")]
 use crate::{backend::cuda, testing::maybe_lock_device};
 use crate::{
-    data_type::DataType, device::Device, distributed::RankGroup, error::Error, shape::Shape,
+    data_type::DataType,
+    device::Device,
+    distributed::RankGroup,
+    error::Error,
+    graph::{Graph, GraphPrepareOptions},
+    shape::Shape,
     tensor::Tensor,
 };
+
+const SCALES: &[f32] = &[1.0, 10.0, 100.0];
 
 fn check_collectives(devices: &[Device]) {
     let group = RankGroup::create(devices).unwrap();
@@ -12,60 +21,78 @@ fn check_collectives(devices: &[Device]) {
     let results = group
         .run(move |store| {
             let rank = store.rank();
-            let tensor = Tensor::from_vec(
-                rank.device,
-                &Shape::create([2, 2])?,
-                vec![value(rank.index); 4],
-            )?;
-            let gathered = tensor.all_gather(id, -1)?;
-            // Each rank passes its tensor to the next around the ring, which rank 0 starts, so no rank waits on one that waits on it.
-            let next = (rank.index + 1) % rank.count;
-            let previous = (rank.index + rank.count - 1) % rank.count;
-            let receive = || {
-                Tensor::receive(
-                    id,
-                    previous,
-                    rank.device,
-                    DataType::F32,
-                    tensor.shape().clone(),
-                )
+            let shape = Shape::create([2, 2])?;
+            let input = |scale: f32| {
+                Tensor::from_vec(rank.device, &shape, vec![value(rank.index) * scale; 4])
             };
-            let passed = if rank.index == 0 {
-                tensor.send(id, next)?;
-                receive()?
-            } else {
-                let passed = receive()?;
-                tensor.send(id, next)?;
-                passed
+            let exchange = |tensor: &Tensor| -> Result<Vec<Tensor>, Error> {
+                // Each rank passes its tensor to the next around the ring, which rank 0 starts, so no rank waits on one that waits on it.
+                let next = (rank.index + 1) % rank.count;
+                let previous = (rank.index + rank.count - 1) % rank.count;
+                let rows = tensor.sum(&[1], false)?;
+                let receive = || rows.receive(id, previous, DataType::F32, 2);
+                let passed = if rank.index == 0 {
+                    tensor.send(id, next)?;
+                    receive()?
+                } else {
+                    let passed = receive()?;
+                    tensor.send(id, next)?;
+                    passed
+                };
+                Ok(vec![
+                    passed,
+                    tensor.all_reduce(id)?,
+                    tensor.all_gather(id, -1)?,
+                    tensor.broadcast(id, last)?,
+                ])
             };
-            Ok::<_, Error>((
-                passed.to_vec::<f32>()?,
-                tensor.all_reduce(id)?.to_vec::<f32>()?,
-                gathered.shape().dimensions().to_vec(),
-                gathered.to_vec::<f32>()?,
-                tensor.broadcast(id, last)?.to_vec::<f32>()?,
-            ))
+            // The capture runs the collectives eagerly, and the compiled graph replays them with inputs scaled by the other scales.
+            let (graph, eager) =
+                Graph::capture([("x", input(1.0)?)], |inputs| exchange(&inputs[0]))?;
+            let mut executor = graph.prepare(GraphPrepareOptions::new(rank.device))?;
+            let mut runs = vec![eager];
+            for &scale in &SCALES[1..] {
+                runs.push(executor.run(&HashMap::from([("x".to_owned(), input(scale)?)]))?);
+            }
+            runs.into_iter()
+                .map(|outputs| {
+                    outputs
+                        .iter()
+                        .map(|output| {
+                            Ok((
+                                output.shape().dimensions().to_vec(),
+                                output.to_vec::<f32>()?,
+                            ))
+                        })
+                        .collect::<Result<Vec<_>, Error>>()
+                })
+                .collect::<Result<Vec<_>, Error>>()
         })
         .unwrap();
     let ranks = (0..devices.len()).map(value).collect::<Vec<_>>();
-    let row = ranks
-        .iter()
-        .flat_map(|&value| [value, value])
-        .collect::<Vec<_>>();
-    for (index, (passed, sum, gathered_shape, gathered, broadcast)) in
-        results.into_iter().enumerate()
-    {
-        assert_eq!(
-            passed,
-            [value((index + devices.len() - 1) % devices.len()); 4]
-        );
-        assert_eq!(sum, [ranks.iter().sum::<f32>(); 4]);
-        assert_eq!(
-            gathered_shape,
-            [2, 2 * i64::try_from(devices.len()).unwrap()]
-        );
-        assert_eq!(gathered, [row.clone(), row.clone()].concat());
-        assert_eq!(broadcast, [value(last); 4]);
+    let gathered_width = 2 * i64::try_from(devices.len()).unwrap();
+    for (index, runs) in results.into_iter().enumerate() {
+        for (run, &scale) in runs.iter().zip(SCALES) {
+            let scaled =
+                |values: &[f32]| values.iter().map(|value| value * scale).collect::<Vec<_>>();
+            let row = ranks
+                .iter()
+                .flat_map(|&value| [value, value])
+                .collect::<Vec<_>>();
+            let expected = [
+                (
+                    vec![2, 2],
+                    scaled(&[value((index + devices.len() - 1) % devices.len()); 4]),
+                ),
+                (vec![2, 2], scaled(&[ranks.iter().sum::<f32>(); 4])),
+                (
+                    vec![2, gathered_width],
+                    scaled(&[row.clone(), row].concat()),
+                ),
+                (vec![2, 2], scaled(&[value(last); 4])),
+            ];
+            assert_eq!(run, &expected, "rank {index}, inputs scaled by {scale}");
+        }
     }
 }
 

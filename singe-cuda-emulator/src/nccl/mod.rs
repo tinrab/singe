@@ -559,6 +559,7 @@ fn issue(
                         from: communicator.rank,
                         to: peer,
                         sequence: *sequence,
+                        replay: 0,
                     },
                     0,
                 )
@@ -571,13 +572,20 @@ fn issue(
                         from: peer,
                         to: communicator.rank,
                         sequence: *sequence,
+                        replay: 0,
                     },
                     1,
                 )
             }
             _ => {
                 communicator.collectives += 1;
-                (Key::Collective(communicator.collectives), communicator.rank)
+                (
+                    Key::Collective {
+                        sequence: communicator.collectives,
+                        replay: 0,
+                    },
+                    communicator.rank,
+                )
             }
         };
         Ok((

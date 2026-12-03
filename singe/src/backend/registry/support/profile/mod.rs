@@ -1,5 +1,6 @@
 mod algebra;
 mod built_in;
+mod collective;
 mod custom;
 mod data_types;
 mod neural;
@@ -60,6 +61,7 @@ pub fn operation_support(
         | OperationSupportProfile::Sampling
         | OperationSupportProfile::Fourier => neural::operation_support(operation, profile),
         OperationSupportProfile::Custom => custom::operation_support(operation),
+        OperationSupportProfile::Collective => collective::operation_support(operation),
     }
 }
 
@@ -101,6 +103,7 @@ pub enum OperationSupportProfile {
     Sampling,
     Fourier,
     Custom,
+    Collective,
 }
 
 pub fn support(

@@ -4,6 +4,7 @@ use crate::{
     backend::registry::attributes::{GgmlFormat, PackedFormat},
     data_type::DataType,
     device::Device,
+    distributed::GroupId,
     scalar::Scalar,
     shape::{
         Shape,
@@ -51,7 +52,8 @@ exact_bit_hash!(
     PackedFormat,
     GgmlFormat,
     Interpolation,
-    Padding
+    Padding,
+    GroupId
 );
 
 impl BitHash for f32 {

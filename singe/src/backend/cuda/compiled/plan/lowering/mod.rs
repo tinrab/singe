@@ -96,6 +96,9 @@ pub enum LoweringDecision {
         /// Operation assigned to this execution provider.
         operation: Operation,
     },
+    Nccl {
+        operation: Operation,
+    },
     /// No available CUDA provider can execute the operation.
     Unsupported {
         /// Explanation of why CUDA lowering is unsupported.
@@ -116,6 +119,7 @@ impl LoweringDecision {
             Self::Cutensor { .. } => Some(CudaGraphProvider::Cutensor),
             Self::Cufft { .. } => Some(CudaGraphProvider::Cufft),
             Self::Fusion { .. } => Some(CudaGraphProvider::Fusion),
+            Self::Nccl { .. } => Some(CudaGraphProvider::Nccl),
             Self::Unsupported { .. } => None,
         }
     }
@@ -132,7 +136,8 @@ impl LoweringDecision {
             | Self::Cublas { operation }
             | Self::Cutensor { operation }
             | Self::Cufft { operation }
-            | Self::Fusion { operation } => Some(*operation),
+            | Self::Fusion { operation }
+            | Self::Nccl { operation } => Some(*operation),
             Self::Unsupported { .. } => None,
         }
     }
@@ -222,6 +227,7 @@ impl LoweringDecision {
             CudaGraphProvider::Cutensor => Self::Cutensor { operation },
             CudaGraphProvider::Cufft => Self::Cufft { operation },
             CudaGraphProvider::Fusion => Self::Fusion { operation },
+            CudaGraphProvider::Nccl => Self::Nccl { operation },
         }
     }
 }

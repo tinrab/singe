@@ -12,6 +12,7 @@ use crate::{
     },
     data_type::DataType,
     device::Device,
+    distributed::GroupId,
     error::Result,
     layout::Layout,
     scalar::Scalar,
@@ -100,6 +101,8 @@ operation_attributes! {
         Resize(ResizeAttributes),
         /// Scalar attributes of a custom operation, in the order its kernels read them.
         Custom(Vec<Scalar>),
+        Collective(CollectiveAttributes),
+        Receive(ReceiveAttributes),
     }
 }
 
@@ -514,6 +517,26 @@ attribute_struct! {
     }
 }
 
+attribute_struct! {
+    #[derive(Debug, Clone, Copy)]
+    pub struct CollectiveAttributes {
+        pub group: GroupId,
+        pub ranks: usize,
+        pub rank: usize,
+    }
+}
+
+attribute_struct! {
+    #[derive(Debug, Clone, Copy)]
+    pub struct ReceiveAttributes {
+        pub group: GroupId,
+        pub ranks: usize,
+        pub from: usize,
+        pub data_type: DataType,
+        pub width: i64,
+    }
+}
+
 macro_rules! attribute_conversions {
     ($($variant:ident($attributes:ident)),+ $(,)?) => {
         $(
@@ -548,6 +571,8 @@ attribute_conversions!(
     Strided(StridedAttributes),
     Random(RandomAttributes),
     Resize(ResizeAttributes),
+    Collective(CollectiveAttributes),
+    Receive(ReceiveAttributes),
 );
 
 /// Generates accessors that borrow the attributes of one variant.
@@ -635,6 +660,10 @@ borrowed_accessors! {
     random => Random: RandomAttributes,
     /// Returns the scalar attributes of a custom operation.
     custom => Custom: [Scalar],
+    /// Returns the group of a collective or send, and its root or peer rank.
+    collective => Collective: CollectiveAttributes,
+    /// Returns the group, sender, and received type and width of a receive.
+    receive => Receive: ReceiveAttributes,
 }
 
 copied_accessors! {

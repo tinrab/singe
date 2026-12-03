@@ -28,6 +28,7 @@ pub const DEFAULT_CUDA_LOWERING_PROVIDERS: &[CudaGraphProvider] = &[
     CudaGraphProvider::Cutensor,
     CudaGraphProvider::Cufft,
     CudaGraphProvider::Fusion,
+    CudaGraphProvider::Nccl,
 ];
 
 /// Describes CUDA operation support and creates provider candidates for lowering.
@@ -101,6 +102,23 @@ impl LoweringProvider for FusionProvider {
     }
 }
 
+#[derive(Debug, Clone, Copy)]
+pub struct NcclProvider;
+
+impl LoweringProvider for NcclProvider {
+    fn kind(&self) -> CudaGraphProvider {
+        CudaGraphProvider::Nccl
+    }
+
+    fn cost(&self) -> u32 {
+        5
+    }
+
+    fn supports_operation(&self, operation: Operation) -> bool {
+        operation_support(operation).supports_cuda_graph_provider(CudaGraphProvider::Nccl)
+    }
+}
+
 /// Returns eligible CUDA provider candidates for one graph operation.
 ///
 /// Providers are queried in default provider order.
@@ -121,6 +139,7 @@ pub fn lowering_candidates_for_operation(
         CutensorProvider.candidate_for_operation(ir, id, operation),
         CufftProvider.candidate_for_operation(ir, id, operation),
         FusionProvider.candidate_for_operation(ir, id, operation),
+        NcclProvider.candidate_for_operation(ir, id, operation),
     ]
     .into_iter()
     .flatten()

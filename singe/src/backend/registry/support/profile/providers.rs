@@ -25,4 +25,6 @@ pub const ALIAS_GRAPH_PROVIDER: &[CudaGraphProvider] = &[CudaGraphProvider::Alia
 pub const ALIAS_KERNEL_GRAPH_PROVIDERS: &[CudaGraphProvider] =
     &[CudaGraphProvider::Alias, CudaGraphProvider::Kernel];
 
+pub const NCCL_GRAPH_PROVIDER: &[CudaGraphProvider] = &[CudaGraphProvider::Nccl];
+
 pub const NO_CUDA_GRAPH_PROVIDER: &[CudaGraphProvider] = &[];

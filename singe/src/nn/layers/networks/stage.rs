@@ -3,7 +3,6 @@ use crate::{
     distributed::GroupId,
     error::{Error, Result},
     nn::{DecodeStep, Linear},
-    shape::Shape,
     tensor::Tensor,
 };
 
@@ -18,22 +17,16 @@ pub struct StageLink {
 impl StageLink {
     pub fn receive(self, step: &DecodeStep) -> Result<Tensor> {
         let tokens = step.tokens();
-        let &[rows] = tokens.shape().dimensions() else {
+        if tokens.shape().rank() != 1 {
             return Err(Error::invalid_argument(
                 "a decode step's tokens of other than one axis",
             ));
-        };
-        let shape = Shape::create([rows, self.width])?;
-        Tensor::receive(
-            self.group,
-            self.peer,
-            tokens.device(),
-            self.data_type,
-            shape,
-        )
+        }
+
+        tokens.receive(self.group, self.peer, self.data_type, self.width)
     }
 
-    pub fn send(self, hidden: &Tensor) -> Result<()> {
+    pub fn send(self, hidden: &Tensor) -> Result<Tensor> {
         hidden.cast(self.data_type)?.send(self.group, self.peer)
     }
 }

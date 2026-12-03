@@ -1,5 +1,6 @@
 //! Output inference rules, one function per operation family, selected by the operation table.
 
+mod collective;
 mod elementwise;
 mod neural;
 mod random;
@@ -7,6 +8,7 @@ mod reduction;
 mod shape;
 
 pub use self::{
+    collective::{collective, receive},
     elementwise::{
         bitwise_not, cast, clamp, copy_to, custom, float_only, floating_unary, ggml_quantization,
         is_nan, lerp, logical_not, promoted_binary, quantization, reverse_divide_scalar, rounding,

@@ -10,7 +10,7 @@ use crate::{
     backend::{
         attribute::{BackendAttributeId, BackendAttributeName, BackendAttributeType},
         descriptor::{BackendDescriptor, BackendDescriptorType},
-        device::{DeviceProperties, DevicePropertiesSource},
+        device::{self, DeviceProperties},
         engine::{Engine, EngineIndex},
         execution::{IntermediateInfo, OperationGraph},
         heuristic::{BackendHeuristicMode, HeuristicQueryPolicy},
@@ -642,11 +642,7 @@ impl<'a> EngineHeuristics<'a> {
             .or_else(|| graph.cuda_context());
         bind_context(cuda_context)?;
         let automatic_properties = if device_properties.is_none() {
-            cuda_context
-                .map(|cuda_context| {
-                    DeviceProperties::create(DevicePropertiesSource::Device(cuda_context.device()))
-                })
-                .transpose()?
+            device::automatic_properties(context, cuda_context)?
         } else {
             None
         };

@@ -5,16 +5,18 @@ use crate::{
         cpu::{interpreted, kernels as cpu_kernels, random as random_kernels},
         decomposition,
         registry::{
-            BatchNormalizationAttributes, ClampAttributes, ContractionAttributes, Conv2dAttributes,
-            IndexPutAttributes, LayerNormalizationAttributes, Operation,
-            OperationAttributes as Attributes, Pool2dAttributes, ReductionAttributes,
-            SortAttributes, TransposeAttributes, registered_operations,
+            BatchNormalizationAttributes, ClampAttributes, CollectiveAttributes,
+            ContractionAttributes, Conv2dAttributes, IndexPutAttributes,
+            LayerNormalizationAttributes, Operation, OperationAttributes as Attributes,
+            Pool2dAttributes, ReductionAttributes, SortAttributes, TransposeAttributes,
+            registered_operations,
         },
     },
     data_type::DataType,
     dispatch::{
         DispatchKey, Kernel, KernelCall, RegistryBuilder, call as call_operation, call_one,
     },
+    distributed,
     error::{Error, Result},
     shape::Shape,
     tensor::Tensor,
@@ -600,6 +602,33 @@ pub fn register_kernels(builder: &mut RegistryBuilder) {
         );
     }
 
+    // A collective runs on whichever backend its rank's group holds, NCCL or the host.
+    for (operation, run) in [
+        (
+            Operation::AllReduce,
+            distributed::all_reduce as fn(CollectiveAttributes, &Tensor) -> Result<Tensor>,
+        ),
+        (Operation::AllGather, distributed::all_gather),
+        (Operation::Broadcast, distributed::broadcast),
+        (Operation::Send, distributed::send),
+    ] {
+        builder.composite(
+            operation,
+            Kernel::single(move |call| {
+                let collective =
+                    attributes!(call, Attributes::Collective(collective) => *collective);
+                run(collective, call.input(0)?)
+            }),
+        );
+    }
+
+    builder.composite(
+        Operation::Receive,
+        Kernel::single(|call| {
+            let receive = attributes!(call, Attributes::Receive(receive) => *receive);
+            distributed::receive(receive, call.input(0)?)
+        }),
+    );
     builder.composite(Operation::SwiGlu, Kernel::single(swiglu_composite));
     builder.composite(Operation::AsStrided, Kernel::single(as_strided_composite));
     builder.composite(

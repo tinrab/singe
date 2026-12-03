@@ -3,7 +3,10 @@
 use std::sync::{Arc, Mutex};
 
 use serde::{Deserialize, Serialize};
-use singe_cuda::device::{Device, DeviceAttribute};
+use singe_cuda::{
+    context::Context as CudaContext,
+    device::{Device, DeviceAttribute},
+};
 
 use crate::{
     backend::{
@@ -65,6 +68,20 @@ pub struct DeviceProperties {
     sm_version: Option<i32>,
 }
 
+pub(crate) fn automatic_properties(
+    context: Option<&Context>,
+    cuda_context: Option<&Arc<CudaContext>>,
+) -> Result<Option<DeviceProperties>> {
+    match (context, cuda_context) {
+        (Some(context), _) => DeviceProperties::of_handle(context).map(Some),
+        (None, Some(cuda_context)) => {
+            DeviceProperties::create(DevicePropertiesSource::Device(cuda_context.device()))
+                .map(Some)
+        }
+        (None, None) => Ok(None),
+    }
+}
+
 pub(crate) fn sm_version_for_device(device: Device) -> Result<i32> {
     let major = device.attribute(DeviceAttribute::ComputeCapabilityMajor)?;
     let minor = device.attribute(DeviceAttribute::ComputeCapabilityMinor)?;
@@ -116,6 +133,24 @@ impl DeviceProperties {
             source: Some(source),
             sm_version: Some(sm_version),
         })
+    }
+
+    pub(crate) fn of_handle(context: &Context) -> Result<Self> {
+        let mut descriptor = BackendDescriptor::create(BackendDescriptorType::DeviceProp)?;
+        context.bind()?;
+        // SAFETY: `context` outlives the descriptor, which is serialized and dropped before this returns.
+        unsafe {
+            descriptor
+                .set_attribute_handle(BackendAttributeName::DevicePropHandle, context.as_raw())?;
+        }
+
+        descriptor.finalize()?;
+        // cuDNN's own CUDA runtime sees only real devices, so a device ordinal of the emulator's virtual GPUs is none of them, while a handle created on one knows its device; the round trip keeps the properties without the handle.
+        let mut properties = Self::deserialize(
+            descriptor.attribute_char_buffer(BackendAttributeName::DevicePropJsonRepresentation)?,
+        )?;
+        properties.sm_version = Some(sm_version_for_device(context.cuda_context().device())?);
+        Ok(properties)
     }
 
     /// Restores native property bytes or a JSON string without creating a live CUDA context.

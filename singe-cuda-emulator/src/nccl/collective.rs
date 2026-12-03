@@ -113,21 +113,41 @@ pub(crate) struct Contribution {
 }
 
 /// Identifies an operation within a clique: the collective's sequence number, or a transfer's ranks and sequence number.
+///
+/// An operation captured into a graph keeps the key it was captured with, and each launch of the graph arrives at a new `replay` of it; an operation run directly has replay 0.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub(crate) enum Key {
-    Collective(u64),
+    Collective {
+        sequence: u64,
+        replay: u64,
+    },
     Transfer {
         from: usize,
         to: usize,
         sequence: u64,
+        replay: u64,
     },
 }
 
 impl Key {
+    pub(crate) const fn replayed(self, replay: u64) -> Self {
+        match self {
+            Self::Collective { sequence, .. } => Self::Collective { sequence, replay },
+            Self::Transfer {
+                from, to, sequence, ..
+            } => Self::Transfer {
+                from,
+                to,
+                sequence,
+                replay,
+            },
+        }
+    }
+
     /// Returns the rank of `party`: a collective's parties are its ranks, and a transfer's are its sender and receiver.
     pub(crate) fn rank(self, party: usize) -> usize {
         match self {
-            Self::Collective(_) => party,
+            Self::Collective { .. } => party,
             Self::Transfer { from, to, .. } => {
                 if party == 0 {
                     from
@@ -237,7 +257,7 @@ impl Clique {
 
     fn slot(&self, key: Key) -> Arc<Mutex<Slot>> {
         let parties = match key {
-            Key::Collective(_) => self.size,
+            Key::Collective { .. } => self.size,
             Key::Transfer { .. } => 2,
         };
         Arc::clone(lock(&self.slots).entry(key).or_insert_with(|| {
@@ -277,6 +297,21 @@ impl Part {
             party,
             contribution,
         }
+    }
+
+    pub(crate) fn replayed(&self, replay: u64) -> Self {
+        Self::new(
+            &self.clique,
+            self.key.replayed(replay),
+            self.party,
+            self.contribution.clone(),
+        )
+    }
+
+    pub(crate) fn capture(self) -> Self {
+        // A capture never arrives at the slot its call opened.
+        self.clique.remove_slot(self.key);
+        self
     }
 }
 

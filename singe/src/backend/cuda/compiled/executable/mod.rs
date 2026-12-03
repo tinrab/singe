@@ -50,6 +50,7 @@ use crate::{
     },
     data_type::DataType,
     device::Device,
+    distributed::NcclRank,
     error::{Error, Result},
     graph::{
         guards::GraphGuardSet,
@@ -60,11 +61,12 @@ use crate::{
     utility::to_u64,
 };
 
-// What a compiled graph keeps alive for the library work its nodes captured: child graphs, and the cuFFT plans whose tables and work areas captured transforms read.
+// What a compiled graph keeps alive for the library work its nodes captured: child graphs, the cuFFT plans whose tables and work areas captured transforms read, and the NCCL communicators captured collectives run on.
 pub enum LibraryResource {
     Graph(NativeCudaGraph),
     FftPlan(Plan),
     CublasLt(CublasLtMatmulGraph),
+    Nccl(NcclRank),
 }
 
 impl fmt::Debug for LibraryResource {
@@ -73,6 +75,7 @@ impl fmt::Debug for LibraryResource {
             Self::Graph(_) => "graph",
             Self::FftPlan(_) => "fft plan",
             Self::CublasLt(_) => "cublaslt graph",
+            Self::Nccl(_) => "nccl communicator",
         })
     }
 }
@@ -94,7 +97,7 @@ pub struct CudaCompiledGraph {
     executable: Option<Arc<Mutex<NativeExecutableGraph>>>,
     cudnn_steps: Vec<CudnnGraphStep>,
     cutensor_steps: Vec<CutensorGraphStep>,
-    _library_resources: Vec<LibraryResource>,
+    library_resources: Vec<LibraryResource>,
     pending_runs: PendingRunQueue,
     values: HashMap<ValueId, CudaGraphValue>,
     outputs: Vec<ValueId>,
@@ -388,7 +391,7 @@ impl CudaCompiledGraph {
             executable: executable.map(|executable| Arc::new(Mutex::new(executable))),
             cudnn_steps,
             cutensor_steps,
-            _library_resources: library_resources,
+            library_resources,
             pending_runs: PendingRunQueue::default(),
             values,
             outputs,

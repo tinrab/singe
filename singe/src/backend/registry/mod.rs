@@ -22,13 +22,13 @@ use self::schema::{
 
 pub use self::{
     attributes::{
-        BatchNormalizationAttributes, BitHash, ClampAttributes, ContractionAttributes,
-        Conv2dAttributes, Conv3dAttributes, FlattenAttributes, GgmlFormat,
+        BatchNormalizationAttributes, BitHash, ClampAttributes, CollectiveAttributes,
+        ContractionAttributes, Conv2dAttributes, Conv3dAttributes, FlattenAttributes, GgmlFormat,
         GgmlQuantizationAttributes, IndexPutAttributes, LayerNormalizationAttributes,
         OperationAttributeKind, OperationAttributes, PackedFormat, PadAttributes, Pool2dAttributes,
-        QuantizationAttributes, RandomAttributes, ReductionAttributes, ResizeAttributes,
-        ScaledDotProductAttentionAttributes, SliceAttributes, SortAttributes, StridedAttributes,
-        TopKAttributes, TransposeAttributes,
+        QuantizationAttributes, RandomAttributes, ReceiveAttributes, ReductionAttributes,
+        ResizeAttributes, ScaledDotProductAttentionAttributes, SliceAttributes, SortAttributes,
+        StridedAttributes, TopKAttributes, TransposeAttributes,
     },
     operation_schema::{OperationSchema, operation_schema, operation_schema_for_attributes},
     request::{

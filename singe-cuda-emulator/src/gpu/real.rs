@@ -7,8 +7,8 @@ use singe_cuda_sys::{
         CUfunction, CUfunction_attribute, CUgreenCtx, CUkernel, CUmem_advise, CUmemAccess_flags,
         CUmemAccessDesc, CUmemAllocationGranularity_flags, CUmemAllocationProp,
         CUmemAllocationType, CUmemGenericAllocationHandle, CUmemLocation, CUmemPoolProps,
-        CUmemoryPool, CUmodule, CUpointer_attribute, CUresult, CUstream, CUuuid, cuuint32_t,
-        cuuint64_t, size_t,
+        CUmemoryPool, CUmodule, CUpointer_attribute, CUresult, CUstream, CUstreamCaptureStatus,
+        CUuuid, cuuint32_t, cuuint64_t, size_t,
     },
     runtime::{
         cudaDeviceProp, cudaDriverEntryPointQueryResult, cudaError_t, cudaExtent, cudaGraph_t,
@@ -115,6 +115,7 @@ real_functions!(Driver {
     stream_destroy = cuStreamDestroy_v2: fn(CUstream) -> CUresult;
     stream_wait_value = cuStreamWaitValue32_v2: fn(CUstream, CUdeviceptr, cuuint32_t, c_uint) -> CUresult;
     stream_write_value = cuStreamWriteValue32_v2: fn(CUstream, CUdeviceptr, cuuint32_t, c_uint) -> CUresult;
+    stream_is_capturing = cuStreamIsCapturing: fn(CUstream, *mut CUstreamCaptureStatus) -> CUresult;
     copy_async = cuMemcpyAsync: fn(CUdeviceptr, CUdeviceptr, size_t, CUstream) -> CUresult;
     copy_to_device = cuMemcpyHtoD_v2: fn(CUdeviceptr, *const c_void, size_t) -> CUresult;
     set_32 = cuMemsetD32Async: fn(CUdeviceptr, c_uint, size_t, CUstream) -> CUresult;

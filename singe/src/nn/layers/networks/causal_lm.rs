@@ -211,10 +211,7 @@ where
                 .index_select(0, step.last_rows())?
                 .apply(head, state)
                 .and_then(|logits| self.scale_logits(logits)),
-            StageOutput::Sent(link) => {
-                link.send(&hidden)?;
-                Ok(hidden)
-            }
+            StageOutput::Sent(link) => link.send(&hidden),
         }
     }
 

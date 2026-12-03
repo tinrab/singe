@@ -33,6 +33,8 @@ const LIBRARY_RESERVE_BYTES: usize = 512 << 20;
 /// The variable the real driver reads at `cuInit` to choose between lazy and eager module loading.
 const MODULE_LOADING: &str = "CUDA_MODULE_LOADING";
 
+const DEVICE_MAX_CONNECTIONS: &str = "CUDA_DEVICE_MAX_CONNECTIONS";
+
 /// One virtual device: a green context on its own partition of the real GPU's SMs.
 struct VirtualDevice {
     green: usize,
@@ -154,6 +156,12 @@ pub(crate) fn install(options: GpuOptions) -> Result<(), InstallError> {
     if env::var_os(MODULE_LOADING).is_none() {
         // SAFETY: `install_on_gpu` documents that it must run before the program starts other threads.
         unsafe { env::set_var(MODULE_LOADING, "EAGER") };
+    }
+
+    // A rank's stream waits on the GPU until the operation it called runs on an internal stream, and streams beyond the hardware queues share them, so with the default 8 that stream could sit in front of the internal one and wait forever.
+    if env::var_os(DEVICE_MAX_CONNECTIONS).is_none() {
+        // SAFETY: `install_on_gpu` documents that it must run before the program starts other threads.
+        unsafe { env::set_var(DEVICE_MAX_CONNECTIONS, "32") };
     }
 
     let driver = real::Driver::load(&real::DRIVER)?;

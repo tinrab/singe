@@ -37,11 +37,12 @@ use crate::{
     utility::to_i32,
 };
 use crate::{
+    backend::registry::{CollectiveAttributes, Operation, ReceiveAttributes},
     data_type::DataType,
     device::Device,
+    dispatch::call_one,
     error::{DistributedError, Error, Result},
-    graph::capture,
-    shape::Shape,
+    shape::{Shape, normalize_dim_usize},
     tensor::Tensor,
     utility::to_i64,
 };
@@ -161,19 +162,33 @@ enum Backend {
 
 #[cfg(feature = "cuda")]
 #[derive(Debug, Clone)]
-struct NcclRank {
+pub struct NcclRank {
     communicator: Arc<Mutex<Communicator>>,
     rendezvous: Option<Arc<HostGroup>>,
 }
 
 #[cfg(feature = "cuda")]
 impl NcclRank {
+    pub(crate) fn communicator(&self) -> &Mutex<Communicator> {
+        &self.communicator
+    }
+
+    pub(crate) fn is_same(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.communicator, &other.communicator)
+    }
+
+    pub(crate) const fn is_virtual(&self) -> bool {
+        self.rendezvous.is_some()
+    }
+
+    pub(crate) fn meet(&self) -> Result<()> {
+        self.rendezvous
+            .as_ref()
+            .map_or(Ok(()), |rendezvous| rendezvous.meet())
+    }
+
     fn run(&self, collective: Collective, input: &Tensor) -> Result<Tensor> {
-        collective::run(&self.communicator, collective, input, || {
-            self.rendezvous
-                .as_ref()
-                .map_or(Ok(()), |rendezvous| rendezvous.meet())
-        })
+        collective::run(&self.communicator, collective, input, || self.meet())
     }
 
     fn transfer(&self, transfer: Transfer, tensor: &Tensor, from: usize, to: usize) -> Result<()> {
@@ -190,6 +205,14 @@ impl NcclRank {
 }
 
 impl Backend {
+    const fn is_virtual(&self) -> bool {
+        match self {
+            Self::Host(_) => false,
+            #[cfg(feature = "cuda")]
+            Self::Nccl(rank) => rank.is_virtual(),
+        }
+    }
+
     fn abort(&self) {
         match self {
             Self::Host(host) => host.abort(),
@@ -328,6 +351,10 @@ impl RankGroup {
     #[must_use]
     pub const fn id(&self) -> GroupId {
         self.id
+    }
+
+    pub fn is_virtual(&self) -> bool {
+        self.backends.iter().any(Backend::is_virtual)
     }
 
     pub fn run<T, E, F>(&self, work: F) -> Result<Vec<T>>
@@ -480,14 +507,14 @@ fn on_virtual_gpus() -> bool {
     env::var("SINGE_EMULATOR").is_ok_and(|emulator| emulator.starts_with("gpu:"))
 }
 
-fn member(group: GroupId, device: Device) -> Result<Member> {
-    if capture::is_active() {
-        return Err(DistributedError::Captured.into());
-    }
-
-    let member = MEMBERSHIPS
+fn membership(group: GroupId) -> Result<Member> {
+    MEMBERSHIPS
         .with_borrow(|memberships| memberships.get(&group).cloned())
-        .ok_or(DistributedError::NotMember { group })?;
+        .ok_or_else(|| DistributedError::NotMember { group }.into())
+}
+
+fn member(group: GroupId, device: Device) -> Result<Member> {
+    let member = membership(group)?;
     if member.rank.device != device {
         return Err(DistributedError::WrongDevice {
             device,
@@ -498,100 +525,155 @@ fn member(group: GroupId, device: Device) -> Result<Member> {
     Ok(member)
 }
 
+#[cfg(feature = "cuda")]
+pub(crate) fn nccl_rank(group: GroupId, device: Device) -> Result<NcclRank> {
+    match member(group, device)?.backend {
+        Backend::Nccl(rank) => Ok(rank),
+        Backend::Host(_) => Err(DistributedError::HostCaptured { group }.into()),
+    }
+}
+
+fn attributes(group: GroupId, rank: usize) -> Result<CollectiveAttributes> {
+    Ok(CollectiveAttributes {
+        group,
+        ranks: membership(group)?.rank.count,
+        rank,
+    })
+}
+
 impl Tensor {
     pub fn all_reduce(&self, group: GroupId) -> Result<Self> {
-        let member = member(group, self.device())?;
-        match &member.backend {
-            Backend::Host(host) => host.all_reduce(member.rank.index, self),
-            #[cfg(feature = "cuda")]
-            Backend::Nccl(rank) => rank.run(Collective::AllReduce, self),
-        }
+        call_one(Operation::AllReduce, attributes(group, 0)?.into(), &[self])
     }
 
     pub fn all_gather(&self, group: GroupId, dim: i64) -> Result<Self> {
-        let member = member(group, self.device())?;
-        let pieces = match &member.backend {
-            Backend::Host(host) => host.exchange(member.rank.index, self.contiguous()?)?,
-            #[cfg(feature = "cuda")]
-            Backend::Nccl(rank) => {
-                let count = member.rank.count;
-                let gathered = rank.run(Collective::AllGather { count }, self)?;
-                let elements = to_i64(self.element_count(), "gathered elements")?;
-                (0..count)
-                    .map(|index| {
-                        gathered
-                            .narrow(0, to_i64(index, "rank")? * elements, elements)?
-                            .reshape(self.shape().dimensions())
-                    })
-                    .collect::<Result<Vec<_>>>()?
-            }
-        };
-        Self::concat(&pieces, dim)
+        let axis = to_i64(
+            normalize_dim_usize(dim, self.shape().rank())?,
+            "gathered axis",
+        )?;
+        let gathered = call_one(Operation::AllGather, attributes(group, 0)?.into(), &[self])?;
+        // The gathered tensor stacks the ranks' tensors on a leading axis, which moves beside `dim` and merges into it.
+        gathered.movedim(0, axis)?.flatten(axis, axis + 1)
     }
 
     pub fn broadcast(&self, group: GroupId, root: usize) -> Result<Self> {
-        let member = member(group, self.device())?;
-        if root >= member.rank.count {
+        let attributes = attributes(group, root)?;
+        if root >= attributes.ranks {
             return Err(DistributedError::Root {
                 root,
-                count: member.rank.count,
+                count: attributes.ranks,
             }
             .into());
         }
 
-        match &member.backend {
-            Backend::Host(host) => {
-                let mut pieces = host.exchange(member.rank.index, self.contiguous()?)?;
-                Ok(pieces.swap_remove(root))
-            }
-            #[cfg(feature = "cuda")]
-            Backend::Nccl(rank) => {
-                let root = to_i32(root, "root rank")?;
-                rank.run(Collective::Broadcast { root }, self)
-            }
-        }
+        call_one(Operation::Broadcast, attributes.into(), &[self])
     }
 
-    pub fn send(&self, group: GroupId, to: usize) -> Result<()> {
-        let member = member(group, self.device())?;
-        member.check_peer(to)?;
-        let from = member.rank.index;
-        let tensor = self.contiguous()?;
-        match &member.backend {
-            Backend::Host(host) => host.post(from, to, tensor),
-            #[cfg(feature = "cuda")]
-            Backend::Nccl(rank) => {
-                let peer = to_i32(to, "peer rank")?;
-                rank.transfer(Transfer::Send { peer }, &tensor, from, to)
-            }
-        }
+    pub fn send(&self, group: GroupId, to: usize) -> Result<Self> {
+        membership(group)?.check_peer(to)?;
+        call_one(Operation::Send, attributes(group, to)?.into(), &[self])
     }
 
     pub fn receive(
+        &self,
         group: GroupId,
         from: usize,
-        device: Device,
         data_type: DataType,
-        shape: Shape,
+        width: i64,
     ) -> Result<Self> {
-        let member = member(group, device)?;
+        let member = membership(group)?;
         member.check_peer(from)?;
-        let to = member.rank.index;
-        match &member.backend {
-            Backend::Host(host) => {
-                let tensor = host.take(from, to)?;
-                if tensor.data_type() != data_type || *tensor.shape() != shape {
-                    return Err(DistributedError::Received { from }.into());
-                }
-                Ok(tensor)
+        let attributes = ReceiveAttributes {
+            group,
+            ranks: member.rank.count,
+            from,
+            data_type,
+            width,
+        };
+        call_one(Operation::Receive, attributes.into(), &[self])
+    }
+}
+
+pub(crate) fn all_reduce(attributes: CollectiveAttributes, input: &Tensor) -> Result<Tensor> {
+    let member = member(attributes.group, input.device())?;
+    match &member.backend {
+        Backend::Host(host) => host.all_reduce(member.rank.index, input),
+        #[cfg(feature = "cuda")]
+        Backend::Nccl(rank) => rank.run(Collective::AllReduce, input),
+    }
+}
+
+pub(crate) fn all_gather(attributes: CollectiveAttributes, input: &Tensor) -> Result<Tensor> {
+    let member = member(attributes.group, input.device())?;
+    match &member.backend {
+        Backend::Host(host) => {
+            let pieces = host.exchange(member.rank.index, input.contiguous()?)?;
+            Tensor::stack(&pieces, 0)
+        }
+        #[cfg(feature = "cuda")]
+        Backend::Nccl(rank) => {
+            let count = member.rank.count;
+            let gathered = rank.run(Collective::AllGather { count }, input)?;
+            let mut dimensions = vec![to_i64(count, "ranks")?];
+            dimensions.extend_from_slice(input.shape().dimensions());
+            gathered.reshape(dimensions)
+        }
+    }
+}
+
+pub(crate) fn broadcast(attributes: CollectiveAttributes, input: &Tensor) -> Result<Tensor> {
+    let member = member(attributes.group, input.device())?;
+    match &member.backend {
+        Backend::Host(host) => {
+            let mut pieces = host.exchange(member.rank.index, input.contiguous()?)?;
+            Ok(pieces.swap_remove(attributes.rank))
+        }
+        #[cfg(feature = "cuda")]
+        Backend::Nccl(rank) => {
+            let root = to_i32(attributes.rank, "root rank")?;
+            rank.run(Collective::Broadcast { root }, input)
+        }
+    }
+}
+
+pub(crate) fn send(attributes: CollectiveAttributes, input: &Tensor) -> Result<Tensor> {
+    let member = member(attributes.group, input.device())?;
+    let (from, to) = (member.rank.index, attributes.rank);
+    member.check_peer(to)?;
+    let tensor = input.contiguous()?;
+    match &member.backend {
+        Backend::Host(host) => host.post(from, to, tensor)?,
+        #[cfg(feature = "cuda")]
+        Backend::Nccl(rank) => {
+            let peer = to_i32(to, "peer rank")?;
+            rank.transfer(Transfer::Send { peer }, &tensor, from, to)?;
+        }
+    }
+    Ok(input.clone())
+}
+
+pub(crate) fn receive(attributes: ReceiveAttributes, rows: &Tensor) -> Result<Tensor> {
+    let device = rows.device();
+    let member = member(attributes.group, device)?;
+    let (from, to) = (attributes.from, member.rank.index);
+    member.check_peer(from)?;
+    let mut dimensions = rows.shape().dimensions().to_vec();
+    dimensions.push(attributes.width);
+    let shape = Shape::create(dimensions)?;
+    match &member.backend {
+        Backend::Host(host) => {
+            let tensor = host.take(from, to)?;
+            if tensor.data_type() != attributes.data_type || *tensor.shape() != shape {
+                return Err(DistributedError::Received { from }.into());
             }
-            #[cfg(feature = "cuda")]
-            Backend::Nccl(rank) => {
-                let tensor = Self::zeroed_on(device, data_type, shape)?;
-                let peer = to_i32(from, "peer rank")?;
-                rank.transfer(Transfer::Receive { peer }, &tensor, from, to)?;
-                Ok(tensor)
-            }
+            Ok(tensor)
+        }
+        #[cfg(feature = "cuda")]
+        Backend::Nccl(rank) => {
+            let tensor = Tensor::zeroed_on(device, attributes.data_type, shape)?;
+            let peer = to_i32(from, "peer rank")?;
+            rank.transfer(Transfer::Receive { peer }, &tensor, from, to)?;
+            Ok(tensor)
         }
     }
 }

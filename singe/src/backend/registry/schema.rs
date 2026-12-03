@@ -44,6 +44,7 @@ pub enum OperationExecutorFamily {
     CopyTo,
     /// Operations registered at run time.
     Custom,
+    Collective,
 }
 
 /// Semantic role of a tensor operand in registry order.

@@ -65,6 +65,7 @@ pub enum CudaGraphProvider {
     Cufft,
     /// Executes a chain of element-wise operations as one generated kernel.
     Fusion,
+    Nccl,
 }
 
 impl CudaGraphProvider {
@@ -117,7 +118,10 @@ impl CudaGraphProviderSet {
             CudaGraphProvider::CublasLt => LibraryFeature::CublasLt(CublasLtFeature::All).bits(),
             CudaGraphProvider::Cufft => LibraryFeature::Cufft(CufftFeature::All).bits(),
             CudaGraphProvider::Cutensor => LibraryFeature::Cutensor(CutensorFeature::All).bits(),
-            CudaGraphProvider::Alias | CudaGraphProvider::Kernel | CudaGraphProvider::Fusion => 0,
+            CudaGraphProvider::Alias
+            | CudaGraphProvider::Kernel
+            | CudaGraphProvider::Fusion
+            | CudaGraphProvider::Nccl => 0,
         };
         Self {
             providers: self.providers | (1 << provider as u16),
@@ -167,6 +171,7 @@ impl fmt::Debug for CudaGraphProviderSet {
             CudaGraphProvider::Alias,
             CudaGraphProvider::Kernel,
             CudaGraphProvider::Fusion,
+            CudaGraphProvider::Nccl,
         ]
         .into_iter()
         .filter(|&provider| self.contains(provider));

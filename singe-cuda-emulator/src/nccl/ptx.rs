@@ -1,5 +1,8 @@
 use std::{
-    sync::{Arc, Mutex, OnceLock},
+    sync::{
+        Arc, Mutex, OnceLock,
+        atomic::{AtomicU64, Ordering},
+    },
     task::Poll,
     time::Instant,
 };
@@ -11,7 +14,7 @@ use singe_ptx::emulator::{Agent, ExecutionError, HostMemory, Topology};
 use crate::{
     driver::GRANULARITY,
     last_fault,
-    machine::Machine,
+    machine::{Machine, submit_status},
     nccl::{
         Outcome,
         backend::{Backend, Multicast, Put, SignalKey},
@@ -223,8 +226,24 @@ impl Backend for Machine {
     }
 
     fn issue(&self, stream: cudaStream_t, device: usize, parts: Vec<Part>) -> Outcome {
-        let mut parts: Vec<Polled> = parts.into_iter().map(Polled::new).collect();
-        self.submit(stream, device, move |memory| poll_parts(&mut parts, memory))
+        if !self.is_capturing(stream, device).map_err(invalid)? {
+            let mut parts: Vec<Polled> = parts.into_iter().map(Polled::new).collect();
+            return self.submit(stream, device, move |memory| poll_parts(&mut parts, memory));
+        }
+
+        let parts: Vec<Part> = parts.into_iter().map(Part::capture).collect();
+        let replays = AtomicU64::new(0);
+        self.enqueue(stream, device, move |stream| {
+            let replay = replays.fetch_add(1, Ordering::Relaxed) + 1;
+            let mut polled: Vec<Polled> = parts
+                .iter()
+                .map(|part| Polled::new(part.replayed(replay)))
+                .collect();
+            let submission = stream.host_task(move |memory| poll_parts(&mut polled, memory));
+            drop(submission.map_err(|error| submit_status(&error))?);
+            Ok(())
+        })
+        .map_err(cuda)
     }
 
     fn synchronize(&self, device: usize) -> Outcome {

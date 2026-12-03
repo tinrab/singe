@@ -7,6 +7,7 @@ use crate::{
                 operation::{binary_inputs, contraction_operation, convolution_operation},
                 provider::{
                     GraphProviderLowering, GraphProviderNode, GraphProviderRequest,
+                    collective::try_add_collective_provider_node,
                     cudnn::{try_add_attention_provider_node, try_add_convolution_provider_node},
                     cutensor::try_add_cutensor_contraction_provider_node,
                     fft::try_add_fft_provider_node,
@@ -41,6 +42,11 @@ fn provider_lowering(operation: Operation) -> Option<ProviderLowering> {
         Operation::Contraction => lower_contraction,
         Operation::ScaledMatMul => lower_scaled_matmul,
         Operation::Rfft | Operation::Irfft => lower_fft,
+        Operation::AllReduce
+        | Operation::AllGather
+        | Operation::Broadcast
+        | Operation::Send
+        | Operation::Receive => lower_collective,
         _ => return None,
     })
 }
@@ -152,6 +158,24 @@ fn lower_fft(
     };
     native(try_add_fft_provider_node(
         request, operation, input, lowering,
+    ))
+}
+
+fn lower_collective(
+    request: &GraphProviderRequest<'_>,
+    operation_node: &OperationNode,
+    operation: Operation,
+    lowering: &mut GraphProviderLowering<'_>,
+) -> Result<Option<GraphProviderNode>> {
+    let &[input] = operation_node.inputs() else {
+        return Err(Error::missing_input("lower collective"));
+    };
+    native(try_add_collective_provider_node(
+        request,
+        operation_node,
+        operation,
+        input,
+        lowering,
     ))
 }
 

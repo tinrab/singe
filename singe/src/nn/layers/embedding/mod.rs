@@ -77,8 +77,8 @@ impl Layer for Embedding {
         // A token outside this rank's rows reads row zero, whose vector is then zeroed, so the ranks' sum holds each token's row once.
         let device = input.device();
         let data_type = input.data_type();
-        let zero = Tensor::scalar(device, 0_i64)?.cast(data_type)?;
-        let length = Tensor::scalar(device, part.length)?.cast(data_type)?;
+        let zero = capture::scalar(device, 0_i64)?.cast(data_type)?;
+        let length = capture::scalar(device, part.length)?.cast(data_type)?;
         let local = input.sub_scalar(part.start)?;
         let inside = local
             .greater_equal(&zero)?

@@ -190,10 +190,7 @@ impl DecoderModel for Gpt2Layers {
                 .apply(norm, state)?
                 .index_select(0, step.last_rows())?
                 .apply(head, state),
-            StageOutput::Sent(link) => {
-                link.send(&hidden)?;
-                Ok(hidden)
-            }
+            StageOutput::Sent(link) => link.send(&hidden),
         }
     }
 }

@@ -40,10 +40,12 @@ pub fn operation_key(node: &NodeRef<'_>) -> Option<OperationKey> {
         }
     } else {
         match operation.attribute_kind() {
-            // Custom operations may have effects, and random operations must stay distinct draws.
+            // Custom operations may have effects, random operations must stay distinct draws, and each collective is a call every rank makes.
             OperationAttributeKind::Custom
             | OperationAttributeKind::Strided
-            | OperationAttributeKind::Random => return None,
+            | OperationAttributeKind::Random
+            | OperationAttributeKind::Collective
+            | OperationAttributeKind::Receive => return None,
             _ => OperationKeyKind::Generic {
                 op: operation,
                 attributes: node.attributes(),

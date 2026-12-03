@@ -43,10 +43,12 @@ impl LoweringPolicy {
     /// The list controls eligibility; candidate ordering comes from the operation candidate builder.
     #[must_use]
     pub fn new(providers: Vec<CudaGraphProvider>) -> Self {
+        // Nothing else runs a collective, so every policy lets NCCL run them.
         Self {
-            providers: providers
-                .into_iter()
-                .fold(CudaGraphProviderSet::empty(), CudaGraphProviderSet::with),
+            providers: providers.into_iter().fold(
+                CudaGraphProviderSet::empty().with(CudaGraphProvider::Nccl),
+                CudaGraphProviderSet::with,
+            ),
             modules: vec![ModuleKernel::All],
         }
     }

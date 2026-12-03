@@ -50,8 +50,8 @@ pub enum DistributedError {
     #[error("collective device mismatch: expected {expected}, got {device}")]
     WrongDevice { device: Device, expected: Device },
 
-    #[error("collectives cannot run inside a captured graph")]
-    Captured,
+    #[error("{group} runs on the host, which no compiled cuda graph calls")]
+    HostCaptured { group: GroupId },
 
     #[error("collectives do not support {data_type}")]
     DataType { data_type: DataType },

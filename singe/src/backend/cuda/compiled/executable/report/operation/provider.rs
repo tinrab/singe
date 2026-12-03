@@ -38,6 +38,9 @@ pub fn compile_report_selected_algorithm(
         LoweringDecision::Fusion { operation } => {
             Some(format!("fused kernel with {}", operation_name(*operation)))
         }
+        LoweringDecision::Nccl { operation } => {
+            Some(format!("nccl {}", operation_name(*operation)))
+        }
         LoweringDecision::Alias { .. } | LoweringDecision::Unsupported { .. } => None,
     }
 }
@@ -100,6 +103,11 @@ fn compile_report_provider_decision(
         ),
         LoweringDecision::Fusion { operation } => (
             Some(CudaGraphProvider::Fusion),
+            Some(operation_name(*operation)),
+            None,
+        ),
+        LoweringDecision::Nccl { operation } => (
+            Some(CudaGraphProvider::Nccl),
             Some(operation_name(*operation)),
             None,
         ),

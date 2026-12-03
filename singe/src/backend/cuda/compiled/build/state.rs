@@ -53,6 +53,7 @@ pub struct GraphLoweringState {
     pub(crate) node_plans: HashMap<ValueId, NodeKernelPlan>,
     // The results a kernel already wrote for nodes that lower later, and the graph node that writes them.
     pub(crate) sibling_results: HashMap<ValueId, (CudaGraphValue, GraphNode, CudaGraphProvider)>,
+    pub(crate) last_collective: Option<GraphNode>,
 }
 
 impl GraphLoweringState {
@@ -81,6 +82,7 @@ impl GraphLoweringState {
             planner,
             node_plans: HashMap::new(),
             sibling_results: HashMap::new(),
+            last_collective: None,
         })
     }
 
@@ -139,6 +141,7 @@ impl GraphLoweringState {
             private: &mut self.private,
             planner: &self.planner,
             node_plans: &mut self.node_plans,
+            last_collective: &mut self.last_collective,
         };
         f(&self.cache, &mut lowering)
     }

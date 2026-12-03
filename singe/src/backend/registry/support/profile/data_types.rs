@@ -21,6 +21,17 @@ pub const ELEMENT_TYPES: &[DataType] = &[
     DataType::F8E5M2,
 ];
 
+// The types NCCL moves, which a receive's `I64` rows also are.
+pub const COLLECTIVE_TYPES: &[DataType] = &[
+    DataType::U8,
+    DataType::I8,
+    DataType::I32,
+    DataType::I64,
+    DataType::F16,
+    DataType::Bf16,
+    DataType::F32,
+];
+
 pub const F32_TYPES: &[DataType] = &[DataType::F32];
 
 pub const FP8_TYPES: &[DataType] = &[DataType::F8E4M3, DataType::F8E5M2];

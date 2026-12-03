@@ -1,6 +1,11 @@
-use std::{iter, sync::Mutex};
+use std::{iter, mem::size_of, sync::Mutex};
 
-use singe_cuda::types::{bf16, f16};
+use singe_cuda::{
+    memory::transfer,
+    stream::Stream,
+    types::{bf16, f16},
+    view::{DeviceOutputView, DeviceView},
+};
 use singe_nccl::{
     collective::CollectiveOptions,
     communicator::Communicator,
@@ -11,10 +16,11 @@ use crate::{
     backend::cuda::{
         self,
         device_views::{kernel_stream_for_context, tensor_output_view, tensor_view_with_len},
+        graph_value::CudaGraphValue,
         tensor_region::CudaTensorSource,
     },
     data_type::DataType,
-    error::{DistributedError, Result},
+    error::{DistributedError, Error, Result},
     shape::Shape,
     tensor::Tensor,
     utility::{Locked, checked_mul, to_i64},
@@ -162,4 +168,95 @@ fn enqueue<T: DataTypeLike>(
             Ok(())
         })
     }
+}
+
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum Call {
+    Collective(Collective),
+    Transfer(Transfer),
+}
+
+pub(crate) fn capture(
+    communicator: &Mutex<Communicator>,
+    call: Call,
+    input: &CudaGraphValue,
+    output: &CudaGraphValue,
+    stream: &Stream,
+) -> Result<()> {
+    match output.data_type() {
+        DataType::F32 => capture_typed::<f32>(communicator, call, input, output, stream),
+        DataType::F16 => capture_typed::<f16>(communicator, call, input, output, stream),
+        DataType::Bf16 => capture_typed::<bf16>(communicator, call, input, output, stream),
+        DataType::I64 => capture_typed::<i64>(communicator, call, input, output, stream),
+        DataType::I32 => capture_typed::<i32>(communicator, call, input, output, stream),
+        DataType::U8 => capture_typed::<u8>(communicator, call, input, output, stream),
+        DataType::I8 => capture_typed::<i8>(communicator, call, input, output, stream),
+        data_type => Err(DistributedError::DataType { data_type }.into()),
+    }
+}
+
+fn capture_typed<T: DataTypeLike>(
+    communicator: &Mutex<Communicator>,
+    call: Call,
+    input: &CudaGraphValue,
+    output: &CudaGraphValue,
+    stream: &Stream,
+) -> Result<()> {
+    let communicator = communicator.locked("rank communicator")?;
+    let options = CollectiveOptions::default();
+    // SAFETY: the views cover buffers of the compiled graph, which keeps them through every replay, and the graph orders each operand's producer before this node and its readers after it.
+    unsafe {
+        match call {
+            Call::Collective(Collective::AllReduce) => communicator.all_reduce_async(
+                graph_input::<T>(input)?,
+                graph_output::<T>(output)?,
+                ReductionOperator::Sum,
+                &options,
+                stream,
+            )?,
+            Call::Collective(Collective::AllGather { .. }) => communicator.all_gather_async(
+                graph_input::<T>(input)?,
+                graph_output::<T>(output)?,
+                &options,
+                stream,
+            )?,
+            Call::Collective(Collective::Broadcast { root }) => communicator.broadcast_async(
+                graph_input::<T>(input)?,
+                graph_output::<T>(output)?,
+                root,
+                &options,
+                stream,
+            )?,
+            Call::Transfer(Transfer::Send { peer }) => {
+                communicator.send_async(graph_input::<T>(input)?, peer, stream)?;
+                // A send's result is its input, in a buffer of its own, as every result of a compiled graph is.
+                transfer::copy_device_async(
+                    &mut graph_output::<T>(output)?,
+                    &graph_input::<T>(input)?,
+                    stream,
+                )?;
+            }
+            Call::Transfer(Transfer::Receive { peer }) => {
+                communicator.recv_async(graph_output::<T>(output)?, peer, stream)?;
+            }
+        }
+    }
+
+    drop(communicator);
+    Ok(())
+}
+
+fn graph_input<T: DataTypeLike>(value: &CudaGraphValue) -> Result<DeviceView<'_, T>> {
+    if !value.is_contiguous() {
+        return Err(Error::contiguous_required("collective input"));
+    }
+
+    let count = value.element_count();
+    let bytes = checked_mul(count, size_of::<T>(), "collective input bytes")?;
+    // SAFETY: the graph runs the input's producer before the collective reads it, and every bit pattern is a valid `T`.
+    Ok(unsafe { DeviceView::from_raw_parts(value.region()?.region().slice(..bytes)?, count)? })
+}
+
+fn graph_output<T: DataTypeLike>(value: &CudaGraphValue) -> Result<DeviceOutputView<'_, T>> {
+    tensor_output_view::<T>(value.region()?, value.data_type(), "collective output")
 }

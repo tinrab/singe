@@ -1,3 +1,4 @@
+mod collective;
 mod cudnn;
 mod cutensor;
 mod dispatch;
@@ -63,6 +64,7 @@ pub struct GraphProviderLowering<'a> {
     pub(crate) planner: &'a KernelPlanner,
     // Each node's kernels, planned before lowering so they compile together; lowering takes them as it reaches the node.
     pub(crate) node_plans: &'a mut HashMap<ValueId, NodeKernelPlan>,
+    pub(crate) last_collective: &'a mut Option<GraphNode>,
 }
 
 pub struct GraphProviderDiagnostics<'a> {

@@ -15,7 +15,7 @@ use crate::{
         attribute::BackendAttributeName,
         behavior::{BackendBehaviorNote, BackendNumericalNote},
         descriptor::{BackendDescriptor, BackendDescriptorType},
-        device::{DeviceProperties, DevicePropertiesSource},
+        device::{self, DeviceProperties},
         execution::{EngineKnobInfo, EnginePlanningOptions, LayoutInfo, OperationGraph},
     },
     context::Context,
@@ -93,7 +93,7 @@ impl<'de> Deserialize<'de> for EngineIndex {
 }
 
 impl Engine {
-    /// Creates an engine for the operation graph, with device properties queried from the context's device when `properties` is `None`.
+    /// Creates an engine for the operation graph, with device properties queried from the cuDNN handle, or without one from the graph's device, when `properties` is `None`.
     ///
     /// # Errors
     ///
@@ -139,11 +139,7 @@ impl Engine {
             .or_else(|| graph.cuda_context());
         bind_context(cuda_context)?;
         let automatic_properties = if properties.is_none() {
-            cuda_context
-                .map(|cuda_context| {
-                    DeviceProperties::create(DevicePropertiesSource::Device(cuda_context.device()))
-                })
-                .transpose()?
+            device::automatic_properties(context, cuda_context)?
         } else {
             None
         };

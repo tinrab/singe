@@ -10,7 +10,6 @@ use std::{
 use crate::{
     backend::cuda::{
         self, CudaCompiledGraph, CudaStream, compiled::executable::GraphCompileProviderDecision,
-        runtime::runtime_for_device,
     },
     error::Error,
     graph::{GraphExecutionMode, run::write_targets},
@@ -598,7 +597,8 @@ fn enqueue_cuda(
     inputs: &HashMap<String, Tensor>,
     device: Device,
 ) -> Result<Vec<Tensor>> {
-    let stream = runtime_for_device(device)?.eager_stream()?.clone();
+    // The replay runs where eager work does, on the thread's current stream if it has one.
+    let stream = cuda::execution_context(device)?.stream().clone();
     write_back(compiled, graph, inputs, |graph, live| {
         graph.enqueue_ordered(live, &stream)
     })

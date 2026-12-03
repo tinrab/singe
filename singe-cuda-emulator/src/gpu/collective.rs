@@ -4,7 +4,7 @@ use std::{
     mem, ptr,
     sync::{
         Arc, Mutex, OnceLock,
-        atomic::{AtomicU32, AtomicUsize, Ordering},
+        atomic::{AtomicU32, AtomicU64, AtomicUsize, Ordering},
     },
     thread,
     time::{Duration, Instant},
@@ -14,7 +14,8 @@ use singe_cuda_sys::{
     driver::{
         CUevent, CUevent_flags, CUfunction, CUmemAccess_flags, CUmemAccessDesc,
         CUmemAllocationGranularity_flags, CUmemAllocationProp, CUmemAllocationType,
-        CUmemLocationType, CUmodule, CUresult, CUstream, CUstream_flags, CUstreamWaitValue_flags,
+        CUmemLocationType, CUmodule, CUresult, CUstream, CUstream_flags, CUstreamCaptureStatus,
+        CUstreamWaitValue_flags,
     },
     runtime::cudaStream_t,
 };
@@ -24,7 +25,7 @@ use singe_ptx::emulator::Topology;
 use crate::{
     InstallError, driver,
     gpu::{Gpu, check, handle, installed},
-    machine::Status,
+    machine::{Status, is_default_stream},
     nccl::{
         Outcome,
         backend::{Backend, Multicast, Put, SignalKey},
@@ -52,6 +53,8 @@ const SCALAR_BYTES: usize = 8;
 
 /// How often the watchdog looks for operations that waited too long.
 const WATCH_INTERVAL: Duration = Duration::from_millis(100);
+
+const REPLAY_POLL_INTERVAL: Duration = Duration::from_micros(50);
 
 /// A word of mapped pinned host memory that a rank's stream waits on until it reaches `target`.
 #[derive(Debug, Clone, Copy)]
@@ -89,10 +92,59 @@ impl Drop for Event {
     }
 }
 
-/// How the GPU backend releases one party's stream once its operation ran.
+/// How the GPU backend releases one party's stream once its operation ran, and the event its inputs are ready at, which a replayed operation does not need.
 pub(crate) struct Ticket {
-    event: Arc<Event>,
+    event: Option<Arc<Event>>,
     flag: Flag,
+}
+
+struct Captured {
+    device: usize,
+    parts: Vec<CapturedPart>,
+    arrival: Flag,
+    replays: AtomicU64,
+}
+
+struct CapturedPart {
+    part: Part,
+    flag: Flag,
+}
+
+fn serve_replays() {
+    loop {
+        let Some(gpu) = installed() else {
+            thread::sleep(WATCH_INTERVAL);
+            continue;
+        };
+        let captured = lock(&gpu.collectives.captured);
+        // A program that captures no operation never needs the short interval, and a graph launches long after its capture.
+        let interval = if captured.is_empty() {
+            WATCH_INTERVAL
+        } else {
+            REPLAY_POLL_INTERVAL
+        };
+        let arrived: Vec<Arc<Captured>> = captured
+            .iter()
+            .filter(|captured| captured.arrival.word().swap(0, Ordering::AcqRel) != 0)
+            .cloned()
+            .collect();
+        drop(captured);
+        if arrived.is_empty() {
+            thread::sleep(interval);
+            continue;
+        }
+
+        for captured in arrived {
+            let replay = captured.replays.fetch_add(1, Ordering::Relaxed) + 1;
+            for captured_part in &captured.parts {
+                let ticket = Ticket {
+                    event: None,
+                    flag: captured_part.flag,
+                };
+                gpu.arrive(captured_part.part.replayed(replay), ticket, captured.device);
+            }
+        }
+    }
 }
 
 struct Page {
@@ -260,6 +312,7 @@ pub(crate) struct Collectives {
     signal_waits: Mutex<Vec<SignalWait>>,
     signals: Mutex<HashMap<(usize, SignalKey), Signal>>,
     next_handle: AtomicUsize,
+    captured: Mutex<Vec<Arc<Captured>>>,
 }
 
 impl Default for Collectives {
@@ -272,6 +325,7 @@ impl Default for Collectives {
             signal_waits: Mutex::default(),
             signals: Mutex::default(),
             next_handle: AtomicUsize::new(0x1000),
+            captured: Mutex::default(),
         }
     }
 }
@@ -302,6 +356,10 @@ impl Gpu {
                     }
                 }
             })
+            .map_err(InstallError::Start)?;
+        thread::Builder::new()
+            .name("singe-nccl-replays".into())
+            .spawn(serve_replays)
             .map_err(InstallError::Start)?;
         Ok(())
     }
@@ -508,9 +566,9 @@ impl Gpu {
     /// Queues `plan` on `lane` after every party's event, then releases each party's flag and records the lane's event.
     fn queue_on_lane(&self, lane: &Lane, plan: &Plan, tickets: &[Ticket]) -> Status {
         let stream: CUstream = handle(lane.stream);
-        for ticket in tickets {
+        for event in tickets.iter().filter_map(|ticket| ticket.event.as_ref()) {
             // SAFETY: the event was recorded on the party's stream and is alive.
-            check(unsafe { (self.driver.stream_wait_event)(stream, handle(ticket.event.0), 0) })?;
+            check(unsafe { (self.driver.stream_wait_event)(stream, handle(event.0), 0) })?;
         }
 
         self.queue_plan(stream, plan)?;
@@ -791,6 +849,61 @@ impl Gpu {
         })
     }
 
+    fn is_capturing(&self, stream: CUstream) -> Result<bool, CUresult> {
+        // The driver answers for the legacy stream with an error while another stream captures, and no default stream captures.
+        if is_default_stream(stream) {
+            return Ok(false);
+        }
+
+        let mut status = CUstreamCaptureStatus::CU_STREAM_CAPTURE_STATUS_NONE;
+        // SAFETY: `status` is a local output slot; the driver validates the stream.
+        check(unsafe { (self.driver.stream_is_capturing)(stream, &raw mut status) })?;
+        Ok(status != CUstreamCaptureStatus::CU_STREAM_CAPTURE_STATUS_NONE)
+    }
+
+    fn capture(&self, stream: CUstream, device: usize, parts: Vec<Part>) -> Status {
+        let mut captured = Vec::with_capacity(parts.len());
+        for part in parts {
+            let flag = lock(&self.collectives.flags).dedicate(self)?;
+            captured.push(CapturedPart {
+                part: part.capture(),
+                flag: Flag { target: 1, ..flag },
+            });
+        }
+
+        for part in &captured {
+            // SAFETY: the flag's word is mapped pinned memory that stays allocated.
+            check(unsafe { (self.driver.stream_write_value)(stream, part.flag.device, 0, 0) })?;
+        }
+
+        let arrival = lock(&self.collectives.flags).dedicate(self)?;
+        arrival.word().store(0, Ordering::Release);
+        // The write follows the stream's earlier work, so the operation needs no event to read its inputs after.
+        // A host node would do the same, but a launch of a graph with many host nodes can wait for earlier ones to run, which they do only once every rank has launched.
+        // SAFETY: the flag's word is mapped pinned memory that stays allocated.
+        check(unsafe { (self.driver.stream_write_value)(stream, arrival.device, 1, 0) })?;
+        let captured = Arc::new(Captured {
+            device,
+            parts: captured,
+            arrival,
+            replays: AtomicU64::new(0),
+        });
+        // The replay worker watches every captured operation's arrival for the process, since a graph may launch any time.
+        lock(&self.collectives.captured).push(Arc::clone(&captured));
+        for part in &captured.parts {
+            // SAFETY: the flag's word is mapped pinned memory that stays allocated.
+            check(unsafe {
+                (self.driver.stream_wait_value)(
+                    stream,
+                    part.flag.device,
+                    part.flag.target,
+                    CUstreamWaitValue_flags::CU_STREAM_WAIT_VALUE_GEQ.0,
+                )
+            })?;
+        }
+        Ok(())
+    }
+
     /// Runs `body` with `device`'s context current and maps a failure to an NCCL result.
     fn on_device<T>(
         &self,
@@ -845,6 +958,15 @@ impl Backend for Gpu {
 
     fn issue(&self, stream: cudaStream_t, device: usize, parts: Vec<Part>) -> Outcome {
         let context = self.stream_context(stream, device).map_err(cuda)?;
+        let is_capturing = self
+            .with_context(context, || self.is_capturing(stream))
+            .map_err(cuda)?;
+        if is_capturing {
+            return self
+                .with_context(context, || self.capture(stream, device, parts))
+                .map_err(cuda);
+        }
+
         let (event, flags) = self
             .with_context(context, || {
                 self.ordered(stream, || self.arrive_on_stream(stream, parts.len()))
@@ -852,7 +974,7 @@ impl Backend for Gpu {
             .map_err(cuda)?;
         for (part, flag) in parts.into_iter().zip(flags) {
             let ticket = Ticket {
-                event: Arc::clone(&event),
+                event: Some(Arc::clone(&event)),
                 flag,
             };
             self.arrive(part, ticket, device);

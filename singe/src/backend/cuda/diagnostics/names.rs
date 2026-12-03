@@ -12,6 +12,7 @@ pub fn graph_provider_name(provider: CudaGraphProvider) -> &'static str {
         CudaGraphProvider::Cutensor => "cutensor",
         CudaGraphProvider::Cufft => "cufft",
         CudaGraphProvider::Fusion => "fusion",
+        CudaGraphProvider::Nccl => "nccl",
     }
 }
 
