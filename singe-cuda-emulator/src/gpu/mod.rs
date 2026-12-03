@@ -15,10 +15,10 @@ use std::{
 
 use singe_cuda_sys::driver::{
     CU_MEMHOSTALLOC_DEVICEMAP, CU_MEMHOSTALLOC_PORTABLE, CUcontext, CUdevResource,
-    CUdevResourceDesc, CUdevResourceType, CUdevSmResourceSplitByCount_flags, CUdevice,
-    CUdevice_P2PAttribute, CUdevice_attribute, CUgreenCtx, CUgreenCtxCreate_flags,
-    CUmemAccess_flags, CUmemAccessDesc, CUmemLocation, CUmemLocationType, CUresult, CUstream,
-    CUuuid,
+    CUdevResourceDesc, CUdevResourceType, CUdevSmResourceSplitByCount_flags,
+    CUdevWorkqueueConfigScope, CUdevice, CUdevice_P2PAttribute, CUdevice_attribute, CUgreenCtx,
+    CUgreenCtxCreate_flags, CUmemAccess_flags, CUmemAccessDesc, CUmemLocation, CUmemLocationType,
+    CUresult, CUstream, CUuuid,
 };
 
 use crate::{
@@ -35,10 +35,11 @@ const MODULE_LOADING: &str = "CUDA_MODULE_LOADING";
 
 const DEVICE_MAX_CONNECTIONS: &str = "CUDA_DEVICE_MAX_CONNECTIONS";
 
-/// One virtual device: a green context on its own partition of the real GPU's SMs.
+/// One virtual device: a green context on its own partition of the real GPU's SMs and its own hardware queues.
 struct VirtualDevice {
     green: usize,
     context: usize,
+    lanes: usize,
     sms: c_int,
     bytes: u64,
 }
@@ -158,7 +159,7 @@ pub(crate) fn install(options: GpuOptions) -> Result<(), InstallError> {
         unsafe { env::set_var(MODULE_LOADING, "EAGER") };
     }
 
-    // A rank's stream waits on the GPU until the operation it called runs on an internal stream, and streams beyond the hardware queues share them, so with the default 8 that stream could sit in front of the internal one and wait forever.
+    // The virtual devices divide the hardware queues among themselves, so they ask for as many as the driver allows.
     if env::var_os(DEVICE_MAX_CONNECTIONS).is_none() {
         // SAFETY: `install_on_gpu` documents that it must run before the program starts other threads.
         unsafe { env::set_var(DEVICE_MAX_CONNECTIONS, "32") };
@@ -188,6 +189,7 @@ pub(crate) fn install(options: GpuOptions) -> Result<(), InstallError> {
     let identity = unsafe { identity(&driver, physical) }?;
     // SAFETY: the driver returned `physical`.
     let groups = unsafe { partitions(&driver, physical, count) }?;
+    let queues = workqueues(&driver, physical, count)?;
 
     let (mut free, mut total) = (0, 0);
     let mut popped = ptr::null_mut();
@@ -204,37 +206,23 @@ pub(crate) fn install(options: GpuOptions) -> Result<(), InstallError> {
         .unwrap_or_else(|| (free as usize).saturating_sub(LIBRARY_RESERVE_BYTES) / count.max(1))
         as u64;
 
+    // A collective's streams wait on the GPU for every rank to arrive and for an internal stream to run it, so a virtual device's streams and its internal ones each get hardware queues no other waits in front of.
     let mut devices = Vec::with_capacity(count);
-    for mut group in groups {
-        let mut description: CUdevResourceDesc = ptr::null_mut();
-        let mut green: CUgreenCtx = ptr::null_mut();
+    for group in groups {
+        let green = green_context(&driver, physical, group, queues)?;
+        let lanes = green_context(&driver, physical, group, queues)?;
         let mut context: CUcontext = ptr::null_mut();
-        // SAFETY: the driver split `group` from `physical`, each call writes a local output slot, and each handle comes from the call before it.
-        unsafe {
-            step(
-                "cuDevResourceGenerateDesc",
-                (driver.generate_description)(&raw mut description, &raw mut group, 1),
-            )?;
-            step(
-                "cuGreenCtxCreate",
-                (driver.green_create)(
-                    &raw mut green,
-                    description,
-                    physical,
-                    CUgreenCtxCreate_flags::CU_GREEN_CTX_DEFAULT_STREAM.0,
-                ),
-            )?;
-            step(
-                "cuCtxFromGreenCtx",
-                (driver.context_from_green)(&raw mut context, green),
-            )?;
-        }
+        // SAFETY: `context` is a local output slot, and the driver created `green`.
+        step("cuCtxFromGreenCtx", unsafe {
+            (driver.context_from_green)(&raw mut context, green)
+        })?;
 
         // SAFETY: an SM resource's union holds its SM fields.
         let sms = unsafe { group.__bindgen_anon_1.sm.smCount };
         devices.push(VirtualDevice {
             green: green.addr(),
             context: context.addr(),
+            lanes: lanes.addr(),
             sms: c_int::try_from(sms).unwrap_or(c_int::MAX),
             bytes,
         });
@@ -306,6 +294,57 @@ unsafe fn identity(driver: &real::Driver, physical: CUdevice) -> Result<Identity
         bus: attribute(CUdevice_attribute::CU_DEVICE_ATTRIBUTE_PCI_BUS_ID)?,
         slot: attribute(CUdevice_attribute::CU_DEVICE_ATTRIBUTE_PCI_DEVICE_ID)?,
     })
+}
+
+fn workqueues(
+    driver: &real::Driver,
+    physical: CUdevice,
+    count: usize,
+) -> Result<CUdevResource, InstallError> {
+    let mut queues = CUdevResource::default();
+    // SAFETY: `queues` is a local output slot, and the driver validates the device.
+    step("cuDeviceGetDevResource", unsafe {
+        (driver.device_resource)(
+            physical,
+            &raw mut queues,
+            CUdevResourceType::CU_DEV_RESOURCE_TYPE_WORKQUEUE_CONFIG,
+        )
+    })?;
+    // Each virtual device's two green contexts take an equal share of the device's queues, which the balanced scope keeps from every other balanced green context where the driver can.
+    let contexts = c_uint::try_from(count.saturating_mul(2)).unwrap_or(c_uint::MAX);
+    // SAFETY: a workqueue configuration's union holds its configuration fields.
+    let configuration = unsafe { &mut queues.__bindgen_anon_1.wqConfig };
+    configuration.wqConcurrencyLimit = (configuration.wqConcurrencyLimit / contexts.max(1)).max(1);
+    configuration.sharingScope = CUdevWorkqueueConfigScope::CU_WORKQUEUE_SCOPE_GREEN_CTX_BALANCED;
+    Ok(queues)
+}
+
+fn green_context(
+    driver: &real::Driver,
+    physical: CUdevice,
+    group: CUdevResource,
+    queues: CUdevResource,
+) -> Result<CUgreenCtx, InstallError> {
+    let mut resources = [group, queues];
+    let mut description: CUdevResourceDesc = ptr::null_mut();
+    let mut green: CUgreenCtx = ptr::null_mut();
+    // SAFETY: `resources` holds two resources the driver described, each call writes a local output slot, and the driver validates the device.
+    unsafe {
+        step(
+            "cuDevResourceGenerateDesc",
+            (driver.generate_description)(&raw mut description, resources.as_mut_ptr(), 2),
+        )?;
+        step(
+            "cuGreenCtxCreate",
+            (driver.green_create)(
+                &raw mut green,
+                description,
+                physical,
+                CUgreenCtxCreate_flags::CU_GREEN_CTX_DEFAULT_STREAM.0,
+            ),
+        )?;
+    }
+    Ok(green)
 }
 
 /// Splits the real device's SMs into `count` equal partitions, as large as the GPU's partition steps allow.

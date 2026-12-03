@@ -4,7 +4,7 @@ use std::{
     mem, ptr,
     sync::{
         Arc, Mutex, OnceLock,
-        atomic::{AtomicU32, AtomicU64, AtomicUsize, Ordering},
+        atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicUsize, Ordering},
     },
     thread,
     time::{Duration, Instant},
@@ -12,10 +12,11 @@ use std::{
 
 use singe_cuda_sys::{
     driver::{
-        CUevent, CUevent_flags, CUfunction, CUmemAccess_flags, CUmemAccessDesc,
+        CUevent, CUevent_flags, CUfunction, CUgraph, CUmemAccess_flags, CUmemAccessDesc,
         CUmemAllocationGranularity_flags, CUmemAllocationProp, CUmemAllocationType,
         CUmemLocationType, CUmodule, CUresult, CUstream, CUstream_flags, CUstreamCaptureStatus,
-        CUstreamWaitValue_flags,
+        CUstreamWaitValue_flags, CUuserObject, CUuserObject_flags_enum,
+        CUuserObjectRetain_flags_enum,
     },
     runtime::cudaStream_t,
 };
@@ -55,6 +56,8 @@ const SCALAR_BYTES: usize = 8;
 const WATCH_INTERVAL: Duration = Duration::from_millis(100);
 
 const REPLAY_POLL_INTERVAL: Duration = Duration::from_micros(50);
+
+const LANES_PER_DEVICE: usize = 4;
 
 /// A word of mapped pinned host memory that a rank's stream waits on until it reaches `target`.
 #[derive(Debug, Clone, Copy)]
@@ -103,11 +106,28 @@ struct Captured {
     parts: Vec<CapturedPart>,
     arrival: Flag,
     replays: AtomicU64,
+    is_dropped: AtomicBool,
 }
 
 struct CapturedPart {
     part: Part,
     flag: Flag,
+}
+
+impl Captured {
+    fn flags(&self) -> impl Iterator<Item = Flag> {
+        self.parts
+            .iter()
+            .map(|part| part.flag)
+            .chain([self.arrival])
+    }
+}
+
+unsafe extern "C" fn drop_captured(data: *mut c_void) {
+    // The driver calls this on a thread of its own, which may call no CUDA function, so the replay worker returns the flags.
+    // SAFETY: `Gpu::capture` passed a pointer from `Arc::into_raw`, and the driver calls this once.
+    let captured = unsafe { Arc::from_raw(data.cast::<Captured>().cast_const()) };
+    captured.is_dropped.store(true, Ordering::Release);
 }
 
 fn serve_replays() {
@@ -116,7 +136,10 @@ fn serve_replays() {
             thread::sleep(WATCH_INTERVAL);
             continue;
         };
-        let captured = lock(&gpu.collectives.captured);
+        let mut captured = lock(&gpu.collectives.captured);
+        let dropped: Vec<Arc<Captured>> = captured
+            .extract_if(.., |captured| captured.is_dropped.load(Ordering::Acquire))
+            .collect();
         // A program that captures no operation never needs the short interval, and a graph launches long after its capture.
         let interval = if captured.is_empty() {
             WATCH_INTERVAL
@@ -129,6 +152,13 @@ fn serve_replays() {
             .cloned()
             .collect();
         drop(captured);
+        if !dropped.is_empty() {
+            let mut flags = lock(&gpu.collectives.flags);
+            for flag in dropped.iter().flat_map(|captured| captured.flags()) {
+                flags.reclaim(flag);
+            }
+        }
+
         if arrived.is_empty() {
             thread::sleep(interval);
             continue;
@@ -199,6 +229,18 @@ impl Flags {
             target: flag.word().load(Ordering::Acquire),
             ..flag
         })
+    }
+
+    fn reclaim(&mut self, flag: Flag) {
+        let Some(page) = self
+            .pages
+            .iter_mut()
+            .find(|page| (page.host..page.host + PAGE_WORDS * 4).contains(&flag.host))
+        else {
+            return;
+        };
+        // The word's value is its target's, so `acquire` sees it released and hands it out with a target above.
+        page.targets[(flag.host - page.host) / 4] = flag.word().load(Ordering::Acquire);
     }
 
     fn add_page(&mut self, gpu: &Gpu) -> Status {
@@ -307,7 +349,8 @@ fn operator(reduction: &Reduction) -> c_uint {
 pub(crate) struct Collectives {
     flags: Mutex<Flags>,
     kernels: OnceLock<Result<Kernels, CUresult>>,
-    lanes: Mutex<HashMap<usize, Vec<Lane>>>,
+    lanes: OnceLock<Vec<Vec<Lane>>>,
+    next_lane: AtomicUsize,
     pending: Mutex<Vec<Pending>>,
     signal_waits: Mutex<Vec<SignalWait>>,
     signals: Mutex<HashMap<(usize, SignalKey), Signal>>,
@@ -320,7 +363,8 @@ impl Default for Collectives {
         Self {
             flags: Mutex::default(),
             kernels: OnceLock::new(),
-            lanes: Mutex::default(),
+            lanes: OnceLock::new(),
+            next_lane: AtomicUsize::new(0),
             pending: Mutex::default(),
             signal_waits: Mutex::default(),
             signals: Mutex::default(),
@@ -345,6 +389,21 @@ impl Gpu {
                 call: "cuMemHostAlloc",
                 status,
             })?;
+        // Creating a stream or an event waits for the whole real GPU, which a stream parked at a collective holds until a lane runs it, so every lane exists before any operation.
+        let lanes = (0..self.devices.len())
+            .map(|device| {
+                self.with_context(self.devices[device].context, || {
+                    (0..LANES_PER_DEVICE)
+                        .map(|_| self.create_lane(device))
+                        .collect::<Result<Vec<_>, _>>()
+                })
+            })
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|status| InstallError::Cuda {
+                call: "cuGreenCtxStreamCreate",
+                status,
+            })?;
+        self.collectives.lanes.get_or_init(|| lanes);
         thread::Builder::new()
             .name("singe-nccl-watchdog".into())
             .spawn(|| {
@@ -392,27 +451,33 @@ impl Gpu {
     }
 
     /// Takes an idle internal stream of `device`, or creates one; call with the device's context current.
-    fn take_lane(&self, device: usize) -> Result<Lane, CUresult> {
-        let mut lanes = lock(&self.collectives.lanes);
-        let idle = lanes.entry(device).or_default();
-        let finished = idle.iter().position(|lane| {
+    fn take_lane(&self, device: usize) -> Result<&Lane, CUresult> {
+        let lanes = self
+            .collectives
+            .lanes
+            .get()
+            .and_then(|lanes| lanes.get(device))
+            .ok_or(CUresult::CUDA_ERROR_NOT_INITIALIZED)?;
+        let finished = lanes.iter().find(|lane| {
             // SAFETY: each lane's event was created by the providers.
             let status = unsafe { (self.driver.event_query)(handle(lane.done)) };
             status == CUresult::CUDA_SUCCESS
         });
-        if let Some(position) = finished {
-            return Ok(idle.swap_remove(position));
-        }
+        // Lane work waits only for events its parties recorded before parking, so a busy lane still runs it after its earlier work.
+        Ok(finished.unwrap_or_else(|| {
+            let next = self.collectives.next_lane.fetch_add(1, Ordering::Relaxed);
+            &lanes[next % lanes.len()]
+        }))
+    }
 
-        drop(lanes);
-
+    fn create_lane(&self, device: usize) -> Result<Lane, CUresult> {
         let mut stream: CUstream = ptr::null_mut();
         let mut done: CUevent = ptr::null_mut();
-        // SAFETY: `stream` is a local output slot, and the green context is the device's own.
+        // SAFETY: `stream` is a local output slot, and the green context is the device's own for its lanes.
         check(unsafe {
             (self.driver.green_stream_create)(
                 &raw mut stream,
-                handle(self.devices[device].green),
+                handle(self.devices[device].lanes),
                 CUstream_flags::CU_STREAM_NON_BLOCKING.0,
                 0,
             )
@@ -552,15 +617,9 @@ impl Gpu {
         }
     }
 
-    /// Queues `plan` on an internal stream of `device`, then returns the stream to the idle ones.
+    /// Queues `plan` on an internal stream of `device`.
     fn run(&self, device: usize, plan: &Plan, tickets: &[Ticket]) -> Status {
-        let lane = self.take_lane(device)?;
-        let result = self.queue_on_lane(&lane, plan, tickets);
-        lock(&self.collectives.lanes)
-            .entry(device)
-            .or_default()
-            .push(lane);
-        result
+        self.queue_on_lane(self.take_lane(device)?, plan, tickets)
     }
 
     /// Queues `plan` on `lane` after every party's event, then releases each party's flag and records the lane's event.
@@ -887,9 +946,11 @@ impl Gpu {
             parts: captured,
             arrival,
             replays: AtomicU64::new(0),
+            is_dropped: AtomicBool::new(false),
         });
-        // The replay worker watches every captured operation's arrival for the process, since a graph may launch any time.
+        // The replay worker watches a captured operation's arrival until the graphs that hold it are gone, since one may launch any time.
         lock(&self.collectives.captured).push(Arc::clone(&captured));
+        self.drop_with_graph(stream, &captured)?;
         for part in &captured.parts {
             // SAFETY: the flag's word is mapped pinned memory that stays allocated.
             check(unsafe {
@@ -902,6 +963,60 @@ impl Gpu {
             })?;
         }
         Ok(())
+    }
+
+    fn drop_with_graph(&self, stream: CUstream, captured: &Arc<Captured>) -> Status {
+        let mut status = CUstreamCaptureStatus::CU_STREAM_CAPTURE_STATUS_NONE;
+        let mut graph: CUgraph = ptr::null_mut();
+        // SAFETY: `status` and `graph` are local output slots, the driver takes null for the outputs not wanted, and the driver validates the stream.
+        check(unsafe {
+            (self.driver.stream_capture_info)(
+                stream,
+                &raw mut status,
+                ptr::null_mut(),
+                &raw mut graph,
+                ptr::null_mut(),
+                ptr::null_mut(),
+                ptr::null_mut(),
+            )
+        })?;
+
+        // Every executable instantiated from the graph retains its user objects, so the destroy callback runs once the graph and all of them are gone.
+        let data = Arc::into_raw(Arc::clone(captured))
+            .cast_mut()
+            .cast::<c_void>();
+        let mut object: CUuserObject = ptr::null_mut();
+        // SAFETY: `object` is a local output slot, and `drop_captured` takes back the reference `data` holds.
+        let created = check(unsafe {
+            (self.driver.user_object_create)(
+                &raw mut object,
+                data,
+                Some(drop_captured),
+                1,
+                CUuserObject_flags_enum::CU_USER_OBJECT_NO_DESTRUCTOR_SYNC.0,
+            )
+        });
+        if let Err(status) = created {
+            // SAFETY: the driver did not take `data`, so the reference it holds is still this function's.
+            drop(unsafe { Arc::from_raw(data.cast::<Captured>().cast_const()) });
+            captured.is_dropped.store(true, Ordering::Release);
+            return Err(status);
+        }
+
+        // SAFETY: the driver made `object` and `graph`, and the move passes it the one reference held here.
+        let retained = check(unsafe {
+            (self.driver.graph_retain_user_object)(
+                graph,
+                object,
+                1,
+                CUuserObjectRetain_flags_enum::CU_GRAPH_USER_OBJECT_MOVE.0,
+            )
+        });
+        if retained.is_err() {
+            // SAFETY: the reference stays here when the move fails, and releasing it runs `drop_captured`.
+            unsafe { (self.driver.user_object_release)(object, 1) };
+        }
+        retained
     }
 
     /// Runs `body` with `device`'s context current and maps a failure to an NCCL result.

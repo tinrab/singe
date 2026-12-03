@@ -137,8 +137,6 @@ impl ParallelCausalLm {
 impl CausalLm for ParallelCausalLm {
     fn decoder(&self, options: DecoderOptions, compile: bool) -> Result<Box<dyn Decoder>> {
         let options = self.fitted(options)?;
-        // A compiled step on the emulator's virtual GPUs posts each collective from its stream, which can queue on the real GPU behind a stream of another rank waiting at that collective, while an eager step posts it from the host.
-        let compile = compile && !self.group.is_virtual();
         let (key, split) = (self.key, self.split);
         let decoder = ParallelDecoder::create(&self.group, move |store| {
             let options = Self::rank_options(split, options, store.rank());

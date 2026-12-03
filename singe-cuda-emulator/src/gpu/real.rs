@@ -4,11 +4,12 @@ use singe_cuda_sys::{
     driver::{
         CUcontext, CUdevResource, CUdevResourceDesc, CUdevResourceType, CUdevice,
         CUdevice_attribute, CUdeviceptr, CUdriverProcAddressQueryResult, CUevent, CUfunc_cache,
-        CUfunction, CUfunction_attribute, CUgreenCtx, CUkernel, CUmem_advise, CUmemAccess_flags,
-        CUmemAccessDesc, CUmemAllocationGranularity_flags, CUmemAllocationProp,
-        CUmemAllocationType, CUmemGenericAllocationHandle, CUmemLocation, CUmemPoolProps,
-        CUmemoryPool, CUmodule, CUpointer_attribute, CUresult, CUstream, CUstreamCaptureStatus,
-        CUuuid, cuuint32_t, cuuint64_t, size_t,
+        CUfunction, CUfunction_attribute, CUgraph, CUgraphEdgeData, CUgraphNode, CUgreenCtx,
+        CUhostFn, CUkernel, CUmem_advise, CUmemAccess_flags, CUmemAccessDesc,
+        CUmemAllocationGranularity_flags, CUmemAllocationProp, CUmemAllocationType,
+        CUmemGenericAllocationHandle, CUmemLocation, CUmemPoolProps, CUmemoryPool, CUmodule,
+        CUpointer_attribute, CUresult, CUstream, CUstreamCaptureStatus, CUuserObject, CUuuid,
+        cuuint32_t, cuuint64_t, size_t,
     },
     runtime::{
         cudaDeviceProp, cudaDriverEntryPointQueryResult, cudaError_t, cudaExtent, cudaGraph_t,
@@ -116,6 +117,10 @@ real_functions!(Driver {
     stream_wait_value = cuStreamWaitValue32_v2: fn(CUstream, CUdeviceptr, cuuint32_t, c_uint) -> CUresult;
     stream_write_value = cuStreamWriteValue32_v2: fn(CUstream, CUdeviceptr, cuuint32_t, c_uint) -> CUresult;
     stream_is_capturing = cuStreamIsCapturing: fn(CUstream, *mut CUstreamCaptureStatus) -> CUresult;
+    stream_capture_info = cuStreamGetCaptureInfo_v3: fn(CUstream, *mut CUstreamCaptureStatus, *mut cuuint64_t, *mut CUgraph, *mut *const CUgraphNode, *mut *const CUgraphEdgeData, *mut size_t) -> CUresult;
+    user_object_create = cuUserObjectCreate: fn(*mut CUuserObject, *mut c_void, CUhostFn, c_uint, c_uint) -> CUresult;
+    user_object_release = cuUserObjectRelease: fn(CUuserObject, c_uint) -> CUresult;
+    graph_retain_user_object = cuGraphRetainUserObject: fn(CUgraph, CUuserObject, c_uint, c_uint) -> CUresult;
     copy_async = cuMemcpyAsync: fn(CUdeviceptr, CUdeviceptr, size_t, CUstream) -> CUresult;
     copy_to_device = cuMemcpyHtoD_v2: fn(CUdeviceptr, *const c_void, size_t) -> CUresult;
     set_32 = cuMemsetD32Async: fn(CUdeviceptr, c_uint, size_t, CUstream) -> CUresult;

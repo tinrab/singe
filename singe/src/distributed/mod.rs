@@ -205,14 +205,6 @@ impl NcclRank {
 }
 
 impl Backend {
-    const fn is_virtual(&self) -> bool {
-        match self {
-            Self::Host(_) => false,
-            #[cfg(feature = "cuda")]
-            Self::Nccl(rank) => rank.is_virtual(),
-        }
-    }
-
     fn abort(&self) {
         match self {
             Self::Host(host) => host.abort(),
@@ -351,10 +343,6 @@ impl RankGroup {
     #[must_use]
     pub const fn id(&self) -> GroupId {
         self.id
-    }
-
-    pub fn is_virtual(&self) -> bool {
-        self.backends.iter().any(Backend::is_virtual)
     }
 
     pub fn run<T, E, F>(&self, work: F) -> Result<Vec<T>>

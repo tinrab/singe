@@ -173,12 +173,14 @@ pub fn install(mut options: EmulatorOptions) -> Result<(), InstallError> {
 /// Carves virtual GPUs out of a real one with `options` and serves CUDA and NCCL through them for the rest of the process.
 ///
 /// Each virtual device is a green context on its own partition of the real GPU's SMs, so kernels of different virtual devices run side by side.
+/// Each also has its own share of the real GPU's hardware queues, and a second share for the internal streams that run its NCCL operations, so a stream waiting at a collective, eager or captured in a graph, holds up no stream of another virtual device or the operation it waits for.
 /// Every virtual device shares the real GPU's address space, so peer access within a node always succeeds.
 /// Functions that name a device, a context, or a memory location are virtualized; every other function goes to the real driver or runtime unchanged.
 /// Installing again with the same options does nothing.
 ///
 /// Unless `CUDA_MODULE_LOADING` is already set, this sets it to `EAGER` before the real driver starts.
 /// Under lazy loading, a kernel loads when it is first launched, and on one real GPU that load waits for running kernels of every virtual device, so device-API kernels that wait for each other would never finish.
+/// Unless `CUDA_DEVICE_MAX_CONNECTIONS` is already set, this sets it to 32, the driver's limit, which is how many hardware queues the virtual devices share out.
 /// Call this before the program starts other threads, since it changes the environment.
 ///
 /// # Errors
