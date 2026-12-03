@@ -43,11 +43,15 @@ impl Engine {
                     return Err(ExecutionError::Invalid("barrier number or count".into()));
                 }
 
-                self.lanes[lane].waiting = Some(Waiting::Cta {
-                    barrier,
-                    generation: self.slots[self.slot(lane)].generations[barrier],
-                    count,
-                });
+                let generation = self.slots[self.slot(lane)].generations[barrier];
+                self.park(
+                    lane,
+                    Waiting::Cta {
+                        barrier,
+                        generation,
+                        count,
+                    },
+                );
                 self.mark_waiting(lane);
                 return Ok(Step::Hold);
             }

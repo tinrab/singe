@@ -92,12 +92,15 @@ impl Engine {
     }
 
     fn park_matrix(&mut self, lane: usize, operation: MatrixOperation) {
-        let frame = self.current(lane);
-        self.lanes[lane].waiting = Some(Waiting::Matrix(MatrixWaiting {
-            function: frame.function,
-            instruction: frame.pc,
-            operation,
-        }));
+        let cursor = self.cursors[lane];
+        self.park(
+            lane,
+            Waiting::Matrix(MatrixWaiting {
+                function: cursor.function,
+                instruction: cursor.pc,
+                operation,
+            }),
+        );
         self.mark_waiting(lane);
     }
 

@@ -121,7 +121,7 @@ LD_LIBRARY_PATH=target/emulator/lib:$LD_LIBRARY_PATH SINGE_EMULATOR=4 ./program
 ```
 
 `SINGE_EMULATOR` takes `4` or `2x4` as above and defaults to one GPU.
-Programs with large inputs can raise the budgets after the topology, as in `4,instructions=1000000000,device_memory=4GiB`: a launch runs 100 million instructions and a GPU holds 1 GiB by default.
+Programs with large inputs can raise the budgets after the topology, as in `4,instructions=10000000000,device_memory=4GiB`: a launch runs 1 billion instructions and a GPU holds 1 GiB by default.
 Programs built with `--default-stream per-thread` get a default stream per host thread.
 Virtual GPUs are not available to C++ programs.
 Device `printf`, `assert`, `malloc`, Thrust, and CUB work.

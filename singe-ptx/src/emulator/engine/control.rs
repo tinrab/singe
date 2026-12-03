@@ -22,7 +22,7 @@ impl Engine {
     ) -> Result<Step> {
         match operation {
             ControlOperation::Branch { target } => {
-                self.current_mut(lane).pc = target.0;
+                self.cursors[lane].pc = target.0;
                 return Ok(Step::Hold);
             }
             ControlOperation::Call {
@@ -47,9 +47,15 @@ impl Engine {
                     .frames
                     .try_reserve_exact(1)
                     .map_err(|_| ExecutionError::ExecutionStateLimit)?;
-                self.current_mut(lane).pc += 1;
-                self.lanes[lane].carry = None;
-                self.lanes[lane].frames.push(frame);
+                let cursor = &mut self.cursors[lane];
+                let item = &mut self.lanes[lane];
+                if let Some(caller) = item.frames.last_mut() {
+                    caller.resume_pc = cursor.pc + 1;
+                }
+
+                item.carry = None;
+                item.frames.push(frame);
+                (cursor.function, cursor.pc, cursor.depth) = (*function, 0, item.frames.len());
                 return Ok(Step::Hold);
             }
             ControlOperation::Return => {
@@ -110,7 +116,7 @@ impl Engine {
                 if self.breakpoint.is_none() {
                     self.breakpoint = Some(PausedAt {
                         lane,
-                        pc: self.current(lane).pc,
+                        pc: self.cursors[lane].pc,
                     });
                 }
             }

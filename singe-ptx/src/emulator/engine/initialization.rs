@@ -8,7 +8,9 @@ use crate::{
     ast::StateSpace,
     emulator::{
         CompiledKernel,
-        engine::{AsyncLane, Engine, Frame, Lane, Register, Result, cancel, frame_charge, product},
+        engine::{
+            AsyncLane, Cursor, Engine, Frame, Lane, Register, Result, cancel, frame_charge, product,
+        },
         execution_error::ExecutionError,
         ir::{FrameObject, FrameRole},
         layout::{ModuleVariable, StorageLayout},
@@ -46,6 +48,7 @@ pub(crate) struct Admission {
     function: usize,
     object: usize,
     argument: usize,
+    register: usize,
     thread: usize,
     frame: Option<Frame>,
     pending: Option<PendingAllocation>,
@@ -233,6 +236,7 @@ impl Engine {
             function: 0,
             object: 0,
             argument: 0,
+            register: 0,
             thread: 0,
             frame: None,
             pending: None,
@@ -260,7 +264,7 @@ impl Admission {
             Phase::Globals => self.bind_globals(engine, memory)?,
             Phase::Shared => self.bind_shared(engine, memory)?,
             Phase::Lane => return self.begin_lane(engine),
-            Phase::Registers => self.fill_registers(engine)?,
+            Phase::Registers => self.clear_registers(engine),
             Phase::Objects => self.bind_frame_objects(engine)?,
             Phase::FrameAllocations => self.allocate_frame_object(engine, memory)?,
         }
@@ -471,10 +475,6 @@ impl Admission {
         }
 
         let function = engine.code.entry_function();
-        let mut registers = Vec::new();
-        registers
-            .try_reserve_exact(function.registers.len())
-            .map_err(|_| ExecutionError::ExecutionStateLimit)?;
         let mut objects = Vec::new();
         objects
             .try_reserve_exact(function.objects.len())
@@ -485,8 +485,8 @@ impl Admission {
             .map_err(|_| ExecutionError::ExecutionStateLimit)?;
         self.frame = Some(Frame {
             function: engine.code.entry,
-            pc: 0,
-            registers,
+            resume_pc: 0,
+            registers: Vec::new(),
             objects,
             owned,
             returns: Vec::new(),
@@ -494,6 +494,7 @@ impl Admission {
         });
         self.object = 0;
         self.argument = 0;
+        self.register = 0;
         self.phase = Phase::Registers;
         Ok(false)
     }
@@ -504,22 +505,23 @@ impl Admission {
             .ok_or_else(|| ExecutionError::Invalid("missing initial frame".into()))
     }
 
-    fn fill_registers(&mut self, engine: &Engine) -> Result<()> {
-        let function = self.frame()?.function;
-        let count = engine.code.function(function).registers.len();
-        let frame = self.frame()?;
-        let end = frame
-            .registers
-            .len()
+    fn clear_registers(&mut self, engine: &mut Engine) {
+        let count = engine.registers.count;
+        let end = self
+            .register
             .saturating_add(CHUNK_BYTES / size_of::<Register>())
             .min(count);
-        let added = end - frame.registers.len();
-        frame.registers.resize(end, Register::default());
-        self.work_bytes += added * size_of::<Register>();
+        let lane = &engine.lanes[self.slot * engine.threads + self.thread];
+        let (warp, bit) = (lane.warp, lane.warp_lane());
+        for id in self.register..end {
+            engine.registers.clear(warp, bit, id);
+        }
+
+        self.work_bytes += (end - self.register) * size_of::<Register>();
+        self.register = end;
         if end == count {
             self.phase = Phase::Objects;
         }
-        Ok(())
     }
 
     /// Copies the CTA-shared object addresses into the entry frame.
@@ -555,10 +557,17 @@ impl Admission {
             engine.lanes[self.slot * engine.threads + self.thread] = Lane {
                 cta: self.cta,
                 thread: self.thread,
+                warp: engine.lanes[self.slot * engine.threads + self.thread].warp,
                 frames: vec![frame],
                 waiting: None,
                 carry: None,
                 asynchronous: AsyncLane::default(),
+            };
+            engine.cursors[self.slot * engine.threads + self.thread] = Cursor {
+                function: engine.code.entry,
+                pc: 0,
+                depth: 1,
+                waiting: false,
             };
             self.thread += 1;
             self.phase = Phase::Lane;

@@ -459,9 +459,7 @@ fn execution_status(error: &ExecutionError) -> driver::CUresult {
         ExecutionError::MemoryLimit | ExecutionError::AddressSpaceExhausted(_) => {
             driver::CUresult::CUDA_ERROR_OUT_OF_MEMORY
         }
-        ExecutionError::Trap | ExecutionError::Assertion { .. } => {
-            driver::CUresult::CUDA_ERROR_ASSERT
-        }
+        ExecutionError::Trap | ExecutionError::Assertion(_) => driver::CUresult::CUDA_ERROR_ASSERT,
         ExecutionError::ExecutionStateLimit | ExecutionError::CallDepth => {
             driver::CUresult::CUDA_ERROR_LAUNCH_OUT_OF_RESOURCES
         }

@@ -56,12 +56,12 @@ impl Engine {
                             .into_owned(),
                     )
                 };
-                Err(ExecutionError::Assertion {
-                    message: text(message)?,
-                    file: text(file)?,
-                    line: u32::try_from(line).unwrap_or(u32::MAX),
-                    function: text(function)?,
-                })
+                Err(ExecutionError::Assertion(format!(
+                    "{}:{line}: {}: Assertion `{}` failed",
+                    text(file)?,
+                    text(function)?,
+                    text(message)?,
+                )))
             }
             Builtin::Malloc => {
                 let size = usize::try_from(parameter(global, 0, 8)?)

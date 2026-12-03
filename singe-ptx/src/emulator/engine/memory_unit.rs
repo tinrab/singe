@@ -8,7 +8,8 @@ use crate::{
         integer,
         ir::{self, AddressConversion, Atomic, MemoryOperation, MulticastAccess, StoreOrder},
         memory::{
-            Memory, MulticastTarget, WINDOW_BYTES, Window, canonical_address, generic_address,
+            ACCESS_BYTES, Memory, MulticastTarget, WINDOW_BYTES, Window, canonical_address,
+            generic_address,
         },
         numeric::{self, mask},
     },
@@ -31,20 +32,14 @@ impl Engine {
             } => {
                 let address = self.address(lane, *address, *space)?;
                 let bytes = (ty.bit_width() / 8) as usize;
-                let data = self
-                    .read_memory(
-                        global,
-                        lane,
-                        address,
-                        bytes * destinations.len(),
-                        bytes * destinations.len(),
-                        *space,
-                    )?
-                    .to_vec();
+                let size = bytes * destinations.len();
+                let mut buffer = [0; ACCESS_BYTES];
+                let data = buffer
+                    .get_mut(..size)
+                    .ok_or_else(|| ExecutionError::Invalid("access wider than 64 bytes".into()))?;
+                data.copy_from_slice(&self.read_memory(global, lane, address, size, size, *space)?);
                 for (destination, chunk) in destinations.iter().zip(data.chunks_exact(bytes)) {
-                    let mut value = [0; 16];
-                    value[..bytes].copy_from_slice(chunk);
-                    self.write(lane, *destination, u128::from_le_bytes(value), *ty);
+                    self.write(lane, *destination, numeric::little_endian(chunk), *ty);
                 }
             }
             MemoryOperation::Store {
@@ -56,21 +51,25 @@ impl Engine {
             } => {
                 let address = self.address(lane, *address, *space)?;
                 let bytes = (ty.bit_width() / 8) as usize;
-                let mut data = Vec::with_capacity(bytes * sources.len());
-                for source in sources {
-                    data.extend_from_slice(&self.source(lane, source, *ty)?.to_le_bytes()[..bytes]);
+                let mut buffer = [0; ACCESS_BYTES];
+                let data = buffer
+                    .get_mut(..bytes * sources.len())
+                    .ok_or_else(|| ExecutionError::Invalid("access wider than 64 bytes".into()))?;
+                for (source, chunk) in sources.iter().zip(data.chunks_exact_mut(bytes)) {
+                    chunk.copy_from_slice(&self.source(lane, source, *ty)?.to_le_bytes()[..bytes]);
                 }
 
+                let data = &*data;
                 match order {
                     StoreOrder::Weak => {
-                        global.write_weak(address, &data, data.len(), *space, self.actor(lane))?;
+                        global.write_weak(address, data, data.len(), *space, self.actor(lane))?;
                     }
                     StoreOrder::Strong => {
-                        self.store_memory(global, lane, address, &data, data.len(), *space)?;
+                        self.store_memory(global, lane, address, data, data.len(), *space)?;
                     }
                     StoreOrder::Release(scope) => {
                         global.publish(self.actor(lane), *scope);
-                        self.store_memory(global, lane, address, &data, data.len(), *space)?;
+                        self.store_memory(global, lane, address, data, data.len(), *space)?;
                     }
                 }
             }
@@ -155,9 +154,7 @@ impl Engine {
                     offset: target.offset + index * bytes,
                 };
                 let read = |global: &Memory, location: &MulticastTarget| -> Result<u128> {
-                    let mut value = [0; 16];
-                    value[..bytes].copy_from_slice(global.read_target(location, bytes)?);
-                    Ok(u128::from_le_bytes(value))
+                    Ok(numeric::little_endian(global.read_target(location, bytes)?))
                 };
                 if let MulticastAccess::LoadReduce(op) = access {
                     for (index, destination) in destinations.iter().enumerate() {

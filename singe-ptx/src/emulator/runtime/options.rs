@@ -74,7 +74,7 @@ pub struct EmulatorOptions {
     /// Defaults to 256 MiB.
     pub staging_storage_bytes: usize,
     /// Maximum instructions one launch issues, summed over all lanes and counting instructions whose predicate is false.
-    /// Defaults to 100 million.
+    /// Defaults to 1 billion.
     pub launch_instructions: u64,
     /// Maximum call depth per lane, counting the entry function.
     /// Defaults to 64.
@@ -122,7 +122,7 @@ impl Default for EmulatorOptions {
             device_storage_bytes: 1 << 30,
             execution_storage_bytes: 512 << 20,
             staging_storage_bytes: 256 << 20,
-            launch_instructions: 100_000_000,
+            launch_instructions: 1_000_000_000,
             call_depth: 64,
             active_grids: 32,
             zero_uninitialized_registers: false,

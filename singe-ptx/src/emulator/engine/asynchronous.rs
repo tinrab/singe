@@ -196,7 +196,7 @@ impl Engine {
             .checked_add(1)
             .ok_or(ExecutionError::ExecutionStateLimit)?;
         memory.reserve_execution(self.grid, charge)?;
-        let origin = self.fault_location(lane, self.current(lane).pc);
+        let origin = self.fault_location(lane, self.cursors[lane].pc);
         let state = &mut self.lanes[lane].asynchronous;
         state.pending.push_back(PendingEvent {
             event,
@@ -248,7 +248,7 @@ impl Engine {
         }
 
         self.request_async(lane, through);
-        self.lanes[lane].waiting = Some(Waiting::Async { through });
+        self.park(lane, Waiting::Async { through });
         Ok(true)
     }
 

@@ -32,6 +32,8 @@ use crate::{
     },
 };
 
+const STEPS_PER_POLL: usize = 64;
+
 /// Resources whose owners are gone, released by the worker outside the admission lock.
 pub(crate) struct Reclaimable {
     pub(crate) debug: debug::Reclaimed,
@@ -398,16 +400,36 @@ impl LaunchWork {
         }
 
         #[cfg(test)]
-        if let Some(hook) = lock(&worker.shared.hooks.launch).as_mut() {
-            hook(engine);
-        }
+        let is_hooked = {
+            let mut hook = lock(&worker.shared.hooks.launch);
+            if let Some(hook) = hook.as_mut() {
+                hook(engine);
+            }
+            hook.is_some()
+        };
+        #[cfg(not(test))]
+        let is_hooked = false;
 
         worker.reclaim();
         #[cfg(test)]
         let trace_start = engine.trace.len();
         #[cfg(test)]
         let launch_id = engine.launch_id();
-        let mut step = engine.step(&mut worker.memory, &worker.shared.cancel);
+        // Under a seed every poll is one step, so the interleaving of commands and host agents stays fine-grained and replays.
+        // A test hook runs between polls, so a hooked launch also takes one step per poll.
+        let slice = if is_hooked || worker.random.is_some() {
+            1
+        } else {
+            STEPS_PER_POLL
+        };
+        let mut step = Ok(None);
+        for _ in 0..slice {
+            step = engine.step(&mut worker.memory, &worker.shared.cancel);
+            if !matches!(step, Ok(None)) || engine.is_paused() {
+                break;
+            }
+        }
+
         if matches!(step, Ok(None)) && engine.is_paused() {
             match debug::register(&worker.shared, engine, &self.staging.control) {
                 Ok(pause) => self.pause = Some(pause),

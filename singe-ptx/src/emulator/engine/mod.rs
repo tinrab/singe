@@ -9,6 +9,7 @@ mod integer_unit;
 mod matrix;
 mod memory_unit;
 mod scheduling;
+mod warp;
 
 use std::{
     borrow::Cow,
@@ -84,9 +85,99 @@ impl Register {
     }
 }
 
+struct RegisterFile {
+    count: usize,
+    values: Vec<u64>,
+    high: Vec<u64>,
+    defined: Vec<u32>,
+}
+
+impl RegisterFile {
+    fn create(warps: usize, function: &ir::Function) -> Result<Self> {
+        let count = function.registers.len();
+        let rows = warps
+            .checked_mul(count)
+            .ok_or(ExecutionError::ExecutionStateLimit)?;
+        let cells = rows
+            .checked_mul(WARP_SIZE)
+            .ok_or(ExecutionError::ExecutionStateLimit)?;
+        let is_wide = function
+            .registers
+            .iter()
+            .any(|register| register.ty.bit_width() > 64);
+        let mut file = Self {
+            count,
+            values: Vec::new(),
+            high: Vec::new(),
+            defined: Vec::new(),
+        };
+        file.values
+            .try_reserve_exact(cells)
+            .and_then(|()| file.high.try_reserve_exact(if is_wide { cells } else { 0 }))
+            .and_then(|()| file.defined.try_reserve_exact(rows))
+            .map_err(|_| ExecutionError::ExecutionStateLimit)?;
+        file.values.resize(cells, 0);
+        if is_wide {
+            file.high.resize(cells, 0);
+        }
+
+        file.defined.resize(rows, 0);
+        Ok(file)
+    }
+
+    fn get(&self, warp: usize, lane: u32, id: usize) -> Option<u128> {
+        let row = warp * self.count + id;
+        if self.defined[row] & (1 << lane) == 0 {
+            return None;
+        }
+
+        let cell = row * WARP_SIZE + lane as usize;
+        let low = u128::from(self.values[cell]);
+        Some(
+            self.high
+                .get(cell)
+                .map_or(low, |&high| low | (u128::from(high) << 64)),
+        )
+    }
+
+    fn set(&mut self, warp: usize, lane: u32, id: usize, value: u128) {
+        let row = warp * self.count + id;
+        self.defined[row] |= 1 << lane;
+        let cell = row * WARP_SIZE + lane as usize;
+        self.values[cell] = numeric::low_u64(value);
+        if let Some(high) = self.high.get_mut(cell) {
+            *high = numeric::low_u64(value >> 64);
+        }
+    }
+
+    fn clear(&mut self, warp: usize, lane: u32, id: usize) {
+        self.defined[warp * self.count + id] &= !(1 << lane);
+    }
+
+    fn row(&self, warp: usize, id: usize) -> (u32, &[u64], Option<&[u64]>) {
+        let row = warp * self.count + id;
+        let cells = row * WARP_SIZE..(row + 1) * WARP_SIZE;
+        (
+            self.defined[row],
+            &self.values[cells.clone()],
+            self.high.get(cells),
+        )
+    }
+
+    fn row_mut(&mut self, warp: usize, id: usize) -> (&mut u32, &mut [u64], Option<&mut [u64]>) {
+        let row = warp * self.count + id;
+        let cells = row * WARP_SIZE..(row + 1) * WARP_SIZE;
+        (
+            &mut self.defined[row],
+            &mut self.values[cells.clone()],
+            self.high.get_mut(cells),
+        )
+    }
+}
+
 struct Frame {
     function: FunctionId,
-    pc: usize,
+    resume_pc: usize,
     registers: Vec<Register>,
     objects: Vec<u64>,
     owned: Vec<u64>,
@@ -94,9 +185,18 @@ struct Frame {
     charge: usize,
 }
 
+#[derive(Clone, Copy)]
+struct Cursor {
+    function: FunctionId,
+    pc: usize,
+    depth: usize,
+    waiting: bool,
+}
+
 struct Lane {
     cta: usize,
     thread: usize,
+    warp: usize,
     frames: Vec<Frame>,
     waiting: Option<Waiting>,
     carry: Option<bool>,
@@ -288,6 +388,7 @@ pub(crate) struct Engine {
     device: usize,
     grid: GridId,
     threads: usize,
+    warps_per_cta: usize,
     ctas: usize,
     next_cta: usize,
     module_globals: Vec<u64>,
@@ -297,6 +398,8 @@ pub(crate) struct Engine {
     free_slots: Vec<usize>,
     admission: Option<Admission>,
     lanes: Vec<Lane>,
+    cursors: Vec<Cursor>,
+    registers: RegisterFile,
     warps: Vec<Warp>,
     order: WarpOrder,
     report: ExecutionReport,
@@ -545,28 +648,39 @@ impl Engine {
         cancellation: &AtomicBool,
     ) -> Result<LaneSnapshot> {
         cancel(cancellation)?;
-        let selected = &self.lanes[self.inspection_lane(cta, lane)?];
+        let index = self.inspection_lane(cta, lane)?;
+        let selected = &self.lanes[index];
         let mut frames = Vec::with_capacity(selected.frames.len());
-        for frame in &selected.frames {
+        for (position, frame) in selected.frames.iter().enumerate() {
             cancel(cancellation)?;
             let function = &self.code.function(frame.function);
             let mut registers = Vec::with_capacity(function.registers.len());
-            for (layout, value) in function.registers.iter().zip(&frame.registers) {
+            for (id, layout) in function.registers.iter().enumerate() {
                 cancel(cancellation)?;
+                let value = if position == 0 {
+                    self.registers.get(selected.warp, selected.warp_lane(), id)
+                } else {
+                    frame.registers[id].value()
+                };
                 registers.push(RegisterSnapshot {
                     name: layout.name.clone(),
                     ty: layout.ty,
                     declaration: layout.span,
-                    value: value.value(),
+                    value,
                 });
             }
 
+            let pc = if position + 1 == selected.frames.len() {
+                self.cursors[index].pc
+            } else {
+                frame.resume_pc
+            };
             frames.push(FrameSnapshot {
                 function: function.name.clone(),
-                instruction: frame.pc,
+                instruction: pc,
                 span: function
                     .instructions
-                    .get(frame.pc)
+                    .get(pc)
                     .map(|instruction| instruction.span),
                 registers,
             });
@@ -709,18 +823,28 @@ impl Engine {
         lanes.extend((0..resident * threads).map(|index| Lane {
             cta: 0,
             thread: index % threads,
+            warp: index / threads * warps_per_cta + index % threads / WARP_SIZE,
             frames: Vec::new(),
             waiting: None,
             carry: None,
             asynchronous: AsyncLane::default(),
         }));
-        // Warps are laid out warp-major: every slot's first warp, then every second warp.
+        let cursors = vec![
+            Cursor {
+                function: code.artifact.executable.entry,
+                pc: 0,
+                depth: 0,
+                waiting: false,
+            };
+            lanes.len()
+        ];
+        // A slot's warps are adjacent, so a round-robin pass runs one CTA's warps before the next CTA's.
         let mut warps = Vec::new();
         warps
             .try_reserve_exact(resident * warps_per_cta)
             .map_err(|_| ExecutionError::ExecutionStateLimit)?;
-        for warp in 0..warps_per_cta {
-            for slot in 0..resident {
+        for slot in 0..resident {
+            for warp in 0..warps_per_cta {
                 let start = slot * threads + warp * WARP_SIZE;
                 warps.push(Warp {
                     lanes: start..(start + WARP_SIZE).min((slot + 1) * threads),
@@ -743,6 +867,7 @@ impl Engine {
             device,
             grid,
             threads,
+            warps_per_cta,
             ctas: product(config.grid)?,
             next_cta: 0,
             module_globals,
@@ -752,6 +877,11 @@ impl Engine {
             free_slots,
             admission: None,
             lanes,
+            cursors,
+            registers: RegisterFile::create(
+                resident * warps_per_cta,
+                code.artifact.executable.entry_function(),
+            )?,
             warps,
             order,
             report: ExecutionReport {
@@ -769,9 +899,8 @@ impl Engine {
         })
     }
 
-    fn slot_warps(&self, slot: usize) -> impl Iterator<Item = usize> + use<> {
-        let slots = self.slots.len();
-        (slot..self.warps.len()).step_by(slots)
+    fn slot_warps(&self, slot: usize) -> Range<usize> {
+        slot * self.warps_per_cta..(slot + 1) * self.warps_per_cta
     }
 
     fn slot(&self, lane: usize) -> usize {
@@ -796,7 +925,7 @@ impl Engine {
         let charge = frame_charge(function)?;
         let mut frame = Frame {
             function: function_id,
-            pc: 0,
+            resume_pc: 0,
             registers: vec![Register::default(); function.registers.len()],
             objects: self.slots[self.slot(lane)].shared[function_id.0].clone(),
             owned: Vec::new(),
@@ -837,18 +966,11 @@ impl Engine {
 
     /// Returns the function executing in the lane's innermost frame.
     fn function(&self, lane: usize) -> &ir::Function {
-        self.code.function(self.current(lane).function)
+        self.code.function(self.cursors[lane].function)
     }
 
     fn actor(&self, lane: usize) -> Actor {
-        let Lane { cta, thread, .. } = self.lanes[lane];
-        // A slot's next CTA reuses its lane indices, so memory names a lane by its index in the grid.
-        Actor {
-            device: self.device,
-            grid: self.grid,
-            cta,
-            lane: cta * self.threads + thread,
-        }
+        actor_of(&self.lanes, self.device, self.grid, self.threads, lane)
     }
 
     pub(crate) fn release(&self, memory: &mut Memory) {
@@ -878,7 +1000,11 @@ impl Engine {
     }
 
     fn register(&self, lane: usize, id: ir::RegisterId, bits: u32) -> Result<u128> {
-        let Some(value) = self.current(lane).registers[id.0].value() else {
+        let value = match self.register_slot(lane) {
+            Some((warp, bit)) => self.registers.get(warp, bit, id.0),
+            None => self.current(lane).registers[id.0].value(),
+        };
+        let Some(value) = value else {
             if self.options.zero_uninitialized_registers {
                 return Ok(0);
             }
@@ -967,18 +1093,31 @@ impl Engine {
         }
     }
 
+    fn register_slot(&self, lane: usize) -> Option<(usize, u32)> {
+        let item = &self.lanes[lane];
+        (self.cursors[lane].depth == 1).then(|| (item.warp, item.warp_lane()))
+    }
+
     fn write(&mut self, lane: usize, destination: Destination, value: u128, ty: ScalarType) {
-        if let Destination::Register(id) = destination {
-            let declared = self.function(lane).registers[id.0].ty;
-            self.current_mut(lane).registers[id.0] =
-                Register::new(extend(value, ty) & mask(declared.bit_width()));
+        let Destination::Register(id) = destination else {
+            return;
+        };
+        let declared = self.function(lane).registers[id.0].ty;
+        let value = extend(value, ty) & mask(declared.bit_width());
+        match self.register_slot(lane) {
+            Some((warp, bit)) => self.registers.set(warp, bit, id.0, value),
+            None => self.current_mut(lane).registers[id.0] = Register::new(value),
         }
     }
 
     /// Leaves a destination register without a defined value, so reading it faults.
     fn write_unspecified(&mut self, lane: usize, destination: Destination) {
-        if let Destination::Register(id) = destination {
-            self.current_mut(lane).registers[id.0] = Register::default();
+        let Destination::Register(id) = destination else {
+            return;
+        };
+        match self.register_slot(lane) {
+            Some((warp, bit)) => self.registers.clear(warp, bit, id.0),
+            None => self.current_mut(lane).registers[id.0] = Register::default(),
         }
     }
 
@@ -997,18 +1136,7 @@ impl Engine {
                 }
             }
         };
-        let value = base
-            .checked_add_signed(address.offset)
-            .ok_or_else(|| ExecutionError::Memory("address overflow".into()))?;
-        let value = if space.is_none() {
-            canonical_address(value)
-        } else {
-            value
-        };
-        Window::of(space.unwrap_or(StateSpace::Global))
-            .base()
-            .checked_add(value)
-            .ok_or_else(|| ExecutionError::Memory("address window overflow".into()))
+        resolve_address(base, address.offset, space)
     }
 
     fn read_memory<'a>(
@@ -1037,14 +1165,13 @@ impl Engine {
 
     fn location(&self, lane: usize, error: ExecutionError) -> ExecutionError {
         ExecutionError::Lane {
-            location: Arc::new(self.fault_location(lane, self.current(lane).pc)),
+            location: Arc::new(self.fault_location(lane, self.cursors[lane].pc)),
             cause: Arc::new(error),
         }
     }
 
     fn fault_location(&self, lane: usize, pc: usize) -> FaultLocation {
-        let frame = self.current(lane);
-        let function = &self.code.function(frame.function);
+        let function = self.function(lane);
         FaultLocation {
             launch_id: self.report.launch_id,
             stream_id: self.report.stream_id,
@@ -1137,7 +1264,7 @@ impl Engine {
 
         let selected = self.order.select(
             &mut self.warps,
-            &self.lanes,
+            &self.cursors,
             self.steps,
             asynchronous_progress || is_dirty,
             cancellation,
@@ -1169,20 +1296,21 @@ impl Engine {
                     .collect(),
             ));
         };
-        let frame = self.current(leader);
-        let (function, pc, depth) = (frame.function, frame.pc, self.lanes[leader].frames.len());
+        let Cursor {
+            function,
+            pc,
+            depth,
+            ..
+        } = self.cursors[leader];
         let code = Arc::clone(&self.code);
         let instruction = &code.function(function).instructions[pc];
-        let mut active = [0usize; WARP_SIZE];
-        let mut active_count = 0;
-        let mut active_mask = 0u32;
+        let start = self.warps[warp_id].lanes.start;
+        let mut matched = [0usize; WARP_SIZE];
+        let mut matched_count = 0;
         for lane in self.warps[warp_id].lanes.clone() {
-            if self.lanes[lane].waiting.is_some() || self.lanes[lane].frames.len() != depth {
-                continue;
-            }
-
-            let frame = self.current(lane);
-            if (frame.function, frame.pc) != (function, pc) {
+            let cursor = self.cursors[lane];
+            if cursor.waiting || (cursor.function, cursor.pc, cursor.depth) != (function, pc, depth)
+            {
                 continue;
             }
 
@@ -1191,40 +1319,82 @@ impl Engine {
             }
 
             self.steps += 1;
-            let enabled = instruction
-                .guard
-                .map(|p| self.predicate(lane, p))
-                .transpose()
-                .map_err(|error| self.location(lane, error))?
-                .unwrap_or(true);
+            matched[matched_count] = lane;
+            matched_count += 1;
+        }
+
+        let matched = &matched[..matched_count];
+        let guards = match instruction.guard {
+            Some(guard) if depth == 1 => self.warp_guard(warp_id, matched, guard),
+            _ => None,
+        };
+        let mut active = [0usize; WARP_SIZE];
+        let mut active_count = 0;
+        let mut active_mask = 0u32;
+        for &lane in matched {
+            let bit = 1 << (lane - start);
+            let enabled = match (instruction.guard, guards) {
+                (None, _) => true,
+                (Some(_), Some(guards)) => guards & bit != 0,
+                (Some(guard), None) => self
+                    .predicate(lane, guard)
+                    .map_err(|error| self.location(lane, error))?,
+            };
             if enabled {
                 active[active_count] = lane;
                 active_count += 1;
-                active_mask |= self.lanes[lane].lane_bit();
+                active_mask |= bit;
             } else {
-                self.current_mut(lane).pc += 1;
+                self.cursors[lane].pc += 1;
             }
         }
 
-        for &lane in &active[..active_count] {
-            self.report.instructions += 1;
-            #[cfg(test)]
-            if self.trace.len() < 4096 {
-                self.trace.push(TraceEntry { lane, function, pc });
+        let lanes = &active[..active_count];
+        // A `bra` moves the active lanes together, and a warp in its entry frame runs a covered operation once for all of them; anything else, or an operand a lane has not defined, runs lane by lane.
+        let next = if let Operation::Control(ir::ControlOperation::Branch { target }) =
+            instruction.operation
+        {
+            Some(target.0)
+        } else if depth == 1
+            && !lanes.is_empty()
+            && self.execute_warp(global, warp_id, lanes, &instruction.operation)?
+        {
+            Some(pc + 1)
+        } else {
+            None
+        };
+        if let Some(next) = next {
+            self.report.instructions += lanes.len() as u64;
+            for &lane in lanes {
+                #[cfg(test)]
+                self.record_trace(lane, function, pc);
+                self.cursors[lane].pc = next;
             }
-
-            self.execute(
-                global,
-                lane,
-                &instruction.operation,
-                active_mask,
-                cancellation,
-            )
-            .map_err(|error| self.location(lane, error))?;
+        } else {
+            for &lane in lanes {
+                self.report.instructions += 1;
+                #[cfg(test)]
+                self.record_trace(lane, function, pc);
+                self.execute(
+                    global,
+                    lane,
+                    &instruction.operation,
+                    active_mask,
+                    cancellation,
+                )
+                .map_err(|error| self.location(lane, error))?;
+            }
         }
 
         global.drain_some();
         Ok(None)
+    }
+
+    #[cfg(test)]
+    fn record_trace(&mut self, lane: usize, function: FunctionId, pc: usize) {
+        if self.trace.len() < 4096 {
+            self.trace.push(TraceEntry { lane, function, pc });
+        }
     }
 
     fn take_report(&mut self) -> ExecutionReport {
@@ -1276,7 +1446,7 @@ impl Engine {
             }
         };
         if step == Step::Advance {
-            self.current_mut(lane).pc += 1;
+            self.cursors[lane].pc += 1;
         }
         Ok(())
     }
@@ -1286,6 +1456,12 @@ impl Engine {
         let Some(frame) = self.lanes[lane].frames.pop() else {
             return;
         };
+        let cursor = &mut self.cursors[lane];
+        cursor.depth = self.lanes[lane].frames.len();
+        if let Some(caller) = self.lanes[lane].frames.last() {
+            (cursor.function, cursor.pc) = (caller.function, caller.resume_pc);
+        }
+
         if !self.lanes[lane].frames.is_empty() {
             for address in frame.owned {
                 memory.release(address);
@@ -1339,7 +1515,7 @@ impl Engine {
             ));
         }
 
-        self.lanes[lane].waiting = Some(Waiting::Warp { mask, operation });
+        self.park(lane, Waiting::Warp { mask, operation });
         self.mark_waiting(lane);
         Ok(())
     }
@@ -1347,14 +1523,20 @@ impl Engine {
     /// Schedules the lane's slot and warp for waiter resolution after its state changes.
     fn mark_waiting(&mut self, lane: usize) {
         let slot = self.slot(lane);
-        let warp = self.lanes[lane].thread / WARP_SIZE * self.slots.len() + slot;
+        let warp = self.lanes[lane].warp;
         self.dirty_slots.mark(slot);
         self.dirty_warps.mark(warp);
     }
 
+    fn park(&mut self, lane: usize, waiting: Waiting) {
+        self.lanes[lane].waiting = Some(waiting);
+        self.cursors[lane].waiting = true;
+    }
+
     fn release_waiter(&mut self, lane: usize) {
         self.lanes[lane].waiting = None;
-        self.current_mut(lane).pc += 1;
+        self.cursors[lane].waiting = false;
+        self.cursors[lane].pc += 1;
     }
 
     /// Resolves waiters in the slots and warps whose state changed since the last turn.
@@ -1617,6 +1799,32 @@ impl Engine {
     }
 }
 
+fn resolve_address(base: u64, offset: i64, space: Option<StateSpace>) -> Result<u64> {
+    let value = base
+        .checked_add_signed(offset)
+        .ok_or_else(|| ExecutionError::Memory("address overflow".into()))?;
+    let value = if space.is_none() {
+        canonical_address(value)
+    } else {
+        value
+    };
+    Window::of(space.unwrap_or(StateSpace::Global))
+        .base()
+        .checked_add(value)
+        .ok_or_else(|| ExecutionError::Memory("address window overflow".into()))
+}
+
 fn combine_predicate(value: bool, combined: Option<(BooleanOp, bool)>) -> bool {
     combined.map_or(value, |(op, rhs)| op.apply(value, rhs))
+}
+
+fn actor_of(lanes: &[Lane], device: usize, grid: GridId, threads: usize, lane: usize) -> Actor {
+    let Lane { cta, thread, .. } = lanes[lane];
+    // A slot's next CTA reuses its lane indices, so memory names a lane by its index in the grid.
+    Actor {
+        device,
+        grid,
+        cta,
+        lane: cta * threads + thread,
+    }
 }

@@ -148,13 +148,8 @@ pub enum ExecutionError {
     /// A lane executed `trap`.
     #[error("trap instruction")]
     Trap,
-    #[error("{file}:{line}: {function}: Assertion `{message}` failed")]
-    Assertion {
-        message: String,
-        file: String,
-        line: u32,
-        function: String,
-    },
+    #[error("{0}")]
+    Assertion(String),
     /// The kernel broke a PTX execution rule, such as an out-of-range barrier number or a `ret` from a `.noreturn` function.
     #[error("invalid execution: {0}")]
     Invalid(String),
@@ -173,7 +168,13 @@ pub enum ExecutionError {
     },
     /// The kernel failed validation.
     #[error(transparent)]
-    Compile(#[from] CompileError),
+    Compile(Box<CompileError>),
+}
+
+impl From<CompileError> for ExecutionError {
+    fn from(error: CompileError) -> Self {
+        Self::Compile(Box::new(error))
+    }
 }
 
 impl ExecutionError {

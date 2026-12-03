@@ -1,8 +1,9 @@
 use std::{
     borrow::Cow,
+    cell::Cell,
     collections::{BTreeMap, HashSet},
-    mem,
-    ops::Range,
+    iter, mem,
+    ops::{Index, Range, RangeBounds},
     result::Result as StdResult,
     sync::{
         Arc,
@@ -44,6 +45,10 @@ const FIRST_OFFSET: u64 = 65536;
 const RANGE_START: u64 = 1 << 56;
 
 pub(crate) const CHUNK_BYTES: usize = 65536;
+
+pub(crate) const ACCESS_BYTES: usize = 64;
+
+const RECENT: usize = 8;
 
 const PENDING_STORES: usize = 128;
 
@@ -132,6 +137,21 @@ pub(crate) fn canonical_address(address: u64) -> u64 {
 
 pub(crate) fn specific(address: u64) -> u64 {
     address & (WINDOW_BYTES - 1)
+}
+
+fn is_in_reserved_range(address: u64) -> bool {
+    address >= RANGE_START && specific(address) == address
+}
+
+fn is_inside(base: u64, len: usize, address: u64, size: usize) -> bool {
+    address >= base
+        && address - base + size as u64 <= len as u64
+        && address.is_multiple_of(size as u64)
+}
+
+fn is_shared_by_warp(allocation: &Allocation, address: u64) -> bool {
+    // The lanes of one warp share a device and a CTA, so where one lane may access an allocation a device or a CTA owns, every lane may.
+    !is_in_reserved_range(address) && matches!(allocation.owner, Owner::Device(_) | Owner::Cta(..))
 }
 
 pub(crate) fn validate_address_size(
@@ -227,14 +247,37 @@ impl DefinedBytes {
         }
     }
 
+    fn word_masks(range: Range<usize>) -> impl Iterator<Item = (usize, u64)> {
+        let mut index = range.start;
+        iter::from_fn(move || {
+            if index >= range.end {
+                return None;
+            }
+
+            let (word, bit) = (index / Self::BITS, index % Self::BITS);
+            let count = (Self::BITS - bit).min(range.end - index);
+            index += count;
+            let bits = if count == Self::BITS {
+                u64::MAX
+            } else {
+                ((1 << count) - 1) << bit
+            };
+            Some((word, bits))
+        })
+    }
+
     fn fill(&mut self, range: Range<usize>, value: bool) {
-        for index in range {
-            self.set(index, value);
+        for (word, bits) in Self::word_masks(range) {
+            if value {
+                self.words[word] |= bits;
+            } else {
+                self.words[word] &= !bits;
+            }
         }
     }
 
     fn all(&self, range: Range<usize>) -> bool {
-        range.into_iter().all(|index| self.get(index))
+        Self::word_masks(range).all(|(word, bits)| self.words[word] & bits == bits)
     }
 
     fn extract(&self, range: Range<usize>) -> Vec<bool> {
@@ -300,8 +343,144 @@ pub(crate) struct MulticastTarget {
     pub(crate) offset: usize,
 }
 
+#[derive(Clone, Copy, Default)]
+struct Recent {
+    start: u64,
+    end: u64,
+    slot: usize,
+}
+
+struct Allocations {
+    slots: Vec<Option<Allocation>>,
+    free: Vec<usize>,
+    index: BTreeMap<u64, usize>,
+    recent: [Cell<Recent>; RECENT],
+    next_recent: Cell<usize>,
+}
+
+impl Allocations {
+    fn new() -> Self {
+        Self {
+            slots: Vec::new(),
+            free: Vec::new(),
+            index: BTreeMap::new(),
+            recent: Default::default(),
+            next_recent: Cell::new(0),
+        }
+    }
+
+    #[cfg(test)]
+    fn len(&self) -> usize {
+        self.index.len()
+    }
+
+    #[cfg(test)]
+    fn is_empty(&self) -> bool {
+        self.index.is_empty()
+    }
+
+    fn forget_recent(&self) {
+        for recent in &self.recent {
+            recent.set(Recent::default());
+        }
+    }
+
+    fn insert(&mut self, base: u64, allocation: Allocation) {
+        self.forget_recent();
+        if let Some(&slot) = self.index.get(&base) {
+            self.slots[slot] = Some(allocation);
+            return;
+        }
+
+        let slot = if let Some(slot) = self.free.pop() {
+            self.slots[slot] = Some(allocation);
+            slot
+        } else {
+            self.slots.push(Some(allocation));
+            self.slots.len() - 1
+        };
+        self.index.insert(base, slot);
+    }
+
+    fn remove(&mut self, base: u64) -> Option<Allocation> {
+        let slot = self.index.remove(&base)?;
+        self.forget_recent();
+        self.free.push(slot);
+        self.slots[slot].take()
+    }
+
+    fn slot(&self, base: u64) -> Option<usize> {
+        self.recent
+            .iter()
+            .map(Cell::get)
+            .find(|recent| recent.start == base && recent.end > base)
+            .map(|recent| recent.slot)
+            .or_else(|| self.index.get(&base).copied())
+    }
+
+    fn live(&self, slot: usize) -> &Allocation {
+        self.slots[slot].as_ref().expect("indexed allocation slot")
+    }
+
+    fn get(&self, base: u64) -> Option<&Allocation> {
+        self.slot(base).map(|slot| self.live(slot))
+    }
+
+    fn get_mut(&mut self, base: u64) -> Option<&mut Allocation> {
+        let slot = self.slot(base)?;
+        self.slots[slot].as_mut()
+    }
+
+    fn contains_key(&self, base: u64) -> bool {
+        self.index.contains_key(&base)
+    }
+
+    fn range(
+        &self,
+        range: impl RangeBounds<u64>,
+    ) -> impl DoubleEndedIterator<Item = (&u64, &Allocation)> {
+        self.index
+            .range(range)
+            .map(|(base, &slot)| (base, self.live(slot)))
+    }
+
+    fn at(&self, address: u64) -> Option<(u64, &Allocation)> {
+        // Accesses cluster on a few allocations, such as a CTA's shared tiles, so a handful of recent hits saves most searches of the index.
+        let hit = self
+            .recent
+            .iter()
+            .map(Cell::get)
+            .find(|recent| recent.start <= address && address < recent.end);
+        if let Some(recent) = hit {
+            return Some((recent.start, self.live(recent.slot)));
+        }
+
+        let (&base, &slot) = self.index.range(..=address).next_back()?;
+        let allocation = self.live(slot);
+        let end = base.saturating_add(allocation.size as u64);
+        if address < end {
+            let next = self.next_recent.get();
+            self.recent[next].set(Recent {
+                start: base,
+                end,
+                slot,
+            });
+            self.next_recent.set((next + 1) % RECENT);
+        }
+        Some((base, allocation))
+    }
+}
+
+impl Index<&u64> for Allocations {
+    type Output = Allocation;
+
+    fn index(&self, base: &u64) -> &Allocation {
+        self.get(*base).expect("live allocation")
+    }
+}
+
 pub(crate) struct Memory {
-    allocations: BTreeMap<u64, Allocation>,
+    allocations: Allocations,
     /// Next free offset of each window.
     windows: [u64; 5],
     used: Vec<usize>,
@@ -358,7 +537,7 @@ impl Memory {
     pub(crate) fn new(limit: usize, topology: Topology, execution_budget: Arc<Budget>) -> Self {
         let devices = topology.device_count();
         Self {
-            allocations: BTreeMap::new(),
+            allocations: Allocations::new(),
             windows: [FIRST_OFFSET; 5],
             used: vec![0; devices],
             limit,
@@ -481,6 +660,106 @@ impl Memory {
         Ok(Cow::Owned(bytes))
     }
 
+    pub(crate) fn read_lanes(
+        &self,
+        addresses: &[(usize, u64)],
+        size: usize,
+        space: Option<StateSpace>,
+        actor: impl Fn(usize) -> Actor,
+        mut deliver: impl FnMut(usize, &[u8]),
+    ) -> StdResult<(), (usize, ExecutionError)> {
+        if self.has_pending() {
+            for &(key, address) in addresses {
+                let bytes = self
+                    .read_as(address, size, size, space, actor(key))
+                    .map_err(|error| (key, error))?;
+                deliver(key, &bytes);
+            }
+            return Ok(());
+        }
+
+        let mut shared: Option<(u64, &Allocation)> = None;
+        for &(key, address) in addresses {
+            let hit = shared.filter(|(base, allocation)| {
+                is_inside(*base, allocation.bytes.len(), address, size)
+            });
+            let (allocation, offset) = if let Some((base, allocation)) = hit {
+                (allocation, (address - base) as usize)
+            } else {
+                let (base, offset) = self
+                    .locate(address, size, size, space, Some(actor(key)))
+                    .map_err(|error| (key, error))?;
+                let allocation = &self.allocations[&base];
+                if is_shared_by_warp(allocation, address) {
+                    shared = Some((base, allocation));
+                }
+
+                (allocation, offset)
+            };
+            if !allocation.initialized.all(offset..offset + size) {
+                return Err((key, ExecutionError::Indeterminate("memory bytes".into())));
+            }
+
+            deliver(key, &allocation.bytes[offset..offset + size]);
+        }
+        Ok(())
+    }
+
+    pub(crate) fn is_weakly_ordered(&self) -> bool {
+        self.pending.is_some()
+    }
+
+    pub(crate) fn write_lanes(
+        &mut self,
+        addresses: &[(usize, u64)],
+        size: usize,
+        space: Option<StateSpace>,
+        actor: impl Fn(usize) -> Actor,
+        mut fill: impl FnMut(usize, &mut [u8]),
+    ) -> StdResult<(), (usize, ExecutionError)> {
+        let mut buffer = [0; ACCESS_BYTES];
+        if self.has_pending() {
+            for &(key, address) in addresses {
+                let data = &mut buffer[..size];
+                fill(key, data);
+                self.write(address, data, size, space, Some(actor(key)))
+                    .map_err(|error| (key, error))?;
+            }
+            return Ok(());
+        }
+
+        let mut shared: Option<(u64, usize)> = None;
+        for &(key, address) in addresses {
+            let hit = shared.filter(|&(base, len)| is_inside(base, len, address, size));
+            let (base, offset) = if let Some((base, _)) = hit {
+                (base, (address - base) as usize)
+            } else {
+                let (base, offset) = self
+                    .locate(address, size, size, space, Some(actor(key)))
+                    .map_err(|error| (key, error))?;
+                let allocation = &self.allocations[&base];
+                if !allocation.writable {
+                    return Err((key, ExecutionError::Memory("read-only storage".into())));
+                }
+
+                if is_shared_by_warp(allocation, address) {
+                    shared = Some((base, allocation.bytes.len()));
+                }
+
+                (base, offset)
+            };
+            let data = &mut buffer[..size];
+            fill(key, data);
+            let allocation = self
+                .allocations
+                .get_mut(base)
+                .expect("located allocation is live");
+            allocation.bytes[offset..offset + size].copy_from_slice(data);
+            allocation.initialized.fill(offset..offset + size, true);
+        }
+        Ok(())
+    }
+
     pub(crate) fn publish(&mut self, writer: Actor, scope: Scope) {
         if !self.has_pending() {
             return;
@@ -586,7 +865,7 @@ impl Memory {
             }
         }
 
-        if let Some(allocation) = self.allocations.get_mut(&base) {
+        if let Some(allocation) = self.allocations.get_mut(base) {
             for store in drained {
                 let range = store.offset..store.offset + store.bytes.len();
                 allocation.bytes[range.clone()].copy_from_slice(&store.bytes);
@@ -686,7 +965,7 @@ impl Memory {
                 self.forget_pending(address);
                 let allocation = self
                     .allocations
-                    .remove(&address)
+                    .remove(address)
                     .expect("indexed grid allocation");
                 debug_assert_eq!(allocation.owner.grid(), Some(grid));
             }
@@ -862,7 +1141,7 @@ impl Memory {
     pub(crate) fn initialize_chunk(&mut self, address: u64, initialized: bool) -> Result<bool> {
         let allocation = self
             .allocations
-            .get_mut(&address)
+            .get_mut(address)
             .ok_or_else(|| ExecutionError::Memory("missing allocation reservation".into()))?;
         let end = allocation
             .bytes
@@ -875,13 +1154,13 @@ impl Memory {
     }
 
     pub(crate) fn protect(&mut self, address: u64) {
-        if let Some(allocation) = self.allocations.get_mut(&address) {
+        if let Some(allocation) = self.allocations.get_mut(address) {
             allocation.writable = false;
         }
     }
 
     pub(crate) fn release(&mut self, address: u64) {
-        let Some(allocation) = self.allocations.remove(&address) else {
+        let Some(allocation) = self.allocations.remove(address) else {
             return;
         };
         self.forget_pending(address);
@@ -898,7 +1177,7 @@ impl Memory {
     }
 
     pub(crate) fn recycle(&mut self, address: u64) -> usize {
-        let Some(allocation) = self.allocations.remove(&address) else {
+        let Some(allocation) = self.allocations.remove(address) else {
             return 0;
         };
         self.forget_pending(address);
@@ -922,14 +1201,13 @@ impl Memory {
             return Err(ExecutionError::Memory("misaligned address".into()));
         }
 
-        if address >= RANGE_START && specific(address) == address {
+        if is_in_reserved_range(address) {
             return self.locate_mapped(address, size, space, actor);
         }
 
-        let (&base, allocation) = self
+        let (base, allocation) = self
             .allocations
-            .range(..=address)
-            .next_back()
+            .at(address)
             .ok_or_else(|| ExecutionError::Memory("unmapped address".into()))?;
         let offset = usize::try_from(address - base)
             .map_err(|_| ExecutionError::Memory("address overflow".into()))?;
@@ -1052,12 +1330,12 @@ impl Memory {
 
     /// Returns whether an allocation starts exactly at `address`.
     pub(crate) fn is_allocation_start(&self, address: u64) -> bool {
-        self.allocations.contains_key(&address)
+        self.allocations.contains_key(address)
     }
 
     /// Returns the device that owns the device allocation containing `address`, if any.
     pub(crate) fn device_of(&self, address: u64) -> Option<usize> {
-        let (&base, allocation) = self.allocations.range(..=address).next_back()?;
+        let (base, allocation) = self.allocations.at(address)?;
         if address - base >= (allocation.size as u64).max(1) {
             return None;
         }
@@ -1077,7 +1355,7 @@ impl Memory {
     ) -> Result<u64> {
         let address = self.reserve(size, alignment, StateSpace::Global, Owner::Device(device))?;
         while !self.initialize_chunk(address, true)? {}
-        if let Some(allocation) = self.allocations.get_mut(&address) {
+        if let Some(allocation) = self.allocations.get_mut(address) {
             allocation.physical = physical;
         }
         Ok(address)
@@ -1149,7 +1427,7 @@ impl Memory {
     ) -> Result<()> {
         let allocation = self
             .allocations
-            .get(&physical)
+            .get(physical)
             .filter(|allocation| allocation.physical)
             .ok_or_else(|| ExecutionError::Memory("no physical memory at this handle".into()))?;
         if offset
@@ -1258,7 +1536,7 @@ impl Memory {
 
         if let Some(Owner::Device(owner)) = self
             .allocations
-            .get(&mapping.physical)
+            .get(mapping.physical)
             .map(|allocation| allocation.owner)
         {
             self.refuse_faulted_peer(owner, actor)?;
@@ -1309,7 +1587,7 @@ impl Memory {
     ) -> Result<()> {
         let allocation = self
             .allocations
-            .get(&physical)
+            .get(physical)
             .filter(|allocation| allocation.physical)
             .ok_or_else(|| ExecutionError::Memory("no physical memory at this handle".into()))?;
         if allocation.owner != Owner::Device(device) {
@@ -1484,7 +1762,7 @@ impl Memory {
     pub(crate) fn write_target(&mut self, target: &MulticastTarget, bytes: &[u8]) {
         let allocation = self
             .allocations
-            .get_mut(&target.base)
+            .get_mut(target.base)
             .expect("multicast targets name live allocations");
         allocation.bytes[target.offset..target.offset + bytes.len()].copy_from_slice(bytes);
         allocation
@@ -1543,7 +1821,7 @@ impl Memory {
 
         let allocation = self
             .allocations
-            .get_mut(&base)
+            .get_mut(base)
             .ok_or_else(|| ExecutionError::Memory("unmapped allocation".into()))?;
         // The host fills constant storage, as `cudaMemcpyToSymbol` does; only kernels see it read-only.
         if !allocation.writable && actor.is_some() {
@@ -1588,7 +1866,7 @@ impl Memory {
             let initialized = source.initialized.extract(range);
             let destination = self
                 .allocations
-                .get_mut(&destination_base)
+                .get_mut(destination_base)
                 .ok_or_else(|| ExecutionError::Memory("missing parameter allocation".into()))?;
             let range = destination_offset + offset..destination_offset + offset + length;
             destination.bytes[range.clone()].copy_from_slice(&bytes);
@@ -1600,7 +1878,7 @@ impl Memory {
     pub(crate) fn initialize(&mut self, base: u64, offset: usize, bytes: &[u8]) -> Result<()> {
         let allocation = self
             .allocations
-            .get_mut(&base)
+            .get_mut(base)
             .ok_or_else(|| ExecutionError::Memory("missing initializer allocation".into()))?;
         let end = offset
             .checked_add(bytes.len())
@@ -1755,7 +2033,7 @@ mod tests {
         assert_eq!(budget.used(), precharged);
         assert_eq!(memory.grids[&grid].allocation_credit, charge);
         assert_eq!(memory.grids[&grid].allocations, HashSet::from([first]));
-        memory.allocations.remove(&blocker);
+        memory.allocations.remove(blocker);
         memory.windows[3] = next;
         let second = memory
             .reserve(4, 4, StateSpace::Local, Owner::Lane(grid, 1))

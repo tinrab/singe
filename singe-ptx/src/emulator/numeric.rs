@@ -1,4 +1,4 @@
-use std::cmp::Ordering;
+use std::{cmp::Ordering, ops};
 
 use rustc_apfloat::{
     Float, FloatConvert, Round,
@@ -29,6 +29,20 @@ pub(crate) fn low_u32(value: impl Into<u128>) -> u32 {
 #[must_use]
 pub(crate) fn low_u64(value: impl Into<u128>) -> u64 {
     u64::try_from(value.into() & u128::from(u64::MAX)).expect("masked to 64 bits")
+}
+
+pub(crate) fn little_endian(bytes: &[u8]) -> u128 {
+    match *bytes {
+        [a] => u128::from(a),
+        [a, b] => u128::from(u16::from_le_bytes([a, b])),
+        [a, b, c, d] => u128::from(u32::from_le_bytes([a, b, c, d])),
+        [a, b, c, d, e, f, g, h] => u128::from(u64::from_le_bytes([a, b, c, d, e, f, g, h])),
+        _ => {
+            let mut value = [0; 16];
+            value[..bytes.len()].copy_from_slice(bytes);
+            u128::from_le_bytes(value)
+        }
+    }
 }
 
 pub(crate) fn mask(bits: u32) -> u128 {
@@ -109,6 +123,136 @@ fn lanes(format: FloatFormat, mut operation: impl FnMut(u32) -> u128) -> u128 {
     }
 }
 
+trait HostFloat:
+    Copy
+    + PartialOrd
+    + ops::Add<Output = Self>
+    + ops::Sub<Output = Self>
+    + ops::Mul<Output = Self>
+    + ops::Div<Output = Self>
+{
+    const ZERO: Self;
+    const ONE: Self;
+
+    fn from_word(value: u128) -> Self;
+
+    fn to_word(self) -> u128;
+
+    fn is_nan(self) -> bool;
+
+    fn is_subnormal(self) -> bool;
+
+    fn copysign(self, sign: Self) -> Self;
+
+    fn min(self, other: Self) -> Self;
+
+    fn mul_add(self, b: Self, c: Self) -> Self;
+}
+
+macro_rules! host_float {
+    ($float:ty, $bits:ty) => {
+        impl HostFloat for $float {
+            const ZERO: Self = 0.0;
+            const ONE: Self = 1.0;
+
+            fn from_word(value: u128) -> Self {
+                Self::from_bits(value as $bits)
+            }
+
+            fn to_word(self) -> u128 {
+                u128::from(self.to_bits())
+            }
+
+            fn is_nan(self) -> bool {
+                self.is_nan()
+            }
+
+            fn is_subnormal(self) -> bool {
+                self.is_subnormal()
+            }
+
+            fn copysign(self, sign: Self) -> Self {
+                self.copysign(sign)
+            }
+
+            fn min(self, other: Self) -> Self {
+                self.min(other)
+            }
+
+            fn mul_add(self, b: Self, c: Self) -> Self {
+                self.mul_add(b, c)
+            }
+        }
+    };
+}
+
+host_float!(f32, u32);
+
+host_float!(f64, u64);
+
+fn host_flush<H: HostFloat>(value: H, ftz: bool) -> H {
+    if ftz && value.is_subnormal() {
+        H::ZERO.copysign(value)
+    } else {
+        value
+    }
+}
+
+fn host_result<H: HostFloat>(value: H, control: FloatControl) -> Option<u128> {
+    if value.is_nan() {
+        return None;
+    }
+
+    let value = host_flush(value, control.ftz);
+    let value = if control.clamp != Clamp::Saturate {
+        value
+    } else if value < H::ZERO {
+        H::ZERO
+    } else {
+        value.min(H::ONE)
+    };
+    Some(value.to_word())
+}
+
+fn host_binary<H: HostFloat>(
+    op: FloatBinary,
+    a: u128,
+    b: u128,
+    control: FloatControl,
+) -> Option<u128> {
+    if control.rounding != FloatRoundingMode::Rn {
+        return None;
+    }
+
+    let a = host_flush(H::from_word(a), control.ftz);
+    let b = host_flush(H::from_word(b), control.ftz);
+    let value = match op {
+        FloatBinary::Add => a + b,
+        FloatBinary::Sub => a - b,
+        FloatBinary::Mul => a * b,
+        FloatBinary::Div => a / b,
+        FloatBinary::Min | FloatBinary::Max => return None,
+    };
+    host_result(value, control)
+}
+
+fn host_fused<H: HostFloat>(a: u128, b: u128, c: u128, control: FloatControl) -> Option<u128> {
+    if control.rounding != FloatRoundingMode::Rn {
+        return None;
+    }
+
+    let value = host_flush(H::from_word(a), control.ftz).mul_add(
+        host_flush(H::from_word(b), control.ftz),
+        host_flush(H::from_word(c), control.ftz),
+    );
+    let value = if control.clamp == Clamp::Relu && value < H::ZERO {
+        H::ZERO
+    } else {
+        value
+    };
+    host_result(value, control)
+}
+
 fn binary<F: Float>(op: FloatBinary, a: u128, b: u128, control: FloatControl) -> u128 {
     let a = flush(F::from_bits(a), control.ftz);
     let b = flush(F::from_bits(b), control.ftz);
@@ -145,8 +289,11 @@ pub(crate) fn float_binary(
         FloatFormat::Bf16 | FloatFormat::Bf16x2 => {
             binary::<BFloat>(op, (a >> shift) & 65535, (b >> shift) & 65535, control)
         }
-        FloatFormat::F32 => binary::<Single>(op, a, b, control),
-        FloatFormat::F64 => binary::<Double>(op, a, b, control),
+        // The host's IEEE 754 arithmetic rounds to nearest even exactly, so it gives `.rn` results bit for bit, much faster than `rustc_apfloat`; a NaN result falls back, since the host may pick a different payload.
+        FloatFormat::F32 => host_binary::<f32>(op, a, b, control)
+            .unwrap_or_else(|| binary::<Single>(op, a, b, control)),
+        FloatFormat::F64 => host_binary::<f64>(op, a, b, control)
+            .unwrap_or_else(|| binary::<Double>(op, a, b, control)),
     })
 }
 
@@ -180,8 +327,12 @@ pub(crate) fn fma(format: FloatFormat, a: u128, b: u128, c: u128, control: Float
             (c >> shift) & 65535,
             control,
         ),
-        FloatFormat::F32 => fused::<Single>(a, b, c, control),
-        FloatFormat::F64 => fused::<Double>(a, b, c, control),
+        FloatFormat::F32 => {
+            host_fused::<f32>(a, b, c, control).unwrap_or_else(|| fused::<Single>(a, b, c, control))
+        }
+        FloatFormat::F64 => {
+            host_fused::<f64>(a, b, c, control).unwrap_or_else(|| fused::<Double>(a, b, c, control))
+        }
     })
 }
 

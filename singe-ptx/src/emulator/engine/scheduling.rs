@@ -1,15 +1,20 @@
 use std::sync::atomic::AtomicBool;
 
 use crate::emulator::{
-    engine::{Lane, Result, Warp, cancel},
+    engine::{Cursor, Result, Warp, cancel},
     random::Random,
     runtime::Schedule,
 };
 
 const LONGEST_CHANGE_SPAN: u32 = 12;
+const QUANTUM: u32 = 256;
 
 pub(crate) enum WarpOrder {
-    RoundRobin { next: usize },
+    RoundRobin {
+        next: usize,
+        running: Option<usize>,
+        left: u32,
+    },
     Seeded(Priorities),
 }
 
@@ -25,7 +30,11 @@ pub(crate) struct Priorities {
 impl WarpOrder {
     pub(crate) fn create(schedule: Schedule, launch: u64) -> Self {
         let Schedule::Seeded(seed) = schedule else {
-            return Self::RoundRobin { next: 0 };
+            return Self::RoundRobin {
+                next: 0,
+                running: None,
+                left: 0,
+            };
         };
         let mut random = Random::derive(seed, launch);
         // Each launch draws how far apart its priority changes fall, from one step to 4096, so seeds cover both fine and coarse interleavings.
@@ -62,24 +71,42 @@ impl WarpOrder {
     pub(crate) fn select(
         &mut self,
         warps: &mut [Warp],
-        lanes: &[Lane],
+        cursors: &[Cursor],
         steps: u64,
         woken: bool,
         cancellation: &AtomicBool,
     ) -> Result<Option<(usize, usize)>> {
         match self {
-            Self::RoundRobin { next } => {
+            Self::RoundRobin {
+                next,
+                running,
+                left,
+            } => {
+                if let Some(id) = running.take()
+                    && !woken
+                    && *left > 0
+                    && let Some(lane) = ready_lane(&mut warps[id], cursors)
+                {
+                    *left -= 1;
+                    *running = Some(id);
+                    return Ok(Some((id, lane)));
+                }
+
                 for _ in 0..warps.len() {
                     cancel(cancellation)?;
                     let id = *next;
                     *next = (id + 1) % warps.len();
-                    if let Some(lane) = ready_lane(&mut warps[id], lanes) {
+                    if let Some(lane) = ready_lane(&mut warps[id], cursors) {
+                        *running = Some(id);
+                        *left = QUANTUM;
                         return Ok(Some((id, lane)));
                     }
                 }
                 Ok(None)
             }
-            Self::Seeded(priorities) => priorities.select(warps, lanes, steps, woken, cancellation),
+            Self::Seeded(priorities) => {
+                priorities.select(warps, cursors, steps, woken, cancellation)
+            }
         }
     }
 }
@@ -88,7 +115,7 @@ impl Priorities {
     fn select(
         &mut self,
         warps: &mut [Warp],
-        lanes: &[Lane],
+        cursors: &[Cursor],
         steps: u64,
         woken: bool,
         cancellation: &AtomicBool,
@@ -115,7 +142,7 @@ impl Priorities {
         if let Some(running) = self.running {
             let warp = &mut warps[running];
             warp.cursor = self.random.below(warp.lanes.len());
-            if let Some(lane) = ready_lane(warp, lanes) {
+            if let Some(lane) = ready_lane(warp, cursors) {
                 return Ok(Some((running, lane)));
             }
         }
@@ -128,7 +155,7 @@ impl Priorities {
             }
 
             warp.cursor = self.random.below(warp.lanes.len());
-            if let Some(lane) = ready_lane(warp, lanes) {
+            if let Some(lane) = ready_lane(warp, cursors) {
                 selected = Some((id, lane));
             }
         }
@@ -138,12 +165,12 @@ impl Priorities {
     }
 }
 
-fn ready_lane(warp: &mut Warp, lanes: &[Lane]) -> Option<usize> {
+fn ready_lane(warp: &mut Warp, cursors: &[Cursor]) -> Option<usize> {
     let size = warp.lanes.len();
     for _ in 0..size {
         let lane = warp.lanes.start + warp.cursor;
         warp.cursor = (warp.cursor + 1) % size;
-        if !lanes[lane].frames.is_empty() && lanes[lane].waiting.is_none() {
+        if cursors[lane].depth != 0 && !cursors[lane].waiting {
             return Some(lane);
         }
     }
