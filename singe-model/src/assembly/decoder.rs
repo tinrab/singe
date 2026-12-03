@@ -265,6 +265,21 @@ pub fn grouped_attention_layers(
     Ok(layers)
 }
 
+pub fn split_attention(
+    schema: &Schema<'_>,
+    spec: &GroupedAttentionSpec,
+) -> SingeResult<Option<KvCacheSpec>> {
+    let ranks = schema.ranks()?;
+    if spec.heads % ranks != 0 || (spec.kv_heads % ranks != 0 && ranks % spec.kv_heads != 0) {
+        return Ok(None);
+    }
+
+    Ok(Some(KvCacheSpec {
+        kv_heads: schema.kv_part(spec.kv_heads)?.length,
+        head_dim: spec.head_dim,
+    }))
+}
+
 pub fn grouped_attention(
     schema: &mut Schema<'_>,
     config: &DecoderConfig,

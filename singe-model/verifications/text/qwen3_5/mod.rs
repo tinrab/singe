@@ -1,4 +1,4 @@
-//! Qwen3.5, generating greedily after a prompt and about an image, after each also as an exported CUDA C++ generation loop, and after a prompt through a tiny random checkpoint of the mixture-of-experts model, also with its experts in host memory and in its files behind the smallest device cache, and rounded to INT8 at load, also with its experts in host memory and split over 2 devices, and to INT4, also with its experts in host memory, and through Qwen3.5-35B-A3B itself in BF16 with its experts in its files, as `verify.py` generates with `transformers`' `generate`.
+//! Qwen3.5, generating greedily after a prompt, also split by tensors over 2 devices, and about an image, after each also as an exported CUDA C++ generation loop, and after a prompt through a tiny random checkpoint of the mixture-of-experts model, also with its experts in host memory and in its files behind the smallest device cache, and rounded to INT8 at load, also with its experts in host memory and split over 2 devices, and to INT4, also with its experts in host memory, and through Qwen3.5-35B-A3B itself in BF16 with its experts in its files, as `verify.py` generates with `transformers`' `generate`.
 
 use singe_model::{
     ExpertPlacement,
@@ -13,6 +13,12 @@ use crate::support::Session;
 
 pub fn verify(session: &mut Session) {
     session.check::<TextGenerationPipeline>("prompt");
+    session.check_parallel::<TextGenerationPipeline>(
+        "prompt",
+        2,
+        Split::Model,
+        ExpertPlacement::Device,
+    );
     session.check_exported("prompt");
     session.check::<ImageTextToTextPipeline>("image");
     session.check_exported("image");

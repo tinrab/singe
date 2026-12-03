@@ -45,7 +45,7 @@ pub use self::{
         CausalLmSpec, DecoderConfig, DraftLayer, GroupedAttentionSpec, GroupedDecoder,
         HeadNormKind, causal, causal_lm, gated_mlp, grouped_attention, grouped_attention_layers,
         grouped_decoder, kv_caches, llama_block_rules, llama_rules, pre_norm_block,
-        pre_norm_block_with, rename_scaled,
+        pre_norm_block_with, rename_scaled, split_attention,
     },
     deformable::{
         DeformableAttention, DeformableAttentionSpec, DeformableDecoderLayer,
@@ -79,7 +79,7 @@ pub use self::{
     },
     speech_model::SpeechModel,
     speech_transducer::{AudioEncoder, TransducerModel},
-    state_space::{Mamba2Layout, mamba2_mixer},
+    state_space::{Mamba2Layout, mamba2_mixer, split_mamba2},
     swin::{Swin, SwinConfig, relative_index, shift_mask, swin_rules},
     transducer::{
         JointNetwork, PredictionNetwork, TransducerConfig, TransducerDecoding, TransducerLayers,

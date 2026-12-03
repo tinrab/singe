@@ -18,7 +18,7 @@ use singe::{
 use crate::{
     assembly::{
         CausalLmSpec, DecoderConfig, ExpertsConfig, Mamba2Layout, causal, causal_lm, gated_mlp,
-        grouped_attention, mamba2_mixer, mixture_of_experts,
+        grouped_attention, mamba2_mixer, mixture_of_experts, split_attention, split_mamba2,
     },
     error::Result,
     format::Loader,
@@ -63,14 +63,15 @@ fn block(
             scale: Some(config.attention_scale),
             ..causal()
         };
+        let split = split_attention(schema, &decoder.attention_spec())?.is_some();
         HybridLayer::Attention(grouped_attention(
-            &mut schema.whole().scope("attention"),
+            &mut schema.scope("attention").split_when(split),
             decoder,
             options,
         )?)
     } else {
         HybridLayer::State(mamba2_mixer(
-            &mut schema.whole().scope("mixer"),
+            &mut schema.scope("mixer"),
             decoder.width,
             config.mixer,
             decoder.eps,
@@ -106,14 +107,19 @@ pub fn layers(
 ) -> SingeResult<GraniteMoeHybridLayers> {
     let decoder = &config.decoder;
     let rotary = config.rotary.then(|| decoder.rotary());
+    let attention =
+        split_attention(schema, &decoder.attention_spec())?.unwrap_or_else(|| decoder.kv_cache());
+    let state = split_mamba2(schema, config.mixer)?
+        .unwrap_or(config.mixer)
+        .cache();
     let spec = CausalLmSpec {
         embedding_scale: Some(config.embedding_scale),
         logit_scale: Some(config.logit_scale),
         ..CausalLmSpec::new(rotary, |index| {
             if config.attention_layers.contains(&index) {
-                HybridCacheSpec::Attention(decoder.kv_cache())
+                HybridCacheSpec::Attention(attention)
             } else {
-                HybridCacheSpec::State(config.mixer.cache())
+                HybridCacheSpec::State(state)
             }
         })
     };

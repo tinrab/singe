@@ -61,7 +61,8 @@ pub struct Part {
 }
 
 impl Part {
-    const fn whole(total: i64) -> Self {
+    #[must_use]
+    pub const fn whole(total: i64) -> Self {
         Self {
             start: 0,
             length: total,
@@ -98,14 +99,22 @@ impl Part {
             total: self.total / group,
         })
     }
+}
 
-    const fn slice(self, axis: usize) -> StateSlice {
-        StateSlice {
-            axis,
-            start: self.start,
-            length: self.length,
-            total: self.total,
-        }
+fn segmented_slice(segments: &[Part], axis: usize) -> StateSlice {
+    let mut total = 0;
+    let ranges = segments
+        .iter()
+        .map(|part| {
+            let start = total + part.start;
+            total += part.total;
+            start..start + part.length
+        })
+        .collect();
+    StateSlice {
+        axis,
+        ranges,
+        total,
     }
 }
 
@@ -158,12 +167,12 @@ impl Schema<'_> {
         }
     }
 
-    pub fn whole(&mut self) -> Schema<'_> {
+    pub fn split_when(&mut self, split: bool) -> Schema<'_> {
         Schema {
             scope: self.scope.reborrow(),
             data_type: self.data_type,
             quantization: self.quantization.clone(),
-            rank: None,
+            rank: self.rank.filter(|_| split),
             stage: self.stage,
         }
     }
@@ -171,6 +180,10 @@ impl Schema<'_> {
     #[must_use]
     pub const fn rank(&self) -> Option<Rank> {
         self.rank
+    }
+
+    pub fn ranks(&self) -> Result<i64> {
+        self.rank.map_or(Ok(1), |rank| Ok(rank_position(rank)?.1))
     }
 
     pub fn stage_layers(&mut self, name: &str, layers: i64) -> Result<Range<i64>> {
@@ -268,7 +281,17 @@ impl Schema<'_> {
         axis: usize,
         part: Part,
     ) -> Result<StateKey> {
-        self.split_parameter_typed(name, shape, self.data_type, axis, part)
+        self.segmented_parameter(name, shape, axis, &[part])
+    }
+
+    pub fn segmented_parameter<const N: usize>(
+        &mut self,
+        name: &str,
+        shape: [i64; N],
+        axis: usize,
+        segments: &[Part],
+    ) -> Result<StateKey> {
+        self.split_parameter_typed(name, shape, self.data_type, axis, segments)
     }
 
     fn split_parameter_typed<const N: usize>(
@@ -277,18 +300,27 @@ impl Schema<'_> {
         mut shape: [i64; N],
         data_type: DataType,
         axis: usize,
-        part: Part,
+        segments: &[Part],
     ) -> Result<StateKey> {
-        if part.is_whole() {
-            return self.parameter_typed(name, shape, data_type);
-        }
-
+        let slice = segmented_slice(segments, axis);
         let dimension = shape
             .get_mut(axis)
             .ok_or_else(|| SingeError::invalid_argument("split parameter axis"))?;
-        *dimension = part.length;
+        if *dimension != slice.total {
+            return Err(SingeError::invalid_argument(format!(
+                "{} split into segments of {} along an axis of {dimension}",
+                self.full_name(name),
+                slice.total
+            )));
+        }
+
+        if segments.iter().all(|part| part.is_whole()) {
+            return self.parameter_typed(name, shape, data_type);
+        }
+
+        *dimension = segments.iter().map(|part| part.length).sum();
         let tensor = Tensor::zeroed_on(Device::Meta, data_type, Shape::create(shape)?)?;
-        self.scope.sliced_parameter(name, tensor, part.slice(axis))
+        self.scope.sliced_parameter(name, tensor, slice)
     }
 
     pub fn column_linear(
@@ -298,9 +330,20 @@ impl Schema<'_> {
         out: Part,
         bias: bool,
     ) -> Result<Linear> {
-        let weight = self.linear_weight(name, [out.total, input], 0, out)?;
+        self.segmented_linear(name, input, &[out], bias)
+    }
+
+    pub fn segmented_linear(
+        &mut self,
+        name: &str,
+        input: i64,
+        segments: &[Part],
+        bias: bool,
+    ) -> Result<Linear> {
+        let out = segments.iter().map(|part| part.total).sum();
+        let weight = self.linear_weight(name, [out, input], 0, segments)?;
         let bias = bias
-            .then(|| self.split_parameter(&format!("{name}.bias"), [out.total], 0, out))
+            .then(|| self.segmented_parameter(&format!("{name}.bias"), [out], 0, segments))
             .transpose()?;
         Ok(Linear::new(weight, bias))
     }
@@ -310,7 +353,7 @@ impl Schema<'_> {
             return self.linear(name, input.total, out, bias);
         };
 
-        let weight = self.linear_weight(name, [out, input.total], 1, input)?;
+        let weight = self.linear_weight(name, [out, input.total], 1, &[input])?;
         let bias = self.bias(name, out, bias)?;
         Ok(Linear::new(weight, bias).with_parallel(LinearParallel::Reduce(rank.group)))
     }
@@ -370,7 +413,7 @@ impl Schema<'_> {
     /// Registers a linear layer: `{name}.weight`, stored `[out, in]`, and with `bias`, `{name}.bias`.
     /// In a quantized scope, the weight is stored as [`crate::quantization`] describes.
     pub fn linear(&mut self, name: &str, input: i64, out: i64, bias: bool) -> Result<Linear> {
-        let weight = self.linear_weight(name, [out, input], 0, Part::whole(out))?;
+        let weight = self.linear_weight(name, [out, input], 0, &[Part::whole(out)])?;
         let bias = self.bias(name, out, bias)?;
         Ok(Linear::new(weight, bias))
     }
@@ -380,19 +423,35 @@ impl Schema<'_> {
         name: &str,
         shape: [i64; 2],
         axis: usize,
-        part: Part,
+        segments: &[Part],
     ) -> Result<LinearWeight> {
         let weight = format!("{name}.weight");
         Ok(match self.quantization.scheme(&self.full_name(name)) {
-            None => LinearWeight::Dense(self.split_parameter(&weight, shape, axis, part)?),
+            None => LinearWeight::Dense(self.segmented_parameter(&weight, shape, axis, segments)?),
             Some(QuantizationScheme::Ggml { format }) => LinearWeight::Ggml(GgmlWeight {
-                blocks: self.split_blocks(&weight, shape, format, axis, part)?,
+                blocks: self.split_blocks(
+                    &weight,
+                    shape,
+                    format,
+                    axis,
+                    self.single_segment(&weight, segments)?,
+                )?,
                 format,
             }),
             Some(scheme) => {
-                LinearWeight::Quantized(self.quantized_weight(name, scheme, shape, axis, part)?)
+                LinearWeight::Quantized(self.quantized_weight(name, scheme, shape, axis, segments)?)
             }
         })
+    }
+
+    fn single_segment(&self, name: &str, segments: &[Part]) -> Result<Part> {
+        match segments {
+            &[part] => Ok(part),
+            _ => Err(SingeError::unsupported_operation(format!(
+                "{} split into several segments in this format or along its inputs",
+                self.full_name(name)
+            ))),
+        }
     }
 
     pub fn expert_weight(
@@ -411,9 +470,13 @@ impl Schema<'_> {
             Some(QuantizationScheme::Ggml { .. }) => Err(SingeError::unsupported_operation(
                 format!("experts `{}` in ggml blocks", self.full_name(name)),
             )),
-            Some(scheme) => Ok(ExpertWeight::Quantized(Box::new(
-                self.quantized_weight(name, scheme, shape, 0, experts)?,
-            ))),
+            Some(scheme) => Ok(ExpertWeight::Quantized(Box::new(self.quantized_weight(
+                name,
+                scheme,
+                shape,
+                0,
+                &[experts],
+            )?))),
         }
     }
 
@@ -446,7 +509,7 @@ impl Schema<'_> {
             [rows, columns / values * bytes],
             DataType::U8,
             axis,
-            part,
+            &[part],
         )
     }
 
@@ -462,18 +525,24 @@ impl Schema<'_> {
         scheme: QuantizationScheme,
         shape: [i64; N],
         axis: usize,
-        part: Part,
+        segments: &[Part],
     ) -> Result<QuantizedWeight> {
         let weight = format!("{name}.weight");
         let input_axis = N - 1;
         let input = shape[input_axis];
+        // Only a split of the outputs keeps several segments; one of the inputs aligns its one part with the packed bytes and the groups.
+        let input_part = if axis == input_axis {
+            Some(self.single_segment(&weight, segments)?)
+        } else {
+            None
+        };
         let (values, packed) = match scheme {
             QuantizationScheme::Fp8 { .. } => (
-                self.split_parameter_typed(&weight, shape, DataType::F8E4M3, axis, part)?,
+                self.split_parameter_typed(&weight, shape, DataType::F8E4M3, axis, segments)?,
                 None,
             ),
             QuantizationScheme::Int8 { .. } => (
-                self.split_parameter_typed(&weight, shape, DataType::I8, axis, part)?,
+                self.split_parameter_typed(&weight, shape, DataType::I8, axis, segments)?,
                 None,
             ),
             QuantizationScheme::Int4 { .. } => {
@@ -483,15 +552,14 @@ impl Schema<'_> {
                     )));
                 }
 
-                let part = if axis == input_axis {
-                    self.aligned(&weight, part, 2, "packed bytes")?
-                } else {
-                    part
+                let packed = match input_part {
+                    Some(part) => vec![self.aligned(&weight, part, 2, "packed bytes")?],
+                    None => segments.to_vec(),
                 };
                 let mut bytes = shape;
                 bytes[input_axis] = input / 2;
                 (
-                    self.split_parameter_typed(&weight, bytes, DataType::I8, axis, part)?,
+                    self.split_parameter_typed(&weight, bytes, DataType::I8, axis, &packed)?,
                     Some(PackedFormat::Int4),
                 )
             }
@@ -502,13 +570,13 @@ impl Schema<'_> {
             }
         };
         let groups = scheme.groups(input)?;
-        let scale_part = if axis != input_axis {
-            part
-        } else if groups == 1 {
-            // A scale per output feature scales each rank's partial sum of its row alike, so a split of the input_axis keeps it whole, as vLLM's `marlin_repeat_scales_on_all_ranks` does.
-            Part::whole(1)
-        } else {
-            self.aligned(&weight, part, input / groups, "quantization groups")?
+        let scale_segments = match input_part {
+            None => segments.to_vec(),
+            // A scale per output feature scales each rank's partial sum of its row alike, so a split of the inputs keeps it whole, as vLLM's `marlin_repeat_scales_on_all_ranks` does.
+            Some(_) if groups == 1 => vec![Part::whole(1)],
+            Some(part) => {
+                vec![self.aligned(&weight, part, input / groups, "quantization groups")?]
+            }
         };
         let mut scales = shape;
         scales[input_axis] = groups;
@@ -517,7 +585,7 @@ impl Schema<'_> {
             scales,
             DataType::F32,
             axis,
-            scale_part,
+            &scale_segments,
         )?;
         let zero_point = match scheme.zero_point() {
             ZeroPoint::None => None,
@@ -529,7 +597,7 @@ impl Schema<'_> {
                 scales,
                 data_type,
                 axis,
-                scale_part,
+                &scale_segments,
             )
         })
         .transpose()?;

@@ -5,7 +5,7 @@ use singe::{
     nn::{GatedNorm, Mamba2Layers, Mamba2Mixer, Mamba2Spec},
 };
 
-use crate::schema::Schema;
+use crate::schema::{Part, Schema};
 
 /// Which optional layers a Mamba-2 mixer has.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -17,7 +17,25 @@ pub struct Mamba2Layout {
     pub norm: bool,
 }
 
+pub fn split_mamba2(schema: &Schema<'_>, spec: Mamba2Spec) -> SingeResult<Option<Mamba2Spec>> {
+    let ranks = schema.ranks()?;
+    if spec.heads % ranks != 0 || (spec.groups != 1 && spec.groups % ranks != 0) {
+        return Ok(None);
+    }
+
+    Ok(Some(Mamba2Spec {
+        heads: spec.heads / ranks,
+        groups: if spec.groups == 1 {
+            1
+        } else {
+            spec.groups / ranks
+        },
+        ..spec
+    }))
+}
+
 /// Registers a mixer over `width` features: its `input`, `convolution`, `step_bias`, `decay_log`, `skip`, its gated `norm` if the layout has one, and `output`.
+/// When the ranks divide its heads, and its groups unless it has one, each rank keeps its heads, its groups or the one group, and their channels.
 pub fn mamba2_mixer(
     schema: &mut Schema<'_>,
     width: i64,
@@ -25,28 +43,57 @@ pub fn mamba2_mixer(
     eps: f32,
     layout: Mamba2Layout,
 ) -> SingeResult<Mamba2Mixer> {
+    let rank_spec = split_mamba2(schema, spec)?;
+    let mut schema = schema.split_when(rank_spec.is_some());
+    let heads = schema.part(spec.heads, "mamba2 heads")?;
+    let groups = if spec.groups == 1 {
+        Part::whole(1)
+    } else {
+        schema.part(spec.groups, "mamba2 groups")?
+    };
+    let inner = heads.scaled(spec.head_dim);
+    let shared = groups.scaled(spec.state);
+    // The convolution reads `x`, `B`, and `C` side by side, and the input projection writes the gate `z` before them and `dt` after.
+    let channels = [inner, shared, shared];
+    // One group spans every rank's heads, so its norm sums squares across ranks.
+    let norm_rank = schema
+        .rank()
+        .filter(|_| spec.groups == 1 && !heads.is_whole());
     let norm = layout
         .norm
         .then(|| -> SingeResult<GatedNorm> {
             Ok(GatedNorm {
-                weight: schema.parameter("norm.weight", [spec.inner()])?,
-                groups: spec.groups,
+                weight: schema.split_parameter("norm.weight", [spec.inner()], 0, inner)?,
+                groups: groups.length,
                 eps,
+                rank: norm_rank,
             })
         })
         .transpose()?;
     let layers = Mamba2Layers {
-        input: schema.linear("input", width, spec.projected(), layout.projection_bias)?,
-        convolution: schema.parameter("convolution.weight", [spec.channels(), 1, spec.kernel])?,
+        input: schema.segmented_linear(
+            "input",
+            width,
+            &[inner, inner, shared, shared, heads],
+            layout.projection_bias,
+        )?,
+        convolution: schema.segmented_parameter(
+            "convolution.weight",
+            [spec.channels(), 1, spec.kernel],
+            0,
+            &channels,
+        )?,
         convolution_bias: layout
             .convolution_bias
-            .then(|| schema.parameter("convolution.bias", [spec.channels()]))
+            .then(|| {
+                schema.segmented_parameter("convolution.bias", [spec.channels()], 0, &channels)
+            })
             .transpose()?,
-        step_bias: schema.parameter("step_bias", [spec.heads])?,
-        decay_log: schema.parameter("decay_log", [spec.heads])?,
-        skip: schema.parameter("skip", [spec.heads])?,
+        step_bias: schema.split_parameter("step_bias", [spec.heads], 0, heads)?,
+        decay_log: schema.split_parameter("decay_log", [spec.heads], 0, heads)?,
+        skip: schema.split_parameter("skip", [spec.heads], 0, heads)?,
         norm,
-        output: schema.linear("output", spec.inner(), width, layout.projection_bias)?,
+        output: schema.row_linear("output", inner, width, layout.projection_bias)?,
     };
-    Mamba2Mixer::create(layers, spec)
+    Mamba2Mixer::create(layers, rank_spec.unwrap_or(spec))
 }

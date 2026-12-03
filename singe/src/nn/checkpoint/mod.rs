@@ -19,7 +19,7 @@ use crate::{
     data_type::DataType,
     device::Device,
     error::{CheckpointError, Error, Result},
-    nn::ModelState,
+    nn::{ModelState, StateSlice},
     parallel::{self, Parallelism},
     shape::Shape,
     state::StateBindingSpec,
@@ -259,14 +259,15 @@ impl ModelState {
             ));
         }
 
-        // A slice of rows is one range of the stored bytes, read as a whole tensor would be; any other slice reads the whole tensor on the host and keeps its part.
-        let slice = self.slices().get(target).copied();
-        let rows = match slice {
-            Some(slice) if slice.axis == 0 => Some(stored.rows(slice.start, slice.length)?),
-            _ => None,
-        };
+        // A slice of one range of rows is one range of the stored bytes, read as a whole tensor would be; any other slice reads the whole tensor on the host and keeps its part.
+        let slice = self.slices().get(target);
+        let rows = slice
+            .filter(|slice| slice.axis == 0)
+            .and_then(StateSlice::range)
+            .map(|range| stored.rows(range.start, range.end - range.start))
+            .transpose()?;
         let stored = rows.as_ref().unwrap_or(stored);
-        let narrowed = slice.is_some_and(|slice| slice.axis != 0);
+        let narrowed = slice.is_some() && rows.is_none();
 
         // Ties compare as the schema's type, a chunk at a time from their files, before the second uploads.
         if let Some(tied) = loading.tied.get(&binding.id()) {
@@ -354,7 +355,12 @@ impl ModelState {
         let mut origin = origin.to_vec();
         // A sliced target assembles only its slice, so a piece outside it is never read, and one across its edge keeps the part inside.
         let mut narrowed = None;
-        if let Some(slice) = self.slices().get(target).copied() {
+        if let Some(slice) = self.slices().get(target) {
+            let Some(range) = slice.range() else {
+                return Err(Error::unsupported_operation(format!(
+                    "checkpoint pieces of `{target}`, which keeps several ranges of its axis"
+                )));
+            };
             let (Some(start), Some(&extent)) =
                 (origin.get(slice.axis).copied(), shape.get(slice.axis))
             else {
@@ -362,8 +368,8 @@ impl ModelState {
                     "checkpoint piece of `{target}` without its slice's axis"
                 )));
             };
-            let low = start.max(slice.start);
-            let high = (start + extent).min(slice.start + slice.length);
+            let low = start.max(range.start);
+            let high = (start + extent).min(range.end);
             if low >= high {
                 return Ok(());
             }
@@ -372,7 +378,7 @@ impl ModelState {
                 narrowed = Some((slice.axis, low - start, high - low));
             }
 
-            origin[slice.axis] = low - slice.start;
+            origin[slice.axis] = low - range.start;
             shape[slice.axis] = high - low;
         }
 

@@ -1,5 +1,6 @@
 use std::{
     collections::{BTreeMap, HashMap, HashSet},
+    ops::Range,
     sync::Arc,
 };
 
@@ -45,15 +46,22 @@ pub struct StateBuilder {
     elsewhere: Vec<String>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StateSlice {
     pub axis: usize,
-    pub start: i64,
-    pub length: i64,
+    pub ranges: Vec<Range<i64>>,
     pub total: i64,
 }
 
 impl StateSlice {
+    #[must_use]
+    pub fn range(&self) -> Option<Range<i64>> {
+        match self.ranges.as_slice() {
+            [range] => Some(range.clone()),
+            _ => None,
+        }
+    }
+
     pub(crate) fn whole(&self, shape: &Shape) -> Result<Shape> {
         let mut dimensions = shape.dimensions().to_vec();
         let dimension = dimensions
@@ -64,13 +72,16 @@ impl StateSlice {
     }
 
     pub(crate) fn narrow(&self, tensor: &Tensor) -> Result<Tensor> {
-        tensor
-            .narrow(
-                to_i64(self.axis, "state slice axis")?,
-                self.start,
-                self.length,
-            )?
-            .contiguous()
+        let axis = to_i64(self.axis, "state slice axis")?;
+        let parts = self
+            .ranges
+            .iter()
+            .map(|range| tensor.narrow(axis, range.start, range.end - range.start))
+            .collect::<Result<Vec<_>>>()?;
+        match parts.as_slice() {
+            [part] => part.contiguous(),
+            _ => Tensor::concat(&parts, axis),
+        }
     }
 }
 
@@ -152,7 +163,7 @@ impl StateBuilder {
             .ok_or_else(|| Error::missing_input("binding of the tied state key"))?;
         binding.name.clone_from(&name);
         self.bindings.insert(name.clone(), binding);
-        if let Some(&slice) = self.slices.get(&target.name) {
+        if let Some(slice) = self.slices.get(&target.name).cloned() {
             self.slices.insert(name.clone(), slice);
         }
         Ok(StateKey {

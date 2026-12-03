@@ -56,11 +56,10 @@ fn attention(
     config: &DeepseekV3Config,
     score_correction: f64,
 ) -> SingeResult<MultiHeadLatentAttention> {
-    let (width, heads, eps) = (
-        config.decoder.width,
-        config.decoder.heads,
-        config.decoder.eps,
-    );
+    let split = config.decoder.heads % schema.ranks()? == 0;
+    let mut schema = schema.split_when(split);
+    let (width, eps) = (config.decoder.width, config.decoder.eps);
+    let heads = schema.part(config.decoder.heads, "latent attention heads")?;
     let rotary_dim = config.decoder.rotary_dim;
     let LatentAttentionConfig {
         query_rank,
@@ -68,22 +67,25 @@ fn attention(
         key_dim,
         value_dim,
     } = config.attention;
-    let query_width = heads * (key_dim + rotary_dim);
+    let query_heads = heads.scaled(key_dim + rotary_dim);
     let query = match query_rank {
         Some(rank) => LatentQuery::LowRank {
             compress: Box::new(schema.linear("query_compress", width, rank, false)?),
             norm: schema.rms_norm("query_latent_norm", rank, eps)?,
-            expand: Box::new(schema.linear("query_expand", rank, query_width, false)?),
+            expand: Box::new(schema.column_linear("query_expand", rank, query_heads, false)?),
         },
-        None => LatentQuery::Direct(schema.linear("query", width, query_width, false)?),
+        None => LatentQuery::Direct(schema.column_linear("query", width, query_heads, false)?),
     };
     let compress = schema.linear("latent_compress", width, latent_dim + rotary_dim, false)?;
     let latent_norm = schema.rms_norm("latent_norm", latent_dim, eps)?;
-    let expand = schema.parameter(
+    let expand_heads = heads.scaled(key_dim + value_dim);
+    let expand = schema.split_parameter(
         "latent_expand.weight",
-        [heads * (key_dim + value_dim), latent_dim],
+        [expand_heads.total, latent_dim],
+        0,
+        expand_heads,
     )?;
-    let output = schema.linear("output", heads * value_dim, width, false)?;
+    let output = schema.row_linear("output", heads.scaled(value_dim), width, false)?;
     let scale = (score_correction / ((key_dim + rotary_dim) as f64).sqrt()) as f32;
     MultiHeadLatentAttention::create(
         MultiHeadLatentLayers {
@@ -92,7 +94,7 @@ fn attention(
             latent_norm,
             expand,
             output,
-            heads,
+            heads: heads.length,
             key_dim,
             rotary_dim,
             value_dim,
@@ -121,7 +123,7 @@ fn decoder(schema: &mut Schema<'_>, config: &DeepseekV3Config) -> SingeResult<De
             pre_norm_block_with(
                 schema,
                 decoder,
-                |schema| attention(&mut schema.whole(), config, score_correction),
+                |schema| attention(schema, config, score_correction),
                 |schema| {
                     if moe {
                         mixture_of_experts(

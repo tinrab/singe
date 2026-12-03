@@ -418,15 +418,17 @@ fn expert_files(
         };
         let experts = match slices.get(&target) {
             None => experts,
-            Some(slice) if slice.axis == 0 => experts
-                .into_iter()
-                .skip(to_usize(slice.start, "first expert")?)
-                .take(to_usize(slice.length, "expert count")?)
-                .collect(),
-            Some(_) => {
-                return Err(Error::unsupported(format!(
-                    "`{target}` in its files split other than by expert"
-                )));
+            Some(slice) => {
+                let Some(range) = slice.range().filter(|_| slice.axis == 0) else {
+                    return Err(Error::unsupported(format!(
+                        "`{target}` in its files split other than by expert"
+                    )));
+                };
+                experts
+                    .into_iter()
+                    .skip(to_usize(range.start, "first expert")?)
+                    .take(to_usize(range.end - range.start, "expert count")?)
+                    .collect()
             }
         };
         files.insert(target, experts);

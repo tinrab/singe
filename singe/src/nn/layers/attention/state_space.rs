@@ -2,11 +2,13 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     data_type::DataType,
+    distributed::Rank,
     error::{Error, Result},
     graph::{DimensionExpr, capture},
     nn::{AttentionInput, DecodingLayer, Linear, ModelState, StateCache, StateCacheSpec, StateKey},
     shape::Shape,
     tensor::{SequenceLayout, Tensor},
+    utility::to_i64,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -189,6 +191,7 @@ pub struct GatedNorm {
     pub weight: StateKey,
     pub groups: i64,
     pub eps: f32,
+    pub rank: Option<Rank>,
 }
 
 #[derive(Debug, Clone)]
@@ -305,14 +308,19 @@ impl DecodingLayer for Mamba2Mixer {
                         norm.groups.into(),
                         (inner / norm.groups).into(),
                     ])?;
-                gated
-                    .mul(
-                        &gated
+                let variance = match norm.rank {
+                    Some(rank) => {
+                        let features = (inner / norm.groups) * to_i64(rank.count, "rank count")?;
+                        gated
                             .mul(&gated)?
-                            .mean(&[-1], true)?
-                            .add_scalar(f64::from(norm.eps))?
-                            .rsqrt()?,
-                    )?
+                            .sum(&[-1], true)?
+                            .all_reduce(rank.group)?
+                            .mul_scalar((features as f64).recip())?
+                    }
+                    None => gated.mul(&gated)?.mean(&[-1], true)?,
+                };
+                gated
+                    .mul(&variance.add_scalar(f64::from(norm.eps))?.rsqrt()?)?
                     .reshape_with(&[tokens, inner.into()])?
                     .cast(data_type)?
                     .mul(state.tensor(&norm.weight)?)?
