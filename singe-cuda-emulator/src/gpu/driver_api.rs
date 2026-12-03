@@ -3,15 +3,7 @@ use std::{
     ptr, slice,
 };
 
-use singe_cuda_sys::driver::{
-    CUcontext, CUctxCreateParams, CUdevResource, CUdevResourceDesc, CUdevResourceType, CUdevice,
-    CUdevice_P2PAttribute, CUdevice_attribute, CUdeviceptr, CUdriverProcAddressQueryResult,
-    CUfunc_cache, CUfunction_attribute, CUgreenCtx, CUgreenCtxCreate_flags, CUkernel, CUmem_advise,
-    CUmemAccess_flags, CUmemAccessDesc, CUmemAllocationGranularity_flags, CUmemAllocationProp,
-    CUmemAllocationType, CUmemGenericAllocationHandle, CUmemLocation, CUmemLocationType,
-    CUmemPoolProps, CUmemoryPool, CUpointer_attribute, CUresult, CUstream, CUuuid, cuuint64_t,
-    size_t,
-};
+use singe_cuda_sys::driver;
 
 use crate::{
     gpu::{Gpu, Owned, check, device_index, gpu, handle, legacy, ordinal, real, write_text},
@@ -95,18 +87,18 @@ fn virtualized_device(name: &CStr) -> Option<*const ()> {
 
 impl Gpu {
     /// Creates a context on `device`'s partition: a new green context over the same SMs.
-    fn create_context(&self, device: usize) -> Result<usize, CUresult> {
+    fn create_context(&self, device: usize) -> Result<usize, driver::CUresult> {
         let source = self.device(device)?.green;
-        let mut resource = CUdevResource::default();
-        let mut description: CUdevResourceDesc = ptr::null_mut();
-        let mut green: CUgreenCtx = ptr::null_mut();
-        let mut context: CUcontext = ptr::null_mut();
+        let mut resource = driver::CUdevResource::default();
+        let mut description: driver::CUdevResourceDesc = ptr::null_mut();
+        let mut green: driver::CUgreenCtx = ptr::null_mut();
+        let mut context: driver::CUcontext = ptr::null_mut();
         // SAFETY: each call writes local output slots from handles the previous calls returned.
         unsafe {
             check((self.driver.green_resource)(
                 handle(source),
                 &raw mut resource,
-                CUdevResourceType::CU_DEV_RESOURCE_TYPE_SM,
+                driver::CUdevResourceType::CU_DEV_RESOURCE_TYPE_SM,
             ))?;
             check((self.driver.generate_description)(
                 &raw mut description,
@@ -117,7 +109,7 @@ impl Gpu {
                 &raw mut green,
                 description,
                 self.physical,
-                CUgreenCtxCreate_flags::CU_GREEN_CTX_DEFAULT_STREAM.0,
+                driver::CUgreenCtxCreate_flags::CU_GREEN_CTX_DEFAULT_STREAM.0,
             ))?;
             check((self.driver.context_from_green)(&raw mut context, green))?;
         }
@@ -134,7 +126,7 @@ impl Gpu {
     }
 }
 
-unsafe extern "C" fn device_get(device: *mut CUdevice, ordinal: c_int) -> CUresult {
+unsafe extern "C" fn device_get(device: *mut driver::CUdevice, ordinal: c_int) -> driver::CUresult {
     status(|| {
         device_index(ordinal)?;
         // SAFETY: `device` is the caller's output slot.
@@ -142,7 +134,7 @@ unsafe extern "C" fn device_get(device: *mut CUdevice, ordinal: c_int) -> CUresu
     })
 }
 
-unsafe extern "C" fn device_count(count: *mut c_int) -> CUresult {
+unsafe extern "C" fn device_count(count: *mut c_int) -> driver::CUresult {
     status(|| {
         let value = ordinal(gpu()?.devices.len())?;
         // SAFETY: `count` is the caller's output slot.
@@ -150,7 +142,11 @@ unsafe extern "C" fn device_count(count: *mut c_int) -> CUresult {
     })
 }
 
-unsafe extern "C" fn device_name(name: *mut c_char, len: c_int, device: CUdevice) -> CUresult {
+unsafe extern "C" fn device_name(
+    name: *mut c_char,
+    len: c_int,
+    device: driver::CUdevice,
+) -> driver::CUresult {
     status(|| {
         let (gpu, device) = device_index(device)?;
         // SAFETY: `name` is the caller's buffer of `len` bytes.
@@ -158,7 +154,10 @@ unsafe extern "C" fn device_name(name: *mut c_char, len: c_int, device: CUdevice
     })
 }
 
-unsafe extern "C" fn device_uuid(uuid: *mut CUuuid, device: CUdevice) -> CUresult {
+unsafe extern "C" fn device_uuid(
+    uuid: *mut driver::CUuuid,
+    device: driver::CUdevice,
+) -> driver::CUresult {
     status(|| {
         let (gpu, device) = device_index(device)?;
         // SAFETY: `uuid` is the caller's output slot.
@@ -166,7 +165,11 @@ unsafe extern "C" fn device_uuid(uuid: *mut CUuuid, device: CUdevice) -> CUresul
     })
 }
 
-unsafe extern "C" fn pci_bus_id(id: *mut c_char, len: c_int, device: CUdevice) -> CUresult {
+unsafe extern "C" fn pci_bus_id(
+    id: *mut c_char,
+    len: c_int,
+    device: driver::CUdevice,
+) -> driver::CUresult {
     status(|| {
         let (gpu, device) = device_index(device)?;
         // SAFETY: `id` is the caller's buffer of `len` bytes.
@@ -175,18 +178,19 @@ unsafe extern "C" fn pci_bus_id(id: *mut c_char, len: c_int, device: CUdevice) -
 }
 
 pub(crate) unsafe extern "C" fn device_by_pci_bus_id(
-    device: *mut CUdevice,
+    device: *mut driver::CUdevice,
     id: *const c_char,
-) -> CUresult {
+) -> driver::CUresult {
     status(|| {
         if id.is_null() {
-            return Err(CUresult::CUDA_ERROR_INVALID_VALUE);
+            return Err(driver::CUresult::CUDA_ERROR_INVALID_VALUE);
         }
 
         // SAFETY: the caller passes a nul-terminated identifier.
         let id = unsafe { CStr::from_ptr(id) }.to_string_lossy();
         let found = gpu()?.device_by_pci_bus_id(&id)?;
-        let found = c_int::try_from(found).map_err(|_| CUresult::CUDA_ERROR_INVALID_DEVICE)?;
+        let found =
+            c_int::try_from(found).map_err(|_| driver::CUresult::CUDA_ERROR_INVALID_DEVICE)?;
         // SAFETY: `device` is the caller's output slot.
         unsafe { store(device, found) }
     })
@@ -194,9 +198,9 @@ pub(crate) unsafe extern "C" fn device_by_pci_bus_id(
 
 unsafe extern "C" fn device_attribute(
     value: *mut c_int,
-    attribute: CUdevice_attribute,
-    device: CUdevice,
-) -> CUresult {
+    attribute: driver::CUdevice_attribute,
+    device: driver::CUdevice,
+) -> driver::CUresult {
     status(|| {
         let (gpu, device) = device_index(device)?;
         let result = gpu.attribute(attribute, device)?;
@@ -205,7 +209,10 @@ unsafe extern "C" fn device_attribute(
     })
 }
 
-unsafe extern "C" fn total_memory(bytes: *mut size_t, device: CUdevice) -> CUresult {
+unsafe extern "C" fn total_memory(
+    bytes: *mut driver::size_t,
+    device: driver::CUdevice,
+) -> driver::CUresult {
     status(|| {
         let (gpu, device) = device_index(device)?;
         let (_, total) = gpu.memory(device)?;
@@ -215,13 +222,13 @@ unsafe extern "C" fn total_memory(bytes: *mut size_t, device: CUdevice) -> CUres
 }
 
 unsafe extern "C" fn device_resource(
-    device: CUdevice,
-    resource: *mut CUdevResource,
-    kind: CUdevResourceType,
-) -> CUresult {
+    device: driver::CUdevice,
+    resource: *mut driver::CUdevResource,
+    kind: driver::CUdevResourceType,
+) -> driver::CUresult {
     status(|| {
         let (gpu, device) = device_index(device)?;
-        if kind == CUdevResourceType::CU_DEV_RESOURCE_TYPE_SM {
+        if kind == driver::CUdevResourceType::CU_DEV_RESOURCE_TYPE_SM {
             let green = gpu.devices[device].green;
             // SAFETY: the caller passes a writable resource; the green context is the device's own.
             return check(unsafe { (gpu.driver.green_resource)(handle(green), resource, kind) });
@@ -234,9 +241,9 @@ unsafe extern "C" fn device_resource(
 
 unsafe extern "C" fn can_access_peer(
     result: *mut c_int,
-    device: CUdevice,
-    peer: CUdevice,
-) -> CUresult {
+    device: driver::CUdevice,
+    peer: driver::CUdevice,
+) -> driver::CUresult {
     status(|| {
         let gpu = gpu()?;
         let value = gpu.can_access_peer(index(device)?, index(peer)?)?;
@@ -247,10 +254,10 @@ unsafe extern "C" fn can_access_peer(
 
 unsafe extern "C" fn peer_attribute(
     value: *mut c_int,
-    attribute: CUdevice_P2PAttribute,
-    source: CUdevice,
-    destination: CUdevice,
-) -> CUresult {
+    attribute: driver::CUdevice_P2PAttribute,
+    source: driver::CUdevice,
+    destination: driver::CUdevice,
+) -> driver::CUresult {
     status(|| {
         let result = gpu()?.peer_attribute(attribute, index(source)?, index(destination)?)?;
         // SAFETY: `value` is the caller's output slot.
@@ -258,7 +265,10 @@ unsafe extern "C" fn peer_attribute(
     })
 }
 
-unsafe extern "C" fn primary_retain(context: *mut CUcontext, device: CUdevice) -> CUresult {
+unsafe extern "C" fn primary_retain(
+    context: *mut driver::CUcontext,
+    device: driver::CUdevice,
+) -> driver::CUresult {
     status(|| {
         let (gpu, device) = device_index(device)?;
         gpu.state().primary_references[device] += 1;
@@ -267,20 +277,20 @@ unsafe extern "C" fn primary_retain(context: *mut CUcontext, device: CUdevice) -
     })
 }
 
-unsafe extern "C" fn primary_release(device: CUdevice) -> CUresult {
+unsafe extern "C" fn primary_release(device: driver::CUdevice) -> driver::CUresult {
     status(|| {
         let (gpu, device) = device_index(device)?;
         let mut state = gpu.state();
         let references = &mut state.primary_references[device];
         *references = references
             .checked_sub(1)
-            .ok_or(CUresult::CUDA_ERROR_INVALID_CONTEXT)?;
+            .ok_or(driver::CUresult::CUDA_ERROR_INVALID_CONTEXT)?;
         drop(state);
         Ok(())
     })
 }
 
-unsafe extern "C" fn primary_reset(device: CUdevice) -> CUresult {
+unsafe extern "C" fn primary_reset(device: driver::CUdevice) -> driver::CUresult {
     status(|| {
         let (gpu, device) = device_index(device)?;
         gpu.synchronize_device(device)
@@ -288,10 +298,10 @@ unsafe extern "C" fn primary_reset(device: CUdevice) -> CUresult {
 }
 
 unsafe extern "C" fn primary_state(
-    device: CUdevice,
+    device: driver::CUdevice,
     flags: *mut c_uint,
     active: *mut c_int,
-) -> CUresult {
+) -> driver::CUresult {
     status(|| {
         let (gpu, device) = device_index(device)?;
         let value = gpu.state().flags[device];
@@ -303,7 +313,10 @@ unsafe extern "C" fn primary_state(
     })
 }
 
-unsafe extern "C" fn primary_set_flags(device: CUdevice, flags: c_uint) -> CUresult {
+unsafe extern "C" fn primary_set_flags(
+    device: driver::CUdevice,
+    flags: c_uint,
+) -> driver::CUresult {
     status(|| {
         let (gpu, device) = device_index(device)?;
         gpu.state().flags[device] = flags;
@@ -311,7 +324,10 @@ unsafe extern "C" fn primary_set_flags(device: CUdevice, flags: c_uint) -> CUres
     })
 }
 
-unsafe extern "C" fn device_default_pool(pool: *mut CUmemoryPool, device: CUdevice) -> CUresult {
+unsafe extern "C" fn device_default_pool(
+    pool: *mut driver::CUmemoryPool,
+    device: driver::CUdevice,
+) -> driver::CUresult {
     status(|| {
         let (gpu, _) = device_index(device)?;
         // SAFETY: `pool` is the caller's output slot; the device is the real one.
@@ -319,7 +335,10 @@ unsafe extern "C" fn device_default_pool(pool: *mut CUmemoryPool, device: CUdevi
     })
 }
 
-unsafe extern "C" fn device_pool(pool: *mut CUmemoryPool, device: CUdevice) -> CUresult {
+unsafe extern "C" fn device_pool(
+    pool: *mut driver::CUmemoryPool,
+    device: driver::CUdevice,
+) -> driver::CUresult {
     status(|| {
         let (gpu, _) = device_index(device)?;
         // SAFETY: `pool` is the caller's output slot; the device is the real one.
@@ -327,7 +346,10 @@ unsafe extern "C" fn device_pool(pool: *mut CUmemoryPool, device: CUdevice) -> C
     })
 }
 
-unsafe extern "C" fn device_set_pool(device: CUdevice, pool: CUmemoryPool) -> CUresult {
+unsafe extern "C" fn device_set_pool(
+    device: driver::CUdevice,
+    pool: driver::CUmemoryPool,
+) -> driver::CUresult {
     status(|| {
         let (gpu, _) = device_index(device)?;
         // SAFETY: the driver validates the pool; the device is the real one.
@@ -336,11 +358,11 @@ unsafe extern "C" fn device_set_pool(device: CUdevice, pool: CUmemoryPool) -> CU
 }
 
 unsafe extern "C" fn context_create(
-    context: *mut CUcontext,
-    _parameters: *mut CUctxCreateParams,
+    context: *mut driver::CUcontext,
+    _parameters: *mut driver::CUctxCreateParams,
     _flags: c_uint,
-    device: CUdevice,
-) -> CUresult {
+    device: driver::CUdevice,
+) -> driver::CUresult {
     status(|| {
         let (gpu, device) = device_index(device)?;
         let created = gpu.create_context(device)?;
@@ -351,7 +373,7 @@ unsafe extern "C" fn context_create(
     })
 }
 
-unsafe extern "C" fn context_destroy(context: CUcontext) -> CUresult {
+unsafe extern "C" fn context_destroy(context: driver::CUcontext) -> driver::CUresult {
     status(|| {
         let gpu = gpu()?;
         let owned = gpu
@@ -360,7 +382,7 @@ unsafe extern "C" fn context_destroy(context: CUcontext) -> CUresult {
             .get(&context.addr())
             .copied()
             .filter(|owned| owned.is_created)
-            .ok_or(CUresult::CUDA_ERROR_INVALID_CONTEXT)?;
+            .ok_or(driver::CUresult::CUDA_ERROR_INVALID_CONTEXT)?;
         if gpu.current_context()? == context.addr() {
             let mut popped = ptr::null_mut();
             // SAFETY: the context is current on this thread, so there is one to pop.
@@ -374,7 +396,7 @@ unsafe extern "C" fn context_destroy(context: CUcontext) -> CUresult {
     })
 }
 
-unsafe extern "C" fn context_current(context: *mut CUcontext) -> CUresult {
+unsafe extern "C" fn context_current(context: *mut driver::CUcontext) -> driver::CUresult {
     status(|| {
         let current = gpu()?.current_context()?;
         // SAFETY: `context` is the caller's output slot.
@@ -382,7 +404,7 @@ unsafe extern "C" fn context_current(context: *mut CUcontext) -> CUresult {
     })
 }
 
-unsafe extern "C" fn context_device(device: *mut CUdevice) -> CUresult {
+unsafe extern "C" fn context_device(device: *mut driver::CUdevice) -> driver::CUresult {
     status(|| {
         let current = ordinal(gpu()?.current_device()?)?;
         // SAFETY: `device` is the caller's output slot.
@@ -390,14 +412,17 @@ unsafe extern "C" fn context_device(device: *mut CUdevice) -> CUresult {
     })
 }
 
-unsafe extern "C" fn enable_peer_access(peer: CUcontext, _flags: c_uint) -> CUresult {
+unsafe extern "C" fn enable_peer_access(
+    peer: driver::CUcontext,
+    _flags: c_uint,
+) -> driver::CUresult {
     status(|| {
         let gpu = gpu()?;
         gpu.enable_peer_access(gpu.current_device()?, gpu.context_device(peer.addr())?)
     })
 }
 
-unsafe extern "C" fn disable_peer_access(peer: CUcontext) -> CUresult {
+unsafe extern "C" fn disable_peer_access(peer: driver::CUcontext) -> driver::CUresult {
     status(|| {
         let gpu = gpu()?;
         gpu.disable_peer_access(gpu.current_device()?, gpu.context_device(peer.addr())?)
@@ -405,15 +430,15 @@ unsafe extern "C" fn disable_peer_access(peer: CUcontext) -> CUresult {
 }
 
 unsafe extern "C" fn green_create(
-    green: *mut CUgreenCtx,
-    description: CUdevResourceDesc,
-    device: CUdevice,
+    green: *mut driver::CUgreenCtx,
+    description: driver::CUdevResourceDesc,
+    device: driver::CUdevice,
     flags: c_uint,
-) -> CUresult {
+) -> driver::CUresult {
     status(|| {
         let (gpu, device) = device_index(device)?;
         if green.is_null() {
-            return Err(CUresult::CUDA_ERROR_INVALID_VALUE);
+            return Err(driver::CUresult::CUDA_ERROR_INVALID_VALUE);
         }
 
         // SAFETY: `green` is the caller's output slot; the device is the real one.
@@ -425,7 +450,7 @@ unsafe extern "C" fn green_create(
     })
 }
 
-unsafe extern "C" fn green_destroy(green: CUgreenCtx) -> CUresult {
+unsafe extern "C" fn green_destroy(green: driver::CUgreenCtx) -> driver::CUresult {
     status(|| {
         let gpu = gpu()?;
         // SAFETY: the driver validates the green context.
@@ -440,11 +465,14 @@ unsafe extern "C" fn green_destroy(green: CUgreenCtx) -> CUresult {
     })
 }
 
-unsafe extern "C" fn context_from_green(context: *mut CUcontext, green: CUgreenCtx) -> CUresult {
+unsafe extern "C" fn context_from_green(
+    context: *mut driver::CUcontext,
+    green: driver::CUgreenCtx,
+) -> driver::CUresult {
     status(|| {
         let gpu = gpu()?;
         if context.is_null() {
-            return Err(CUresult::CUDA_ERROR_INVALID_VALUE);
+            return Err(driver::CUresult::CUDA_ERROR_INVALID_VALUE);
         }
 
         // SAFETY: `context` is the caller's output slot; the driver validates the green context.
@@ -468,7 +496,10 @@ unsafe extern "C" fn context_from_green(context: *mut CUcontext, green: CUgreenC
     })
 }
 
-unsafe extern "C" fn stream_context(stream: CUstream, context: *mut CUcontext) -> CUresult {
+unsafe extern "C" fn stream_context(
+    stream: driver::CUstream,
+    context: *mut driver::CUcontext,
+) -> driver::CUresult {
     status(|| {
         let gpu = gpu()?;
         let found = gpu.stream_context(stream, gpu.runtime_device()?)?;
@@ -477,7 +508,10 @@ unsafe extern "C" fn stream_context(stream: CUstream, context: *mut CUcontext) -
     })
 }
 
-unsafe extern "C" fn stream_device(stream: CUstream, device: *mut CUdevice) -> CUresult {
+unsafe extern "C" fn stream_device(
+    stream: driver::CUstream,
+    device: *mut driver::CUdevice,
+) -> driver::CUresult {
     status(|| {
         let found = ordinal(gpu()?.stream_device(stream)?)?;
         // SAFETY: `device` is the caller's output slot.
@@ -485,7 +519,10 @@ unsafe extern "C" fn stream_device(stream: CUstream, device: *mut CUdevice) -> C
     })
 }
 
-unsafe extern "C" fn memory_info(free: *mut size_t, total: *mut size_t) -> CUresult {
+unsafe extern "C" fn memory_info(
+    free: *mut driver::size_t,
+    total: *mut driver::size_t,
+) -> driver::CUresult {
     status(|| {
         let gpu = gpu()?;
         let (available, budget) = gpu.memory(gpu.current_device()?)?;
@@ -498,13 +535,18 @@ unsafe extern "C" fn memory_info(free: *mut size_t, total: *mut size_t) -> CUres
 }
 
 /// Runs a real allocation that writes its address to a local slot, and returns the address.
-fn allocated(allocation: impl FnOnce(*mut CUdeviceptr) -> CUresult) -> Result<u64, CUresult> {
+fn allocated(
+    allocation: impl FnOnce(*mut driver::CUdeviceptr) -> driver::CUresult,
+) -> Result<u64, driver::CUresult> {
     let mut address = 0;
     check(allocation(&raw mut address))?;
     Ok(address)
 }
 
-unsafe extern "C" fn allocate(pointer: *mut CUdeviceptr, bytes: size_t) -> CUresult {
+unsafe extern "C" fn allocate(
+    pointer: *mut driver::CUdeviceptr,
+    bytes: driver::size_t,
+) -> driver::CUresult {
     status(|| {
         let gpu = gpu()?;
         let device = gpu.current_device()?;
@@ -518,12 +560,12 @@ unsafe extern "C" fn allocate(pointer: *mut CUdeviceptr, bytes: size_t) -> CUres
 }
 
 unsafe extern "C" fn allocate_pitch(
-    pointer: *mut CUdeviceptr,
-    pitch: *mut size_t,
-    width: size_t,
-    height: size_t,
+    pointer: *mut driver::CUdeviceptr,
+    pitch: *mut driver::size_t,
+    width: driver::size_t,
+    height: driver::size_t,
     element_bytes: c_uint,
-) -> CUresult {
+) -> driver::CUresult {
     status(|| {
         let gpu = gpu()?;
         let device = gpu.current_device()?;
@@ -545,10 +587,10 @@ unsafe extern "C" fn allocate_pitch(
 }
 
 unsafe extern "C" fn allocate_managed(
-    pointer: *mut CUdeviceptr,
-    bytes: size_t,
+    pointer: *mut driver::CUdeviceptr,
+    bytes: driver::size_t,
     flags: c_uint,
-) -> CUresult {
+) -> driver::CUresult {
     status(|| {
         let gpu = gpu()?;
         let device = gpu.current_device()?;
@@ -562,10 +604,10 @@ unsafe extern "C" fn allocate_managed(
 }
 
 unsafe extern "C" fn allocate_async(
-    pointer: *mut CUdeviceptr,
-    bytes: size_t,
-    stream: CUstream,
-) -> CUresult {
+    pointer: *mut driver::CUdeviceptr,
+    bytes: driver::size_t,
+    stream: driver::CUstream,
+) -> driver::CUresult {
     status(|| {
         let gpu = gpu()?;
         let device = gpu.stream_device(stream)?;
@@ -579,11 +621,11 @@ unsafe extern "C" fn allocate_async(
 }
 
 unsafe extern "C" fn allocate_from_pool(
-    pointer: *mut CUdeviceptr,
-    bytes: size_t,
-    pool: CUmemoryPool,
-    stream: CUstream,
-) -> CUresult {
+    pointer: *mut driver::CUdeviceptr,
+    bytes: driver::size_t,
+    pool: driver::CUmemoryPool,
+    stream: driver::CUstream,
+) -> driver::CUresult {
     status(|| {
         let gpu = gpu()?;
         let device = gpu.stream_device(stream)?;
@@ -596,7 +638,7 @@ unsafe extern "C" fn allocate_from_pool(
     })
 }
 
-unsafe extern "C" fn free(address: CUdeviceptr) -> CUresult {
+unsafe extern "C" fn free(address: driver::CUdeviceptr) -> driver::CUresult {
     status(|| {
         let gpu = gpu()?;
         // SAFETY: the driver validates the address.
@@ -606,7 +648,10 @@ unsafe extern "C" fn free(address: CUdeviceptr) -> CUresult {
     })
 }
 
-unsafe extern "C" fn free_async(address: CUdeviceptr, stream: CUstream) -> CUresult {
+unsafe extern "C" fn free_async(
+    address: driver::CUdeviceptr,
+    stream: driver::CUstream,
+) -> driver::CUresult {
     status(|| {
         let gpu = gpu()?;
         // SAFETY: the driver validates the address and stream.
@@ -623,13 +668,14 @@ unsafe extern "C" fn free_async(address: CUdeviceptr, stream: CUstream) -> CUres
 /// `property` must be null or point to a valid property.
 unsafe fn physical_property(
     gpu: &Gpu,
-    property: *const CUmemAllocationProp,
-) -> Result<(CUmemAllocationProp, Option<usize>), CUresult> {
+    property: *const driver::CUmemAllocationProp,
+) -> Result<(driver::CUmemAllocationProp, Option<usize>), driver::CUresult> {
     // SAFETY: the caller guarantees a valid property or null.
     let mut property = unsafe { property.as_ref() }
         .copied()
-        .ok_or(CUresult::CUDA_ERROR_INVALID_VALUE)?;
-    let device = (property.location.type_ == CUmemLocationType::CU_MEM_LOCATION_TYPE_DEVICE)
+        .ok_or(driver::CUresult::CUDA_ERROR_INVALID_VALUE)?;
+    let device = (property.location.type_
+        == driver::CUmemLocationType::CU_MEM_LOCATION_TYPE_DEVICE)
         // SAFETY: a device location's union holds its ordinal.
         .then(|| index(unsafe { property.location.__bindgen_anon_1.id }))
         .transpose()?;
@@ -638,11 +684,11 @@ unsafe fn physical_property(
 }
 
 unsafe extern "C" fn physical_create(
-    allocation: *mut CUmemGenericAllocationHandle,
-    bytes: size_t,
-    property: *const CUmemAllocationProp,
+    allocation: *mut driver::CUmemGenericAllocationHandle,
+    bytes: driver::size_t,
+    property: *const driver::CUmemAllocationProp,
     flags: c_ulonglong,
-) -> CUresult {
+) -> driver::CUresult {
     status(|| {
         let gpu = gpu()?;
         // SAFETY: the caller passes a valid property or null.
@@ -665,7 +711,9 @@ unsafe extern "C" fn physical_create(
     })
 }
 
-unsafe extern "C" fn physical_release(allocation: CUmemGenericAllocationHandle) -> CUresult {
+unsafe extern "C" fn physical_release(
+    allocation: driver::CUmemGenericAllocationHandle,
+) -> driver::CUresult {
     status(|| {
         let gpu = gpu()?;
         // SAFETY: the driver validates the handle.
@@ -676,10 +724,10 @@ unsafe extern "C" fn physical_release(allocation: CUmemGenericAllocationHandle) 
 }
 
 unsafe extern "C" fn granularity(
-    granularity: *mut size_t,
-    property: *const CUmemAllocationProp,
-    option: CUmemAllocationGranularity_flags,
-) -> CUresult {
+    granularity: *mut driver::size_t,
+    property: *const driver::CUmemAllocationProp,
+    option: driver::CUmemAllocationGranularity_flags,
+) -> driver::CUresult {
     status(|| {
         let gpu = gpu()?;
         // SAFETY: the caller passes a valid property or null.
@@ -696,16 +744,16 @@ unsafe extern "C" fn granularity(
 /// `descriptors` must point to `count` descriptors, or be null when `count` is zero.
 pub(crate) unsafe fn physical_access(
     gpu: &Gpu,
-    descriptors: *const CUmemAccessDesc,
-    count: size_t,
-) -> Result<Vec<CUmemAccessDesc>, CUresult> {
-    let count = usize::try_from(count).map_err(|_| CUresult::CUDA_ERROR_INVALID_VALUE)?;
+    descriptors: *const driver::CUmemAccessDesc,
+    count: driver::size_t,
+) -> Result<Vec<driver::CUmemAccessDesc>, driver::CUresult> {
+    let count = usize::try_from(count).map_err(|_| driver::CUresult::CUDA_ERROR_INVALID_VALUE)?;
     if count == 0 {
         return Ok(Vec::new());
     }
 
     if descriptors.is_null() {
-        return Err(CUresult::CUDA_ERROR_INVALID_VALUE);
+        return Err(driver::CUresult::CUDA_ERROR_INVALID_VALUE);
     }
 
     // SAFETY: the caller passes `count` descriptors.
@@ -713,18 +761,23 @@ pub(crate) unsafe fn physical_access(
 }
 
 unsafe extern "C" fn set_access(
-    address: CUdeviceptr,
-    bytes: size_t,
-    descriptors: *const CUmemAccessDesc,
-    count: size_t,
-) -> CUresult {
+    address: driver::CUdeviceptr,
+    bytes: driver::size_t,
+    descriptors: *const driver::CUmemAccessDesc,
+    count: driver::size_t,
+) -> driver::CUresult {
     status(|| {
         let gpu = gpu()?;
         // SAFETY: the caller passes `count` descriptors.
         let merged = unsafe { physical_access(gpu, descriptors, count) }?;
         // SAFETY: `merged` holds the descriptors passed with their count.
         check(unsafe {
-            (gpu.driver.set_access)(address, bytes, merged.as_ptr(), merged.len() as size_t)
+            (gpu.driver.set_access)(
+                address,
+                bytes,
+                merged.as_ptr(),
+                merged.len() as driver::size_t,
+            )
         })
     })
 }
@@ -736,20 +789,20 @@ unsafe extern "C" fn set_access(
 /// `location` must be null or point to a valid location.
 unsafe fn physical_location(
     gpu: &Gpu,
-    location: *const CUmemLocation,
-) -> Result<CUmemLocation, CUresult> {
+    location: *const driver::CUmemLocation,
+) -> Result<driver::CUmemLocation, driver::CUresult> {
     // SAFETY: the caller guarantees a valid location or null.
     let location = unsafe { location.as_ref() }
         .copied()
-        .ok_or(CUresult::CUDA_ERROR_INVALID_VALUE)?;
+        .ok_or(driver::CUresult::CUDA_ERROR_INVALID_VALUE)?;
     gpu.physical_location(location)
 }
 
 unsafe extern "C" fn get_access(
     flags: *mut c_ulonglong,
-    location: *const CUmemLocation,
-    address: CUdeviceptr,
-) -> CUresult {
+    location: *const driver::CUmemLocation,
+    address: driver::CUdeviceptr,
+) -> driver::CUresult {
     status(|| {
         let gpu = gpu()?;
         // SAFETY: the caller passes a valid location or null.
@@ -760,15 +813,15 @@ unsafe extern "C" fn get_access(
 }
 
 pub(crate) unsafe extern "C" fn pool_create(
-    pool: *mut CUmemoryPool,
-    properties: *const CUmemPoolProps,
-) -> CUresult {
+    pool: *mut driver::CUmemoryPool,
+    properties: *const driver::CUmemPoolProps,
+) -> driver::CUresult {
     status(|| {
         let gpu = gpu()?;
         // SAFETY: the caller passes valid properties or null.
         let mut properties = unsafe { properties.as_ref() }
             .copied()
-            .ok_or(CUresult::CUDA_ERROR_INVALID_VALUE)?;
+            .ok_or(driver::CUresult::CUDA_ERROR_INVALID_VALUE)?;
         properties.location = gpu.physical_location(properties.location)?;
         // SAFETY: `pool` is the caller's output slot, and `properties` is a local copy.
         check(unsafe { (gpu.driver.pool_create)(pool, &raw const properties) })
@@ -776,26 +829,26 @@ pub(crate) unsafe extern "C" fn pool_create(
 }
 
 pub(crate) unsafe extern "C" fn pool_set_access(
-    pool: CUmemoryPool,
-    descriptors: *const CUmemAccessDesc,
-    count: size_t,
-) -> CUresult {
+    pool: driver::CUmemoryPool,
+    descriptors: *const driver::CUmemAccessDesc,
+    count: driver::size_t,
+) -> driver::CUresult {
     status(|| {
         let gpu = gpu()?;
         // SAFETY: the caller passes `count` descriptors.
         let merged = unsafe { physical_access(gpu, descriptors, count) }?;
         // SAFETY: `merged` holds the descriptors passed with their count.
         check(unsafe {
-            (gpu.driver.pool_set_access)(pool, merged.as_ptr(), merged.len() as size_t)
+            (gpu.driver.pool_set_access)(pool, merged.as_ptr(), merged.len() as driver::size_t)
         })
     })
 }
 
 pub(crate) unsafe extern "C" fn pool_get_access(
-    flags: *mut CUmemAccess_flags,
-    pool: CUmemoryPool,
-    location: *mut CUmemLocation,
-) -> CUresult {
+    flags: *mut driver::CUmemAccess_flags,
+    pool: driver::CUmemoryPool,
+    location: *mut driver::CUmemLocation,
+) -> driver::CUresult {
     status(|| {
         let gpu = gpu()?;
         // SAFETY: the caller passes a valid location or null.
@@ -806,10 +859,10 @@ pub(crate) unsafe extern "C" fn pool_get_access(
 }
 
 unsafe extern "C" fn default_pool(
-    pool: *mut CUmemoryPool,
-    location: *mut CUmemLocation,
-    kind: CUmemAllocationType,
-) -> CUresult {
+    pool: *mut driver::CUmemoryPool,
+    location: *mut driver::CUmemLocation,
+    kind: driver::CUmemAllocationType,
+) -> driver::CUresult {
     status(|| {
         let gpu = gpu()?;
         // SAFETY: the caller passes a valid location or null.
@@ -820,10 +873,10 @@ unsafe extern "C" fn default_pool(
 }
 
 unsafe extern "C" fn get_pool(
-    pool: *mut CUmemoryPool,
-    location: *mut CUmemLocation,
-    kind: CUmemAllocationType,
-) -> CUresult {
+    pool: *mut driver::CUmemoryPool,
+    location: *mut driver::CUmemLocation,
+    kind: driver::CUmemAllocationType,
+) -> driver::CUresult {
     status(|| {
         let gpu = gpu()?;
         // SAFETY: the caller passes a valid location or null.
@@ -834,10 +887,10 @@ unsafe extern "C" fn get_pool(
 }
 
 unsafe extern "C" fn set_pool(
-    location: *mut CUmemLocation,
-    kind: CUmemAllocationType,
-    pool: CUmemoryPool,
-) -> CUresult {
+    location: *mut driver::CUmemLocation,
+    kind: driver::CUmemAllocationType,
+    pool: driver::CUmemoryPool,
+) -> driver::CUresult {
     status(|| {
         let gpu = gpu()?;
         // SAFETY: the caller passes a valid location or null.
@@ -848,11 +901,11 @@ unsafe extern "C" fn set_pool(
 }
 
 unsafe extern "C" fn advise(
-    address: CUdeviceptr,
-    bytes: size_t,
-    advice: CUmem_advise,
-    location: CUmemLocation,
-) -> CUresult {
+    address: driver::CUdeviceptr,
+    bytes: driver::size_t,
+    advice: driver::CUmem_advise,
+    location: driver::CUmemLocation,
+) -> driver::CUresult {
     status(|| {
         let gpu = gpu()?;
         let location = gpu.physical_location(location)?;
@@ -862,12 +915,12 @@ unsafe extern "C" fn advise(
 }
 
 unsafe extern "C" fn prefetch(
-    address: CUdeviceptr,
-    bytes: size_t,
-    location: CUmemLocation,
+    address: driver::CUdeviceptr,
+    bytes: driver::size_t,
+    location: driver::CUmemLocation,
     flags: c_uint,
-    stream: CUstream,
-) -> CUresult {
+    stream: driver::CUstream,
+) -> driver::CUresult {
     status(|| {
         let gpu = gpu()?;
         let location = gpu.physical_location(location)?;
@@ -883,20 +936,20 @@ unsafe extern "C" fn prefetch(
 /// `data` must hold the attribute's value, as the real driver wrote it.
 unsafe fn virtualize_attribute(
     gpu: &Gpu,
-    attribute: CUpointer_attribute,
+    attribute: driver::CUpointer_attribute,
     data: *mut c_void,
-    address: CUdeviceptr,
+    address: driver::CUdeviceptr,
 ) -> Status {
     match attribute {
-        CUpointer_attribute::CU_POINTER_ATTRIBUTE_DEVICE_ORDINAL => {
+        driver::CUpointer_attribute::CU_POINTER_ATTRIBUTE_DEVICE_ORDINAL => {
             let device = ordinal(gpu.reported_device(address)?)?;
             // SAFETY: the caller guarantees `data` holds the ordinal.
             unsafe { data.cast::<c_int>().write(device) };
         }
-        CUpointer_attribute::CU_POINTER_ATTRIBUTE_CONTEXT => {
+        driver::CUpointer_attribute::CU_POINTER_ATTRIBUTE_CONTEXT => {
             let context = gpu.devices[gpu.reported_device(address)?].context;
             // SAFETY: the caller guarantees `data` holds the context.
-            unsafe { data.cast::<CUcontext>().write(handle(context)) };
+            unsafe { data.cast::<driver::CUcontext>().write(handle(context)) };
         }
         _ => {}
     }
@@ -905,9 +958,9 @@ unsafe fn virtualize_attribute(
 
 unsafe extern "C" fn pointer_attribute(
     data: *mut c_void,
-    attribute: CUpointer_attribute,
-    address: CUdeviceptr,
-) -> CUresult {
+    attribute: driver::CUpointer_attribute,
+    address: driver::CUdeviceptr,
+) -> driver::CUresult {
     status(|| {
         let gpu = gpu()?;
         // SAFETY: `data` is the caller's output slot for the attribute.
@@ -919,10 +972,10 @@ unsafe extern "C" fn pointer_attribute(
 
 unsafe extern "C" fn pointer_attributes(
     count: c_uint,
-    attributes: *mut CUpointer_attribute,
+    attributes: *mut driver::CUpointer_attribute,
     data: *mut *mut c_void,
-    address: CUdeviceptr,
-) -> CUresult {
+    address: driver::CUdeviceptr,
+) -> driver::CUresult {
     status(|| {
         let gpu = gpu()?;
         // SAFETY: the caller passes `count` attributes and output slots.
@@ -944,10 +997,10 @@ unsafe extern "C" fn pointer_attributes(
 
 unsafe extern "C" fn kernel_attribute(
     value: *mut c_int,
-    attribute: CUfunction_attribute,
-    kernel: CUkernel,
-    device: CUdevice,
-) -> CUresult {
+    attribute: driver::CUfunction_attribute,
+    kernel: driver::CUkernel,
+    device: driver::CUdevice,
+) -> driver::CUresult {
     status(|| {
         let (gpu, _) = device_index(device)?;
         // SAFETY: `value` is the caller's output slot; the device is the real one.
@@ -956,11 +1009,11 @@ unsafe extern "C" fn kernel_attribute(
 }
 
 unsafe extern "C" fn kernel_set_attribute(
-    attribute: CUfunction_attribute,
+    attribute: driver::CUfunction_attribute,
     value: c_int,
-    kernel: CUkernel,
-    device: CUdevice,
-) -> CUresult {
+    kernel: driver::CUkernel,
+    device: driver::CUdevice,
+) -> driver::CUresult {
     status(|| {
         let (gpu, _) = device_index(device)?;
         // SAFETY: the driver validates the kernel; the device is the real one.
@@ -969,10 +1022,10 @@ unsafe extern "C" fn kernel_set_attribute(
 }
 
 unsafe extern "C" fn kernel_set_cache_config(
-    kernel: CUkernel,
-    config: CUfunc_cache,
-    device: CUdevice,
-) -> CUresult {
+    kernel: driver::CUkernel,
+    config: driver::CUfunc_cache,
+    device: driver::CUdevice,
+) -> driver::CUresult {
     status(|| {
         let (gpu, _) = device_index(device)?;
         // SAFETY: the driver validates the kernel; the device is the real one.
@@ -1005,9 +1058,9 @@ unsafe extern "C" fn proc_address(
     symbol: *const c_char,
     function: *mut *mut c_void,
     version: c_int,
-    flags: cuuint64_t,
-    result: *mut CUdriverProcAddressQueryResult,
-) -> CUresult {
+    flags: driver::cuuint64_t,
+    result: *mut driver::CUdriverProcAddressQueryResult,
+) -> driver::CUresult {
     status(|| {
         let gpu = gpu()?;
         // SAFETY: the caller's arguments go to the real driver unchanged.

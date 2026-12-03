@@ -6,22 +6,16 @@ use std::{
     sync::{LazyLock, Mutex, MutexGuard, PoisonError},
 };
 
-use singe_cuda_sys::{
-    driver::{CUresult, size_t},
-    runtime::{
-        cudaError_t, cudaFuncAttribute, cudaFuncAttributes, cudaFuncCache, cudaKernel_t,
-        cudaLaunchConfig_t, cudaMemcpyKind, cudaStream_t, dim3,
-    },
-};
+use singe_cuda_sys::{driver, runtime};
 use singe_ptx::emulator::{
     Kernel, LaunchConfig, MAX_RESIDENT_CTAS, Module, ParsedModule, SubmitError,
 };
 
 use crate::{
-    driver::{self, Launch, MAX_SHARED_BYTES, MAX_THREADS_PER_BLOCK},
+    driver_api::{self, Launch, MAX_SHARED_BYTES, MAX_THREADS_PER_BLOCK},
     fatbinary, library,
     machine::{Status, installed, machine, size, store},
-    runtime::{self, INVALID_DEVICE_FUNCTION, INVALID_SYMBOL, MISSING_CONFIGURATION, status},
+    runtime_api::{self, INVALID_DEVICE_FUNCTION, INVALID_SYMBOL, MISSING_CONFIGURATION, status},
 };
 
 const REGISTERS_PER_THREAD: c_int = 32;
@@ -45,7 +39,7 @@ struct Registry {
 }
 
 struct Fatbin {
-    ptx: Result<Option<String>, CUresult>,
+    ptx: Result<Option<String>, driver::CUresult>,
     parsed: Option<ParsedModule>,
     modules: HashMap<usize, Module>,
 }
@@ -63,18 +57,18 @@ struct Variable {
 
 #[derive(Clone, Copy)]
 struct Configuration {
-    grid: dim3,
-    block: dim3,
-    shared_bytes: size_t,
-    stream: cudaStream_t,
+    grid: runtime::dim3,
+    block: runtime::dim3,
+    shared_bytes: driver::size_t,
+    stream: runtime::cudaStream_t,
 }
 
 impl Registry {
-    fn module(&mut self, fatbin: usize, device: usize) -> Result<Module, CUresult> {
+    fn module(&mut self, fatbin: usize, device: usize) -> Result<Module, driver::CUresult> {
         let fatbin = self
             .fatbins
             .get_mut(&fatbin)
-            .ok_or(CUresult::CUDA_ERROR_INVALID_HANDLE)?;
+            .ok_or(driver::CUresult::CUDA_ERROR_INVALID_HANDLE)?;
         if let Some(module) = fatbin.modules.get(&device) {
             return Ok(module.clone());
         }
@@ -85,10 +79,10 @@ impl Registry {
             let ptx = fatbin
                 .ptx
                 .clone()?
-                .ok_or(CUresult::CUDA_ERROR_NO_BINARY_FOR_GPU)?;
+                .ok_or(driver::CUresult::CUDA_ERROR_NO_BINARY_FOR_GPU)?;
             let parsed = ParsedModule::parse(&ptx).map_err(|error| {
                 library::report(&format!("the program's PTX does not parse: {error}"));
-                CUresult::CUDA_ERROR_INVALID_PTX
+                driver::CUresult::CUDA_ERROR_INVALID_PTX
             })?;
             fatbin.parsed = Some(parsed.clone());
             parsed
@@ -96,14 +90,14 @@ impl Registry {
         let module = machine()?
             .device(device)?
             .load(parsed)
-            .map_err(|_| CUresult::CUDA_ERROR_INVALID_PTX)?
+            .map_err(|_| driver::CUresult::CUDA_ERROR_INVALID_PTX)?
             .wait()
-            .map_err(|_| CUresult::CUDA_ERROR_INVALID_IMAGE)?;
+            .map_err(|_| driver::CUresult::CUDA_ERROR_INVALID_IMAGE)?;
         fatbin.modules.insert(device, module.clone());
         Ok(module)
     }
 
-    fn kernel(&mut self, host_function: usize, device: usize) -> Result<Kernel, CUresult> {
+    fn kernel(&mut self, host_function: usize, device: usize) -> Result<Kernel, driver::CUresult> {
         let function = self
             .functions
             .get(&host_function)
@@ -116,7 +110,7 @@ impl Registry {
         let module = self.module(fatbin, device)?;
         let kernel = module.kernel(&name).map_err(|error| {
             library::report(&format!("kernel `{name}` does not compile: {error}"));
-            CUresult::CUDA_ERROR_INVALID_PTX
+            driver::CUresult::CUDA_ERROR_INVALID_PTX
         })?;
         self.functions
             .get_mut(&host_function)
@@ -126,7 +120,11 @@ impl Registry {
         Ok(kernel)
     }
 
-    fn symbol(&mut self, host_variable: usize, device: usize) -> Result<(u64, u64), CUresult> {
+    fn symbol(
+        &mut self,
+        host_variable: usize,
+        device: usize,
+    ) -> Result<(u64, u64), driver::CUresult> {
         let variable = self.variables.get(&host_variable).ok_or(INVALID_SYMBOL)?;
         let (fatbin, name) = (variable.fatbin, variable.name.clone());
         let module = self.module(fatbin, device)?;
@@ -138,12 +136,12 @@ fn registry() -> MutexGuard<'static, Registry> {
     REGISTRY.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-fn kernel(host_function: *const c_void) -> Result<Kernel, CUresult> {
+fn kernel(host_function: *const c_void) -> Result<Kernel, driver::CUresult> {
     let device = machine()?.runtime_device()?;
     registry().kernel(host_function.addr(), device)
 }
 
-fn symbol(host_variable: *const c_void) -> Result<(u64, u64), CUresult> {
+fn symbol(host_variable: *const c_void) -> Result<(u64, u64), driver::CUresult> {
     let device = machine()?.runtime_device()?;
     registry().symbol(host_variable.addr(), device)
 }
@@ -205,8 +203,8 @@ unsafe extern "C" fn register_function(
     _thread_limit: c_int,
     _thread: *mut c_void,
     _block: *mut c_void,
-    _block_dimensions: *mut dim3,
-    _grid_dimensions: *mut dim3,
+    _block_dimensions: *mut runtime::dim3,
+    _grid_dimensions: *mut runtime::dim3,
     _warp_size: *mut c_int,
 ) {
     let Some(name) = name(device_name) else {
@@ -229,7 +227,7 @@ unsafe extern "C" fn register_variable(
     _device_address: *mut c_char,
     device_name: *const c_char,
     _external: c_int,
-    _size: size_t,
+    _size: driver::size_t,
     _constant: c_int,
     _global: c_int,
 ) {
@@ -247,10 +245,10 @@ unsafe extern "C" fn register_variable(
 
 #[unsafe(export_name = "__cudaPushCallConfiguration")]
 unsafe extern "C" fn push_configuration(
-    grid: dim3,
-    block: dim3,
-    shared_bytes: size_t,
-    stream: cudaStream_t,
+    grid: runtime::dim3,
+    block: runtime::dim3,
+    shared_bytes: driver::size_t,
+    stream: runtime::cudaStream_t,
 ) -> c_uint {
     CONFIGURATIONS.with_borrow_mut(|configurations| {
         configurations.push(Configuration {
@@ -265,11 +263,11 @@ unsafe extern "C" fn push_configuration(
 
 #[unsafe(export_name = "__cudaPopCallConfiguration")]
 unsafe extern "C" fn pop_configuration(
-    grid: *mut dim3,
-    block: *mut dim3,
-    shared_bytes: *mut size_t,
-    stream: *mut cudaStream_t,
-) -> cudaError_t {
+    grid: *mut runtime::dim3,
+    block: *mut runtime::dim3,
+    shared_bytes: *mut driver::size_t,
+    stream: *mut runtime::cudaStream_t,
+) -> runtime::cudaError_t {
     status(|| {
         let configuration = CONFIGURATIONS
             .with_borrow_mut(Vec::pop)
@@ -286,9 +284,9 @@ unsafe extern "C" fn pop_configuration(
 
 #[unsafe(export_name = "__cudaGetKernel")]
 unsafe extern "C" fn get_kernel(
-    handle: *mut cudaKernel_t,
+    handle: *mut runtime::cudaKernel_t,
     host_function: *const c_void,
-) -> cudaError_t {
+) -> runtime::cudaError_t {
     status(|| {
         registry()
             .functions
@@ -308,7 +306,7 @@ unsafe fn launch_registered(
 ) -> Status {
     let kernel = kernel(host_function)?;
     let shared_bytes = c_uint::try_from(configuration.shared_bytes)
-        .map_err(|_| CUresult::CUDA_ERROR_INVALID_VALUE)?;
+        .map_err(|_| driver::CUresult::CUDA_ERROR_INVALID_VALUE)?;
     let launch = Launch {
         grid: [
             configuration.grid.x,
@@ -325,18 +323,18 @@ unsafe fn launch_registered(
         cooperative,
     };
     // SAFETY: the caller passes one argument pointer per kernel parameter.
-    unsafe { driver::launch(&kernel, launch, arguments) }
+    unsafe { driver_api::launch(&kernel, launch, arguments) }
 }
 
 #[unsafe(export_name = "__cudaLaunchKernel")]
 pub(crate) unsafe extern "C" fn launch_kernel_handle(
-    handle: cudaKernel_t,
-    grid: dim3,
-    block: dim3,
+    handle: runtime::cudaKernel_t,
+    grid: runtime::dim3,
+    block: runtime::dim3,
     arguments: *mut *mut c_void,
-    shared_bytes: size_t,
-    stream: cudaStream_t,
-) -> cudaError_t {
+    shared_bytes: driver::size_t,
+    stream: runtime::cudaStream_t,
+) -> runtime::cudaError_t {
     // SAFETY: the handle is the host function, and nvcc's launch stub passes one argument pointer per kernel parameter.
     unsafe {
         launch_kernel(
@@ -353,12 +351,12 @@ pub(crate) unsafe extern "C" fn launch_kernel_handle(
 #[unsafe(export_name = "cudaLaunchKernel")]
 pub(crate) unsafe extern "C" fn launch_kernel(
     host_function: *const c_void,
-    grid: dim3,
-    block: dim3,
+    grid: runtime::dim3,
+    block: runtime::dim3,
     arguments: *mut *mut c_void,
-    shared_bytes: size_t,
-    stream: cudaStream_t,
-) -> cudaError_t {
+    shared_bytes: driver::size_t,
+    stream: runtime::cudaStream_t,
+) -> runtime::cudaError_t {
     let configuration = Configuration {
         grid,
         block,
@@ -372,12 +370,12 @@ pub(crate) unsafe extern "C" fn launch_kernel(
 #[unsafe(export_name = "cudaLaunchCooperativeKernel")]
 pub(crate) unsafe extern "C" fn launch_cooperative_kernel(
     host_function: *const c_void,
-    grid: dim3,
-    block: dim3,
+    grid: runtime::dim3,
+    block: runtime::dim3,
     arguments: *mut *mut c_void,
-    shared_bytes: size_t,
-    stream: cudaStream_t,
-) -> cudaError_t {
+    shared_bytes: driver::size_t,
+    stream: runtime::cudaStream_t,
+) -> runtime::cudaError_t {
     let configuration = Configuration {
         grid,
         block,
@@ -390,13 +388,14 @@ pub(crate) unsafe extern "C" fn launch_cooperative_kernel(
 
 #[unsafe(export_name = "cudaLaunchKernelExC")]
 pub(crate) unsafe extern "C" fn launch_kernel_ex(
-    config: *const cudaLaunchConfig_t,
+    config: *const runtime::cudaLaunchConfig_t,
     host_function: *const c_void,
     arguments: *mut *mut c_void,
-) -> cudaError_t {
+) -> runtime::cudaError_t {
     status(|| {
         // SAFETY: the caller passes a valid launch configuration.
-        let config = unsafe { config.as_ref() }.ok_or(CUresult::CUDA_ERROR_INVALID_VALUE)?;
+        let config =
+            unsafe { config.as_ref() }.ok_or(driver::CUresult::CUDA_ERROR_INVALID_VALUE)?;
         let configuration = Configuration {
             grid: config.gridDim,
             block: config.blockDim,
@@ -410,18 +409,18 @@ pub(crate) unsafe extern "C" fn launch_kernel_ex(
 
 #[unsafe(export_name = "cudaFuncGetAttributes")]
 unsafe extern "C" fn function_attributes(
-    attributes: *mut cudaFuncAttributes,
+    attributes: *mut runtime::cudaFuncAttributes,
     host_function: *const c_void,
-) -> cudaError_t {
+) -> runtime::cudaError_t {
     status(|| {
         kernel(host_function)?;
-        let filled = cudaFuncAttributes {
+        let filled = runtime::cudaFuncAttributes {
             maxThreadsPerBlock: MAX_THREADS_PER_BLOCK,
             numRegs: REGISTERS_PER_THREAD,
             ptxVersion: PTX_VERSION,
             binaryVersion: BINARY_VERSION,
             maxDynamicSharedSizeBytes: MAX_SHARED_BYTES,
-            ..cudaFuncAttributes::default()
+            ..runtime::cudaFuncAttributes::default()
         };
         // SAFETY: `attributes` is the caller's output slot.
         unsafe { store(attributes, filled) }
@@ -431,15 +430,15 @@ unsafe extern "C" fn function_attributes(
 #[unsafe(export_name = "cudaFuncSetAttribute")]
 unsafe extern "C" fn set_function_attribute(
     host_function: *const c_void,
-    attribute: cudaFuncAttribute,
+    attribute: runtime::cudaFuncAttribute,
     value: c_int,
-) -> cudaError_t {
+) -> runtime::cudaError_t {
     status(|| {
         kernel(host_function)?;
-        if attribute == cudaFuncAttribute::CU_FUNC_ATTRIBUTE_MAX_DYNAMIC_SHARED_SIZE_BYTES
+        if attribute == runtime::cudaFuncAttribute::CU_FUNC_ATTRIBUTE_MAX_DYNAMIC_SHARED_SIZE_BYTES
             && value > MAX_SHARED_BYTES
         {
-            return Err(CUresult::CUDA_ERROR_INVALID_VALUE);
+            return Err(driver::CUresult::CUDA_ERROR_INVALID_VALUE);
         }
         Ok(())
     })
@@ -449,20 +448,20 @@ fn occupancy(
     blocks: *mut c_int,
     host_function: *const c_void,
     block_size: c_int,
-    dynamic_shared_bytes: size_t,
+    dynamic_shared_bytes: driver::size_t,
 ) -> Status {
     let kernel = kernel(host_function)?;
     let threads = u32::try_from(block_size)
         .ok()
         .filter(|threads| *threads > 0)
-        .ok_or(CUresult::CUDA_ERROR_INVALID_VALUE)?;
+        .ok_or(driver::CUresult::CUDA_ERROR_INVALID_VALUE)?;
     let ctas = u32::try_from(MAX_RESIDENT_CTAS).expect("the resident CTA bound fits a grid");
     let config = LaunchConfig::create([ctas, 1, 1], [threads, 1, 1], size(dynamic_shared_bytes)?)
-        .map_err(|_| CUresult::CUDA_ERROR_INVALID_VALUE)?;
+        .map_err(|_| driver::CUresult::CUDA_ERROR_INVALID_VALUE)?;
     let fitting = match kernel.get_resident_ctas(config) {
         Ok(fitting) => fitting,
         Err(SubmitError::ExecutionStateLimit) => 0,
-        Err(_) => return Err(CUresult::CUDA_ERROR_INVALID_VALUE),
+        Err(_) => return Err(driver::CUresult::CUDA_ERROR_INVALID_VALUE),
     };
     let resident = (MAX_THREADS_PER_BLOCK / block_size)
         .min(c_int::try_from(fitting).expect("the resident CTA count fits a C int"));
@@ -473,8 +472,8 @@ fn occupancy(
 #[unsafe(export_name = "cudaFuncSetCacheConfig")]
 unsafe extern "C" fn set_cache_config(
     host_function: *const c_void,
-    _config: cudaFuncCache,
-) -> cudaError_t {
+    _config: runtime::cudaFuncCache,
+) -> runtime::cudaError_t {
     status(|| kernel(host_function).map(|_| ()))
 }
 
@@ -483,8 +482,8 @@ unsafe extern "C" fn max_active_blocks(
     blocks: *mut c_int,
     host_function: *const c_void,
     block_size: c_int,
-    dynamic_shared_bytes: size_t,
-) -> cudaError_t {
+    dynamic_shared_bytes: driver::size_t,
+) -> runtime::cudaError_t {
     status(|| occupancy(blocks, host_function, block_size, dynamic_shared_bytes))
 }
 
@@ -493,23 +492,23 @@ unsafe extern "C" fn max_active_blocks_with_flags(
     blocks: *mut c_int,
     host_function: *const c_void,
     block_size: c_int,
-    dynamic_shared_bytes: size_t,
+    dynamic_shared_bytes: driver::size_t,
     _flags: c_uint,
-) -> cudaError_t {
+) -> runtime::cudaError_t {
     status(|| occupancy(blocks, host_function, block_size, dynamic_shared_bytes))
 }
 
 fn symbol_range(
     host_variable: *const c_void,
-    count: size_t,
-    offset: size_t,
-) -> Result<u64, CUresult> {
+    count: driver::size_t,
+    offset: driver::size_t,
+) -> Result<u64, driver::CUresult> {
     let (address, len) = symbol(host_variable)?;
     let end = offset
         .checked_add(count)
-        .ok_or(CUresult::CUDA_ERROR_INVALID_VALUE)?;
+        .ok_or(driver::CUresult::CUDA_ERROR_INVALID_VALUE)?;
     if end > len {
-        return Err(CUresult::CUDA_ERROR_INVALID_VALUE);
+        return Err(driver::CUresult::CUDA_ERROR_INVALID_VALUE);
     }
     Ok(address + offset)
 }
@@ -517,15 +516,15 @@ fn symbol_range(
 unsafe fn copy_to_symbol(
     host_variable: *const c_void,
     source: *const c_void,
-    count: size_t,
-    offset: size_t,
-    kind: cudaMemcpyKind,
-    stream: cudaStream_t,
+    count: driver::size_t,
+    offset: driver::size_t,
+    kind: runtime::cudaMemcpyKind,
+    stream: runtime::cudaStream_t,
 ) -> Status {
     let address = symbol_range(host_variable, count, offset)?;
     // SAFETY: the caller guarantees the source range.
     unsafe {
-        runtime::copy(
+        runtime_api::copy(
             ptr::without_provenance_mut(size(address)?),
             source,
             count,
@@ -538,15 +537,15 @@ unsafe fn copy_to_symbol(
 unsafe fn copy_from_symbol(
     destination: *mut c_void,
     host_variable: *const c_void,
-    count: size_t,
-    offset: size_t,
-    kind: cudaMemcpyKind,
-    stream: cudaStream_t,
+    count: driver::size_t,
+    offset: driver::size_t,
+    kind: runtime::cudaMemcpyKind,
+    stream: runtime::cudaStream_t,
 ) -> Status {
     let address = symbol_range(host_variable, count, offset)?;
     // SAFETY: the caller guarantees the destination range.
     unsafe {
-        runtime::copy(
+        runtime_api::copy(
             destination,
             ptr::without_provenance(size(address)?),
             count,
@@ -559,24 +558,24 @@ unsafe fn copy_from_symbol(
 pub(crate) unsafe fn copy_to_symbol_and_wait(
     host_variable: *const c_void,
     source: *const c_void,
-    count: size_t,
-    offset: size_t,
-    kind: cudaMemcpyKind,
-    stream: cudaStream_t,
+    count: driver::size_t,
+    offset: driver::size_t,
+    kind: runtime::cudaMemcpyKind,
+    stream: runtime::cudaStream_t,
 ) -> Status {
     // SAFETY: the caller guarantees the source range, and the copy completes before this returns.
     unsafe { copy_to_symbol(host_variable, source, count, offset, kind, stream)? };
-    driver::synchronize_stream(stream)
+    driver_api::synchronize_stream(stream)
 }
 
 #[unsafe(export_name = "cudaMemcpyToSymbol")]
 unsafe extern "C" fn memcpy_to_symbol(
     host_variable: *const c_void,
     source: *const c_void,
-    count: size_t,
-    offset: size_t,
-    kind: cudaMemcpyKind,
-) -> cudaError_t {
+    count: driver::size_t,
+    offset: driver::size_t,
+    kind: runtime::cudaMemcpyKind,
+) -> runtime::cudaError_t {
     // SAFETY: the caller passes a source valid for `count` bytes.
     status(|| unsafe {
         copy_to_symbol_and_wait(host_variable, source, count, offset, kind, ptr::null_mut())
@@ -587,11 +586,11 @@ unsafe extern "C" fn memcpy_to_symbol(
 pub(crate) unsafe extern "C" fn memcpy_to_symbol_async(
     host_variable: *const c_void,
     source: *const c_void,
-    count: size_t,
-    offset: size_t,
-    kind: cudaMemcpyKind,
-    stream: cudaStream_t,
-) -> cudaError_t {
+    count: driver::size_t,
+    offset: driver::size_t,
+    kind: runtime::cudaMemcpyKind,
+    stream: runtime::cudaStream_t,
+) -> runtime::cudaError_t {
     // SAFETY: the caller passes a source valid for `count` bytes.
     status(|| unsafe { copy_to_symbol(host_variable, source, count, offset, kind, stream) })
 }
@@ -599,24 +598,24 @@ pub(crate) unsafe extern "C" fn memcpy_to_symbol_async(
 pub(crate) unsafe fn copy_from_symbol_and_wait(
     destination: *mut c_void,
     host_variable: *const c_void,
-    count: size_t,
-    offset: size_t,
-    kind: cudaMemcpyKind,
-    stream: cudaStream_t,
+    count: driver::size_t,
+    offset: driver::size_t,
+    kind: runtime::cudaMemcpyKind,
+    stream: runtime::cudaStream_t,
 ) -> Status {
     // SAFETY: the caller guarantees the destination range, and the copy completes before this returns.
     unsafe { copy_from_symbol(destination, host_variable, count, offset, kind, stream)? };
-    driver::synchronize_stream(stream)
+    driver_api::synchronize_stream(stream)
 }
 
 #[unsafe(export_name = "cudaMemcpyFromSymbol")]
 unsafe extern "C" fn memcpy_from_symbol(
     destination: *mut c_void,
     host_variable: *const c_void,
-    count: size_t,
-    offset: size_t,
-    kind: cudaMemcpyKind,
-) -> cudaError_t {
+    count: driver::size_t,
+    offset: driver::size_t,
+    kind: runtime::cudaMemcpyKind,
+) -> runtime::cudaError_t {
     // SAFETY: the caller passes a destination valid for `count` bytes.
     status(|| unsafe {
         copy_from_symbol_and_wait(
@@ -634,11 +633,11 @@ unsafe extern "C" fn memcpy_from_symbol(
 pub(crate) unsafe extern "C" fn memcpy_from_symbol_async(
     destination: *mut c_void,
     host_variable: *const c_void,
-    count: size_t,
-    offset: size_t,
-    kind: cudaMemcpyKind,
-    stream: cudaStream_t,
-) -> cudaError_t {
+    count: driver::size_t,
+    offset: driver::size_t,
+    kind: runtime::cudaMemcpyKind,
+    stream: runtime::cudaStream_t,
+) -> runtime::cudaError_t {
     // SAFETY: the caller passes a destination valid for `count` bytes until the copy completes.
     status(|| unsafe { copy_from_symbol(destination, host_variable, count, offset, kind, stream) })
 }
@@ -647,7 +646,7 @@ pub(crate) unsafe extern "C" fn memcpy_from_symbol_async(
 unsafe extern "C" fn symbol_address(
     address: *mut *mut c_void,
     host_variable: *const c_void,
-) -> cudaError_t {
+) -> runtime::cudaError_t {
     status(|| {
         let (found, _) = symbol(host_variable)?;
         // SAFETY: `address` is the caller's output slot.
@@ -656,7 +655,10 @@ unsafe extern "C" fn symbol_address(
 }
 
 #[unsafe(export_name = "cudaGetSymbolSize")]
-unsafe extern "C" fn symbol_size(bytes: *mut size_t, host_variable: *const c_void) -> cudaError_t {
+unsafe extern "C" fn symbol_size(
+    bytes: *mut driver::size_t,
+    host_variable: *const c_void,
+) -> runtime::cudaError_t {
     status(|| {
         let (_, len) = symbol(host_variable)?;
         // SAFETY: `bytes` is the caller's output slot.

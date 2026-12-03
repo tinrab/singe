@@ -8,7 +8,7 @@ use std::{
 
 use num_enum::{IntoPrimitive, TryFromPrimitive};
 use singe_core::{LibraryVersion, impl_enum_display};
-use singe_cuda_sys::nvtx as sys;
+use singe_cuda_sys::nvtx;
 
 use crate::error::{Error, Result};
 
@@ -59,7 +59,7 @@ singe_core::native_enum! {
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, TryFromPrimitive, IntoPrimitive)]
     #[repr(u32)]
     #[non_exhaustive]
-    pub enum ColorType: sys::nvtxColorType_t {
+    pub enum ColorType: nvtx::nvtxColorType_t {
         /// Color attribute is unused.
         Unknown = NVTX_COLOR_UNKNOWN,
         /// An ARGB color is provided.
@@ -77,7 +77,7 @@ singe_core::native_enum! {
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, TryFromPrimitive, IntoPrimitive)]
     #[repr(u32)]
     #[non_exhaustive]
-    pub enum MessageType: sys::nvtxMessageType_t {
+    pub enum MessageType: nvtx::nvtxMessageType_t {
         /// Message attribute is unused.
         Unknown = NVTX_MESSAGE_UNKNOWN,
         /// A character sequence is used as payload.
@@ -101,7 +101,7 @@ singe_core::native_enum! {
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, TryFromPrimitive, IntoPrimitive)]
     #[repr(u32)]
     #[non_exhaustive]
-    pub enum PayloadType: sys::nvtxPayloadType_t {
+    pub enum PayloadType: nvtx::nvtxPayloadType_t {
         /// Payload attribute is unused.
         Unknown = NVTX_PAYLOAD_UNKNOWN,
         /// A 64 bit unsigned integer value is used as payload.
@@ -134,7 +134,7 @@ singe_core::native_enum! {
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, TryFromPrimitive, IntoPrimitive)]
     #[repr(u32)]
     #[non_exhaustive]
-    pub enum ResourceGenericType: sys::nvtxResourceGenericType_t {
+    pub enum ResourceGenericType: nvtx::nvtxResourceGenericType_t {
         /// No supported NVTX resource identifier type is selected.
         Unknown = NVTX_RESOURCE_TYPE_UNKNOWN,
         /// Generic pointer assumed to have no collisions with other pointers.
@@ -175,7 +175,7 @@ pub enum Payload {
 }
 
 impl Payload {
-    fn encode_type(self) -> sys::nvtxPayloadType_t {
+    fn encode_type(self) -> nvtx::nvtxPayloadType_t {
         match self {
             Self::I32(_) => PayloadType::Int32.into(),
             Self::I64(_) => PayloadType::Int64.into(),
@@ -186,14 +186,14 @@ impl Payload {
         }
     }
 
-    fn encode_value(self) -> sys::nvtxEventAttributes_v2_payload_t {
+    fn encode_value(self) -> nvtx::nvtxEventAttributes_v2_payload_t {
         match self {
-            Self::I32(value) => sys::nvtxEventAttributes_v2_payload_t { iValue: value },
-            Self::I64(value) => sys::nvtxEventAttributes_v2_payload_t { llValue: value },
-            Self::U32(value) => sys::nvtxEventAttributes_v2_payload_t { uiValue: value },
-            Self::U64(value) => sys::nvtxEventAttributes_v2_payload_t { ullValue: value },
-            Self::F32(value) => sys::nvtxEventAttributes_v2_payload_t { fValue: value },
-            Self::F64(value) => sys::nvtxEventAttributes_v2_payload_t { dValue: value },
+            Self::I32(value) => nvtx::nvtxEventAttributes_v2_payload_t { iValue: value },
+            Self::I64(value) => nvtx::nvtxEventAttributes_v2_payload_t { llValue: value },
+            Self::U32(value) => nvtx::nvtxEventAttributes_v2_payload_t { uiValue: value },
+            Self::U64(value) => nvtx::nvtxEventAttributes_v2_payload_t { ullValue: value },
+            Self::F32(value) => nvtx::nvtxEventAttributes_v2_payload_t { fValue: value },
+            Self::F64(value) => nvtx::nvtxEventAttributes_v2_payload_t { dValue: value },
         }
     }
 }
@@ -275,10 +275,11 @@ impl<'a> EventAttributes<'a> {
         self.payload
     }
 
-    fn encode(self) -> sys::nvtxEventAttributes_t {
-        let mut raw = sys::nvtxEventAttributes_t {
-            version: u16::try_from(sys::NVTX_VERSION).expect("the NVTX version fits its ABI field"),
-            size: u16::try_from(size_of::<sys::nvtxEventAttributes_t>())
+    fn encode(self) -> nvtx::nvtxEventAttributes_t {
+        let mut raw = nvtx::nvtxEventAttributes_t {
+            version: u16::try_from(nvtx::NVTX_VERSION)
+                .expect("the NVTX version fits its ABI field"),
+            size: u16::try_from(size_of::<nvtx::nvtxEventAttributes_t>())
                 .expect("the NVTX event attributes fit their ABI size field"),
             ..Default::default()
         };
@@ -288,7 +289,7 @@ impl<'a> EventAttributes<'a> {
         }
 
         if let Some(color) = self.color {
-            raw.colorType = sys::nvtxColorType_t::from(ColorType::Argb).0.cast_signed();
+            raw.colorType = nvtx::nvtxColorType_t::from(ColorType::Argb).0.cast_signed();
             raw.color = color.0;
         }
 
@@ -298,7 +299,7 @@ impl<'a> EventAttributes<'a> {
         }
 
         if let Some(message) = self.message {
-            raw.messageType = sys::nvtxMessageType_t::from(MessageType::Ascii)
+            raw.messageType = nvtx::nvtxMessageType_t::from(MessageType::Ascii)
                 .0
                 .cast_signed();
             raw.message.ascii = message.as_ptr();
@@ -403,7 +404,7 @@ impl Event {
 /// Dropping this wrapper destroys the native domain; domain range guards borrow it.
 #[derive(Debug)]
 pub struct Domain {
-    handle: sys::nvtxDomainHandle_t,
+    handle: nvtx::nvtxDomainHandle_t,
 }
 
 // SAFETY: an NVTX domain handle is process-wide and NVTX entry points are thread-safe, so the owner may move and destroy it on any thread.
@@ -430,7 +431,7 @@ impl Domain {
     /// Returns an error if NVTX returns a null domain handle.
     pub fn create_from_c_str(name: &CStr) -> Result<Self> {
         // SAFETY: `name` is a NUL-terminated string borrowed for the call.
-        let handle = unsafe { sys::nvtxDomainCreateA(name.as_ptr()) };
+        let handle = unsafe { nvtx::nvtxDomainCreateA(name.as_ptr()) };
         if handle.is_null() {
             return Err(Error::NullHandle);
         }
@@ -439,7 +440,7 @@ impl Domain {
 
     /// Returns the borrowed native domain handle without transferring ownership.
     #[must_use]
-    pub fn as_raw(&self) -> sys::nvtxDomainHandle_t {
+    pub fn as_raw(&self) -> nvtx::nvtxDomainHandle_t {
         self.handle
     }
 
@@ -449,7 +450,7 @@ impl Domain {
     pub fn mark<'a>(&self, attributes: impl Into<EventAttributes<'a>>) {
         let raw = attributes.into().encode();
         // SAFETY: `self` owns the live domain, and `raw` and the message it points to are borrowed for the call.
-        unsafe { sys::nvtxDomainMarkEx(self.handle, &raw const raw) };
+        unsafe { nvtx::nvtxDomainMarkEx(self.handle, &raw const raw) };
     }
 
     /// Pushes a range onto this domain's current-thread stack and returns its pop-on-drop guard.
@@ -459,7 +460,7 @@ impl Domain {
     pub fn range<'a>(&self, attributes: impl Into<EventAttributes<'a>>) -> DomainLocalRange<'_> {
         let raw = attributes.into().encode();
         // SAFETY: `self` owns the live domain, and `raw` and the message it points to are borrowed for the call.
-        unsafe { sys::nvtxDomainRangePushEx(self.handle, &raw const raw) };
+        unsafe { nvtx::nvtxDomainRangePushEx(self.handle, &raw const raw) };
         DomainLocalRange {
             domain: self,
             _not_send: PhantomData,
@@ -473,7 +474,7 @@ impl Domain {
     pub fn start_range<'a>(&self, attributes: impl Into<EventAttributes<'a>>) -> DomainRange<'_> {
         let raw = attributes.into().encode();
         // SAFETY: `self` owns the live domain, and `raw` and the message it points to are borrowed for the call.
-        let id = unsafe { sys::nvtxDomainRangeStartEx(self.handle, &raw const raw) };
+        let id = unsafe { nvtx::nvtxDomainRangeStartEx(self.handle, &raw const raw) };
         DomainRange { domain: self, id }
     }
 
@@ -485,7 +486,7 @@ impl Domain {
     pub fn name_category(&self, category: Category, name: &str) -> Result<()> {
         let name = CString::new(name)?;
         // SAFETY: `self` owns the live domain, and `name` is a NUL-terminated string borrowed for the call.
-        unsafe { sys::nvtxDomainNameCategoryA(self.handle, category.0, name.as_ptr()) };
+        unsafe { nvtx::nvtxDomainNameCategoryA(self.handle, category.0, name.as_ptr()) };
         Ok(())
     }
 }
@@ -493,7 +494,7 @@ impl Domain {
 impl Drop for Domain {
     fn drop(&mut self) {
         // SAFETY: this wrapper owns the domain, and range guards borrow it, so none outlives the destroy.
-        unsafe { sys::nvtxDomainDestroy(self.handle) };
+        unsafe { nvtx::nvtxDomainDestroy(self.handle) };
     }
 }
 
@@ -514,7 +515,7 @@ impl LocalRange {
     pub fn push<'a>(attributes: impl Into<EventAttributes<'a>>) -> Self {
         let raw = attributes.into().encode();
         // SAFETY: `raw` and the message it points to are borrowed for the call.
-        unsafe { sys::nvtxRangePushEx(&raw const raw) };
+        unsafe { nvtx::nvtxRangePushEx(&raw const raw) };
         Self {
             _not_send: PhantomData,
         }
@@ -524,7 +525,7 @@ impl LocalRange {
 impl Drop for LocalRange {
     fn drop(&mut self) {
         // SAFETY: the guard is `!Send`, so this pops the range it pushed on the current thread's stack.
-        unsafe { sys::nvtxRangePop() };
+        unsafe { nvtx::nvtxRangePop() };
     }
 }
 
@@ -534,7 +535,7 @@ impl Drop for LocalRange {
 /// These ranges need not be nested and can end on another thread.
 #[derive(Debug)]
 pub struct Range {
-    id: sys::nvtxRangeId_t,
+    id: nvtx::nvtxRangeId_t,
 }
 
 impl Range {
@@ -545,7 +546,7 @@ impl Range {
     pub fn start<'a>(attributes: impl Into<EventAttributes<'a>>) -> Self {
         let raw = attributes.into().encode();
         // SAFETY: `raw` and the message it points to are borrowed for the call.
-        let id = unsafe { sys::nvtxRangeStartEx(&raw const raw) };
+        let id = unsafe { nvtx::nvtxRangeStartEx(&raw const raw) };
         Self { id }
     }
 }
@@ -553,7 +554,7 @@ impl Range {
 impl Drop for Range {
     fn drop(&mut self) {
         // SAFETY: `self.id` is the range this guard started, ended exactly once here.
-        unsafe { sys::nvtxRangeEnd(self.id) };
+        unsafe { nvtx::nvtxRangeEnd(self.id) };
     }
 }
 
@@ -570,7 +571,7 @@ pub struct DomainLocalRange<'a> {
 impl Drop for DomainLocalRange<'_> {
     fn drop(&mut self) {
         // SAFETY: the borrowed domain is live, and the `!Send` guard pops the range it pushed on this thread.
-        unsafe { sys::nvtxDomainRangePop(self.domain.handle) };
+        unsafe { nvtx::nvtxDomainRangePop(self.domain.handle) };
     }
 }
 
@@ -581,20 +582,20 @@ impl Drop for DomainLocalRange<'_> {
 #[derive(Debug)]
 pub struct DomainRange<'a> {
     domain: &'a Domain,
-    id: sys::nvtxRangeId_t,
+    id: nvtx::nvtxRangeId_t,
 }
 
 impl Drop for DomainRange<'_> {
     fn drop(&mut self) {
         // SAFETY: the borrowed domain is live, and `self.id` is the range this guard started in it.
-        unsafe { sys::nvtxDomainRangeEnd(self.domain.handle, self.id) };
+        unsafe { nvtx::nvtxDomainRangeEnd(self.domain.handle, self.id) };
     }
 }
 
 /// Returns the compile-time NVTX API version used by this crate.
 #[must_use]
 pub fn version() -> LibraryVersion {
-    LibraryVersion::new(sys::NVTX_VERSION, 0, 0)
+    LibraryVersion::new(nvtx::NVTX_VERSION, 0, 0)
 }
 
 /// Initializes NVTX before the first annotation call.
@@ -602,7 +603,7 @@ pub fn version() -> LibraryVersion {
 /// Other NVTX calls initialize the API lazily if this function has not been called.
 pub fn initialize() {
     // SAFETY: NVTX accepts a null reserved argument.
-    unsafe { sys::nvtxInitialize(ptr::null()) };
+    unsafe { nvtx::nvtxInitialize(ptr::null()) };
 }
 
 /// Emits an instantaneous marker in the global NVTX domain.
@@ -611,7 +612,7 @@ pub fn initialize() {
 pub fn mark<'a>(attributes: impl Into<EventAttributes<'a>>) {
     let raw = attributes.into().encode();
     // SAFETY: `raw` and the message it points to are borrowed for the call.
-    unsafe { sys::nvtxMarkEx(&raw const raw) };
+    unsafe { nvtx::nvtxMarkEx(&raw const raw) };
 }
 
 /// Assigns `name` to a category ID in the global NVTX domain.
@@ -622,7 +623,7 @@ pub fn mark<'a>(attributes: impl Into<EventAttributes<'a>>) {
 pub fn name_category(category: Category, name: &str) -> Result<()> {
     let name = CString::new(name)?;
     // SAFETY: `name` is a NUL-terminated string borrowed for the call.
-    unsafe { sys::nvtxNameCategoryA(category.0, name.as_ptr()) };
+    unsafe { nvtx::nvtxNameCategoryA(category.0, name.as_ptr()) };
     Ok(())
 }
 
@@ -639,7 +640,7 @@ pub fn name_category(category: Category, name: &str) -> Result<()> {
 pub fn name_os_thread(thread_id: u32, name: &str) -> Result<()> {
     let name = CString::new(name)?;
     // SAFETY: `name` is a NUL-terminated string borrowed for the call, and NVTX does not dereference the thread ID.
-    unsafe { sys::nvtxNameOsThreadA(thread_id, name.as_ptr()) };
+    unsafe { nvtx::nvtxNameOsThreadA(thread_id, name.as_ptr()) };
     Ok(())
 }
 
@@ -660,22 +661,22 @@ mod tests {
 
         assert_eq!(
             raw.version,
-            u16::try_from(sys::NVTX_VERSION).expect("the NVTX version fits its ABI field")
+            u16::try_from(nvtx::NVTX_VERSION).expect("the NVTX version fits its ABI field")
         );
         assert_eq!(
             raw.size,
-            u16::try_from(size_of::<sys::nvtxEventAttributes_t>())
+            u16::try_from(size_of::<nvtx::nvtxEventAttributes_t>())
                 .expect("the NVTX event attributes fit their ABI size field")
         );
         assert_eq!(raw.category, 7);
         assert_eq!(
             raw.colorType,
-            sys::nvtxColorType_t::NVTX_COLOR_ARGB.0.cast_signed()
+            nvtx::nvtxColorType_t::NVTX_COLOR_ARGB.0.cast_signed()
         );
         assert_eq!(raw.color, 0x0401_0203);
         assert_eq!(
             raw.messageType,
-            sys::nvtxMessageType_t::NVTX_MESSAGE_TYPE_ASCII
+            nvtx::nvtxMessageType_t::NVTX_MESSAGE_TYPE_ASCII
                 .0
                 .cast_signed()
         );
@@ -683,7 +684,7 @@ mod tests {
         assert_eq!(unsafe { raw.message.ascii }, message.as_ptr());
         assert_eq!(
             raw.payloadType,
-            sys::nvtxPayloadType_t::NVTX_PAYLOAD_TYPE_INT64
+            nvtx::nvtxPayloadType_t::NVTX_PAYLOAD_TYPE_INT64
                 .0
                 .cast_signed()
         );
@@ -710,7 +711,7 @@ mod tests {
         assert_eq!(raw.color, 0xff00_00ff);
         assert_eq!(
             raw.payloadType,
-            sys::nvtxPayloadType_t::NVTX_PAYLOAD_TYPE_UNSIGNED_INT32
+            nvtx::nvtxPayloadType_t::NVTX_PAYLOAD_TYPE_UNSIGNED_INT32
                 .0
                 .cast_signed()
         );
@@ -721,12 +722,12 @@ mod tests {
     #[test]
     fn test_enum_wrappers_convert_and_display() {
         assert_eq!(
-            ColorType::try_from(sys::nvtxColorType_t::NVTX_COLOR_ARGB).unwrap(),
+            ColorType::try_from(nvtx::nvtxColorType_t::NVTX_COLOR_ARGB).unwrap(),
             ColorType::Argb
         );
         assert_eq!(
-            sys::nvtxMessageType_t::from(MessageType::Ascii),
-            sys::nvtxMessageType_t::NVTX_MESSAGE_TYPE_ASCII
+            nvtx::nvtxMessageType_t::from(MessageType::Ascii),
+            nvtx::nvtxMessageType_t::NVTX_MESSAGE_TYPE_ASCII
         );
         assert_eq!(
             PayloadType::UnsignedInt64.to_string(),

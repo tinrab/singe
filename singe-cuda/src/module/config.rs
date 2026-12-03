@@ -519,15 +519,14 @@ pub enum LaunchAttribute {
 
 impl LaunchAttribute {
     pub(crate) fn raw(self) -> driver::CUlaunchAttribute {
-        use driver::CUlaunchAttributeID as Id;
         let mut raw = driver::CUlaunchAttribute::default();
         match self {
             Self::Cooperative(value) => {
-                raw.id = Id::CU_LAUNCH_ATTRIBUTE_COOPERATIVE;
+                raw.id = driver::CUlaunchAttributeID::CU_LAUNCH_ATTRIBUTE_COOPERATIVE;
                 raw.value.cooperative = i32::from(value);
             }
             Self::ClusterDimension(value) => {
-                raw.id = Id::CU_LAUNCH_ATTRIBUTE_CLUSTER_DIMENSION;
+                raw.id = driver::CUlaunchAttributeID::CU_LAUNCH_ATTRIBUTE_CLUSTER_DIMENSION;
                 raw.value.clusterDim = driver::CUlaunchAttributeValue_union__bindgen_ty_1 {
                     x: value.x,
                     y: value.y,
@@ -535,19 +534,19 @@ impl LaunchAttribute {
                 };
             }
             Self::ClusterSchedulingPolicy(value) => {
-                raw.id = Id::CU_LAUNCH_ATTRIBUTE_CLUSTER_SCHEDULING_POLICY_PREFERENCE;
+                raw.id = driver::CUlaunchAttributeID::CU_LAUNCH_ATTRIBUTE_CLUSTER_SCHEDULING_POLICY_PREFERENCE;
                 raw.value.clusterSchedulingPolicyPreference = value.into();
             }
             Self::SharedMemoryMode(value) => {
-                raw.id = Id::CU_LAUNCH_ATTRIBUTE_SHARED_MEMORY_MODE;
+                raw.id = driver::CUlaunchAttributeID::CU_LAUNCH_ATTRIBUTE_SHARED_MEMORY_MODE;
                 raw.value.sharedMemoryMode = value.into();
             }
             Self::Priority(value) => {
-                raw.id = Id::CU_LAUNCH_ATTRIBUTE_PRIORITY;
+                raw.id = driver::CUlaunchAttributeID::CU_LAUNCH_ATTRIBUTE_PRIORITY;
                 raw.value.priority = value;
             }
             Self::PreferredSharedMemoryCarveout(value) => {
-                raw.id = Id::CU_LAUNCH_ATTRIBUTE_PREFERRED_SHARED_MEMORY_CARVEOUT;
+                raw.id = driver::CUlaunchAttributeID::CU_LAUNCH_ATTRIBUTE_PREFERRED_SHARED_MEMORY_CARVEOUT;
                 raw.value.sharedMemCarveout = value;
             }
         }

@@ -3,12 +3,7 @@ use std::{
     ptr, slice,
 };
 
-use singe_cuda_sys::driver::{
-    CUcontext, CUctxCreateParams, CUdevice, CUdevice_attribute, CUdeviceptr, CUfunction,
-    CUjit_option, CUlaunchConfig, CUmemAccess_flags, CUmemAccessDesc,
-    CUmemAllocationGranularity_flags, CUmemAllocationProp, CUmemGenericAllocationHandle,
-    CUmemLocation, CUmemLocationType, CUmodule, CUresult, CUstream, size_t,
-};
+use singe_cuda_sys::driver;
 use singe_ptx::emulator::{
     Kernel, KernelArg, LaunchConfig, MAX_RESIDENT_CTAS, ParsedModule, SubmitError,
 };
@@ -20,7 +15,7 @@ use crate::{
         Physical, Status, current_context, index, is_default_stream, machine, provide_symbols,
         set_current_context, size, status, store, submit_status,
     },
-    runtime,
+    runtime_api,
 };
 
 /// Granularity of physical memory and reserved ranges, as on current GPUs.
@@ -85,18 +80,18 @@ pub(crate) fn provide(name: &CStr) -> Option<*const ()> {
 }
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cuInit"))]
-unsafe extern "C" fn init(_flags: c_uint) -> CUresult {
+unsafe extern "C" fn init(_flags: c_uint) -> driver::CUresult {
     status(|| machine().map(|_| ()))
 }
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cuDriverGetVersion"))]
-unsafe extern "C" fn driver_version(version: *mut c_int) -> CUresult {
+unsafe extern "C" fn driver_version(version: *mut c_int) -> driver::CUresult {
     // SAFETY: `version` is the caller's output slot.
     status(|| unsafe { store(version, VERSION) })
 }
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cuDeviceGet"))]
-unsafe extern "C" fn device_get(device: *mut CUdevice, ordinal: c_int) -> CUresult {
+unsafe extern "C" fn device_get(device: *mut driver::CUdevice, ordinal: c_int) -> driver::CUresult {
     status(|| {
         machine()?.device(index(ordinal)?)?;
         // SAFETY: `device` is the caller's output slot.
@@ -107,31 +102,36 @@ unsafe extern "C" fn device_get(device: *mut CUdevice, ordinal: c_int) -> CUresu
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cuDeviceCanAccessPeer"))]
 unsafe extern "C" fn can_access_peer(
     result: *mut c_int,
-    device: CUdevice,
-    peer: CUdevice,
-) -> CUresult {
+    device: driver::CUdevice,
+    peer: driver::CUdevice,
+) -> driver::CUresult {
     // SAFETY: the caller passes an output slot, as `cudaDeviceCanAccessPeer` takes.
-    unsafe { runtime::can_access_peer(result, device, peer) }
+    unsafe { runtime_api::can_access_peer(result, device, peer) }
 }
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cuDeviceGetCount"))]
-unsafe extern "C" fn device_count(count: *mut c_int) -> CUresult {
+unsafe extern "C" fn device_count(count: *mut c_int) -> driver::CUresult {
     status(|| {
-        let value =
-            c_int::try_from(machine()?.devices.len()).map_err(|_| CUresult::CUDA_ERROR_UNKNOWN)?;
+        let value = c_int::try_from(machine()?.devices.len())
+            .map_err(|_| driver::CUresult::CUDA_ERROR_UNKNOWN)?;
         // SAFETY: `count` is the caller's output slot.
         unsafe { store(count, value) }
     })
 }
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cuDeviceGetName"))]
-unsafe extern "C" fn device_name(name: *mut c_char, len: c_int, device: CUdevice) -> CUresult {
+unsafe extern "C" fn device_name(
+    name: *mut c_char,
+    len: c_int,
+    device: driver::CUdevice,
+) -> driver::CUresult {
     status(|| {
         machine()?.device(index(device)?)?;
         let text = name_of(device);
-        let capacity = usize::try_from(len).map_err(|_| CUresult::CUDA_ERROR_INVALID_VALUE)?;
+        let capacity =
+            usize::try_from(len).map_err(|_| driver::CUresult::CUDA_ERROR_INVALID_VALUE)?;
         if name.is_null() || capacity == 0 {
-            return Err(CUresult::CUDA_ERROR_INVALID_VALUE);
+            return Err(driver::CUresult::CUDA_ERROR_INVALID_VALUE);
         }
 
         let written = text.len().min(capacity - 1);
@@ -144,16 +144,16 @@ unsafe extern "C" fn device_name(name: *mut c_char, len: c_int, device: CUdevice
     })
 }
 
-pub(crate) fn name_of(device: CUdevice) -> String {
+pub(crate) fn name_of(device: driver::CUdevice) -> String {
     format!("Singe emulated device {device}")
 }
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cuDeviceGetAttribute"))]
 unsafe extern "C" fn device_attribute(
     value: *mut c_int,
-    attribute: CUdevice_attribute,
-    device: CUdevice,
-) -> CUresult {
+    attribute: driver::CUdevice_attribute,
+    device: driver::CUdevice,
+) -> driver::CUresult {
     status(|| {
         let result = attribute_value(attribute, device)?;
         // SAFETY: `value` is the caller's output slot.
@@ -162,51 +162,61 @@ unsafe extern "C" fn device_attribute(
 }
 
 pub(crate) fn attribute_value(
-    attribute: CUdevice_attribute,
-    device: CUdevice,
-) -> Result<c_int, CUresult> {
+    attribute: driver::CUdevice_attribute,
+    device: driver::CUdevice,
+) -> Result<c_int, driver::CUresult> {
     machine()?.device(index(device)?)?;
     Ok(match attribute {
-        CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_THREADS_PER_BLOCK
-        | CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_BLOCK_DIM_X
-        | CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_BLOCK_DIM_Y
-        | CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_THREADS_PER_MULTIPROCESSOR => {
+        driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_THREADS_PER_BLOCK
+        | driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_BLOCK_DIM_X
+        | driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_BLOCK_DIM_Y
+        | driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_THREADS_PER_MULTIPROCESSOR => {
             MAX_THREADS_PER_BLOCK
         }
-        CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_BLOCK_DIM_Z => 64,
-        CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_GRID_DIM_X => c_int::MAX,
-        CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_GRID_DIM_Y
-        | CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_GRID_DIM_Z => 65_535,
-        CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_SHARED_MEMORY_PER_BLOCK
-        | CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_SHARED_MEMORY_PER_BLOCK_OPTIN
-        | CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_SHARED_MEMORY_PER_MULTIPROCESSOR => {
+        driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_BLOCK_DIM_Z => 64,
+        driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_GRID_DIM_X => c_int::MAX,
+        driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_GRID_DIM_Y
+        | driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_GRID_DIM_Z => 65_535,
+        driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_SHARED_MEMORY_PER_BLOCK
+        | driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_SHARED_MEMORY_PER_BLOCK_OPTIN
+        | driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_SHARED_MEMORY_PER_MULTIPROCESSOR => {
             MAX_SHARED_BYTES
         }
-        CUdevice_attribute::CU_DEVICE_ATTRIBUTE_TOTAL_CONSTANT_MEMORY
-        | CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_REGISTERS_PER_BLOCK
-        | CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_REGISTERS_PER_MULTIPROCESSOR => 65_536,
-        CUdevice_attribute::CU_DEVICE_ATTRIBUTE_WARP_SIZE => 32,
-        CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_BLOCKS_PER_MULTIPROCESSOR => {
+        driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_TOTAL_CONSTANT_MEMORY
+        | driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_REGISTERS_PER_BLOCK
+        | driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_REGISTERS_PER_MULTIPROCESSOR => {
+            65_536
+        }
+        driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_WARP_SIZE => 32,
+        driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_BLOCKS_PER_MULTIPROCESSOR => {
             c_int::try_from(MAX_RESIDENT_CTAS).expect("the resident CTA bound fits a C int")
         }
-        CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MULTIPROCESSOR_COUNT
-        | CUdevice_attribute::CU_DEVICE_ATTRIBUTE_CONCURRENT_KERNELS
-        | CUdevice_attribute::CU_DEVICE_ATTRIBUTE_UNIFIED_ADDRESSING
-        | CUdevice_attribute::CU_DEVICE_ATTRIBUTE_VIRTUAL_MEMORY_MANAGEMENT_SUPPORTED
-        | CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MULTICAST_SUPPORTED => 1,
-        CUdevice_attribute::CU_DEVICE_ATTRIBUTE_COMPUTE_CAPABILITY_MAJOR => 9,
-        CUdevice_attribute::CU_DEVICE_ATTRIBUTE_PCI_BUS_ID => device,
+        driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MULTIPROCESSOR_COUNT
+        | driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_CONCURRENT_KERNELS
+        | driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_UNIFIED_ADDRESSING
+        | driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_VIRTUAL_MEMORY_MANAGEMENT_SUPPORTED
+        | driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MULTICAST_SUPPORTED => 1,
+        driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_COMPUTE_CAPABILITY_MAJOR => 9,
+        driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_PCI_BUS_ID => device,
         _ => 0,
     })
 }
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cuDeviceTotalMem_v2"))]
-unsafe extern "C" fn device_total_memory(bytes: *mut size_t, device: CUdevice) -> CUresult {
+unsafe extern "C" fn device_total_memory(
+    bytes: *mut driver::size_t,
+    device: driver::CUdevice,
+) -> driver::CUresult {
     status(|| {
         let machine = machine()?;
         machine.device(index(device)?)?;
         // SAFETY: `bytes` is the caller's output slot.
-        unsafe { store(bytes, machine.options.device_storage_bytes as size_t) }
+        unsafe {
+            store(
+                bytes,
+                machine.options.device_storage_bytes as driver::size_t,
+            )
+        }
     })
 }
 
@@ -214,7 +224,10 @@ unsafe extern "C" fn device_total_memory(bytes: *mut size_t, device: CUdevice) -
     feature = "c-library",
     unsafe(export_name = "cuDevicePrimaryCtxRetain")
 )]
-unsafe extern "C" fn primary_retain(context: *mut CUcontext, device: CUdevice) -> CUresult {
+unsafe extern "C" fn primary_retain(
+    context: *mut driver::CUcontext,
+    device: driver::CUdevice,
+) -> driver::CUresult {
     status(|| {
         let machine = machine()?;
         let device = index(device)?;
@@ -229,7 +242,7 @@ unsafe extern "C" fn primary_retain(context: *mut CUcontext, device: CUdevice) -
     feature = "c-library",
     unsafe(export_name = "cuDevicePrimaryCtxRelease_v2")
 )]
-unsafe extern "C" fn primary_release(device: CUdevice) -> CUresult {
+unsafe extern "C" fn primary_release(device: driver::CUdevice) -> driver::CUresult {
     status(|| {
         let machine = machine()?;
         let device = index(device)?;
@@ -238,20 +251,20 @@ unsafe extern "C" fn primary_release(device: CUdevice) -> CUresult {
         let references = &mut state.primary_references[device];
         *references = references
             .checked_sub(1)
-            .ok_or(CUresult::CUDA_ERROR_INVALID_CONTEXT)?;
+            .ok_or(driver::CUresult::CUDA_ERROR_INVALID_CONTEXT)?;
         drop(state);
         Ok(())
     })
 }
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cuCtxGetCurrent"))]
-unsafe extern "C" fn context_current(context: *mut CUcontext) -> CUresult {
+unsafe extern "C" fn context_current(context: *mut driver::CUcontext) -> driver::CUresult {
     // SAFETY: `context` is the caller's output slot.
     status(|| unsafe { store(context, ptr::without_provenance_mut(current_context())) })
 }
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cuCtxSetCurrent"))]
-unsafe extern "C" fn context_set_current(context: CUcontext) -> CUresult {
+unsafe extern "C" fn context_set_current(context: driver::CUcontext) -> driver::CUresult {
     status(|| {
         if !context.is_null() {
             machine()?.context_device(context.addr())?;
@@ -263,10 +276,11 @@ unsafe extern "C" fn context_set_current(context: CUcontext) -> CUresult {
 }
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cuCtxGetDevice"))]
-unsafe extern "C" fn context_device(device: *mut CUdevice) -> CUresult {
+unsafe extern "C" fn context_device(device: *mut driver::CUdevice) -> driver::CUresult {
     status(|| {
         let current = machine()?.current_device()?;
-        let current = CUdevice::try_from(current).map_err(|_| CUresult::CUDA_ERROR_UNKNOWN)?;
+        let current = driver::CUdevice::try_from(current)
+            .map_err(|_| driver::CUresult::CUDA_ERROR_UNKNOWN)?;
         // SAFETY: `device` is the caller's output slot.
         unsafe { store(device, current) }
     })
@@ -274,11 +288,11 @@ unsafe extern "C" fn context_device(device: *mut CUdevice) -> CUresult {
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cuCtxCreate_v4"))]
 unsafe extern "C" fn context_create(
-    context: *mut CUcontext,
-    _parameters: *mut CUctxCreateParams,
+    context: *mut driver::CUcontext,
+    _parameters: *mut driver::CUctxCreateParams,
     _flags: c_uint,
-    device: CUdevice,
-) -> CUresult {
+    device: driver::CUdevice,
+) -> driver::CUresult {
     status(|| {
         let machine = machine()?;
         let device = index(device)?;
@@ -296,13 +310,13 @@ unsafe extern "C" fn context_create(
 }
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cuCtxDestroy_v2"))]
-unsafe extern "C" fn context_destroy(context: CUcontext) -> CUresult {
+unsafe extern "C" fn context_destroy(context: driver::CUcontext) -> driver::CUresult {
     status(|| {
         machine()?
             .state()
             .contexts
             .remove(&context.addr())
-            .ok_or(CUresult::CUDA_ERROR_INVALID_CONTEXT)?;
+            .ok_or(driver::CUresult::CUDA_ERROR_INVALID_CONTEXT)?;
         if current_context() == context.addr() {
             set_current_context(0);
         }
@@ -311,7 +325,7 @@ unsafe extern "C" fn context_destroy(context: CUcontext) -> CUresult {
 }
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cuCtxSynchronize"))]
-unsafe extern "C" fn context_synchronize() -> CUresult {
+unsafe extern "C" fn context_synchronize() -> driver::CUresult {
     status(|| {
         let machine = machine()?;
         machine.synchronize_device(machine.current_device()?)
@@ -322,17 +336,17 @@ pub(crate) fn peer_access(accessor: usize, owner: usize, enable: bool) -> Status
     let machine = machine()?;
     let (accessor_device, owner_device) = (machine.device(accessor)?, machine.device(owner)?);
     if accessor == owner {
-        return Err(CUresult::CUDA_ERROR_INVALID_DEVICE);
+        return Err(driver::CUresult::CUDA_ERROR_INVALID_DEVICE);
     }
 
     if !machine.options.topology.are_peers(accessor, owner) {
-        return Err(CUresult::CUDA_ERROR_PEER_ACCESS_UNSUPPORTED);
+        return Err(driver::CUresult::CUDA_ERROR_PEER_ACCESS_UNSUPPORTED);
     }
 
     let enabled = machine.state().peers.contains(&(accessor, owner));
     match (enable, enabled) {
-        (true, true) => Err(CUresult::CUDA_ERROR_PEER_ACCESS_ALREADY_ENABLED),
-        (false, false) => Err(CUresult::CUDA_ERROR_PEER_ACCESS_NOT_ENABLED),
+        (true, true) => Err(driver::CUresult::CUDA_ERROR_PEER_ACCESS_ALREADY_ENABLED),
+        (false, false) => Err(driver::CUresult::CUDA_ERROR_PEER_ACCESS_NOT_ENABLED),
         (true, false) => {
             machine.wait(accessor_device.enable_peer_access(owner_device))?;
             machine.state().peers.insert((accessor, owner));
@@ -347,7 +361,10 @@ pub(crate) fn peer_access(accessor: usize, owner: usize, enable: bool) -> Status
 }
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cuCtxEnablePeerAccess"))]
-unsafe extern "C" fn enable_peer_access(peer: CUcontext, _flags: c_uint) -> CUresult {
+unsafe extern "C" fn enable_peer_access(
+    peer: driver::CUcontext,
+    _flags: c_uint,
+) -> driver::CUresult {
     status(|| {
         let machine = machine()?;
         peer_access(
@@ -359,7 +376,7 @@ unsafe extern "C" fn enable_peer_access(peer: CUcontext, _flags: c_uint) -> CUre
 }
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cuCtxDisablePeerAccess"))]
-unsafe extern "C" fn disable_peer_access(peer: CUcontext) -> CUresult {
+unsafe extern "C" fn disable_peer_access(peer: driver::CUcontext) -> driver::CUresult {
     status(|| {
         let machine = machine()?;
         peer_access(
@@ -371,25 +388,29 @@ unsafe extern "C" fn disable_peer_access(peer: CUcontext) -> CUresult {
 }
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cuModuleLoadData"))]
-unsafe extern "C" fn module_load(module: *mut CUmodule, image: *const c_void) -> CUresult {
+unsafe extern "C" fn module_load(
+    module: *mut driver::CUmodule,
+    image: *const c_void,
+) -> driver::CUresult {
     status(|| {
         let machine = machine()?;
         if image.is_null() {
-            return Err(CUresult::CUDA_ERROR_INVALID_VALUE);
+            return Err(driver::CUresult::CUDA_ERROR_INVALID_VALUE);
         }
 
         // SAFETY: CUDA takes PTX images as nul-terminated text, which singe-cuda appends.
         let text = unsafe { CStr::from_ptr(image.cast()) }
             .to_str()
-            .map_err(|_| CUresult::CUDA_ERROR_INVALID_IMAGE)?;
-        let parsed = ParsedModule::parse(text).map_err(|_| CUresult::CUDA_ERROR_INVALID_PTX)?;
+            .map_err(|_| driver::CUresult::CUDA_ERROR_INVALID_IMAGE)?;
+        let parsed =
+            ParsedModule::parse(text).map_err(|_| driver::CUresult::CUDA_ERROR_INVALID_PTX)?;
         let device = machine.current_device()?;
         let loaded = machine
             .device(device)?
             .load(parsed)
-            .map_err(|_| CUresult::CUDA_ERROR_INVALID_PTX)?
+            .map_err(|_| driver::CUresult::CUDA_ERROR_INVALID_PTX)?
             .wait()
-            .map_err(|_| CUresult::CUDA_ERROR_INVALID_IMAGE)?;
+            .map_err(|_| driver::CUresult::CUDA_ERROR_INVALID_IMAGE)?;
         let handle = {
             let mut state = machine.state();
             let handle = state.handle();
@@ -403,41 +424,41 @@ unsafe extern "C" fn module_load(module: *mut CUmodule, image: *const c_void) ->
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cuModuleLoadDataEx"))]
 unsafe extern "C" fn module_load_with_options(
-    module: *mut CUmodule,
+    module: *mut driver::CUmodule,
     image: *const c_void,
     _count: c_uint,
-    _options: *mut CUjit_option,
+    _options: *mut driver::CUjit_option,
     _values: *mut *mut c_void,
-) -> CUresult {
+) -> driver::CUresult {
     // SAFETY: the caller's arguments meet `cuModuleLoadData`'s requirements, and JIT options have no effect on the emulator.
     unsafe { module_load(module, image) }
 }
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cuModuleGetFunction"))]
 unsafe extern "C" fn module_function(
-    function: *mut CUfunction,
-    module: CUmodule,
+    function: *mut driver::CUfunction,
+    module: driver::CUmodule,
     name: *const c_char,
-) -> CUresult {
+) -> driver::CUresult {
     status(|| {
         let machine = machine()?;
         if name.is_null() {
-            return Err(CUresult::CUDA_ERROR_INVALID_VALUE);
+            return Err(driver::CUresult::CUDA_ERROR_INVALID_VALUE);
         }
 
         // SAFETY: the caller passes a nul-terminated kernel name.
         let name = unsafe { CStr::from_ptr(name) }
             .to_str()
-            .map_err(|_| CUresult::CUDA_ERROR_NOT_FOUND)?;
+            .map_err(|_| driver::CUresult::CUDA_ERROR_NOT_FOUND)?;
         let loaded = machine
             .state()
             .modules
             .get(&module.addr())
             .cloned()
-            .ok_or(CUresult::CUDA_ERROR_INVALID_HANDLE)?;
+            .ok_or(driver::CUresult::CUDA_ERROR_INVALID_HANDLE)?;
         let kernel = loaded
             .kernel(name)
-            .map_err(|_| CUresult::CUDA_ERROR_NOT_FOUND)?;
+            .map_err(|_| driver::CUresult::CUDA_ERROR_NOT_FOUND)?;
         let handle = {
             let mut state = machine.state();
             let handle = state.handle();
@@ -450,14 +471,14 @@ unsafe extern "C" fn module_function(
 }
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cuModuleUnload"))]
-unsafe extern "C" fn module_unload(module: CUmodule) -> CUresult {
+unsafe extern "C" fn module_unload(module: driver::CUmodule) -> driver::CUresult {
     status(|| {
         let machine = machine()?;
         let mut state = machine.state();
         state
             .modules
             .remove(&module.addr())
-            .ok_or(CUresult::CUDA_ERROR_INVALID_HANDLE)?;
+            .ok_or(driver::CUresult::CUDA_ERROR_INVALID_HANDLE)?;
         state
             .functions
             .retain(|_, (owner, _)| *owner != module.addr());
@@ -468,27 +489,27 @@ unsafe extern "C" fn module_unload(module: CUmodule) -> CUresult {
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cuModuleGetGlobal_v2"))]
 unsafe extern "C" fn module_global(
-    address: *mut CUdeviceptr,
-    bytes: *mut size_t,
-    module: CUmodule,
+    address: *mut driver::CUdeviceptr,
+    bytes: *mut driver::size_t,
+    module: driver::CUmodule,
     name: *const c_char,
-) -> CUresult {
+) -> driver::CUresult {
     status(|| {
         let machine = machine()?;
         if name.is_null() {
-            return Err(CUresult::CUDA_ERROR_INVALID_VALUE);
+            return Err(driver::CUresult::CUDA_ERROR_INVALID_VALUE);
         }
 
         // SAFETY: the caller passes a nul-terminated variable name.
         let name = unsafe { CStr::from_ptr(name) }
             .to_str()
-            .map_err(|_| CUresult::CUDA_ERROR_NOT_FOUND)?;
+            .map_err(|_| driver::CUresult::CUDA_ERROR_NOT_FOUND)?;
         let loaded = machine
             .state()
             .modules
             .get(&module.addr())
             .cloned()
-            .ok_or(CUresult::CUDA_ERROR_INVALID_HANDLE)?;
+            .ok_or(driver::CUresult::CUDA_ERROR_INVALID_HANDLE)?;
         let (found, len) = machine.module_global(&loaded, name)?;
         // CUDA lets either output be null.
         if !address.is_null() {
@@ -504,40 +525,40 @@ unsafe extern "C" fn module_global(
     })
 }
 
-fn kernel(function: CUfunction) -> Result<Kernel, CUresult> {
+fn kernel(function: driver::CUfunction) -> Result<Kernel, driver::CUresult> {
     machine()?
         .state()
         .functions
         .get(&function.addr())
         .map(|(_, kernel)| kernel.clone())
-        .ok_or(CUresult::CUDA_ERROR_INVALID_HANDLE)
+        .ok_or(driver::CUresult::CUDA_ERROR_INVALID_HANDLE)
 }
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cuFuncGetParamCount"))]
 unsafe extern "C" fn function_parameter_count(
-    function: CUfunction,
-    count: *mut size_t,
-) -> CUresult {
+    function: driver::CUfunction,
+    count: *mut driver::size_t,
+) -> driver::CUresult {
     status(|| {
         let kernel = kernel(function)?;
         // SAFETY: `count` is the caller's output slot.
-        unsafe { store(count, kernel.parameters().len() as size_t) }
+        unsafe { store(count, kernel.parameters().len() as driver::size_t) }
     })
 }
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cuFuncGetParamInfo"))]
 unsafe extern "C" fn function_parameter_info(
-    function: CUfunction,
-    parameter: size_t,
-    offset: *mut size_t,
-    bytes: *mut size_t,
-) -> CUresult {
+    function: driver::CUfunction,
+    parameter: driver::size_t,
+    offset: *mut driver::size_t,
+    bytes: *mut driver::size_t,
+) -> driver::CUresult {
     status(|| {
         let kernel = kernel(function)?;
         let layout = kernel
             .parameters()
             .get(size(parameter)?)
-            .ok_or(CUresult::CUDA_ERROR_INVALID_VALUE)?;
+            .ok_or(driver::CUresult::CUDA_ERROR_INVALID_VALUE)?;
         // SAFETY: `offset` and `bytes` are the caller's output slots.
         unsafe {
             store(offset, layout.byte_offset())?;
@@ -548,7 +569,7 @@ unsafe extern "C" fn function_parameter_info(
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cuLaunchKernel"))]
 unsafe extern "C" fn launch_kernel(
-    function: CUfunction,
+    function: driver::CUfunction,
     grid_x: c_uint,
     grid_y: c_uint,
     grid_z: c_uint,
@@ -556,13 +577,13 @@ unsafe extern "C" fn launch_kernel(
     block_y: c_uint,
     block_z: c_uint,
     shared_bytes: c_uint,
-    stream: CUstream,
+    stream: driver::CUstream,
     arguments: *mut *mut c_void,
     extra: *mut *mut c_void,
-) -> CUresult {
+) -> driver::CUresult {
     status(|| {
         if !extra.is_null() {
-            return Err(CUresult::CUDA_ERROR_NOT_SUPPORTED);
+            return Err(driver::CUresult::CUDA_ERROR_NOT_SUPPORTED);
         }
 
         // SAFETY: the caller passes one argument pointer per kernel parameter.
@@ -584,16 +605,17 @@ unsafe extern "C" fn launch_kernel(
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cuLaunchKernelEx"))]
 unsafe extern "C" fn launch_with_config(
-    config: *const CUlaunchConfig,
-    function: CUfunction,
+    config: *const driver::CUlaunchConfig,
+    function: driver::CUfunction,
     arguments: *mut *mut c_void,
     extra: *mut *mut c_void,
-) -> CUresult {
+) -> driver::CUresult {
     status(|| {
         // SAFETY: the caller passes a valid launch configuration.
-        let config = unsafe { config.as_ref() }.ok_or(CUresult::CUDA_ERROR_INVALID_VALUE)?;
+        let config =
+            unsafe { config.as_ref() }.ok_or(driver::CUresult::CUDA_ERROR_INVALID_VALUE)?;
         if !extra.is_null() {
-            return Err(CUresult::CUDA_ERROR_NOT_SUPPORTED);
+            return Err(driver::CUresult::CUDA_ERROR_NOT_SUPPORTED);
         }
 
         // SAFETY: the caller passes one argument pointer per kernel parameter.
@@ -618,7 +640,7 @@ pub(crate) struct Launch {
     pub(crate) grid: [u32; 3],
     pub(crate) block: [u32; 3],
     pub(crate) shared_bytes: c_uint,
-    pub(crate) stream: CUstream,
+    pub(crate) stream: driver::CUstream,
     pub(crate) cooperative: bool,
 }
 
@@ -629,7 +651,7 @@ pub(crate) unsafe fn launch(
 ) -> Status {
     let parameters = kernel.parameters();
     if !parameters.is_empty() && arguments.is_null() {
-        return Err(CUresult::CUDA_ERROR_INVALID_VALUE);
+        return Err(driver::CUresult::CUDA_ERROR_INVALID_VALUE);
     }
 
     let mut values = Vec::with_capacity(parameters.len());
@@ -637,7 +659,7 @@ pub(crate) unsafe fn launch(
         // SAFETY: the caller passes one argument pointer per kernel parameter.
         let argument = unsafe { *arguments.add(position) };
         if argument.is_null() {
-            return Err(CUresult::CUDA_ERROR_INVALID_VALUE);
+            return Err(driver::CUresult::CUDA_ERROR_INVALID_VALUE);
         }
 
         let len = size(parameter.storage().byte_len())?;
@@ -647,7 +669,7 @@ pub(crate) unsafe fn launch(
     }
 
     let config = LaunchConfig::create(launch.grid, launch.block, launch.shared_bytes as usize)
-        .map_err(|_| CUresult::CUDA_ERROR_INVALID_VALUE)?;
+        .map_err(|_| driver::CUresult::CUDA_ERROR_INVALID_VALUE)?;
     let kernel = kernel.clone();
     let device = kernel.module().device();
     machine()?.enqueue(launch.stream, device, move |stream| {
@@ -666,10 +688,10 @@ pub(crate) unsafe fn launch(
                             kernel.name(),
                             launch.block,
                         ));
-                        CUresult::CUDA_ERROR_LAUNCH_OUT_OF_RESOURCES
+                        driver::CUresult::CUDA_ERROR_LAUNCH_OUT_OF_RESOURCES
                     }
                     SubmitError::CooperativeLaunchTooLarge { .. } => {
-                        CUresult::CUDA_ERROR_COOPERATIVE_LAUNCH_TOO_LARGE
+                        driver::CUresult::CUDA_ERROR_COOPERATIVE_LAUNCH_TOO_LARGE
                     }
                     error => submit_status(&error),
                 })?,
@@ -678,7 +700,7 @@ pub(crate) unsafe fn launch(
     })
 }
 
-pub(crate) fn synchronize_stream(handle: CUstream) -> Status {
+pub(crate) fn synchronize_stream(handle: driver::CUstream) -> Status {
     let machine = machine()?;
     if is_default_stream(handle) {
         return machine.synchronize_legacy(machine.runtime_device()?);
@@ -692,12 +714,15 @@ pub(crate) fn synchronize_stream(handle: CUstream) -> Status {
 }
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cuStreamSynchronize"))]
-unsafe extern "C" fn stream_synchronize(stream: CUstream) -> CUresult {
+unsafe extern "C" fn stream_synchronize(stream: driver::CUstream) -> driver::CUresult {
     status(|| synchronize_stream(stream))
 }
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cuMemAlloc_v2"))]
-unsafe extern "C" fn memory_allocate(address: *mut CUdeviceptr, bytes: size_t) -> CUresult {
+unsafe extern "C" fn memory_allocate(
+    address: *mut driver::CUdeviceptr,
+    bytes: driver::size_t,
+) -> driver::CUresult {
     status(|| {
         let machine = machine()?;
         let allocated = machine.allocate(machine.current_device()?, bytes)?;
@@ -707,7 +732,7 @@ unsafe extern "C" fn memory_allocate(address: *mut CUdeviceptr, bytes: size_t) -
 }
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cuMemFree_v2"))]
-unsafe extern "C" fn memory_free(address: CUdeviceptr) -> CUresult {
+unsafe extern "C" fn memory_free(address: driver::CUdeviceptr) -> driver::CUresult {
     status(|| machine()?.free(address))
 }
 
@@ -716,7 +741,7 @@ unsafe extern "C" fn memory_free(address: CUdeviceptr) -> CUresult {
 /// # Safety
 ///
 /// Host ranges must be valid for `count` bytes until the copy completes.
-unsafe fn copy(destination: u64, source: u64, count: u64, stream: CUstream) -> Status {
+unsafe fn copy(destination: u64, source: u64, count: u64, stream: driver::CUstream) -> Status {
     let machine = machine()?;
     let device = machine.current_device()?;
     let (to, from) = (machine.side(destination), machine.side(source));
@@ -738,31 +763,31 @@ unsafe fn copy_now(destination: u64, source: u64, count: u64) -> Status {
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cuMemcpy"))]
 unsafe extern "C" fn memory_copy(
-    destination: CUdeviceptr,
-    source: CUdeviceptr,
-    count: size_t,
-) -> CUresult {
+    destination: driver::CUdeviceptr,
+    source: driver::CUdeviceptr,
+    count: driver::size_t,
+) -> driver::CUresult {
     // SAFETY: the caller passes ranges valid for `count` bytes.
     status(|| unsafe { copy_now(destination, source, count) })
 }
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cuMemcpyAsync"))]
 unsafe extern "C" fn memory_copy_async(
-    destination: CUdeviceptr,
-    source: CUdeviceptr,
-    count: size_t,
-    stream: CUstream,
-) -> CUresult {
+    destination: driver::CUdeviceptr,
+    source: driver::CUdeviceptr,
+    count: driver::size_t,
+    stream: driver::CUstream,
+) -> driver::CUresult {
     // SAFETY: the caller passes ranges valid for `count` bytes until the copy completes.
     status(|| unsafe { copy(destination, source, count, stream) })
 }
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cuMemcpyHtoD_v2"))]
 unsafe extern "C" fn copy_to_device(
-    destination: CUdeviceptr,
+    destination: driver::CUdeviceptr,
     source: *const c_void,
-    count: size_t,
-) -> CUresult {
+    count: driver::size_t,
+) -> driver::CUresult {
     // SAFETY: the caller passes a host source valid for `count` bytes.
     status(|| unsafe { copy_now(destination, source.addr() as u64, count) })
 }
@@ -770,9 +795,9 @@ unsafe extern "C" fn copy_to_device(
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cuMemcpyDtoH_v2"))]
 unsafe extern "C" fn copy_to_host(
     destination: *mut c_void,
-    source: CUdeviceptr,
-    count: size_t,
-) -> CUresult {
+    source: driver::CUdeviceptr,
+    count: driver::size_t,
+) -> driver::CUresult {
     // SAFETY: the caller passes a host destination valid for `count` bytes.
     status(|| unsafe { copy_now(destination.addr() as u64, source, count) })
 }
@@ -782,17 +807,17 @@ unsafe extern "C" fn copy_to_host(
     unsafe(export_name = "cuMemGetAllocationGranularity")
 )]
 unsafe extern "C" fn allocation_granularity(
-    granularity: *mut size_t,
-    _properties: *const CUmemAllocationProp,
-    _option: CUmemAllocationGranularity_flags,
-) -> CUresult {
+    granularity: *mut driver::size_t,
+    _properties: *const driver::CUmemAllocationProp,
+    _option: driver::CUmemAllocationGranularity_flags,
+) -> driver::CUresult {
     // SAFETY: `granularity` is the caller's output slot.
-    status(|| unsafe { store(granularity, GRANULARITY as size_t) })
+    status(|| unsafe { store(granularity, GRANULARITY as driver::size_t) })
 }
 
-fn location_device(location: CUmemLocation) -> Result<usize, CUresult> {
-    if location.type_ != CUmemLocationType::CU_MEM_LOCATION_TYPE_DEVICE {
-        return Err(CUresult::CUDA_ERROR_NOT_SUPPORTED);
+fn location_device(location: driver::CUmemLocation) -> Result<usize, driver::CUresult> {
+    if location.type_ != driver::CUmemLocationType::CU_MEM_LOCATION_TYPE_DEVICE {
+        return Err(driver::CUresult::CUDA_ERROR_NOT_SUPPORTED);
     }
     // SAFETY: a device location stores its ordinal in `id`.
     index(unsafe { location.__bindgen_anon_1.id })
@@ -800,26 +825,26 @@ fn location_device(location: CUmemLocation) -> Result<usize, CUresult> {
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cuMemCreate"))]
 unsafe extern "C" fn physical_create(
-    handle: *mut CUmemGenericAllocationHandle,
-    bytes: size_t,
-    properties: *const CUmemAllocationProp,
+    handle: *mut driver::CUmemGenericAllocationHandle,
+    bytes: driver::size_t,
+    properties: *const driver::CUmemAllocationProp,
     _flags: c_ulonglong,
-) -> CUresult {
+) -> driver::CUresult {
     status(|| {
         let machine = machine()?;
         // SAFETY: the caller passes valid allocation properties.
         let properties =
-            unsafe { properties.as_ref() }.ok_or(CUresult::CUDA_ERROR_INVALID_VALUE)?;
+            unsafe { properties.as_ref() }.ok_or(driver::CUresult::CUDA_ERROR_INVALID_VALUE)?;
         let device = location_device(properties.location)?;
         machine.device(device)?;
         if bytes == 0 || !bytes.is_multiple_of(GRANULARITY) {
-            return Err(CUresult::CUDA_ERROR_INVALID_VALUE);
+            return Err(driver::CUresult::CUDA_ERROR_INVALID_VALUE);
         }
 
         let len = size(bytes)?;
         let physical = machine
             .host(move |memory| memory.allocate_physical(device, len))
-            .map_err(|_| CUresult::CUDA_ERROR_OUT_OF_MEMORY)?;
+            .map_err(|_| driver::CUresult::CUDA_ERROR_OUT_OF_MEMORY)?;
         machine.state().physical.insert(
             physical,
             Physical {
@@ -848,13 +873,15 @@ fn collect_physical(handle: u64) -> Status {
 }
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cuMemRelease"))]
-unsafe extern "C" fn physical_release(handle: CUmemGenericAllocationHandle) -> CUresult {
+unsafe extern "C" fn physical_release(
+    handle: driver::CUmemGenericAllocationHandle,
+) -> driver::CUresult {
     status(|| {
         machine()?
             .state()
             .physical
             .get_mut(&handle)
-            .ok_or(CUresult::CUDA_ERROR_INVALID_HANDLE)?
+            .ok_or(driver::CUresult::CUDA_ERROR_INVALID_HANDLE)?
             .released = true;
         collect_physical(handle)
     })
@@ -862,22 +889,22 @@ unsafe extern "C" fn physical_release(handle: CUmemGenericAllocationHandle) -> C
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cuMemAddressReserve"))]
 unsafe extern "C" fn address_reserve(
-    address: *mut CUdeviceptr,
-    bytes: size_t,
-    alignment: size_t,
-    _hint: CUdeviceptr,
+    address: *mut driver::CUdeviceptr,
+    bytes: driver::size_t,
+    alignment: driver::size_t,
+    _hint: driver::CUdeviceptr,
     _flags: c_ulonglong,
-) -> CUresult {
+) -> driver::CUresult {
     status(|| {
         let machine = machine()?;
         let alignment = alignment.max(GRANULARITY);
         if bytes == 0 || !alignment.is_power_of_two() {
-            return Err(CUresult::CUDA_ERROR_INVALID_VALUE);
+            return Err(driver::CUresult::CUDA_ERROR_INVALID_VALUE);
         }
 
         let reserved = machine
             .host(move |memory| memory.reserve(bytes, alignment))
-            .map_err(|_| CUresult::CUDA_ERROR_OUT_OF_MEMORY)?;
+            .map_err(|_| driver::CUresult::CUDA_ERROR_OUT_OF_MEMORY)?;
         machine.state().reservations.insert(reserved, bytes);
         // SAFETY: `address` is the caller's output slot.
         unsafe { store(address, reserved) }
@@ -885,11 +912,14 @@ unsafe extern "C" fn address_reserve(
 }
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cuMemAddressFree"))]
-unsafe extern "C" fn address_free(address: CUdeviceptr, _bytes: size_t) -> CUresult {
+unsafe extern "C" fn address_free(
+    address: driver::CUdeviceptr,
+    _bytes: driver::size_t,
+) -> driver::CUresult {
     status(|| {
         let machine = machine()?;
         if !machine.state().reservations.contains_key(&address) {
-            return Err(CUresult::CUDA_ERROR_INVALID_VALUE);
+            return Err(driver::CUresult::CUDA_ERROR_INVALID_VALUE);
         }
 
         machine.host(move |memory| memory.free_reservation(address))?;
@@ -900,21 +930,21 @@ unsafe extern "C" fn address_free(address: CUdeviceptr, _bytes: size_t) -> CUres
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cuMemMap"))]
 unsafe extern "C" fn map(
-    address: CUdeviceptr,
-    bytes: size_t,
-    offset: size_t,
-    handle: CUmemGenericAllocationHandle,
+    address: driver::CUdeviceptr,
+    bytes: driver::size_t,
+    offset: driver::size_t,
+    handle: driver::CUmemGenericAllocationHandle,
     _flags: c_ulonglong,
-) -> CUresult {
+) -> driver::CUresult {
     status(|| {
         let machine = machine()?;
         if !machine.state().physical.contains_key(&handle) {
-            return Err(CUresult::CUDA_ERROR_INVALID_HANDLE);
+            return Err(driver::CUresult::CUDA_ERROR_INVALID_HANDLE);
         }
 
         machine
             .host(move |memory| memory.map(address, bytes, handle, offset))
-            .map_err(|_| CUresult::CUDA_ERROR_INVALID_VALUE)?;
+            .map_err(|_| driver::CUresult::CUDA_ERROR_INVALID_VALUE)?;
         let mut state = machine.state();
         state.mappings.insert(address, (bytes, handle));
         if let Some(physical) = state.physical.get_mut(&handle) {
@@ -927,12 +957,15 @@ unsafe extern "C" fn map(
 }
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cuMemUnmap"))]
-unsafe extern "C" fn unmap(address: CUdeviceptr, bytes: size_t) -> CUresult {
+unsafe extern "C" fn unmap(
+    address: driver::CUdeviceptr,
+    bytes: driver::size_t,
+) -> driver::CUresult {
     status(|| {
         let machine = machine()?;
         machine
             .host(move |memory| memory.unmap(address, bytes))
-            .map_err(|_| CUresult::CUDA_ERROR_INVALID_VALUE)?;
+            .map_err(|_| driver::CUresult::CUDA_ERROR_INVALID_VALUE)?;
         let handles: Vec<u64> = {
             let mut state = machine.state();
             let starts: Vec<u64> = state
@@ -960,15 +993,15 @@ unsafe extern "C" fn unmap(address: CUdeviceptr, bytes: size_t) -> CUresult {
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cuMemSetAccess"))]
 unsafe extern "C" fn set_access(
-    address: CUdeviceptr,
-    bytes: size_t,
-    descriptors: *const CUmemAccessDesc,
-    count: size_t,
-) -> CUresult {
+    address: driver::CUdeviceptr,
+    bytes: driver::size_t,
+    descriptors: *const driver::CUmemAccessDesc,
+    count: driver::size_t,
+) -> driver::CUresult {
     status(|| {
         let machine = machine()?;
         if descriptors.is_null() {
-            return Err(CUresult::CUDA_ERROR_INVALID_VALUE);
+            return Err(driver::CUresult::CUDA_ERROR_INVALID_VALUE);
         }
 
         // SAFETY: the caller passes `count` access descriptors.
@@ -979,7 +1012,7 @@ unsafe extern "C" fn set_access(
             machine.device(device)?;
             changes.push((
                 device,
-                descriptor.flags != CUmemAccess_flags::CU_MEM_ACCESS_FLAGS_PROT_NONE,
+                descriptor.flags != driver::CUmemAccess_flags::CU_MEM_ACCESS_FLAGS_PROT_NONE,
             ));
         }
 
@@ -989,28 +1022,29 @@ unsafe extern "C" fn set_access(
                     memory.set_access(address, bytes, device, allowed)
                 })
             })
-            .map_err(|_| CUresult::CUDA_ERROR_INVALID_VALUE)
+            .map_err(|_| driver::CUresult::CUDA_ERROR_INVALID_VALUE)
     })
 }
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cuMemGetAccess"))]
 unsafe extern "C" fn get_access(
     flags: *mut c_ulonglong,
-    location: *const CUmemLocation,
-    address: CUdeviceptr,
-) -> CUresult {
+    location: *const driver::CUmemLocation,
+    address: driver::CUdeviceptr,
+) -> driver::CUresult {
     status(|| {
         let machine = machine()?;
         // SAFETY: the caller passes a valid location.
-        let location = unsafe { location.as_ref() }.ok_or(CUresult::CUDA_ERROR_INVALID_VALUE)?;
+        let location =
+            unsafe { location.as_ref() }.ok_or(driver::CUresult::CUDA_ERROR_INVALID_VALUE)?;
         let device = location_device(*location)?;
         let allowed = machine
             .host(move |memory| memory.has_access(address, device))
-            .map_err(|_| CUresult::CUDA_ERROR_INVALID_VALUE)?;
+            .map_err(|_| driver::CUresult::CUDA_ERROR_INVALID_VALUE)?;
         let value = if allowed {
-            CUmemAccess_flags::CU_MEM_ACCESS_FLAGS_PROT_READWRITE.0
+            driver::CUmemAccess_flags::CU_MEM_ACCESS_FLAGS_PROT_READWRITE.0
         } else {
-            CUmemAccess_flags::CU_MEM_ACCESS_FLAGS_PROT_NONE.0
+            driver::CUmemAccess_flags::CU_MEM_ACCESS_FLAGS_PROT_NONE.0
         };
         // SAFETY: `flags` is the caller's output slot.
         unsafe { store(flags, c_ulonglong::from(value)) }
@@ -1018,62 +1052,70 @@ unsafe extern "C" fn get_access(
 }
 
 /// Returns the name and description of a CUDA status.
-pub(crate) fn describe(error: CUresult) -> (&'static CStr, &'static CStr) {
+pub(crate) fn describe(error: driver::CUresult) -> (&'static CStr, &'static CStr) {
     match error {
-        CUresult::CUDA_SUCCESS => (c"CUDA_SUCCESS", c"no error"),
-        CUresult::CUDA_ERROR_INVALID_VALUE => (c"CUDA_ERROR_INVALID_VALUE", c"invalid argument"),
-        CUresult::CUDA_ERROR_OUT_OF_MEMORY => (c"CUDA_ERROR_OUT_OF_MEMORY", c"out of memory"),
-        CUresult::CUDA_ERROR_NOT_INITIALIZED => (
+        driver::CUresult::CUDA_SUCCESS => (c"CUDA_SUCCESS", c"no error"),
+        driver::CUresult::CUDA_ERROR_INVALID_VALUE => {
+            (c"CUDA_ERROR_INVALID_VALUE", c"invalid argument")
+        }
+        driver::CUresult::CUDA_ERROR_OUT_OF_MEMORY => {
+            (c"CUDA_ERROR_OUT_OF_MEMORY", c"out of memory")
+        }
+        driver::CUresult::CUDA_ERROR_NOT_INITIALIZED => (
             c"CUDA_ERROR_NOT_INITIALIZED",
             c"the emulator is not installed",
         ),
-        CUresult::CUDA_ERROR_INVALID_DEVICE => {
+        driver::CUresult::CUDA_ERROR_INVALID_DEVICE => {
             (c"CUDA_ERROR_INVALID_DEVICE", c"invalid device ordinal")
         }
-        CUresult::CUDA_ERROR_INVALID_IMAGE => (
+        driver::CUresult::CUDA_ERROR_INVALID_IMAGE => (
             c"CUDA_ERROR_INVALID_IMAGE",
             c"device kernel image is invalid",
         ),
-        CUresult::CUDA_ERROR_INVALID_CONTEXT => {
+        driver::CUresult::CUDA_ERROR_INVALID_CONTEXT => {
             (c"CUDA_ERROR_INVALID_CONTEXT", c"invalid device context")
         }
-        CUresult::CUDA_ERROR_PEER_ACCESS_UNSUPPORTED => (
+        driver::CUresult::CUDA_ERROR_PEER_ACCESS_UNSUPPORTED => (
             c"CUDA_ERROR_PEER_ACCESS_UNSUPPORTED",
             c"peer access is not supported between these two devices",
         ),
-        CUresult::CUDA_ERROR_INVALID_PTX => {
+        driver::CUresult::CUDA_ERROR_INVALID_PTX => {
             (c"CUDA_ERROR_INVALID_PTX", c"a PTX JIT compilation failed")
         }
-        CUresult::CUDA_ERROR_INVALID_HANDLE => {
+        driver::CUresult::CUDA_ERROR_INVALID_HANDLE => {
             (c"CUDA_ERROR_INVALID_HANDLE", c"invalid resource handle")
         }
-        CUresult::CUDA_ERROR_NOT_FOUND => (c"CUDA_ERROR_NOT_FOUND", c"named symbol not found"),
-        CUresult::CUDA_ERROR_NOT_READY => (c"CUDA_ERROR_NOT_READY", c"device not ready"),
-        CUresult::CUDA_ERROR_ILLEGAL_ADDRESS => (
+        driver::CUresult::CUDA_ERROR_NOT_FOUND => {
+            (c"CUDA_ERROR_NOT_FOUND", c"named symbol not found")
+        }
+        driver::CUresult::CUDA_ERROR_NOT_READY => (c"CUDA_ERROR_NOT_READY", c"device not ready"),
+        driver::CUresult::CUDA_ERROR_ILLEGAL_ADDRESS => (
             c"CUDA_ERROR_ILLEGAL_ADDRESS",
             c"an illegal memory access was encountered",
         ),
-        CUresult::CUDA_ERROR_LAUNCH_OUT_OF_RESOURCES => (
+        driver::CUresult::CUDA_ERROR_LAUNCH_OUT_OF_RESOURCES => (
             c"CUDA_ERROR_LAUNCH_OUT_OF_RESOURCES",
             c"too many resources requested for launch",
         ),
-        CUresult::CUDA_ERROR_COOPERATIVE_LAUNCH_TOO_LARGE => (
+        driver::CUresult::CUDA_ERROR_COOPERATIVE_LAUNCH_TOO_LARGE => (
             c"CUDA_ERROR_COOPERATIVE_LAUNCH_TOO_LARGE",
             c"too many blocks in cooperative launch",
         ),
-        CUresult::CUDA_ERROR_PEER_ACCESS_ALREADY_ENABLED => (
+        driver::CUresult::CUDA_ERROR_PEER_ACCESS_ALREADY_ENABLED => (
             c"CUDA_ERROR_PEER_ACCESS_ALREADY_ENABLED",
             c"peer access is already enabled",
         ),
-        CUresult::CUDA_ERROR_PEER_ACCESS_NOT_ENABLED => (
+        driver::CUresult::CUDA_ERROR_PEER_ACCESS_NOT_ENABLED => (
             c"CUDA_ERROR_PEER_ACCESS_NOT_ENABLED",
             c"peer access has not been enabled",
         ),
-        CUresult::CUDA_ERROR_ASSERT => (c"CUDA_ERROR_ASSERT", c"device-side assert triggered"),
-        CUresult::CUDA_ERROR_LAUNCH_FAILED => {
+        driver::CUresult::CUDA_ERROR_ASSERT => {
+            (c"CUDA_ERROR_ASSERT", c"device-side assert triggered")
+        }
+        driver::CUresult::CUDA_ERROR_LAUNCH_FAILED => {
             (c"CUDA_ERROR_LAUNCH_FAILED", c"unspecified launch failure")
         }
-        CUresult::CUDA_ERROR_NOT_SUPPORTED => {
+        driver::CUresult::CUDA_ERROR_NOT_SUPPORTED => {
             (c"CUDA_ERROR_NOT_SUPPORTED", c"operation not supported")
         }
         _ => (c"CUDA_ERROR_UNKNOWN", c"unknown error"),
@@ -1081,13 +1123,19 @@ pub(crate) fn describe(error: CUresult) -> (&'static CStr, &'static CStr) {
 }
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cuGetErrorString"))]
-unsafe extern "C" fn error_string(error: CUresult, text: *mut *const c_char) -> CUresult {
+unsafe extern "C" fn error_string(
+    error: driver::CUresult,
+    text: *mut *const c_char,
+) -> driver::CUresult {
     // SAFETY: `text` is the caller's output slot.
     status(|| unsafe { store(text, describe(error).1.as_ptr()) })
 }
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cuGetErrorName"))]
-unsafe extern "C" fn error_name(error: CUresult, text: *mut *const c_char) -> CUresult {
+unsafe extern "C" fn error_name(
+    error: driver::CUresult,
+    text: *mut *const c_char,
+) -> driver::CUresult {
     // SAFETY: `text` is the caller's output slot.
     status(|| unsafe { store(text, describe(error).0.as_ptr()) })
 }

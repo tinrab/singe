@@ -3,7 +3,7 @@
 use std::{ptr, rc::Rc, slice, sync::Arc};
 
 use singe_core::{impl_enum_display, report_cleanup_failure};
-use singe_cuda_sys::driver as sys;
+use singe_cuda_sys::driver;
 
 use crate::{
     context::Context,
@@ -29,14 +29,14 @@ pub enum ExecutionContext {
 }
 
 impl ExecutionContext {
-    fn raw(&self) -> sys::CUcontext {
+    fn raw(&self) -> driver::CUcontext {
         match self {
             Self::Context(context) => context.as_raw(),
             Self::Green(context) => context.as_raw().cast(),
         }
     }
 
-    fn kernel_context(&self) -> Result<sys::CUcontext> {
+    fn kernel_context(&self) -> Result<driver::CUcontext> {
         match self {
             Self::Context(context) => Ok(context.as_raw()),
             Self::Green(context) => context.context_handle(),
@@ -76,32 +76,32 @@ impl NodeParameters {
     fn with_raw<T>(
         &self,
         context: &ExecutionContext,
-        f: impl FnOnce(&mut sys::CUgraphNodeParams) -> Result<T>,
+        f: impl FnOnce(&mut driver::CUgraphNodeParams) -> Result<T>,
     ) -> Result<T> {
-        let mut raw = sys::CUgraphNodeParams::default();
+        let mut raw = driver::CUgraphNodeParams::default();
         let mut semaphore_handle;
-        let mut signal = sys::CUDA_EXTERNAL_SEMAPHORE_SIGNAL_PARAMS::default();
-        let mut wait = sys::CUDA_EXTERNAL_SEMAPHORE_WAIT_PARAMS::default();
+        let mut signal = driver::CUDA_EXTERNAL_SEMAPHORE_SIGNAL_PARAMS::default();
+        let mut wait = driver::CUDA_EXTERNAL_SEMAPHORE_WAIT_PARAMS::default();
         match self {
             Self::Host {
                 parameters,
                 synchronization_mode,
             } => {
-                raw.type_ = sys::CUgraphNodeType::CU_GRAPH_NODE_TYPE_HOST;
-                raw.__bindgen_anon_1.host = sys::CUDA_HOST_NODE_PARAMS_v2 {
+                raw.type_ = driver::CUgraphNodeType::CU_GRAPH_NODE_TYPE_HOST;
+                raw.__bindgen_anon_1.host = driver::CUDA_HOST_NODE_PARAMS_v2 {
                     fn_: parameters.function().as_raw(),
                     userData: parameters.user_data().cast(),
                     syncMode: *synchronization_mode as u32,
-                    __bindgen_anon_1: sys::CUDA_HOST_NODE_PARAMS_v2_st__bindgen_ty_1 {
+                    __bindgen_anon_1: driver::CUDA_HOST_NODE_PARAMS_v2_st__bindgen_ty_1 {
                         ctx: context.raw(),
                     },
                 };
             }
             Self::EventRecord(event) => {
-                raw.type_ = sys::CUgraphNodeType::CU_GRAPH_NODE_TYPE_EVENT_RECORD;
-                raw.__bindgen_anon_1.eventRecord = sys::CUDA_EVENT_RECORD_NODE_PARAMS {
+                raw.type_ = driver::CUgraphNodeType::CU_GRAPH_NODE_TYPE_EVENT_RECORD;
+                raw.__bindgen_anon_1.eventRecord = driver::CUDA_EVENT_RECORD_NODE_PARAMS {
                     event: event.as_raw(),
-                    __bindgen_anon_1: sys::CUDA_EVENT_RECORD_NODE_PARAMS_st__bindgen_ty_1 {
+                    __bindgen_anon_1: driver::CUDA_EVENT_RECORD_NODE_PARAMS_st__bindgen_ty_1 {
                         ctx: context.raw(),
                     },
                 };
@@ -109,12 +109,12 @@ impl NodeParameters {
             Self::SemaphoreSignal { semaphore, value } => {
                 semaphore_handle = semaphore.as_raw();
                 signal.params.fence.value = *value;
-                raw.type_ = sys::CUgraphNodeType::CU_GRAPH_NODE_TYPE_EXT_SEMAS_SIGNAL;
-                raw.__bindgen_anon_1.extSemSignal = sys::CUDA_EXT_SEM_SIGNAL_NODE_PARAMS_v2 {
+                raw.type_ = driver::CUgraphNodeType::CU_GRAPH_NODE_TYPE_EXT_SEMAS_SIGNAL;
+                raw.__bindgen_anon_1.extSemSignal = driver::CUDA_EXT_SEM_SIGNAL_NODE_PARAMS_v2 {
                     extSemArray: &raw mut semaphore_handle,
                     paramsArray: &raw const signal,
                     numExtSems: 1,
-                    __bindgen_anon_1: sys::CUDA_EXT_SEM_SIGNAL_NODE_PARAMS_v2_st__bindgen_ty_1 {
+                    __bindgen_anon_1: driver::CUDA_EXT_SEM_SIGNAL_NODE_PARAMS_v2_st__bindgen_ty_1 {
                         ctx: context.raw(),
                     },
                 };
@@ -122,12 +122,12 @@ impl NodeParameters {
             Self::SemaphoreWait { semaphore, value } => {
                 semaphore_handle = semaphore.as_raw();
                 wait.params.fence.value = *value;
-                raw.type_ = sys::CUgraphNodeType::CU_GRAPH_NODE_TYPE_EXT_SEMAS_WAIT;
-                raw.__bindgen_anon_1.extSemWait = sys::CUDA_EXT_SEM_WAIT_NODE_PARAMS_v2 {
+                raw.type_ = driver::CUgraphNodeType::CU_GRAPH_NODE_TYPE_EXT_SEMAS_WAIT;
+                raw.__bindgen_anon_1.extSemWait = driver::CUDA_EXT_SEM_WAIT_NODE_PARAMS_v2 {
                     extSemArray: &raw mut semaphore_handle,
                     paramsArray: &raw const wait,
                     numExtSems: 1,
-                    __bindgen_anon_1: sys::CUDA_EXT_SEM_WAIT_NODE_PARAMS_v2_st__bindgen_ty_1 {
+                    __bindgen_anon_1: driver::CUDA_EXT_SEM_WAIT_NODE_PARAMS_v2_st__bindgen_ty_1 {
                         ctx: context.raw(),
                     },
                 };
@@ -148,7 +148,7 @@ pub struct ContextNode {
 impl ContextNode {
     /// Returns the borrowed native node handle without independently retaining its graph.
     #[must_use]
-    pub fn as_raw(&self) -> sys::CUgraphNode {
+    pub fn as_raw(&self) -> driver::CUgraphNode {
         self.node.as_raw()
     }
 }
@@ -283,11 +283,11 @@ impl ContextGraph {
         let kernel_context = context.kernel_context()?;
         // SAFETY: `arguments` outlives the call that copies it into the node, `handles` lives across the call with its length passed alongside, `&mut self` gives exclusive access to the graph, and the caller guarantees the function, arguments, and their storage match and stay valid in `context`.
         parameters.with_encoded_arguments(|mut arguments| unsafe {
-            let mut raw = sys::CUgraphNodeParams {
-                type_: sys::CUgraphNodeType::CU_GRAPH_NODE_TYPE_KERNEL,
+            let mut raw = driver::CUgraphNodeParams {
+                type_: driver::CUgraphNodeType::CU_GRAPH_NODE_TYPE_KERNEL,
                 ..Default::default()
             };
-            raw.__bindgen_anon_1.kernel = sys::CUDA_KERNEL_NODE_PARAMS_v3 {
+            raw.__bindgen_anon_1.kernel = driver::CUDA_KERNEL_NODE_PARAMS_v3 {
                 func: function.as_raw(),
                 gridDimX: config.grid_dim().x,
                 gridDimY: config.grid_dim().y,
@@ -317,7 +317,8 @@ impl ContextGraph {
         for attribute in config.attributes() {
             if let Err(error) = self.graph.set_launch_attribute(&node.node, *attribute) {
                 // SAFETY: `handle` is the node just added to this exclusively borrowed graph, and nothing else refers to it yet.
-                if let Err(destroy_error) = unsafe { try_ffi!(sys::cuGraphDestroyNode(handle)) } {
+                if let Err(destroy_error) = unsafe { try_ffi!(driver::cuGraphDestroyNode(handle)) }
+                {
                     report_cleanup_failure("destroy", "cuda graph node", &destroy_error);
                 }
 
@@ -386,7 +387,7 @@ impl ContextExecutableGraph {
         self.executable.context().bind()?;
         // SAFETY: `self.executable` owns the live executable and `stream` borrows a live green stream; the caller retains node storage and excludes conflicting accesses through completion.
         unsafe {
-            try_ffi!(sys::cuGraphLaunch(
+            try_ffi!(driver::cuGraphLaunch(
                 self.executable.as_raw(),
                 stream.as_raw()
             ))
@@ -406,9 +407,9 @@ impl ContextExecutableGraph {
 #[non_exhaustive]
 pub enum HostTaskSyncMode {
     /// The execution thread will block until new host tasks are ready to run.
-    Blocking = sys::CUhostTaskSyncMode::CU_HOST_TASK_BLOCKING.0,
+    Blocking = driver::CUhostTaskSyncMode::CU_HOST_TASK_BLOCKING.0,
     /// The execution thread will spin wait until new host tasks are ready to run.
-    SpinWait = sys::CUhostTaskSyncMode::CU_HOST_TASK_SPINWAIT.0,
+    SpinWait = driver::CUhostTaskSyncMode::CU_HOST_TASK_SPINWAIT.0,
 }
 
 impl_enum_display!(HostTaskSyncMode, {

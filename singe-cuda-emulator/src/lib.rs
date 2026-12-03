@@ -22,7 +22,7 @@
 //! }
 //! ```
 
-mod driver;
+mod driver_api;
 #[cfg(feature = "c-library")]
 mod fatbinary;
 mod gpu;
@@ -37,7 +37,7 @@ mod per_thread;
 mod pitched;
 #[cfg(feature = "c-library")]
 mod registration;
-mod runtime;
+mod runtime_api;
 
 use std::{
     env, io,
@@ -45,7 +45,7 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
-use singe_cuda_sys::{LoadError, driver::CUresult};
+use singe_cuda_sys::driver;
 use singe_ptx::emulator::{
     Emulator, EmulatorOptions, ExecutionError, MemoryModel, Schedule, Topology,
 };
@@ -57,7 +57,7 @@ use crate::machine::{Machine, State};
 pub enum InstallError {
     /// A CUDA or NCCL function ran before the emulator was installed, so the real library is already in use.
     #[error("a CUDA or NCCL library is already in use")]
-    AlreadyLoaded(#[from] LoadError),
+    AlreadyLoaded(#[from] singe_cuda_sys::LoadError),
     /// An emulator is already installed with other options, or the other backend is.
     #[error("emulator is already installed with other options")]
     Installed,
@@ -66,7 +66,7 @@ pub enum InstallError {
     Start(#[from] io::Error),
     /// The real CUDA driver or runtime behind the virtual GPUs would not load.
     #[error("the real CUDA libraries are unavailable")]
-    Unavailable(#[source] LoadError),
+    Unavailable(#[source] singe_cuda_sys::LoadError),
     /// The real CUDA driver or runtime lacks a function the virtual GPUs need.
     #[error("the real CUDA libraries have no `{0}`")]
     Missing(&'static str),
@@ -76,7 +76,7 @@ pub enum InstallError {
         /// The CUDA function that failed.
         call: &'static str,
         /// The status it returned.
-        status: CUresult,
+        status: driver::CUresult,
     },
     /// The real GPU cannot be split into as many partitions as the topology has devices.
     #[error(
@@ -153,14 +153,14 @@ pub fn install(mut options: EmulatorOptions) -> Result<(), InstallError> {
         ("NCCL", singe_nccl_sys::is_resolved()),
     ];
     if let Some((library, _)) = resolved.into_iter().find(|&(_, is_resolved)| is_resolved) {
-        return Err(LoadError::AlreadyLoaded { library }.into());
+        return Err(singe_cuda_sys::LoadError::AlreadyLoaded { library }.into());
     }
 
     let emulator = Emulator::create(options.clone())?;
     let devices = emulator.devices();
     let count = devices.len();
-    singe_cuda_sys::provide_driver(driver::provide)?;
-    singe_cuda_sys::provide_runtime(runtime::provide)?;
+    singe_cuda_sys::provide_driver(driver_api::provide)?;
+    singe_cuda_sys::provide_runtime(runtime_api::provide)?;
     singe_nccl_sys::provide(nccl::provide)?;
     machine::install(Machine {
         emulator,

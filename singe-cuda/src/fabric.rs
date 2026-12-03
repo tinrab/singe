@@ -3,7 +3,7 @@
 use std::sync::{Arc, Mutex};
 
 use singe_core::report_cleanup_failure;
-use singe_cuda_sys::driver as sys;
+use singe_cuda_sys::driver;
 
 use crate::{
     context::Context,
@@ -34,13 +34,13 @@ impl Allocation {
     ///
     /// Returns an error if CUDA cannot export the allocation as a fabric handle, including unsupported export properties or insufficient fabric permissions.
     pub fn export_fabric(&self) -> Result<MemoryFabricHandle> {
-        let mut raw = sys::CUmemFabricHandle::default();
+        let mut raw = driver::CUmemFabricHandle::default();
         // SAFETY: `raw` is a local `CUmemFabricHandle`, the type CUDA writes for a fabric handle, and `self` owns the live allocation.
         unsafe {
-            try_ffi!(sys::cuMemExportToShareableHandle(
+            try_ffi!(driver::cuMemExportToShareableHandle(
                 (&raw mut raw).cast(),
                 self.as_raw(),
-                sys::CUmemAllocationHandleType::CU_MEM_HANDLE_TYPE_FABRIC,
+                driver::CUmemAllocationHandleType::CU_MEM_HANDLE_TYPE_FABRIC,
                 0
             ))?;
         }
@@ -66,14 +66,14 @@ impl Allocation {
         }
 
         context.bind()?;
-        let mut raw = sys::CUmemFabricHandle { data: handle.0 };
+        let mut raw = driver::CUmemFabricHandle { data: handle.0 };
         let mut allocation = 0;
         // SAFETY: `raw` is a local fabric handle and `allocation` a local output, and the caller guarantees the handle names an allocation of at least `size` bytes accessible in `context`.
         unsafe {
-            try_ffi!(sys::cuMemImportFromShareableHandle(
+            try_ffi!(driver::cuMemImportFromShareableHandle(
                 &raw mut allocation,
                 (&raw mut raw).cast(),
-                sys::CUmemAllocationHandleType::CU_MEM_HANDLE_TYPE_FABRIC
+                driver::CUmemAllocationHandleType::CU_MEM_HANDLE_TYPE_FABRIC
             ))?;
             Self::from_raw(RawAllocation {
                 handle: allocation,
@@ -96,8 +96,8 @@ pub struct MulticastOptions {
 }
 
 impl MulticastOptions {
-    fn raw(self) -> Result<sys::CUmulticastObjectProp> {
-        Ok(sys::CUmulticastObjectProp {
+    fn raw(self) -> Result<driver::CUmulticastObjectProp> {
+        Ok(driver::CUmulticastObjectProp {
             numDevices: self.devices,
             size: to_c_ulong(self.size, "multicast size")?,
             handleTypes: u64::from(self.handle_types.bits()),
@@ -113,14 +113,14 @@ impl MulticastOptions {
     pub fn granularity(self, recommended: bool) -> Result<usize> {
         let mut size = 0;
         let flag = if recommended {
-            sys::CUmulticastGranularity_flags::CU_MULTICAST_GRANULARITY_RECOMMENDED
+            driver::CUmulticastGranularity_flags::CU_MULTICAST_GRANULARITY_RECOMMENDED
         } else {
-            sys::CUmulticastGranularity_flags::CU_MULTICAST_GRANULARITY_MINIMUM
+            driver::CUmulticastGranularity_flags::CU_MULTICAST_GRANULARITY_MINIMUM
         };
         let properties = self.raw()?;
         // SAFETY: `size` is a local output, and `properties` lives through the call.
         unsafe {
-            try_ffi!(sys::cuMulticastGetGranularity(
+            try_ffi!(driver::cuMulticastGetGranularity(
                 &raw mut size,
                 &raw const properties,
                 flag
@@ -163,7 +163,7 @@ impl Multicast {
         let properties = options.raw()?;
         // SAFETY: `handle` is a local output, `properties` lives through the call, and `context` is bound.
         unsafe {
-            try_ffi!(sys::cuMulticastCreate(
+            try_ffi!(driver::cuMulticastCreate(
                 &raw mut handle,
                 &raw const properties
             ))?;
@@ -205,7 +205,7 @@ impl Multicast {
 
         // SAFETY: `self.allocation` owns the live multicast handle, and the driver validates the device ordinal.
         unsafe {
-            try_ffi!(sys::cuMulticastAddDevice(
+            try_ffi!(driver::cuMulticastAddDevice(
                 self.allocation.as_raw(),
                 device.id()
             ))?;
@@ -273,7 +273,7 @@ impl Multicast {
         let native_size = to_c_ulong(size, "binding size")?;
         // SAFETY: both handles are live and owned by their wrappers, which the binding retains, and both ranges were checked against their objects above.
         unsafe {
-            try_ffi!(sys::cuMulticastBindMem_v2(
+            try_ffi!(driver::cuMulticastBindMem_v2(
                 self.allocation.as_raw(),
                 device.id(),
                 native_offset,
@@ -316,11 +316,11 @@ impl Multicast {
         let native_size = to_c_ulong(size, "binding size")?;
         // SAFETY: the multicast handle is live and retained by the binding, its range was checked above, and the caller keeps the address range valid until the binding drops.
         unsafe {
-            try_ffi!(sys::cuMulticastBindAddr_v2(
+            try_ffi!(driver::cuMulticastBindAddr_v2(
                 self.allocation.as_raw(),
                 device.id(),
                 native_offset,
-                address.as_ptr().addr() as sys::CUdeviceptr,
+                address.as_ptr().addr() as driver::CUdeviceptr,
                 native_size,
                 0
             ))?;
@@ -373,7 +373,7 @@ impl MulticastBinding {
             let size = to_c_ulong(self.size, "binding size")?;
             // SAFETY: `self.owner` retains the live multicast handle, and this is the range bound for this device.
             unsafe {
-                try_ffi!(sys::cuMulticastUnbind(
+                try_ffi!(driver::cuMulticastUnbind(
                     self.owner.allocation.as_raw(),
                     self.device.id(),
                     offset,
@@ -427,8 +427,8 @@ pub struct EndpointOptions {
 }
 
 impl EndpointOptions {
-    fn raw(self) -> sys::CUlogicalEndpointProp {
-        let mut raw = sys::CUlogicalEndpointProp {
+    fn raw(self) -> driver::CUlogicalEndpointProp {
+        let mut raw = driver::CUlogicalEndpointProp {
             size: self.size,
             ipcHandleTypes: u32::from(self.exportable),
             flags: u32::from(self.counted_operations),
@@ -436,11 +436,11 @@ impl EndpointOptions {
         };
         match self.kind {
             EndpointKind::Unicast(device) => {
-                raw.type_ = sys::CUlogicalEndpointType::CU_LOGICAL_ENDPOINT_TYPE_UNICAST;
+                raw.type_ = driver::CUlogicalEndpointType::CU_LOGICAL_ENDPOINT_TYPE_UNICAST;
                 raw.__bindgen_anon_1.unicast.device = device.id();
             }
             EndpointKind::Multicast { devices } => {
-                raw.type_ = sys::CUlogicalEndpointType::CU_LOGICAL_ENDPOINT_TYPE_MULTICAST;
+                raw.type_ = driver::CUlogicalEndpointType::CU_LOGICAL_ENDPOINT_TYPE_MULTICAST;
                 raw.__bindgen_anon_1.multicast.numDevices = devices;
             }
         }
@@ -581,13 +581,13 @@ impl LogicalEndpoint {
     ///
     /// Returns an error if the driver entry point is unavailable or CUDA cannot export the endpoint, including an endpoint not created with fabric export enabled or insufficient fabric permissions.
     pub fn export(&self) -> Result<EndpointFabricHandle> {
-        let mut handle = sys::CUlogicalEndpointFabricHandle::default();
+        let mut handle = driver::CUlogicalEndpointFabricHandle::default();
         // SAFETY: `handle` is a local `CUlogicalEndpointFabricHandle`, the type CUDA writes for a fabric handle, and `self` owns the live endpoint ID.
         unsafe {
             cuLogicalEndpointExport(
                 (&raw mut handle).cast(),
                 self.id,
-                sys::CUlogicalEndpointIpcHandleType::CU_LOGICAL_ENDPOINT_IPC_HANDLE_TYPE_FABRIC,
+                driver::CUlogicalEndpointIpcHandleType::CU_LOGICAL_ENDPOINT_IPC_HANDLE_TYPE_FABRIC,
             )?;
         }
         Ok(EndpointFabricHandle(handle.data))
@@ -609,7 +609,7 @@ impl LogicalEndpoint {
         size: u64,
     ) -> Result<Arc<Self>> {
         context.bind()?;
-        let raw = sys::CUlogicalEndpointFabricHandle { data: handle.0 };
+        let raw = driver::CUlogicalEndpointFabricHandle { data: handle.0 };
         let mut id = 0;
         // SAFETY: `id` is a local output for one ID, `raw` is a local fabric handle the caller guarantees names a valid exported endpoint, and a failed import releases only the ID reserved here.
         unsafe {
@@ -617,7 +617,7 @@ impl LogicalEndpoint {
             if let Err(error) = cuLogicalEndpointImport(
                 id,
                 (&raw const raw).cast(),
-                sys::CUlogicalEndpointIpcHandleType::CU_LOGICAL_ENDPOINT_IPC_HANDLE_TYPE_FABRIC,
+                driver::CUlogicalEndpointIpcHandleType::CU_LOGICAL_ENDPOINT_IPC_HANDLE_TYPE_FABRIC,
             ) {
                 if let Err(release_error) = cuLogicalEndpointIdRelease(id, 1) {
                     report_cleanup_failure("release", "cuda logical endpoint id", &release_error);

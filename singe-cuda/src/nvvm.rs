@@ -6,7 +6,7 @@ use std::{
 };
 
 use singe_core::{LibraryVersion, impl_enum_display, report_cleanup_failure};
-use singe_cuda_sys::nvvm as sys;
+use singe_cuda_sys::nvvm;
 
 use crate::{
     architecture::GpuArchitecture,
@@ -32,12 +32,12 @@ pub struct IrVersion {
 singe_core::wrapper_status! {
     library = "nvvm",
     error = Error::Nvvm,
-    raw = sys::nvvmResult,
+    raw = nvvm::nvvmResult,
     success = NVVM_SUCCESS,
     absence = singe_cuda_sys::take_absence,
     check = check_nvvm,
     unknown = "UNKNOWN_NVVM_STATUS",
-    description = sys::nvvmGetErrorString,
+    description = nvvm::nvvmGetErrorString,
     /// NVVM result code returned by compiler operations.
     pub enum Status: u32 {
         /// The operation completed successfully.
@@ -270,7 +270,7 @@ pub struct Module<'a> {
 /// The native program is destroyed when this wrapper is dropped.
 #[derive(Debug)]
 pub struct Program {
-    handle: sys::nvvmProgram,
+    handle: nvvm::nvvmProgram,
 }
 
 /// Raw ownership of an NVVM program.
@@ -279,7 +279,7 @@ pub struct Program {
 #[derive(Debug)]
 pub struct RawProgram {
     /// Native program handle.
-    pub handle: sys::nvvmProgram,
+    pub handle: nvvm::nvvmProgram,
 }
 
 impl Program {
@@ -292,7 +292,7 @@ impl Program {
         let mut handle = ptr::null_mut();
         // SAFETY: `handle` is a local output.
         unsafe {
-            try_nvvm!(sys::nvvmCreateProgram(&raw mut handle))?;
+            try_nvvm!(nvvm::nvvmCreateProgram(&raw mut handle))?;
         }
 
         if handle.is_null() {
@@ -353,7 +353,7 @@ impl Program {
         options.validate()?;
         let arguments = options.as_arguments();
         let argument_refs = arguments.iter().map(String::as_str).collect::<Vec<_>>();
-        self.compile_raw(sys::nvvmCompileProgram, &argument_refs)
+        self.compile_raw(nvvm::nvvmCompileProgram, &argument_refs)
     }
 
     /// Validates `options` and verifies the added NVVM IR modules.
@@ -366,7 +366,7 @@ impl Program {
         options.validate()?;
         let arguments = options.as_arguments();
         let argument_refs = arguments.iter().map(String::as_str).collect::<Vec<_>>();
-        self.compile_raw(sys::nvvmVerifyProgram, &argument_refs)
+        self.compile_raw(nvvm::nvvmVerifyProgram, &argument_refs)
     }
 
     /// Returns owned bytes of the last compiled PTX or link-time IR output.
@@ -376,7 +376,7 @@ impl Program {
     ///
     /// Returns an error if NVVM cannot query or copy the requested output, or the returned byte count cannot be represented as `usize`.
     pub fn compiled_result(&self) -> Result<Vec<u8>> {
-        self.bytes(sys::nvvmGetCompiledResultSize, sys::nvvmGetCompiledResult)
+        self.bytes(nvvm::nvvmGetCompiledResultSize, nvvm::nvvmGetCompiledResult)
     }
 
     /// Copies the last compiled PTX output into an owned module image.
@@ -406,15 +406,15 @@ impl Program {
     /// Returns an error if NVVM cannot query or copy the requested output, or the returned byte count cannot be represented as `usize`.
     pub fn log(&self) -> Result<String> {
         Ok(bytes_to_string(self.bytes(
-            sys::nvvmGetProgramLogSize,
-            sys::nvvmGetProgramLog,
+            nvvm::nvvmGetProgramLogSize,
+            nvvm::nvvmGetProgramLog,
         )?))
     }
 
     /// Borrows the native program handle without transferring ownership.
     /// It remains valid until the wrapper is dropped or converted with [`Self::into_raw`].
     #[must_use]
-    pub const fn as_raw(&self) -> sys::nvvmProgram {
+    pub const fn as_raw(&self) -> nvvm::nvvmProgram {
         self.handle
     }
 
@@ -435,9 +435,9 @@ impl Program {
 
         let name = CString::new(module.name)?;
         let function = if lazy {
-            sys::nvvmLazyAddModuleToProgram
+            nvvm::nvvmLazyAddModuleToProgram
         } else {
-            sys::nvvmAddModuleToProgram
+            nvvm::nvvmAddModuleToProgram
         };
 
         let size = to_c_ulong(module.ir.len(), "nvvm module size")?;
@@ -455,10 +455,10 @@ impl Program {
     fn compile_raw(
         &self,
         function: unsafe extern "C" fn(
-            sys::nvvmProgram,
+            nvvm::nvvmProgram,
             i32,
             *mut *const c_char,
-        ) -> sys::nvvmResult,
+        ) -> nvvm::nvvmResult,
         options: &[&str],
     ) -> Result<()> {
         let options = options
@@ -486,8 +486,8 @@ impl Program {
 
     fn bytes(
         &self,
-        get_size: unsafe extern "C" fn(sys::nvvmProgram, *mut u64) -> sys::nvvmResult,
-        get_data: unsafe extern "C" fn(sys::nvvmProgram, *mut c_char) -> sys::nvvmResult,
+        get_size: unsafe extern "C" fn(nvvm::nvvmProgram, *mut u64) -> nvvm::nvvmResult,
+        get_data: unsafe extern "C" fn(nvvm::nvvmProgram, *mut c_char) -> nvvm::nvvmResult,
     ) -> Result<Vec<u8>> {
         let mut size = 0;
         // SAFETY: `self` owns the live program, and `size` is a local output.
@@ -513,7 +513,7 @@ impl Drop for Program {
         // SAFETY: this wrapper owns the non-null program, and NVVM nulls the handle field it destroys.
         unsafe {
             if !self.handle.is_null()
-                && let Err(error) = try_nvvm!(sys::nvvmDestroyProgram(&raw mut self.handle))
+                && let Err(error) = try_nvvm!(nvvm::nvvmDestroyProgram(&raw mut self.handle))
             {
                 report_cleanup_failure("destroy", "nvvm program", &error);
             }
@@ -531,7 +531,7 @@ pub fn version() -> Result<LibraryVersion> {
     let mut minor = 0;
     // SAFETY: `major` and `minor` are local outputs.
     unsafe {
-        try_nvvm!(sys::nvvmVersion(&raw mut major, &raw mut minor))?;
+        try_nvvm!(nvvm::nvvmVersion(&raw mut major, &raw mut minor))?;
     }
     LibraryVersion::from_properties(major, minor, 0)
         .ok_or_else(|| Error::out_of_range("nvvm version"))
@@ -549,7 +549,7 @@ pub fn ir_version() -> Result<IrVersion> {
     let mut debug_minor = 0;
     // SAFETY: the four versions are local outputs.
     unsafe {
-        try_nvvm!(sys::nvvmIRVersion(
+        try_nvvm!(nvvm::nvvmIRVersion(
             &raw mut major,
             &raw mut minor,
             &raw mut debug_major,
@@ -588,7 +588,7 @@ pub fn llvm_version_for_architecture(architecture: &str) -> Result<i32> {
     let mut major = 0;
     // SAFETY: `architecture` is a NUL-terminated string borrowed for the call, and `major` is a local output.
     unsafe {
-        try_nvvm!(sys::nvvmLLVMVersion(architecture.as_ptr(), &raw mut major,))?;
+        try_nvvm!(nvvm::nvvmLLVMVersion(architecture.as_ptr(), &raw mut major,))?;
     }
     Ok(major)
 }

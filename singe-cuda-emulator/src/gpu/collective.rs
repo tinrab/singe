@@ -10,21 +10,12 @@ use std::{
     time::{Duration, Instant},
 };
 
-use singe_cuda_sys::{
-    driver::{
-        CUevent, CUevent_flags, CUfunction, CUgraph, CUmemAccess_flags, CUmemAccessDesc,
-        CUmemAllocationGranularity_flags, CUmemAllocationProp, CUmemAllocationType,
-        CUmemLocationType, CUmodule, CUresult, CUstream, CUstream_flags, CUstreamCaptureStatus,
-        CUstreamWaitValue_flags, CUuserObject, CUuserObject_flags_enum,
-        CUuserObjectRetain_flags_enum,
-    },
-    runtime::cudaStream_t,
-};
-use singe_nccl_sys::ncclResult_t;
+use singe_cuda_sys::{driver, runtime};
+use singe_nccl_sys as sys;
 use singe_ptx::emulator::Topology;
 
 use crate::{
-    InstallError, driver,
+    InstallError, driver_api,
     gpu::{Gpu, check, handle, installed},
     machine::{Status, is_default_stream},
     nccl::{
@@ -194,7 +185,7 @@ impl Flags {
     /// Returns a word whose last wait was released, with a new target above its value.
     ///
     /// A word's value only grows, so an old wait on it stays released when the word is reused.
-    fn acquire(&mut self, gpu: &Gpu) -> Result<Flag, CUresult> {
+    fn acquire(&mut self, gpu: &Gpu) -> Result<Flag, driver::CUresult> {
         let total = self.pages.len() * PAGE_WORDS;
         for step in 0..total {
             let position = (self.cursor + step) % total;
@@ -221,7 +212,7 @@ impl Flags {
     }
 
     /// Returns a word no operation will reuse, for a signal counter, with its current value as the target.
-    fn dedicate(&mut self, gpu: &Gpu) -> Result<Flag, CUresult> {
+    fn dedicate(&mut self, gpu: &Gpu) -> Result<Flag, driver::CUresult> {
         let flag = self.acquire(gpu)?;
         let position = self.cursor - 1;
         self.pages[position / PAGE_WORDS].targets[position % PAGE_WORDS] = u32::MAX;
@@ -348,7 +339,7 @@ fn operator(reduction: &Reduction) -> c_uint {
 /// The GPU backend's NCCL state.
 pub(crate) struct Collectives {
     flags: Mutex<Flags>,
-    kernels: OnceLock<Result<Kernels, CUresult>>,
+    kernels: OnceLock<Result<Kernels, driver::CUresult>>,
     lanes: OnceLock<Vec<Vec<Lane>>>,
     next_lane: AtomicUsize,
     pending: Mutex<Vec<Pending>>,
@@ -423,12 +414,12 @@ impl Gpu {
         Ok(())
     }
 
-    fn kernels(&self) -> Result<&Kernels, CUresult> {
+    fn kernels(&self) -> Result<&Kernels, driver::CUresult> {
         self.collectives
             .kernels
             .get_or_init(|| {
                 self.with_context(self.devices[0].context, || {
-                    let mut module: CUmodule = ptr::null_mut();
+                    let mut module: driver::CUmodule = ptr::null_mut();
                     // SAFETY: the image is nul-terminated PTX text, and `module` is a local output slot.
                     check(unsafe {
                         (self.driver.module_load)(&raw mut module, FOLD_PTX.as_ptr().cast())
@@ -436,7 +427,7 @@ impl Gpu {
                     let mut functions = HashMap::new();
                     for &data_type in DATA_TYPES {
                         let name = kernel_name(data_type);
-                        let mut function: CUfunction = ptr::null_mut();
+                        let mut function: driver::CUfunction = ptr::null_mut();
                         // SAFETY: the module was just loaded, and `function` is a local output slot.
                         check(unsafe {
                             (self.driver.module_function)(&raw mut function, module, name.as_ptr())
@@ -451,17 +442,17 @@ impl Gpu {
     }
 
     /// Takes an idle internal stream of `device`, or creates one; call with the device's context current.
-    fn take_lane(&self, device: usize) -> Result<&Lane, CUresult> {
+    fn take_lane(&self, device: usize) -> Result<&Lane, driver::CUresult> {
         let lanes = self
             .collectives
             .lanes
             .get()
             .and_then(|lanes| lanes.get(device))
-            .ok_or(CUresult::CUDA_ERROR_NOT_INITIALIZED)?;
+            .ok_or(driver::CUresult::CUDA_ERROR_NOT_INITIALIZED)?;
         let finished = lanes.iter().find(|lane| {
             // SAFETY: each lane's event was created by the providers.
             let status = unsafe { (self.driver.event_query)(handle(lane.done)) };
-            status == CUresult::CUDA_SUCCESS
+            status == driver::CUresult::CUDA_SUCCESS
         });
         // Lane work waits only for events its parties recorded before parking, so a busy lane still runs it after its earlier work.
         Ok(finished.unwrap_or_else(|| {
@@ -470,21 +461,24 @@ impl Gpu {
         }))
     }
 
-    fn create_lane(&self, device: usize) -> Result<Lane, CUresult> {
-        let mut stream: CUstream = ptr::null_mut();
-        let mut done: CUevent = ptr::null_mut();
+    fn create_lane(&self, device: usize) -> Result<Lane, driver::CUresult> {
+        let mut stream: driver::CUstream = ptr::null_mut();
+        let mut done: driver::CUevent = ptr::null_mut();
         // SAFETY: `stream` is a local output slot, and the green context is the device's own for its lanes.
         check(unsafe {
             (self.driver.green_stream_create)(
                 &raw mut stream,
                 handle(self.devices[device].lanes),
-                CUstream_flags::CU_STREAM_NON_BLOCKING.0,
+                driver::CUstream_flags::CU_STREAM_NON_BLOCKING.0,
                 0,
             )
         })?;
         // SAFETY: `done` is a local output slot.
         let created = check(unsafe {
-            (self.driver.event_create)(&raw mut done, CUevent_flags::CU_EVENT_DISABLE_TIMING.0)
+            (self.driver.event_create)(
+                &raw mut done,
+                driver::CUevent_flags::CU_EVENT_DISABLE_TIMING.0,
+            )
         });
         if let Err(status) = created {
             // SAFETY: the stream was created above, and nothing has used it.
@@ -502,13 +496,16 @@ impl Gpu {
     /// If a wait fails, the flags already waited on are released, so the stream does not hang on them.
     fn arrive_on_stream(
         &self,
-        stream: CUstream,
+        stream: driver::CUstream,
         count: usize,
-    ) -> Result<(Arc<Event>, Vec<Flag>), CUresult> {
-        let mut event: CUevent = ptr::null_mut();
+    ) -> Result<(Arc<Event>, Vec<Flag>), driver::CUresult> {
+        let mut event: driver::CUevent = ptr::null_mut();
         // SAFETY: `event` is a local output slot.
         check(unsafe {
-            (self.driver.event_create)(&raw mut event, CUevent_flags::CU_EVENT_DISABLE_TIMING.0)
+            (self.driver.event_create)(
+                &raw mut event,
+                driver::CUevent_flags::CU_EVENT_DISABLE_TIMING.0,
+            )
         })?;
         let event = Arc::new(Event(event.addr()));
         // SAFETY: the event was just created, and the driver validates the stream.
@@ -524,7 +521,7 @@ impl Gpu {
                         stream,
                         flag.device,
                         flag.target,
-                        CUstreamWaitValue_flags::CU_STREAM_WAIT_VALUE_GEQ.0,
+                        driver::CUstreamWaitValue_flags::CU_STREAM_WAIT_VALUE_GEQ.0,
                     )
                 })
             });
@@ -624,7 +621,7 @@ impl Gpu {
 
     /// Queues `plan` on `lane` after every party's event, then releases each party's flag and records the lane's event.
     fn queue_on_lane(&self, lane: &Lane, plan: &Plan, tickets: &[Ticket]) -> Status {
-        let stream: CUstream = handle(lane.stream);
+        let stream: driver::CUstream = handle(lane.stream);
         for event in tickets.iter().filter_map(|ticket| ticket.event.as_ref()) {
             // SAFETY: the event was recorded on the party's stream and is alive.
             check(unsafe { (self.driver.stream_wait_event)(stream, handle(event.0), 0) })?;
@@ -642,7 +639,7 @@ impl Gpu {
     }
 
     /// Queues the copies and folds of `plan` on `stream`, staging every input in scratch memory first.
-    fn queue_plan(&self, stream: CUstream, plan: &Plan) -> Status {
+    fn queue_plan(&self, stream: driver::CUstream, plan: &Plan) -> Status {
         let mut offsets = Vec::with_capacity(plan.inputs.len());
         let mut staged = 0;
         for (_, bytes) in &plan.inputs {
@@ -721,7 +718,7 @@ impl Gpu {
     /// Writes one rank's scaled-sum scalar into scratch memory on `stream`.
     fn stage_scalar(
         &self,
-        stream: CUstream,
+        stream: driver::CUstream,
         destination: u64,
         scalar: &Scalar,
         data_type: DataType,
@@ -766,7 +763,7 @@ impl Gpu {
         }
     }
 
-    fn launch_fold(&self, stream: CUstream, launch: Launch) -> Status {
+    fn launch_fold(&self, stream: driver::CUstream, launch: Launch) -> Status {
         let Launch {
             data_type,
             mut operator,
@@ -783,7 +780,8 @@ impl Gpu {
         }
 
         let function = self.kernels()?.functions[kernel_name(data_type)];
-        let mut ranks = c_uint::try_from(ranks).map_err(|_| CUresult::CUDA_ERROR_INVALID_VALUE)?;
+        let mut ranks =
+            c_uint::try_from(ranks).map_err(|_| driver::CUresult::CUDA_ERROR_INVALID_VALUE)?;
         let mut count = count as u64;
         let mut parameters: [*mut c_void; 8] = [
             (&raw mut inputs).cast(),
@@ -897,7 +895,7 @@ impl Gpu {
         &self,
         signals: &'a mut HashMap<(usize, SignalKey), Signal>,
         key: (usize, SignalKey),
-    ) -> Result<&'a mut Signal, CUresult> {
+    ) -> Result<&'a mut Signal, driver::CUresult> {
         Ok(match signals.entry(key) {
             Entry::Occupied(entry) => entry.into_mut(),
             Entry::Vacant(entry) => entry.insert(Signal {
@@ -908,19 +906,19 @@ impl Gpu {
         })
     }
 
-    fn is_capturing(&self, stream: CUstream) -> Result<bool, CUresult> {
+    fn is_capturing(&self, stream: driver::CUstream) -> Result<bool, driver::CUresult> {
         // The driver answers for the legacy stream with an error while another stream captures, and no default stream captures.
         if is_default_stream(stream) {
             return Ok(false);
         }
 
-        let mut status = CUstreamCaptureStatus::CU_STREAM_CAPTURE_STATUS_NONE;
+        let mut status = driver::CUstreamCaptureStatus::CU_STREAM_CAPTURE_STATUS_NONE;
         // SAFETY: `status` is a local output slot; the driver validates the stream.
         check(unsafe { (self.driver.stream_is_capturing)(stream, &raw mut status) })?;
-        Ok(status != CUstreamCaptureStatus::CU_STREAM_CAPTURE_STATUS_NONE)
+        Ok(status != driver::CUstreamCaptureStatus::CU_STREAM_CAPTURE_STATUS_NONE)
     }
 
-    fn capture(&self, stream: CUstream, device: usize, parts: Vec<Part>) -> Status {
+    fn capture(&self, stream: driver::CUstream, device: usize, parts: Vec<Part>) -> Status {
         let mut captured = Vec::with_capacity(parts.len());
         for part in parts {
             let flag = lock(&self.collectives.flags).dedicate(self)?;
@@ -958,16 +956,16 @@ impl Gpu {
                     stream,
                     part.flag.device,
                     part.flag.target,
-                    CUstreamWaitValue_flags::CU_STREAM_WAIT_VALUE_GEQ.0,
+                    driver::CUstreamWaitValue_flags::CU_STREAM_WAIT_VALUE_GEQ.0,
                 )
             })?;
         }
         Ok(())
     }
 
-    fn drop_with_graph(&self, stream: CUstream, captured: &Arc<Captured>) -> Status {
-        let mut status = CUstreamCaptureStatus::CU_STREAM_CAPTURE_STATUS_NONE;
-        let mut graph: CUgraph = ptr::null_mut();
+    fn drop_with_graph(&self, stream: driver::CUstream, captured: &Arc<Captured>) -> Status {
+        let mut status = driver::CUstreamCaptureStatus::CU_STREAM_CAPTURE_STATUS_NONE;
+        let mut graph: driver::CUgraph = ptr::null_mut();
         // SAFETY: `status` and `graph` are local output slots, the driver takes null for the outputs not wanted, and the driver validates the stream.
         check(unsafe {
             (self.driver.stream_capture_info)(
@@ -985,7 +983,7 @@ impl Gpu {
         let data = Arc::into_raw(Arc::clone(captured))
             .cast_mut()
             .cast::<c_void>();
-        let mut object: CUuserObject = ptr::null_mut();
+        let mut object: driver::CUuserObject = ptr::null_mut();
         // SAFETY: `object` is a local output slot, and `drop_captured` takes back the reference `data` holds.
         let created = check(unsafe {
             (self.driver.user_object_create)(
@@ -993,7 +991,7 @@ impl Gpu {
                 data,
                 Some(drop_captured),
                 1,
-                CUuserObject_flags_enum::CU_USER_OBJECT_NO_DESTRUCTOR_SYNC.0,
+                driver::CUuserObject_flags_enum::CU_USER_OBJECT_NO_DESTRUCTOR_SYNC.0,
             )
         });
         if let Err(status) = created {
@@ -1009,7 +1007,7 @@ impl Gpu {
                 graph,
                 object,
                 1,
-                CUuserObjectRetain_flags_enum::CU_GRAPH_USER_OBJECT_MOVE.0,
+                driver::CUuserObjectRetain_flags_enum::CU_GRAPH_USER_OBJECT_MOVE.0,
             )
         });
         if retained.is_err() {
@@ -1023,25 +1021,25 @@ impl Gpu {
     fn on_device<T>(
         &self,
         device: usize,
-        body: impl FnOnce() -> Result<T, CUresult>,
-    ) -> Result<T, ncclResult_t> {
+        body: impl FnOnce() -> Result<T, driver::CUresult>,
+    ) -> Result<T, sys::ncclResult_t> {
         let context = self.device(device).map_err(cuda)?.context;
         self.with_context(context, body).map_err(cuda)
     }
 
-    fn physical_property(&self) -> CUmemAllocationProp {
-        let mut property = CUmemAllocationProp {
-            type_: CUmemAllocationType::CU_MEM_ALLOCATION_TYPE_PINNED,
-            ..CUmemAllocationProp::default()
+    fn physical_property(&self) -> driver::CUmemAllocationProp {
+        let mut property = driver::CUmemAllocationProp {
+            type_: driver::CUmemAllocationType::CU_MEM_ALLOCATION_TYPE_PINNED,
+            ..driver::CUmemAllocationProp::default()
         };
-        property.location.type_ = CUmemLocationType::CU_MEM_LOCATION_TYPE_DEVICE;
+        property.location.type_ = driver::CUmemLocationType::CU_MEM_LOCATION_TYPE_DEVICE;
         property.location.__bindgen_anon_1.id = self.physical;
         property
     }
 }
 
 impl Backend for Gpu {
-    fn current_device(&self) -> Result<usize, ncclResult_t> {
+    fn current_device(&self) -> Result<usize, sys::ncclResult_t> {
         self.runtime_device().map_err(cuda)
     }
 
@@ -1071,7 +1069,7 @@ impl Backend for Gpu {
         self.state().failures.iter().flatten().next().cloned()
     }
 
-    fn issue(&self, stream: cudaStream_t, device: usize, parts: Vec<Part>) -> Outcome {
+    fn issue(&self, stream: runtime::cudaStream_t, device: usize, parts: Vec<Part>) -> Outcome {
         let context = self.stream_context(stream, device).map_err(cuda)?;
         let is_capturing = self
             .with_context(context, || self.is_capturing(stream))
@@ -1103,7 +1101,7 @@ impl Backend for Gpu {
 
     fn put_signal(
         &self,
-        stream: cudaStream_t,
+        stream: runtime::cudaStream_t,
         device: usize,
         clique: Arc<Clique>,
         put: Option<Put>,
@@ -1116,7 +1114,7 @@ impl Backend for Gpu {
                 if let Some(put) = &put {
                     let destination =
                         gin::resolve(put.clique, put.sequence, put.peer, put.offset, put.bytes)
-                            .map_err(|_| CUresult::CUDA_ERROR_INVALID_VALUE)?;
+                            .map_err(|_| driver::CUresult::CUDA_ERROR_INVALID_VALUE)?;
                     if put.bytes > 0 {
                         // SAFETY: the source is the caller's device memory, and the destination lies in a registered window.
                         check(unsafe {
@@ -1147,7 +1145,7 @@ impl Backend for Gpu {
 
     fn wait_signals(
         &self,
-        stream: cudaStream_t,
+        stream: runtime::cudaStream_t,
         device: usize,
         clique: Arc<Clique>,
         waits: Vec<(SignalKey, u64)>,
@@ -1160,7 +1158,7 @@ impl Backend for Gpu {
                     let mut flags = Vec::with_capacity(waits.len());
                     for (signal, expected) in &waits {
                         let expected = u32::try_from(*expected)
-                            .map_err(|_| CUresult::CUDA_ERROR_INVALID_VALUE)?;
+                            .map_err(|_| driver::CUresult::CUDA_ERROR_INVALID_VALUE)?;
                         let mut signals = lock(&self.collectives.signals);
                         let counter = self.signal(&mut signals, (key, *signal))?;
                         let taken = counter.taken.wrapping_add(expected);
@@ -1174,7 +1172,7 @@ impl Backend for Gpu {
                                 stream,
                                 flag.device,
                                 flag.target,
-                                CUstreamWaitValue_flags::CU_STREAM_WAIT_VALUE_GEQ.0,
+                                driver::CUstreamWaitValue_flags::CU_STREAM_WAIT_VALUE_GEQ.0,
                             )
                         })?;
                         counter.taken = taken;
@@ -1196,7 +1194,7 @@ impl Backend for Gpu {
         Ok(())
     }
 
-    fn allocate(&self, device: usize, bytes: u64) -> Result<u64, ncclResult_t> {
+    fn allocate(&self, device: usize, bytes: u64) -> Result<u64, sys::ncclResult_t> {
         self.on_device(device, || {
             Self::allocate(self, device, bytes, || {
                 let mut address = 0;
@@ -1231,17 +1229,17 @@ impl Backend for Gpu {
             (self.driver.granularity)(
                 &raw mut granularity,
                 &raw const property,
-                CUmemAllocationGranularity_flags::CU_MEM_ALLOC_GRANULARITY_MINIMUM,
+                driver::CUmemAllocationGranularity_flags::CU_MEM_ALLOC_GRANULARITY_MINIMUM,
             )
         };
-        if status == CUresult::CUDA_SUCCESS && granularity > 0 {
+        if status == driver::CUresult::CUDA_SUCCESS && granularity > 0 {
             granularity
         } else {
-            driver::GRANULARITY
+            driver_api::GRANULARITY
         }
     }
 
-    fn allocate_physical(&self, device: usize, size: u64) -> Result<u64, ncclResult_t> {
+    fn allocate_physical(&self, device: usize, size: u64) -> Result<u64, sys::ncclResult_t> {
         let property = self.physical_property();
         self.on_device(device, || {
             self.charge(device, size)?;
@@ -1267,7 +1265,7 @@ impl Backend for Gpu {
         Ok(())
     }
 
-    fn reserve(&self, size: u64, alignment: u64) -> Result<u64, ncclResult_t> {
+    fn reserve(&self, size: u64, alignment: u64) -> Result<u64, sys::ncclResult_t> {
         self.on_device(0, || {
             let mut address = 0;
             // SAFETY: `address` is a local output slot.
@@ -1282,9 +1280,9 @@ impl Backend for Gpu {
     }
 
     fn map(&self, address: u64, size: u64, physical: u64, _devices: &[usize]) -> Outcome {
-        let access = CUmemAccessDesc {
+        let access = driver::CUmemAccessDesc {
             location: self.physical_property().location,
-            flags: CUmemAccess_flags::CU_MEM_ACCESS_FLAGS_PROT_READWRITE,
+            flags: driver::CUmemAccess_flags::CU_MEM_ACCESS_FLAGS_PROT_READWRITE,
         };
         self.on_device(0, || {
             // SAFETY: the range lies in a reservation the backend made, and the handle is its physical memory.
@@ -1309,7 +1307,7 @@ impl Backend for Gpu {
         &self,
         _devices: &[usize],
         _bytes: u64,
-    ) -> Result<Option<Multicast>, ncclResult_t> {
+    ) -> Result<Option<Multicast>, sys::ncclResult_t> {
         Ok(None)
     }
 
@@ -1322,11 +1320,11 @@ impl Backend for Gpu {
         _physical_offset: u64,
         _size: u64,
     ) -> Outcome {
-        Err(ncclResult_t::ncclInvalidUsage)
+        Err(sys::ncclResult_t::ncclInvalidUsage)
     }
 
     fn unbind_multicast(&self, _multicast: Multicast, _offset: u64, _device: usize) -> Outcome {
-        Err(ncclResult_t::ncclInvalidUsage)
+        Err(sys::ncclResult_t::ncclInvalidUsage)
     }
 
     fn install_gin(
@@ -1336,7 +1334,7 @@ impl Backend for Gpu {
         clique: usize,
         rank: usize,
         owner: u64,
-    ) -> Result<Placement, ncclResult_t> {
+    ) -> Result<Placement, sys::ncclResult_t> {
         self.place_gin(layout, device, clique, rank, owner)
     }
 

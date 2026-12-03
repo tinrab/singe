@@ -1,9 +1,9 @@
 pub(crate) mod collective;
-mod driver;
+mod driver_api;
 mod gin;
 mod legacy;
 mod real;
-mod runtime;
+mod runtime_api;
 
 use std::{
     collections::{BTreeMap, BTreeSet, HashMap},
@@ -13,13 +13,7 @@ use std::{
     sync::{Mutex, MutexGuard, OnceLock, PoisonError},
 };
 
-use singe_cuda_sys::driver::{
-    CU_MEMHOSTALLOC_DEVICEMAP, CU_MEMHOSTALLOC_PORTABLE, CUcontext, CUdevResource,
-    CUdevResourceDesc, CUdevResourceType, CUdevSmResourceSplitByCount_flags,
-    CUdevWorkqueueConfigScope, CUdevice, CUdevice_P2PAttribute, CUdevice_attribute, CUgreenCtx,
-    CUgreenCtxCreate_flags, CUmemAccess_flags, CUmemAccessDesc, CUmemLocation, CUmemLocationType,
-    CUresult, CUstream, CUuuid,
-};
+use singe_cuda_sys::driver;
 
 use crate::{
     GpuOptions, InstallError, machine,
@@ -92,7 +86,7 @@ pub(crate) struct Gpu {
     runtime: real::Runtime,
     driver_streams: legacy::DriverStreams,
     runtime_streams: legacy::RuntimeStreams,
-    physical: CUdevice,
+    physical: driver::CUdevice,
     /// The real device's primary context, which the runtime makes current on a thread that has none.
     physical_primary: usize,
     devices: Vec<VirtualDevice>,
@@ -108,8 +102,8 @@ pub(crate) fn installed() -> Option<&'static Gpu> {
     GPU.get()
 }
 
-fn gpu() -> Result<&'static Gpu, CUresult> {
-    installed().ok_or(CUresult::CUDA_ERROR_NOT_INITIALIZED)
+fn gpu() -> Result<&'static Gpu, driver::CUresult> {
+    installed().ok_or(driver::CUresult::CUDA_ERROR_NOT_INITIALIZED)
 }
 
 /// Returns the real handle with the provenance the driver exposed when it returned the handle.
@@ -118,8 +112,8 @@ fn handle<T>(address: usize) -> *mut T {
 }
 
 /// Turns a real call's status into a result.
-fn check(status: CUresult) -> Status {
-    if status == CUresult::CUDA_SUCCESS {
+fn check(status: driver::CUresult) -> Status {
+    if status == driver::CUresult::CUDA_SUCCESS {
         Ok(())
     } else {
         Err(status)
@@ -127,7 +121,7 @@ fn check(status: CUresult) -> Status {
 }
 
 /// Returns the virtual device a CUDA device ordinal names, with the gpu it belongs to.
-fn device_index(device: CUdevice) -> Result<(&'static Gpu, usize), CUresult> {
+fn device_index(device: driver::CUdevice) -> Result<(&'static Gpu, usize), driver::CUresult> {
     let gpu = gpu()?;
     let device = machine::index(device)?;
     gpu.device(device)?;
@@ -135,12 +129,12 @@ fn device_index(device: CUdevice) -> Result<(&'static Gpu, usize), CUresult> {
 }
 
 /// Returns a virtual device's index as a CUDA ordinal.
-fn ordinal(device: usize) -> Result<c_int, CUresult> {
-    c_int::try_from(device).map_err(|_| CUresult::CUDA_ERROR_UNKNOWN)
+fn ordinal(device: usize) -> Result<c_int, driver::CUresult> {
+    c_int::try_from(device).map_err(|_| driver::CUresult::CUDA_ERROR_UNKNOWN)
 }
 
 /// Turns the status of a real call made during install into an error naming the call.
-fn step(call: &'static str, status: CUresult) -> Result<(), InstallError> {
+fn step(call: &'static str, status: driver::CUresult) -> Result<(), InstallError> {
     check(status).map_err(|status| InstallError::Cuda { call, status })
 }
 
@@ -211,7 +205,7 @@ pub(crate) fn install(options: GpuOptions) -> Result<(), InstallError> {
     for group in groups {
         let green = green_context(&driver, physical, group, queues)?;
         let lanes = green_context(&driver, physical, group, queues)?;
-        let mut context: CUcontext = ptr::null_mut();
+        let mut context: driver::CUcontext = ptr::null_mut();
         // SAFETY: `context` is a local output slot, and the driver created `green`.
         step("cuCtxFromGreenCtx", unsafe {
             (driver.context_from_green)(&raw mut context, green)
@@ -253,8 +247,8 @@ pub(crate) fn install(options: GpuOptions) -> Result<(), InstallError> {
         return Err(InstallError::Installed);
     }
 
-    singe_cuda_sys::provide_driver(driver::provide)?;
-    singe_cuda_sys::provide_runtime(runtime::provide)?;
+    singe_cuda_sys::provide_driver(driver_api::provide)?;
+    singe_cuda_sys::provide_runtime(runtime_api::provide)?;
     singe_nccl_sys::provide(nccl::provide)?;
     Ok(())
 }
@@ -264,7 +258,10 @@ pub(crate) fn install(options: GpuOptions) -> Result<(), InstallError> {
 /// # Safety
 ///
 /// `physical` must be a device the driver returned.
-unsafe fn identity(driver: &real::Driver, physical: CUdevice) -> Result<Identity, InstallError> {
+unsafe fn identity(
+    driver: &real::Driver,
+    physical: driver::CUdevice,
+) -> Result<Identity, InstallError> {
     let mut name = [0 as c_char; 256];
     // SAFETY: `name` holds 256 bytes, and the caller passes a valid device.
     step("cuDeviceGetName", unsafe {
@@ -274,12 +271,12 @@ unsafe fn identity(driver: &real::Driver, physical: CUdevice) -> Result<Identity
     let name = unsafe { CStr::from_ptr(name.as_ptr()) }
         .to_string_lossy()
         .into_owned();
-    let mut uuid = CUuuid::default();
+    let mut uuid = driver::CUuuid::default();
     // SAFETY: `uuid` is a local output slot.
     step("cuDeviceGetUuid", unsafe {
         (driver.device_uuid)(&raw mut uuid, physical)
     })?;
-    let attribute = |attribute: CUdevice_attribute| {
+    let attribute = |attribute: driver::CUdevice_attribute| {
         let mut value = 0;
         // SAFETY: `value` is a local output slot.
         step("cuDeviceGetAttribute", unsafe {
@@ -290,24 +287,24 @@ unsafe fn identity(driver: &real::Driver, physical: CUdevice) -> Result<Identity
     Ok(Identity {
         name,
         uuid: uuid.bytes,
-        domain: attribute(CUdevice_attribute::CU_DEVICE_ATTRIBUTE_PCI_DOMAIN_ID)?,
-        bus: attribute(CUdevice_attribute::CU_DEVICE_ATTRIBUTE_PCI_BUS_ID)?,
-        slot: attribute(CUdevice_attribute::CU_DEVICE_ATTRIBUTE_PCI_DEVICE_ID)?,
+        domain: attribute(driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_PCI_DOMAIN_ID)?,
+        bus: attribute(driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_PCI_BUS_ID)?,
+        slot: attribute(driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_PCI_DEVICE_ID)?,
     })
 }
 
 fn workqueues(
     driver: &real::Driver,
-    physical: CUdevice,
+    physical: driver::CUdevice,
     count: usize,
-) -> Result<CUdevResource, InstallError> {
-    let mut queues = CUdevResource::default();
+) -> Result<driver::CUdevResource, InstallError> {
+    let mut queues = driver::CUdevResource::default();
     // SAFETY: `queues` is a local output slot, and the driver validates the device.
     step("cuDeviceGetDevResource", unsafe {
         (driver.device_resource)(
             physical,
             &raw mut queues,
-            CUdevResourceType::CU_DEV_RESOURCE_TYPE_WORKQUEUE_CONFIG,
+            driver::CUdevResourceType::CU_DEV_RESOURCE_TYPE_WORKQUEUE_CONFIG,
         )
     })?;
     // Each virtual device's two green contexts take an equal share of the device's queues, which the balanced scope keeps from every other balanced green context where the driver can.
@@ -315,19 +312,20 @@ fn workqueues(
     // SAFETY: a workqueue configuration's union holds its configuration fields.
     let configuration = unsafe { &mut queues.__bindgen_anon_1.wqConfig };
     configuration.wqConcurrencyLimit = (configuration.wqConcurrencyLimit / contexts.max(1)).max(1);
-    configuration.sharingScope = CUdevWorkqueueConfigScope::CU_WORKQUEUE_SCOPE_GREEN_CTX_BALANCED;
+    configuration.sharingScope =
+        driver::CUdevWorkqueueConfigScope::CU_WORKQUEUE_SCOPE_GREEN_CTX_BALANCED;
     Ok(queues)
 }
 
 fn green_context(
     driver: &real::Driver,
-    physical: CUdevice,
-    group: CUdevResource,
-    queues: CUdevResource,
-) -> Result<CUgreenCtx, InstallError> {
+    physical: driver::CUdevice,
+    group: driver::CUdevResource,
+    queues: driver::CUdevResource,
+) -> Result<driver::CUgreenCtx, InstallError> {
     let mut resources = [group, queues];
-    let mut description: CUdevResourceDesc = ptr::null_mut();
-    let mut green: CUgreenCtx = ptr::null_mut();
+    let mut description: driver::CUdevResourceDesc = ptr::null_mut();
+    let mut green: driver::CUgreenCtx = ptr::null_mut();
     // SAFETY: `resources` holds two resources the driver described, each call writes a local output slot, and the driver validates the device.
     unsafe {
         step(
@@ -340,7 +338,7 @@ fn green_context(
                 &raw mut green,
                 description,
                 physical,
-                CUgreenCtxCreate_flags::CU_GREEN_CTX_DEFAULT_STREAM.0,
+                driver::CUgreenCtxCreate_flags::CU_GREEN_CTX_DEFAULT_STREAM.0,
             ),
         )?;
     }
@@ -354,23 +352,24 @@ fn green_context(
 /// `physical` must be a device the driver returned.
 unsafe fn partitions(
     driver: &real::Driver,
-    physical: CUdevice,
+    physical: driver::CUdevice,
     count: usize,
-) -> Result<Vec<CUdevResource>, InstallError> {
-    let mut whole = CUdevResource::default();
+) -> Result<Vec<driver::CUdevResource>, InstallError> {
+    let mut whole = driver::CUdevResource::default();
     // SAFETY: `whole` is a local output slot, and the caller passes a valid device.
     step("cuDeviceGetDevResource", unsafe {
         (driver.device_resource)(
             physical,
             &raw mut whole,
-            CUdevResourceType::CU_DEV_RESOURCE_TYPE_SM,
+            driver::CUdevResourceType::CU_DEV_RESOURCE_TYPE_SM,
         )
     })?;
     // SAFETY: an SM resource's union holds its SM fields.
     let sms = unsafe { whole.__bindgen_anon_1.sm.smCount };
     let wanted = c_uint::try_from(count).unwrap_or(c_uint::MAX).max(1);
     let flags =
-        CUdevSmResourceSplitByCount_flags::CU_DEV_SM_RESOURCE_SPLIT_IGNORE_SM_COSCHEDULING.0;
+        driver::CUdevSmResourceSplitByCount_flags::CU_DEV_SM_RESOURCE_SPLIT_IGNORE_SM_COSCHEDULING
+            .0;
     let mut available = 0;
     for minimum in (1..=sms / wanted).rev() {
         let mut groups = 0;
@@ -390,7 +389,7 @@ unsafe fn partitions(
             continue;
         }
 
-        let mut result = vec![CUdevResource::default(); count];
+        let mut result = vec![driver::CUdevResource::default(); count];
         let mut made = wanted;
         // SAFETY: `result` holds `wanted` resources, and `made` tells the driver so.
         step("cuDevSmResourceSplitByCount", unsafe {
@@ -418,14 +417,14 @@ impl Gpu {
         self.state.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    fn device(&self, index: usize) -> Result<&VirtualDevice, CUresult> {
+    fn device(&self, index: usize) -> Result<&VirtualDevice, driver::CUresult> {
         self.devices
             .get(index)
-            .ok_or(CUresult::CUDA_ERROR_INVALID_DEVICE)
+            .ok_or(driver::CUresult::CUDA_ERROR_INVALID_DEVICE)
     }
 
     /// Returns the virtual device a context belongs to; the real primary context counts as device 0's.
-    fn context_device(&self, context: usize) -> Result<usize, CUresult> {
+    fn context_device(&self, context: usize) -> Result<usize, driver::CUresult> {
         if context == self.physical_primary {
             return Ok(0);
         }
@@ -441,13 +440,13 @@ impl Gpu {
             .contexts
             .get(&context)
             .map(|owned| owned.device)
-            .ok_or(CUresult::CUDA_ERROR_INVALID_CONTEXT)
+            .ok_or(driver::CUresult::CUDA_ERROR_INVALID_CONTEXT)
     }
 
     /// Returns the context current on this thread, or 0 if there is none.
     ///
     /// The real runtime makes the real primary context current on a thread that has none; that context runs on every SM, so device 0's context replaces it.
-    pub(crate) fn current_context(&self) -> Result<usize, CUresult> {
+    pub(crate) fn current_context(&self) -> Result<usize, driver::CUresult> {
         let mut context = ptr::null_mut();
         // SAFETY: `context` is a local output slot.
         check(unsafe { (self.driver.context_current)(&raw mut context) })?;
@@ -465,15 +464,15 @@ impl Gpu {
     }
 
     /// Returns the device of the context current on this thread, as the driver sees it.
-    fn current_device(&self) -> Result<usize, CUresult> {
+    fn current_device(&self) -> Result<usize, driver::CUresult> {
         match self.current_context()? {
-            0 => Err(CUresult::CUDA_ERROR_INVALID_CONTEXT),
+            0 => Err(driver::CUresult::CUDA_ERROR_INVALID_CONTEXT),
             context => self.context_device(context),
         }
     }
 
     /// Returns the current device as the runtime sees it, making device 0 current if no context is.
-    fn runtime_device(&self) -> Result<usize, CUresult> {
+    fn runtime_device(&self) -> Result<usize, driver::CUresult> {
         if self.current_context()? == 0 {
             self.set_current_context(self.devices[0].context)?;
         }
@@ -481,14 +480,14 @@ impl Gpu {
     }
 
     /// Allocates `bytes` of zeroed mapped pinned host memory and returns its host and device addresses; call with a context current.
-    fn allocate_mapped(&self, bytes: usize) -> Result<(usize, u64), CUresult> {
+    fn allocate_mapped(&self, bytes: usize) -> Result<(usize, u64), driver::CUresult> {
         let mut host: *mut c_void = ptr::null_mut();
         // SAFETY: `host` is a local output slot.
         check(unsafe {
             (self.driver.host_allocate)(
                 &raw mut host,
                 bytes as u64,
-                CU_MEMHOSTALLOC_DEVICEMAP | CU_MEMHOSTALLOC_PORTABLE,
+                driver::CU_MEMHOSTALLOC_DEVICEMAP | driver::CU_MEMHOSTALLOC_PORTABLE,
             )
         })?;
         // SAFETY: the allocation holds `bytes` bytes, and nothing reads it before this returns.
@@ -508,8 +507,8 @@ impl Gpu {
     fn with_context<T>(
         &self,
         context: usize,
-        body: impl FnOnce() -> Result<T, CUresult>,
-    ) -> Result<T, CUresult> {
+        body: impl FnOnce() -> Result<T, driver::CUresult>,
+    ) -> Result<T, driver::CUresult> {
         // SAFETY: the context is one the driver created.
         check(unsafe { (self.driver.context_push)(handle(context)) })?;
         let result = body();
@@ -521,7 +520,11 @@ impl Gpu {
     }
 
     /// Returns the context a stream belongs to; the default stream handles name `device`'s context.
-    fn stream_context(&self, stream: CUstream, device: usize) -> Result<usize, CUresult> {
+    fn stream_context(
+        &self,
+        stream: driver::CUstream,
+        device: usize,
+    ) -> Result<usize, driver::CUresult> {
         if is_default_stream(stream) {
             return Ok(self.device(device)?.context);
         }
@@ -536,7 +539,7 @@ impl Gpu {
     }
 
     /// Returns the virtual device a stream runs on.
-    fn stream_device(&self, stream: CUstream) -> Result<usize, CUresult> {
+    fn stream_device(&self, stream: driver::CUstream) -> Result<usize, driver::CUresult> {
         if is_default_stream(stream) {
             return self.runtime_device();
         }
@@ -546,11 +549,17 @@ impl Gpu {
     }
 
     /// Returns an attribute of a virtual device: the real device's, except for its SM count and PCI slot.
-    fn attribute(&self, attribute: CUdevice_attribute, device: usize) -> Result<c_int, CUresult> {
+    fn attribute(
+        &self,
+        attribute: driver::CUdevice_attribute,
+        device: usize,
+    ) -> Result<c_int, driver::CUresult> {
         let virtual_device = self.device(device)?;
         Ok(match attribute {
-            CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MULTIPROCESSOR_COUNT => virtual_device.sms,
-            CUdevice_attribute::CU_DEVICE_ATTRIBUTE_PCI_DEVICE_ID => self.pci_slot(device),
+            driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MULTIPROCESSOR_COUNT => {
+                virtual_device.sms
+            }
+            driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_PCI_DEVICE_ID => self.pci_slot(device),
             _ => {
                 let mut value = 0;
                 // SAFETY: `value` is a local output slot, and the device is the real one.
@@ -563,7 +572,7 @@ impl Gpu {
     }
 
     /// Returns whether `device` reaches `peer`'s memory: within a node and not itself.
-    fn can_access_peer(&self, device: usize, peer: usize) -> Result<bool, CUresult> {
+    fn can_access_peer(&self, device: usize, peer: usize) -> Result<bool, driver::CUresult> {
         self.device(device)?;
         self.device(peer)?;
         Ok(device != peer && self.options.topology.are_peers(device, peer))
@@ -571,15 +580,15 @@ impl Gpu {
 
     fn peer_attribute(
         &self,
-        attribute: CUdevice_P2PAttribute,
+        attribute: driver::CUdevice_P2PAttribute,
         source: usize,
         destination: usize,
-    ) -> Result<c_int, CUresult> {
+    ) -> Result<c_int, driver::CUresult> {
         let can_access = self.can_access_peer(source, destination)?;
         Ok(match attribute {
-            CUdevice_P2PAttribute::CU_DEVICE_P2P_ATTRIBUTE_ACCESS_SUPPORTED
-            | CUdevice_P2PAttribute::CU_DEVICE_P2P_ATTRIBUTE_NATIVE_ATOMIC_SUPPORTED
-            | CUdevice_P2PAttribute::CU_DEVICE_P2P_ATTRIBUTE_CUDA_ARRAY_ACCESS_SUPPORTED => {
+            driver::CUdevice_P2PAttribute::CU_DEVICE_P2P_ATTRIBUTE_ACCESS_SUPPORTED
+            | driver::CUdevice_P2PAttribute::CU_DEVICE_P2P_ATTRIBUTE_NATIVE_ATOMIC_SUPPORTED
+            | driver::CUdevice_P2PAttribute::CU_DEVICE_P2P_ATTRIBUTE_CUDA_ARRAY_ACCESS_SUPPORTED => {
                 c_int::from(can_access)
             }
             _ => 0,
@@ -598,14 +607,14 @@ impl Gpu {
     }
 
     /// Returns `device`'s free and total bytes: its budget less what the providers allocated on it.
-    fn memory(&self, device: usize) -> Result<(u64, u64), CUresult> {
+    fn memory(&self, device: usize) -> Result<(u64, u64), driver::CUresult> {
         let total = self.device(device)?.bytes;
         let used = self.state().used[device];
         Ok((total.saturating_sub(used), total))
     }
 
     /// Returns the virtual device of the allocation that holds `address`, or the runtime's current device for other addresses.
-    fn reported_device(&self, address: u64) -> Result<usize, CUresult> {
+    fn reported_device(&self, address: u64) -> Result<usize, driver::CUresult> {
         self.pointer_device(address)
             .map_or_else(|| self.runtime_device(), Ok)
     }
@@ -617,7 +626,7 @@ impl Gpu {
         let used = state.used[device]
             .checked_add(bytes)
             .filter(|used| *used <= budget)
-            .ok_or(CUresult::CUDA_ERROR_OUT_OF_MEMORY)?;
+            .ok_or(driver::CUresult::CUDA_ERROR_OUT_OF_MEMORY)?;
         state.used[device] = used;
         drop(state);
         Ok(())
@@ -641,8 +650,8 @@ impl Gpu {
         &self,
         device: usize,
         bytes: u64,
-        allocation: impl FnOnce() -> Result<u64, CUresult>,
-    ) -> Result<u64, CUresult> {
+        allocation: impl FnOnce() -> Result<u64, driver::CUresult>,
+    ) -> Result<u64, driver::CUresult> {
         self.charge(device, bytes)?;
         match allocation() {
             Ok(address) => {
@@ -675,8 +684,11 @@ impl Gpu {
     }
 
     /// Returns `location` with a virtual device ordinal replaced by the real one.
-    fn physical_location(&self, location: CUmemLocation) -> Result<CUmemLocation, CUresult> {
-        if location.type_ != CUmemLocationType::CU_MEM_LOCATION_TYPE_DEVICE {
+    fn physical_location(
+        &self,
+        location: driver::CUmemLocation,
+    ) -> Result<driver::CUmemLocation, driver::CUresult> {
+        if location.type_ != driver::CUmemLocationType::CU_MEM_LOCATION_TYPE_DEVICE {
             return Ok(location);
         }
 
@@ -691,9 +703,9 @@ impl Gpu {
     /// Maps access descriptors to the real device, merging those of virtual devices into one with the widest access.
     pub(crate) fn physical_access(
         &self,
-        descriptors: &[CUmemAccessDesc],
-    ) -> Result<Vec<CUmemAccessDesc>, CUresult> {
-        let mut merged: Vec<CUmemAccessDesc> = Vec::with_capacity(descriptors.len());
+        descriptors: &[driver::CUmemAccessDesc],
+    ) -> Result<Vec<driver::CUmemAccessDesc>, driver::CUresult> {
+        let mut merged: Vec<driver::CUmemAccessDesc> = Vec::with_capacity(descriptors.len());
         for descriptor in descriptors {
             let location = self.physical_location(descriptor.location)?;
             let existing = merged.iter_mut().find(|other| {
@@ -703,13 +715,14 @@ impl Gpu {
             });
             match existing {
                 Some(other) => {
-                    if descriptor.flags == CUmemAccess_flags::CU_MEM_ACCESS_FLAGS_PROT_READWRITE
-                        || other.flags == CUmemAccess_flags::CU_MEM_ACCESS_FLAGS_PROT_NONE
+                    if descriptor.flags
+                        == driver::CUmemAccess_flags::CU_MEM_ACCESS_FLAGS_PROT_READWRITE
+                        || other.flags == driver::CUmemAccess_flags::CU_MEM_ACCESS_FLAGS_PROT_NONE
                     {
                         other.flags = descriptor.flags;
                     }
                 }
-                None => merged.push(CUmemAccessDesc {
+                None => merged.push(driver::CUmemAccessDesc {
                     location,
                     flags: descriptor.flags,
                 }),
@@ -730,10 +743,10 @@ impl Gpu {
         format!("{} (virtual {device})", self.identity.name)
     }
 
-    fn uuid(&self, device: usize) -> CUuuid {
+    fn uuid(&self, device: usize) -> driver::CUuuid {
         let mut bytes = self.identity.uuid;
         bytes[15] ^= c_char::from_ne_bytes([u8::try_from(device).unwrap_or(u8::MAX)]);
-        CUuuid { bytes }
+        driver::CUuuid { bytes }
     }
 
     /// Returns the PCI slot number of virtual device `device`, beside the real device's.
@@ -751,7 +764,7 @@ impl Gpu {
     }
 
     /// Returns the virtual device a PCI bus identifier names, in any of CUDA's accepted forms.
-    pub(crate) fn device_by_pci_bus_id(&self, id: &str) -> Result<usize, CUresult> {
+    pub(crate) fn device_by_pci_bus_id(&self, id: &str) -> Result<usize, driver::CUresult> {
         let parse = |part: &str| c_int::from_str_radix(part, 16).ok();
         let fields: Vec<&str> = id.split([':', '.']).collect();
         let (domain, bus, slot) = match fields.as_slice() {
@@ -765,7 +778,7 @@ impl Gpu {
                     && bus == Some(self.identity.bus)
                     && slot == Some(self.pci_slot(*device))
             })
-            .ok_or(CUresult::CUDA_ERROR_INVALID_DEVICE)
+            .ok_or(driver::CUresult::CUDA_ERROR_INVALID_DEVICE)
     }
 
     /// Enables `accessor`'s access to `owner`'s memory, which succeeds once for devices in one node.
@@ -774,7 +787,7 @@ impl Gpu {
         if self.state().peers.insert((accessor, owner)) {
             Ok(())
         } else {
-            Err(CUresult::CUDA_ERROR_PEER_ACCESS_ALREADY_ENABLED)
+            Err(driver::CUresult::CUDA_ERROR_PEER_ACCESS_ALREADY_ENABLED)
         }
     }
 
@@ -783,7 +796,7 @@ impl Gpu {
         if self.state().peers.remove(&(accessor, owner)) {
             Ok(())
         } else {
-            Err(CUresult::CUDA_ERROR_PEER_ACCESS_NOT_ENABLED)
+            Err(driver::CUresult::CUDA_ERROR_PEER_ACCESS_NOT_ENABLED)
         }
     }
 
@@ -792,11 +805,11 @@ impl Gpu {
         self.device(accessor)?;
         self.device(owner)?;
         if accessor == owner {
-            return Err(CUresult::CUDA_ERROR_INVALID_DEVICE);
+            return Err(driver::CUresult::CUDA_ERROR_INVALID_DEVICE);
         }
 
         if !self.options.topology.are_peers(accessor, owner) {
-            return Err(CUresult::CUDA_ERROR_PEER_ACCESS_UNSUPPORTED);
+            return Err(driver::CUresult::CUDA_ERROR_PEER_ACCESS_UNSUPPORTED);
         }
         Ok(())
     }
@@ -817,9 +830,9 @@ impl Gpu {
 ///
 /// `buffer` must be null or valid for writes of `len` bytes.
 unsafe fn write_text(buffer: *mut c_char, len: c_int, text: &str) -> Status {
-    let capacity = usize::try_from(len).map_err(|_| CUresult::CUDA_ERROR_INVALID_VALUE)?;
+    let capacity = usize::try_from(len).map_err(|_| driver::CUresult::CUDA_ERROR_INVALID_VALUE)?;
     if buffer.is_null() || capacity == 0 {
-        return Err(CUresult::CUDA_ERROR_INVALID_VALUE);
+        return Err(driver::CUresult::CUDA_ERROR_INVALID_VALUE);
     }
 
     let written = text.len().min(capacity - 1);

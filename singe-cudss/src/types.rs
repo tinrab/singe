@@ -10,7 +10,7 @@ use singe_cuda::{
     types::{Complex32, Complex64},
     view::{AnyBitPatternDeviceRepr, NoUninitDeviceRepr},
 };
-use singe_cuda_sys::library_types::cudaDataType_t;
+use singe_cuda_sys::library_types;
 use singe_cudss_sys as sys;
 
 /// Extended-precision real value stored as a double-double pair.
@@ -88,7 +88,7 @@ impl Sub for Fp64Mp2 {
 
 /// Data type for matrix values, offsets, and indices.
 ///
-/// The discriminants are CUDA's `cudaDataType_t` values, except for [`Self::Unset`] and [`Self::F64Mp2`], which only cuDSS defines.
+/// The discriminants are CUDA's `library_types::cudaDataType_t` values, except for [`Self::Unset`] and [`Self::F64Mp2`], which only cuDSS defines.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, TryFromPrimitive, IntoPrimitive)]
 #[repr(u32)]
 #[non_exhaustive]
@@ -98,13 +98,13 @@ pub enum DataType {
     /// This is not valid for user-facing API calls.
     Unset = sys::CUDSS_DATA_TYPE_UNSET.0,
     /// 32-bit real single-precision floating point (`f32`).
-    F32 = cudaDataType_t::CUDA_R_32F.0,
+    F32 = library_types::cudaDataType_t::CUDA_R_32F.0,
     /// 64-bit real double-precision floating point (`f64`).
-    F64 = cudaDataType_t::CUDA_R_64F.0,
+    F64 = library_types::cudaDataType_t::CUDA_R_64F.0,
     /// 32-bit complex single-precision floating point ([`Complex32`]).
-    C32 = cudaDataType_t::CUDA_C_32F.0,
+    C32 = library_types::cudaDataType_t::CUDA_C_32F.0,
     /// 64-bit complex double-precision floating point ([`Complex64`]).
-    C64 = cudaDataType_t::CUDA_C_64F.0,
+    C64 = library_types::cudaDataType_t::CUDA_C_64F.0,
     /// 128-bit real double-double floating point ([`Fp64Mp2`]).
     ///
     /// The value is stored as the unevaluated sum of two normalized `f64` values.
@@ -112,22 +112,22 @@ pub enum DataType {
     F64Mp2 = sys::CUDSS_R_64F_MP2.0,
     /// 32-bit signed integer (`int32_t`).
     /// Used for index and offset arrays.
-    I32 = cudaDataType_t::CUDA_R_32I.0,
+    I32 = library_types::cudaDataType_t::CUDA_R_32I.0,
     /// 64-bit signed integer (`int64_t`).
     /// Used for index and offset arrays.
-    I64 = cudaDataType_t::CUDA_R_64I.0,
+    I64 = library_types::cudaDataType_t::CUDA_R_64I.0,
 }
 
-impl From<DataType> for cudaDataType_t {
+impl From<DataType> for library_types::cudaDataType_t {
     fn from(value: DataType) -> Self {
         Self(value.into())
     }
 }
 
-impl TryFrom<cudaDataType_t> for DataType {
+impl TryFrom<library_types::cudaDataType_t> for DataType {
     type Error = UnknownEnumValue;
 
-    fn try_from(value: cudaDataType_t) -> Result<Self, UnknownEnumValue> {
+    fn try_from(value: library_types::cudaDataType_t) -> Result<Self, UnknownEnumValue> {
         try_enum_from_raw("DataType", value.0)
     }
 }

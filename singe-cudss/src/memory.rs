@@ -12,7 +12,7 @@ use singe_cuda::{
     types::DevicePtr,
     view::{DeviceOutputView, DeviceRegion, DeviceRepr, DeviceSlice, DeviceView},
 };
-use singe_cuda_sys::runtime::cudaStream_t;
+use singe_cuda_sys::runtime;
 use singe_cudss_sys as sys;
 
 use crate::error::{Error, Result};
@@ -27,7 +27,7 @@ pub type DeviceAllocFn = unsafe extern "C" fn(
     context: *mut c_void,
     ptr: *mut *mut c_void,
     size: sys::size_t,
-    stream: cudaStream_t,
+    stream: runtime::cudaStream_t,
 ) -> c_int;
 
 /// Callback used by cuDSS to free device memory on a CUDA stream.
@@ -37,7 +37,7 @@ pub type DeviceFreeFn = unsafe extern "C" fn(
     context: *mut c_void,
     ptr: *mut c_void,
     size: sys::size_t,
-    stream: cudaStream_t,
+    stream: runtime::cudaStream_t,
 ) -> c_int;
 
 /// A user-provided stream-ordered device memory handler for cuDSS.
@@ -123,7 +123,7 @@ pub type PinnedAllocFn = unsafe extern "C" fn(
     context: *mut c_void,
     ptr: *mut *mut c_void,
     size: sys::size_t,
-    stream: cudaStream_t,
+    stream: runtime::cudaStream_t,
 ) -> c_int;
 
 /// Callback used by cuDSS to free pinned host memory.
@@ -133,7 +133,7 @@ pub type PinnedFreeFn = unsafe extern "C" fn(
     context: *mut c_void,
     ptr: *mut c_void,
     size: sys::size_t,
-    stream: cudaStream_t,
+    stream: runtime::cudaStream_t,
 ) -> c_int;
 
 /// A user-provided pinned host memory handler for cuDSS.

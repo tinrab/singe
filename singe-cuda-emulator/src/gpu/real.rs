@@ -1,22 +1,6 @@
 use std::ffi::{c_char, c_int, c_uchar, c_uint, c_ulonglong, c_ushort, c_void};
 
-use singe_cuda_sys::{
-    driver::{
-        CUcontext, CUdevResource, CUdevResourceDesc, CUdevResourceType, CUdevice,
-        CUdevice_attribute, CUdeviceptr, CUdriverProcAddressQueryResult, CUevent, CUfunc_cache,
-        CUfunction, CUfunction_attribute, CUgraph, CUgraphEdgeData, CUgraphNode, CUgreenCtx,
-        CUhostFn, CUkernel, CUmem_advise, CUmemAccess_flags, CUmemAccessDesc,
-        CUmemAllocationGranularity_flags, CUmemAllocationProp, CUmemAllocationType,
-        CUmemGenericAllocationHandle, CUmemLocation, CUmemPoolProps, CUmemoryPool, CUmodule,
-        CUpointer_attribute, CUresult, CUstream, CUstreamCaptureStatus, CUuserObject, CUuuid,
-        cuuint32_t, cuuint64_t, size_t,
-    },
-    runtime::{
-        cudaDeviceProp, cudaDriverEntryPointQueryResult, cudaError_t, cudaExtent, cudaGraph_t,
-        cudaGraphNode_t, cudaMemAllocNodeParams, cudaMemcpyKind, cudaPitchedPtr,
-        cudaPointerAttributes, cudaStream_t,
-    },
-};
+use singe_cuda_sys::{driver, runtime};
 use singe_loader::Library;
 
 use crate::InstallError;
@@ -50,104 +34,104 @@ macro_rules! real_functions {
 }
 
 real_functions!(Driver {
-    init = cuInit: fn(c_uint) -> CUresult;
-    device_get = cuDeviceGet: fn(*mut CUdevice, c_int) -> CUresult;
-    device_name = cuDeviceGetName: fn(*mut c_char, c_int, CUdevice) -> CUresult;
-    device_uuid = cuDeviceGetUuid_v2: fn(*mut CUuuid, CUdevice) -> CUresult;
-    device_attribute = cuDeviceGetAttribute: fn(*mut c_int, CUdevice_attribute, CUdevice) -> CUresult;
-    primary_retain = cuDevicePrimaryCtxRetain: fn(*mut CUcontext, CUdevice) -> CUresult;
-    device_resource = cuDeviceGetDevResource: fn(CUdevice, *mut CUdevResource, CUdevResourceType) -> CUresult;
-    split_by_count = cuDevSmResourceSplitByCount: fn(*mut CUdevResource, *mut c_uint, *const CUdevResource, *mut CUdevResource, c_uint, c_uint) -> CUresult;
-    generate_description = cuDevResourceGenerateDesc: fn(*mut CUdevResourceDesc, *mut CUdevResource, c_uint) -> CUresult;
-    green_create = cuGreenCtxCreate: fn(*mut CUgreenCtx, CUdevResourceDesc, CUdevice, c_uint) -> CUresult;
-    green_destroy = cuGreenCtxDestroy: fn(CUgreenCtx) -> CUresult;
-    green_resource = cuGreenCtxGetDevResource: fn(CUgreenCtx, *mut CUdevResource, CUdevResourceType) -> CUresult;
-    green_stream_create = cuGreenCtxStreamCreate: fn(*mut CUstream, CUgreenCtx, c_uint, c_int) -> CUresult;
-    context_from_green = cuCtxFromGreenCtx: fn(*mut CUcontext, CUgreenCtx) -> CUresult;
-    context_current = cuCtxGetCurrent: fn(*mut CUcontext) -> CUresult;
-    context_set_current = cuCtxSetCurrent: fn(CUcontext) -> CUresult;
-    context_push = cuCtxPushCurrent_v2: fn(CUcontext) -> CUresult;
-    context_pop = cuCtxPopCurrent_v2: fn(*mut CUcontext) -> CUresult;
-    context_synchronize = cuCtxSynchronize: fn() -> CUresult;
-    stream_context = cuStreamGetCtx: fn(CUstream, *mut CUcontext) -> CUresult;
-    memory_info = cuMemGetInfo_v2: fn(*mut size_t, *mut size_t) -> CUresult;
-    allocate = cuMemAlloc_v2: fn(*mut CUdeviceptr, size_t) -> CUresult;
-    allocate_pitch = cuMemAllocPitch_v2: fn(*mut CUdeviceptr, *mut size_t, size_t, size_t, c_uint) -> CUresult;
-    allocate_managed = cuMemAllocManaged: fn(*mut CUdeviceptr, size_t, c_uint) -> CUresult;
-    allocate_async = cuMemAllocAsync: fn(*mut CUdeviceptr, size_t, CUstream) -> CUresult;
-    allocate_from_pool = cuMemAllocFromPoolAsync: fn(*mut CUdeviceptr, size_t, CUmemoryPool, CUstream) -> CUresult;
-    free = cuMemFree_v2: fn(CUdeviceptr) -> CUresult;
-    free_async = cuMemFreeAsync: fn(CUdeviceptr, CUstream) -> CUresult;
-    physical_create = cuMemCreate: fn(*mut CUmemGenericAllocationHandle, size_t, *const CUmemAllocationProp, c_ulonglong) -> CUresult;
-    physical_release = cuMemRelease: fn(CUmemGenericAllocationHandle) -> CUresult;
-    granularity = cuMemGetAllocationGranularity: fn(*mut size_t, *const CUmemAllocationProp, CUmemAllocationGranularity_flags) -> CUresult;
-    set_access = cuMemSetAccess: fn(CUdeviceptr, size_t, *const CUmemAccessDesc, size_t) -> CUresult;
-    get_access = cuMemGetAccess: fn(*mut c_ulonglong, *const CUmemLocation, CUdeviceptr) -> CUresult;
-    reserve = cuMemAddressReserve: fn(*mut CUdeviceptr, size_t, size_t, CUdeviceptr, c_ulonglong) -> CUresult;
-    free_reservation = cuMemAddressFree: fn(CUdeviceptr, size_t) -> CUresult;
-    map = cuMemMap: fn(CUdeviceptr, size_t, size_t, CUmemGenericAllocationHandle, c_ulonglong) -> CUresult;
-    unmap = cuMemUnmap: fn(CUdeviceptr, size_t) -> CUresult;
-    pool_create = cuMemPoolCreate: fn(*mut CUmemoryPool, *const CUmemPoolProps) -> CUresult;
-    pool_set_access = cuMemPoolSetAccess: fn(CUmemoryPool, *const CUmemAccessDesc, size_t) -> CUresult;
-    pool_get_access = cuMemPoolGetAccess: fn(*mut CUmemAccess_flags, CUmemoryPool, *mut CUmemLocation) -> CUresult;
-    default_pool = cuMemGetDefaultMemPool: fn(*mut CUmemoryPool, *mut CUmemLocation, CUmemAllocationType) -> CUresult;
-    get_pool = cuMemGetMemPool: fn(*mut CUmemoryPool, *mut CUmemLocation, CUmemAllocationType) -> CUresult;
-    set_pool = cuMemSetMemPool: fn(*mut CUmemLocation, CUmemAllocationType, CUmemoryPool) -> CUresult;
-    device_default_pool = cuDeviceGetDefaultMemPool: fn(*mut CUmemoryPool, CUdevice) -> CUresult;
-    device_pool = cuDeviceGetMemPool: fn(*mut CUmemoryPool, CUdevice) -> CUresult;
-    device_set_pool = cuDeviceSetMemPool: fn(CUdevice, CUmemoryPool) -> CUresult;
-    advise = cuMemAdvise_v2: fn(CUdeviceptr, size_t, CUmem_advise, CUmemLocation) -> CUresult;
-    prefetch = cuMemPrefetchAsync_v2: fn(CUdeviceptr, size_t, CUmemLocation, c_uint, CUstream) -> CUresult;
-    pointer_attribute = cuPointerGetAttribute: fn(*mut c_void, CUpointer_attribute, CUdeviceptr) -> CUresult;
-    pointer_attributes = cuPointerGetAttributes: fn(c_uint, *mut CUpointer_attribute, *mut *mut c_void, CUdeviceptr) -> CUresult;
-    kernel_attribute = cuKernelGetAttribute: fn(*mut c_int, CUfunction_attribute, CUkernel, CUdevice) -> CUresult;
-    kernel_set_attribute = cuKernelSetAttribute: fn(CUfunction_attribute, c_int, CUkernel, CUdevice) -> CUresult;
-    kernel_set_cache_config = cuKernelSetCacheConfig: fn(CUkernel, CUfunc_cache, CUdevice) -> CUresult;
-    proc_address = cuGetProcAddress_v2: fn(*const c_char, *mut *mut c_void, c_int, cuuint64_t, *mut CUdriverProcAddressQueryResult) -> CUresult;
-    host_allocate = cuMemHostAlloc: fn(*mut *mut c_void, size_t, c_uint) -> CUresult;
-    host_device_pointer = cuMemHostGetDevicePointer_v2: fn(*mut CUdeviceptr, *mut c_void, c_uint) -> CUresult;
-    host_free = cuMemFreeHost: fn(*mut c_void) -> CUresult;
-    event_create = cuEventCreate: fn(*mut CUevent, c_uint) -> CUresult;
-    event_record = cuEventRecord: fn(CUevent, CUstream) -> CUresult;
-    event_query = cuEventQuery: fn(CUevent) -> CUresult;
-    event_destroy = cuEventDestroy_v2: fn(CUevent) -> CUresult;
-    stream_wait_event = cuStreamWaitEvent: fn(CUstream, CUevent, c_uint) -> CUresult;
-    stream_synchronize = cuStreamSynchronize: fn(CUstream) -> CUresult;
-    stream_destroy = cuStreamDestroy_v2: fn(CUstream) -> CUresult;
-    stream_wait_value = cuStreamWaitValue32_v2: fn(CUstream, CUdeviceptr, cuuint32_t, c_uint) -> CUresult;
-    stream_write_value = cuStreamWriteValue32_v2: fn(CUstream, CUdeviceptr, cuuint32_t, c_uint) -> CUresult;
-    stream_is_capturing = cuStreamIsCapturing: fn(CUstream, *mut CUstreamCaptureStatus) -> CUresult;
-    stream_capture_info = cuStreamGetCaptureInfo_v3: fn(CUstream, *mut CUstreamCaptureStatus, *mut cuuint64_t, *mut CUgraph, *mut *const CUgraphNode, *mut *const CUgraphEdgeData, *mut size_t) -> CUresult;
-    user_object_create = cuUserObjectCreate: fn(*mut CUuserObject, *mut c_void, CUhostFn, c_uint, c_uint) -> CUresult;
-    user_object_release = cuUserObjectRelease: fn(CUuserObject, c_uint) -> CUresult;
-    graph_retain_user_object = cuGraphRetainUserObject: fn(CUgraph, CUuserObject, c_uint, c_uint) -> CUresult;
-    copy_async = cuMemcpyAsync: fn(CUdeviceptr, CUdeviceptr, size_t, CUstream) -> CUresult;
-    copy_to_device = cuMemcpyHtoD_v2: fn(CUdeviceptr, *const c_void, size_t) -> CUresult;
-    set_32 = cuMemsetD32Async: fn(CUdeviceptr, c_uint, size_t, CUstream) -> CUresult;
-    set_16 = cuMemsetD16Async: fn(CUdeviceptr, c_ushort, size_t, CUstream) -> CUresult;
-    set_8 = cuMemsetD8Async: fn(CUdeviceptr, c_uchar, size_t, CUstream) -> CUresult;
-    module_load = cuModuleLoadData: fn(*mut CUmodule, *const c_void) -> CUresult;
-    module_function = cuModuleGetFunction: fn(*mut CUfunction, CUmodule, *const c_char) -> CUresult;
-    launch = cuLaunchKernel: fn(CUfunction, c_uint, c_uint, c_uint, c_uint, c_uint, c_uint, c_uint, CUstream, *mut *mut c_void, *mut *mut c_void) -> CUresult;
+    init = cuInit: fn(c_uint) -> driver::CUresult;
+    device_get = cuDeviceGet: fn(*mut driver::CUdevice, c_int) -> driver::CUresult;
+    device_name = cuDeviceGetName: fn(*mut c_char, c_int, driver::CUdevice) -> driver::CUresult;
+    device_uuid = cuDeviceGetUuid_v2: fn(*mut driver::CUuuid, driver::CUdevice) -> driver::CUresult;
+    device_attribute = cuDeviceGetAttribute: fn(*mut c_int, driver::CUdevice_attribute, driver::CUdevice) -> driver::CUresult;
+    primary_retain = cuDevicePrimaryCtxRetain: fn(*mut driver::CUcontext, driver::CUdevice) -> driver::CUresult;
+    device_resource = cuDeviceGetDevResource: fn(driver::CUdevice, *mut driver::CUdevResource, driver::CUdevResourceType) -> driver::CUresult;
+    split_by_count = cuDevSmResourceSplitByCount: fn(*mut driver::CUdevResource, *mut c_uint, *const driver::CUdevResource, *mut driver::CUdevResource, c_uint, c_uint) -> driver::CUresult;
+    generate_description = cuDevResourceGenerateDesc: fn(*mut driver::CUdevResourceDesc, *mut driver::CUdevResource, c_uint) -> driver::CUresult;
+    green_create = cuGreenCtxCreate: fn(*mut driver::CUgreenCtx, driver::CUdevResourceDesc, driver::CUdevice, c_uint) -> driver::CUresult;
+    green_destroy = cuGreenCtxDestroy: fn(driver::CUgreenCtx) -> driver::CUresult;
+    green_resource = cuGreenCtxGetDevResource: fn(driver::CUgreenCtx, *mut driver::CUdevResource, driver::CUdevResourceType) -> driver::CUresult;
+    green_stream_create = cuGreenCtxStreamCreate: fn(*mut driver::CUstream, driver::CUgreenCtx, c_uint, c_int) -> driver::CUresult;
+    context_from_green = cuCtxFromGreenCtx: fn(*mut driver::CUcontext, driver::CUgreenCtx) -> driver::CUresult;
+    context_current = cuCtxGetCurrent: fn(*mut driver::CUcontext) -> driver::CUresult;
+    context_set_current = cuCtxSetCurrent: fn(driver::CUcontext) -> driver::CUresult;
+    context_push = cuCtxPushCurrent_v2: fn(driver::CUcontext) -> driver::CUresult;
+    context_pop = cuCtxPopCurrent_v2: fn(*mut driver::CUcontext) -> driver::CUresult;
+    context_synchronize = cuCtxSynchronize: fn() -> driver::CUresult;
+    stream_context = cuStreamGetCtx: fn(driver::CUstream, *mut driver::CUcontext) -> driver::CUresult;
+    memory_info = cuMemGetInfo_v2: fn(*mut driver::size_t, *mut driver::size_t) -> driver::CUresult;
+    allocate = cuMemAlloc_v2: fn(*mut driver::CUdeviceptr, driver::size_t) -> driver::CUresult;
+    allocate_pitch = cuMemAllocPitch_v2: fn(*mut driver::CUdeviceptr, *mut driver::size_t, driver::size_t, driver::size_t, c_uint) -> driver::CUresult;
+    allocate_managed = cuMemAllocManaged: fn(*mut driver::CUdeviceptr, driver::size_t, c_uint) -> driver::CUresult;
+    allocate_async = cuMemAllocAsync: fn(*mut driver::CUdeviceptr, driver::size_t, driver::CUstream) -> driver::CUresult;
+    allocate_from_pool = cuMemAllocFromPoolAsync: fn(*mut driver::CUdeviceptr, driver::size_t, driver::CUmemoryPool, driver::CUstream) -> driver::CUresult;
+    free = cuMemFree_v2: fn(driver::CUdeviceptr) -> driver::CUresult;
+    free_async = cuMemFreeAsync: fn(driver::CUdeviceptr, driver::CUstream) -> driver::CUresult;
+    physical_create = cuMemCreate: fn(*mut driver::CUmemGenericAllocationHandle, driver::size_t, *const driver::CUmemAllocationProp, c_ulonglong) -> driver::CUresult;
+    physical_release = cuMemRelease: fn(driver::CUmemGenericAllocationHandle) -> driver::CUresult;
+    granularity = cuMemGetAllocationGranularity: fn(*mut driver::size_t, *const driver::CUmemAllocationProp, driver::CUmemAllocationGranularity_flags) -> driver::CUresult;
+    set_access = cuMemSetAccess: fn(driver::CUdeviceptr, driver::size_t, *const driver::CUmemAccessDesc, driver::size_t) -> driver::CUresult;
+    get_access = cuMemGetAccess: fn(*mut c_ulonglong, *const driver::CUmemLocation, driver::CUdeviceptr) -> driver::CUresult;
+    reserve = cuMemAddressReserve: fn(*mut driver::CUdeviceptr, driver::size_t, driver::size_t, driver::CUdeviceptr, c_ulonglong) -> driver::CUresult;
+    free_reservation = cuMemAddressFree: fn(driver::CUdeviceptr, driver::size_t) -> driver::CUresult;
+    map = cuMemMap: fn(driver::CUdeviceptr, driver::size_t, driver::size_t, driver::CUmemGenericAllocationHandle, c_ulonglong) -> driver::CUresult;
+    unmap = cuMemUnmap: fn(driver::CUdeviceptr, driver::size_t) -> driver::CUresult;
+    pool_create = cuMemPoolCreate: fn(*mut driver::CUmemoryPool, *const driver::CUmemPoolProps) -> driver::CUresult;
+    pool_set_access = cuMemPoolSetAccess: fn(driver::CUmemoryPool, *const driver::CUmemAccessDesc, driver::size_t) -> driver::CUresult;
+    pool_get_access = cuMemPoolGetAccess: fn(*mut driver::CUmemAccess_flags, driver::CUmemoryPool, *mut driver::CUmemLocation) -> driver::CUresult;
+    default_pool = cuMemGetDefaultMemPool: fn(*mut driver::CUmemoryPool, *mut driver::CUmemLocation, driver::CUmemAllocationType) -> driver::CUresult;
+    get_pool = cuMemGetMemPool: fn(*mut driver::CUmemoryPool, *mut driver::CUmemLocation, driver::CUmemAllocationType) -> driver::CUresult;
+    set_pool = cuMemSetMemPool: fn(*mut driver::CUmemLocation, driver::CUmemAllocationType, driver::CUmemoryPool) -> driver::CUresult;
+    device_default_pool = cuDeviceGetDefaultMemPool: fn(*mut driver::CUmemoryPool, driver::CUdevice) -> driver::CUresult;
+    device_pool = cuDeviceGetMemPool: fn(*mut driver::CUmemoryPool, driver::CUdevice) -> driver::CUresult;
+    device_set_pool = cuDeviceSetMemPool: fn(driver::CUdevice, driver::CUmemoryPool) -> driver::CUresult;
+    advise = cuMemAdvise_v2: fn(driver::CUdeviceptr, driver::size_t, driver::CUmem_advise, driver::CUmemLocation) -> driver::CUresult;
+    prefetch = cuMemPrefetchAsync_v2: fn(driver::CUdeviceptr, driver::size_t, driver::CUmemLocation, c_uint, driver::CUstream) -> driver::CUresult;
+    pointer_attribute = cuPointerGetAttribute: fn(*mut c_void, driver::CUpointer_attribute, driver::CUdeviceptr) -> driver::CUresult;
+    pointer_attributes = cuPointerGetAttributes: fn(c_uint, *mut driver::CUpointer_attribute, *mut *mut c_void, driver::CUdeviceptr) -> driver::CUresult;
+    kernel_attribute = cuKernelGetAttribute: fn(*mut c_int, driver::CUfunction_attribute, driver::CUkernel, driver::CUdevice) -> driver::CUresult;
+    kernel_set_attribute = cuKernelSetAttribute: fn(driver::CUfunction_attribute, c_int, driver::CUkernel, driver::CUdevice) -> driver::CUresult;
+    kernel_set_cache_config = cuKernelSetCacheConfig: fn(driver::CUkernel, driver::CUfunc_cache, driver::CUdevice) -> driver::CUresult;
+    proc_address = cuGetProcAddress_v2: fn(*const c_char, *mut *mut c_void, c_int, driver::cuuint64_t, *mut driver::CUdriverProcAddressQueryResult) -> driver::CUresult;
+    host_allocate = cuMemHostAlloc: fn(*mut *mut c_void, driver::size_t, c_uint) -> driver::CUresult;
+    host_device_pointer = cuMemHostGetDevicePointer_v2: fn(*mut driver::CUdeviceptr, *mut c_void, c_uint) -> driver::CUresult;
+    host_free = cuMemFreeHost: fn(*mut c_void) -> driver::CUresult;
+    event_create = cuEventCreate: fn(*mut driver::CUevent, c_uint) -> driver::CUresult;
+    event_record = cuEventRecord: fn(driver::CUevent, driver::CUstream) -> driver::CUresult;
+    event_query = cuEventQuery: fn(driver::CUevent) -> driver::CUresult;
+    event_destroy = cuEventDestroy_v2: fn(driver::CUevent) -> driver::CUresult;
+    stream_wait_event = cuStreamWaitEvent: fn(driver::CUstream, driver::CUevent, c_uint) -> driver::CUresult;
+    stream_synchronize = cuStreamSynchronize: fn(driver::CUstream) -> driver::CUresult;
+    stream_destroy = cuStreamDestroy_v2: fn(driver::CUstream) -> driver::CUresult;
+    stream_wait_value = cuStreamWaitValue32_v2: fn(driver::CUstream, driver::CUdeviceptr, driver::cuuint32_t, c_uint) -> driver::CUresult;
+    stream_write_value = cuStreamWriteValue32_v2: fn(driver::CUstream, driver::CUdeviceptr, driver::cuuint32_t, c_uint) -> driver::CUresult;
+    stream_is_capturing = cuStreamIsCapturing: fn(driver::CUstream, *mut driver::CUstreamCaptureStatus) -> driver::CUresult;
+    stream_capture_info = cuStreamGetCaptureInfo_v3: fn(driver::CUstream, *mut driver::CUstreamCaptureStatus, *mut driver::cuuint64_t, *mut driver::CUgraph, *mut *const driver::CUgraphNode, *mut *const driver::CUgraphEdgeData, *mut driver::size_t) -> driver::CUresult;
+    user_object_create = cuUserObjectCreate: fn(*mut driver::CUuserObject, *mut c_void, driver::CUhostFn, c_uint, c_uint) -> driver::CUresult;
+    user_object_release = cuUserObjectRelease: fn(driver::CUuserObject, c_uint) -> driver::CUresult;
+    graph_retain_user_object = cuGraphRetainUserObject: fn(driver::CUgraph, driver::CUuserObject, c_uint, c_uint) -> driver::CUresult;
+    copy_async = cuMemcpyAsync: fn(driver::CUdeviceptr, driver::CUdeviceptr, driver::size_t, driver::CUstream) -> driver::CUresult;
+    copy_to_device = cuMemcpyHtoD_v2: fn(driver::CUdeviceptr, *const c_void, driver::size_t) -> driver::CUresult;
+    set_32 = cuMemsetD32Async: fn(driver::CUdeviceptr, c_uint, driver::size_t, driver::CUstream) -> driver::CUresult;
+    set_16 = cuMemsetD16Async: fn(driver::CUdeviceptr, c_ushort, driver::size_t, driver::CUstream) -> driver::CUresult;
+    set_8 = cuMemsetD8Async: fn(driver::CUdeviceptr, c_uchar, driver::size_t, driver::CUstream) -> driver::CUresult;
+    module_load = cuModuleLoadData: fn(*mut driver::CUmodule, *const c_void) -> driver::CUresult;
+    module_function = cuModuleGetFunction: fn(*mut driver::CUfunction, driver::CUmodule, *const c_char) -> driver::CUresult;
+    launch = cuLaunchKernel: fn(driver::CUfunction, c_uint, c_uint, c_uint, c_uint, c_uint, c_uint, c_uint, driver::CUstream, *mut *mut c_void, *mut *mut c_void) -> driver::CUresult;
 });
 
 real_functions!(Runtime {
-    device_properties = cudaGetDeviceProperties: fn(*mut cudaDeviceProp, c_int) -> cudaError_t;
-    malloc = cudaMalloc: fn(*mut *mut c_void, size_t) -> cudaError_t;
-    malloc_pitch = cudaMallocPitch: fn(*mut *mut c_void, *mut size_t, size_t, size_t) -> cudaError_t;
-    malloc_3d = cudaMalloc3D: fn(*mut cudaPitchedPtr, cudaExtent) -> cudaError_t;
-    malloc_managed = cudaMallocManaged: fn(*mut *mut c_void, size_t, c_uint) -> cudaError_t;
-    malloc_async = cudaMallocAsync: fn(*mut *mut c_void, size_t, cudaStream_t) -> cudaError_t;
-    malloc_from_pool = cudaMallocFromPoolAsync: fn(*mut *mut c_void, size_t, CUmemoryPool, cudaStream_t) -> cudaError_t;
-    free = cudaFree: fn(*mut c_void) -> cudaError_t;
-    free_async = cudaFreeAsync: fn(*mut c_void, cudaStream_t) -> cudaError_t;
-    memcpy = cudaMemcpy: fn(*mut c_void, *const c_void, size_t, cudaMemcpyKind) -> cudaError_t;
-    memcpy_async = cudaMemcpyAsync: fn(*mut c_void, *const c_void, size_t, cudaMemcpyKind, cudaStream_t) -> cudaError_t;
-    pointer_attributes = cudaPointerGetAttributes: fn(*mut cudaPointerAttributes, *const c_void) -> cudaError_t;
-    device_default_pool = cudaDeviceGetDefaultMemPool: fn(*mut CUmemoryPool, c_int) -> cudaError_t;
-    device_pool = cudaDeviceGetMemPool: fn(*mut CUmemoryPool, c_int) -> cudaError_t;
-    device_set_pool = cudaDeviceSetMemPool: fn(c_int, CUmemoryPool) -> cudaError_t;
-    driver_entry_point = cudaGetDriverEntryPoint: fn(*const c_char, *mut *mut c_void, c_ulonglong, *mut cudaDriverEntryPointQueryResult) -> cudaError_t;
-    driver_entry_point_by_version = cudaGetDriverEntryPointByVersion: fn(*const c_char, *mut *mut c_void, c_uint, c_ulonglong, *mut cudaDriverEntryPointQueryResult) -> cudaError_t;
-    graph_add_allocation = cudaGraphAddMemAllocNode: fn(*mut cudaGraphNode_t, cudaGraph_t, *const cudaGraphNode_t, size_t, *mut cudaMemAllocNodeParams) -> cudaError_t;
+    device_properties = cudaGetDeviceProperties: fn(*mut runtime::cudaDeviceProp, c_int) -> runtime::cudaError_t;
+    malloc = cudaMalloc: fn(*mut *mut c_void, driver::size_t) -> runtime::cudaError_t;
+    malloc_pitch = cudaMallocPitch: fn(*mut *mut c_void, *mut driver::size_t, driver::size_t, driver::size_t) -> runtime::cudaError_t;
+    malloc_3d = cudaMalloc3D: fn(*mut runtime::cudaPitchedPtr, runtime::cudaExtent) -> runtime::cudaError_t;
+    malloc_managed = cudaMallocManaged: fn(*mut *mut c_void, driver::size_t, c_uint) -> runtime::cudaError_t;
+    malloc_async = cudaMallocAsync: fn(*mut *mut c_void, driver::size_t, runtime::cudaStream_t) -> runtime::cudaError_t;
+    malloc_from_pool = cudaMallocFromPoolAsync: fn(*mut *mut c_void, driver::size_t, driver::CUmemoryPool, runtime::cudaStream_t) -> runtime::cudaError_t;
+    free = cudaFree: fn(*mut c_void) -> runtime::cudaError_t;
+    free_async = cudaFreeAsync: fn(*mut c_void, runtime::cudaStream_t) -> runtime::cudaError_t;
+    memcpy = cudaMemcpy: fn(*mut c_void, *const c_void, driver::size_t, runtime::cudaMemcpyKind) -> runtime::cudaError_t;
+    memcpy_async = cudaMemcpyAsync: fn(*mut c_void, *const c_void, driver::size_t, runtime::cudaMemcpyKind, runtime::cudaStream_t) -> runtime::cudaError_t;
+    pointer_attributes = cudaPointerGetAttributes: fn(*mut runtime::cudaPointerAttributes, *const c_void) -> runtime::cudaError_t;
+    device_default_pool = cudaDeviceGetDefaultMemPool: fn(*mut driver::CUmemoryPool, c_int) -> runtime::cudaError_t;
+    device_pool = cudaDeviceGetMemPool: fn(*mut driver::CUmemoryPool, c_int) -> runtime::cudaError_t;
+    device_set_pool = cudaDeviceSetMemPool: fn(c_int, driver::CUmemoryPool) -> runtime::cudaError_t;
+    driver_entry_point = cudaGetDriverEntryPoint: fn(*const c_char, *mut *mut c_void, c_ulonglong, *mut runtime::cudaDriverEntryPointQueryResult) -> runtime::cudaError_t;
+    driver_entry_point_by_version = cudaGetDriverEntryPointByVersion: fn(*const c_char, *mut *mut c_void, c_uint, c_ulonglong, *mut runtime::cudaDriverEntryPointQueryResult) -> runtime::cudaError_t;
+    graph_add_allocation = cudaGraphAddMemAllocNode: fn(*mut runtime::cudaGraphNode_t, runtime::cudaGraph_t, *const runtime::cudaGraphNode_t, driver::size_t, *mut runtime::cudaMemAllocNodeParams) -> runtime::cudaError_t;
 });

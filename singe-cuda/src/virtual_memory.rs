@@ -10,7 +10,7 @@ use std::{
 
 use bitflags::bitflags;
 use singe_core::report_cleanup_failure;
-use singe_cuda_sys::driver as sys;
+use singe_cuda_sys::driver;
 
 use crate::{
     context::Context,
@@ -26,23 +26,23 @@ bitflags! {
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
     pub struct AllocationHandleTypes: u32 {
         /// Allows a file descriptor to represent the allocation for IPC.
-        const POSIX_FILE_DESCRIPTOR = sys::CUmemAllocationHandleType::CU_MEM_HANDLE_TYPE_POSIX_FILE_DESCRIPTOR.0;
+        const POSIX_FILE_DESCRIPTOR = driver::CUmemAllocationHandleType::CU_MEM_HANDLE_TYPE_POSIX_FILE_DESCRIPTOR.0;
         /// Allows a Win32 NT handle to represent the allocation for IPC.
-        const WIN32 = sys::CUmemAllocationHandleType::CU_MEM_HANDLE_TYPE_WIN32.0;
+        const WIN32 = driver::CUmemAllocationHandleType::CU_MEM_HANDLE_TYPE_WIN32.0;
         /// Allows a Win32 KMT handle to represent the allocation for IPC.
-        const WIN32_KMT = sys::CUmemAllocationHandleType::CU_MEM_HANDLE_TYPE_WIN32_KMT.0;
+        const WIN32_KMT = driver::CUmemAllocationHandleType::CU_MEM_HANDLE_TYPE_WIN32_KMT.0;
         /// Allows a fabric handle to represent the allocation for IPC.
-        const FABRIC = sys::CUmemAllocationHandleType::CU_MEM_HANDLE_TYPE_FABRIC.0;
+        const FABRIC = driver::CUmemAllocationHandleType::CU_MEM_HANDLE_TYPE_FABRIC.0;
     }
     /// Usage restrictions of a physical allocation.
     #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
     pub struct AllocationUsage: u16 {
         /// Allocation will be used as a tile pool.
-        const TILE_POOL = usage_bits(sys::CU_MEM_CREATE_USAGE_TILE_POOL);
+        const TILE_POOL = usage_bits(driver::CU_MEM_CREATE_USAGE_TILE_POOL);
         /// Allocation will be used for hardware decompression.
-        const HARDWARE_DECOMPRESSION = usage_bits(sys::CU_MEM_CREATE_USAGE_HW_DECOMPRESS);
+        const HARDWARE_DECOMPRESSION = usage_bits(driver::CU_MEM_CREATE_USAGE_HW_DECOMPRESS);
         /// Permits PCIe GPUDirect RDMA access; valid only when RDMA capability is set.
-        const GPU_DIRECT_RDMA_OVER_PCIE = usage_bits(sys::CU_MEM_CREATE_USAGE_GPU_DIRECT_RDMA_OVER_PCIE);
+        const GPU_DIRECT_RDMA_OVER_PCIE = usage_bits(driver::CU_MEM_CREATE_USAGE_GPU_DIRECT_RDMA_OVER_PCIE);
     }
 }
 
@@ -74,7 +74,7 @@ impl AllocationOptions {
         }
     }
 
-    fn raw(self) -> Result<sys::CUmemAllocationProp> {
+    fn raw(self) -> Result<driver::CUmemAllocationProp> {
         if self
             .usage
             .contains(AllocationUsage::GPU_DIRECT_RDMA_OVER_PCIE)
@@ -82,11 +82,11 @@ impl AllocationOptions {
         {
             return Err(Error::out_of_range("allocation usage"));
         }
-        Ok(sys::CUmemAllocationProp {
-            type_: sys::CUmemAllocationType::CU_MEM_ALLOCATION_TYPE_PINNED,
-            requestedHandleTypes: sys::CUmemAllocationHandleType(self.handle_types.bits()),
+        Ok(driver::CUmemAllocationProp {
+            type_: driver::CUmemAllocationType::CU_MEM_ALLOCATION_TYPE_PINNED,
+            requestedHandleTypes: driver::CUmemAllocationHandleType(self.handle_types.bits()),
             location: self.location.into(),
-            allocFlags: sys::CUmemAllocationProp_st__bindgen_ty_1 {
+            allocFlags: driver::CUmemAllocationProp_st__bindgen_ty_1 {
                 compressionType: u8::from(self.compressible),
                 gpuDirectRDMACapable: u8::from(self.gpu_direct_rdma_capable),
                 usage: self.usage.bits(),
@@ -104,13 +104,13 @@ impl AllocationOptions {
     pub fn granularity(self, recommended: bool) -> Result<usize> {
         let mut size = 0;
         let flag = if recommended {
-            sys::CUmemAllocationGranularity_flags::CU_MEM_ALLOC_GRANULARITY_RECOMMENDED
+            driver::CUmemAllocationGranularity_flags::CU_MEM_ALLOC_GRANULARITY_RECOMMENDED
         } else {
-            sys::CUmemAllocationGranularity_flags::CU_MEM_ALLOC_GRANULARITY_MINIMUM
+            driver::CUmemAllocationGranularity_flags::CU_MEM_ALLOC_GRANULARITY_MINIMUM
         };
         // SAFETY: `size` is a local output, and the properties are a temporary that lives through the call.
         unsafe {
-            try_ffi!(sys::cuMemGetAllocationGranularity(
+            try_ffi!(driver::cuMemGetAllocationGranularity(
                 &raw mut size,
                 &self.raw()?,
                 flag
@@ -126,7 +126,7 @@ impl AllocationOptions {
 #[derive(Debug)]
 pub struct RawAllocation {
     /// Native allocation reference.
-    pub handle: sys::CUmemGenericAllocationHandle,
+    pub handle: driver::CUmemGenericAllocationHandle,
     /// Allocation size in bytes.
     pub size: usize,
     /// Context the allocation belongs to.
@@ -149,7 +149,7 @@ pub struct RawAddressReservation {
 /// A physical allocation without a device or host mapping.
 #[derive(Debug)]
 pub struct Allocation {
-    handle: sys::CUmemGenericAllocationHandle,
+    handle: driver::CUmemGenericAllocationHandle,
     size: usize,
     context: Arc<Context>,
 }
@@ -179,7 +179,7 @@ impl Allocation {
         let native_size = to_c_ulong(size, "allocation size")?;
         // SAFETY: `handle` is a local output, the properties are a temporary that lives through the call, and `context` is bound.
         unsafe {
-            try_ffi!(sys::cuMemCreate(
+            try_ffi!(driver::cuMemCreate(
                 &raw mut handle,
                 native_size,
                 &options.raw()?,
@@ -195,7 +195,7 @@ impl Allocation {
 
     /// Returns the borrowed native physical-allocation handle without retaining another native reference.
     #[must_use]
-    pub fn as_raw(&self) -> sys::CUmemGenericAllocationHandle {
+    pub fn as_raw(&self) -> driver::CUmemGenericAllocationHandle {
         self.handle
     }
 
@@ -262,10 +262,10 @@ impl Allocation {
         let mut fd = -1;
         // SAFETY: `fd` is a local `c_int`, the type CUDA writes for a POSIX file descriptor handle, and `self` owns the live allocation.
         unsafe {
-            try_ffi!(sys::cuMemExportToShareableHandle(
+            try_ffi!(driver::cuMemExportToShareableHandle(
                 (&raw mut fd).cast(),
                 self.handle,
-                sys::CUmemAllocationHandleType::CU_MEM_HANDLE_TYPE_POSIX_FILE_DESCRIPTOR,
+                driver::CUmemAllocationHandleType::CU_MEM_HANDLE_TYPE_POSIX_FILE_DESCRIPTOR,
                 0
             ))?;
         }
@@ -300,10 +300,10 @@ impl Allocation {
         let mut handle = 0;
         // SAFETY: CUDA reads the descriptor value from the pointer-sized handle, `handle` is a local output, and the caller guarantees the descriptor names an allocation of `size` bytes accessible in `context`.
         unsafe {
-            try_ffi!(sys::cuMemImportFromShareableHandle(
+            try_ffi!(driver::cuMemImportFromShareableHandle(
                 &raw mut handle,
                 os_handle,
-                sys::CUmemAllocationHandleType::CU_MEM_HANDLE_TYPE_POSIX_FILE_DESCRIPTOR
+                driver::CUmemAllocationHandleType::CU_MEM_HANDLE_TYPE_POSIX_FILE_DESCRIPTOR
             ))?;
             Self::from_raw(RawAllocation {
                 handle,
@@ -321,7 +321,7 @@ impl Drop for Allocation {
         let result = self
             .context
             .bind()
-            .and_then(|()| unsafe { try_ffi!(sys::cuMemRelease(self.handle)) });
+            .and_then(|()| unsafe { try_ffi!(driver::cuMemRelease(self.handle)) });
 
         if let Err(error) = result {
             report_cleanup_failure("release", "cuda memory allocation handle", &error);
@@ -332,7 +332,7 @@ impl Drop for Allocation {
 /// A reserved virtual address range, without backing memory.
 #[derive(Debug)]
 pub struct AddressReservation {
-    address: sys::CUdeviceptr,
+    address: driver::CUdeviceptr,
     size: usize,
     context: Arc<Context>,
 }
@@ -359,7 +359,7 @@ impl AddressReservation {
         let native_alignment = to_c_ulong(alignment, "reservation alignment")?;
         // SAFETY: `address` is a local output, and `context` is bound.
         unsafe {
-            try_ffi!(sys::cuMemAddressReserve(
+            try_ffi!(driver::cuMemAddressReserve(
                 &raw mut address,
                 native_size,
                 native_alignment,
@@ -392,7 +392,7 @@ impl AddressReservation {
             return Err(Error::null_pointer("address"));
         }
         Ok(Self {
-            address: raw.address.as_ptr().addr() as sys::CUdeviceptr,
+            address: raw.address.as_ptr().addr() as driver::CUdeviceptr,
             size: raw.size,
             context: raw.context,
         })
@@ -452,7 +452,7 @@ impl AddressReservation {
         let native_offset = to_c_ulong(offset, "mapping offset")?;
         // SAFETY: `self` owns the reserved range and `allocation` the physical memory, both in the bound context, and the mapped span lies inside the allocation, as checked above.
         unsafe {
-            try_ffi!(sys::cuMemMap(
+            try_ffi!(driver::cuMemMap(
                 self.address,
                 native_size,
                 native_offset,
@@ -471,7 +471,7 @@ impl Drop for AddressReservation {
     fn drop(&mut self) {
         // SAFETY: this wrapper owns the reserved range, and a mapping that used it consumed and unmapped it first.
         let result = self.context.bind().and_then(|()| unsafe {
-            try_ffi!(sys::cuMemAddressFree(self.address, self.size as _))
+            try_ffi!(driver::cuMemAddressFree(self.address, self.size as _))
         });
 
         if let Err(error) = result {
@@ -522,13 +522,13 @@ impl Mapping {
         let raw = access
             .iter()
             .copied()
-            .map(sys::CUmemAccessDesc::from)
+            .map(driver::CUmemAccessDesc::from)
             .collect::<Vec<_>>();
         let native_size = to_c_ulong(self.reservation.size, "mapping size")?;
         let count = to_c_ulong(raw.len(), "access descriptor count")?;
         // SAFETY: `self` owns the whole mapped range, `raw` holds `count` descriptors for the call, and the caller excludes concurrent access to the mapping.
         unsafe {
-            try_ffi!(sys::cuMemSetAccess(
+            try_ffi!(driver::cuMemSetAccess(
                 self.reservation.address,
                 native_size,
                 raw.as_ptr(),
@@ -546,7 +546,7 @@ impl Mapping {
         let mut flags = 0;
         // SAFETY: `flags` is a local output, the location is a temporary that lives through the call, and `self` owns the mapped address.
         unsafe {
-            try_ffi!(sys::cuMemGetAccess(
+            try_ffi!(driver::cuMemGetAccess(
                 &raw mut flags,
                 &location.into(),
                 self.reservation.address
@@ -565,7 +565,7 @@ impl Drop for Mapping {
     fn drop(&mut self) {
         // SAFETY: this wrapper owns the mapping, and the caller of `set_access` keeps queued uses from outliving it.
         let result = self.reservation.context.bind().and_then(|()| unsafe {
-            try_ffi!(sys::cuMemUnmap(
+            try_ffi!(driver::cuMemUnmap(
                 self.reservation.address,
                 self.reservation.size as _
             ))

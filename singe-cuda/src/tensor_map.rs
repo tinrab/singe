@@ -1,6 +1,6 @@
 //! Transferable TMA descriptors and independently retained backing allocations.
 
-use singe_cuda_sys::driver as sys;
+use singe_cuda_sys::driver;
 
 use crate::{
     context::Context,
@@ -14,7 +14,7 @@ use crate::{
 
 driver_enum! {
     /// Tensor map data type
-    pub enum TensorMapDataType: sys::CUtensorMapDataType {
+    pub enum TensorMapDataType: driver::CUtensorMapDataType {
         /// Unsigned 8-bit integer elements.
         U8 = CU_TENSOR_MAP_DATA_TYPE_UINT8,
         /// Unsigned 16-bit integer elements.
@@ -53,7 +53,7 @@ driver_enum! {
 driver_enum! {
     /// Tensor map interleave layout type
     #[derive(Default)]
-    pub enum Interleave: sys::CUtensorMapInterleave {
+    pub enum Interleave: driver::CUtensorMapInterleave {
         /// No channel interleaving.
         #[default]
         None = CU_TENSOR_MAP_INTERLEAVE_NONE,
@@ -67,7 +67,7 @@ driver_enum! {
 driver_enum! {
     /// Tensor map swizzling mode of shared memory banks
     #[derive(Default)]
-    pub enum Swizzle: sys::CUtensorMapSwizzle {
+    pub enum Swizzle: driver::CUtensorMapSwizzle {
         /// No shared-memory swizzling.
         #[default]
         None = CU_TENSOR_MAP_SWIZZLE_NONE,
@@ -89,7 +89,7 @@ driver_enum! {
 driver_enum! {
     /// Tensor map L2 promotion type
     #[derive(Default)]
-    pub enum L2Promotion: sys::CUtensorMapL2promotion {
+    pub enum L2Promotion: driver::CUtensorMapL2promotion {
         /// No L2 fetch-size promotion.
         #[default]
         None = CU_TENSOR_MAP_L2_PROMOTION_NONE,
@@ -105,7 +105,7 @@ driver_enum! {
 driver_enum! {
     /// Tensor map out-of-bounds fill type
     #[derive(Default)]
-    pub enum OutOfBoundsFill: sys::CUtensorMapFloatOOBfill {
+    pub enum OutOfBoundsFill: driver::CUtensorMapFloatOOBfill {
         /// Fills out-of-bounds elements with zero.
         #[default]
         Zero = CU_TENSOR_MAP_FLOAT_OOB_FILL_NONE,
@@ -118,7 +118,7 @@ driver_enum! {
 driver_enum! {
     /// Tensor-map image-to-column loading width.
     #[derive(Default)]
-    pub enum Im2colWideMode: sys::CUtensorMapIm2ColWideMode {
+    pub enum Im2colWideMode: driver::CUtensorMapIm2ColWideMode {
         /// Loads along the W dimension using the element count in `pixelsPerColumn`.
         #[default]
         Width = CU_TENSOR_MAP_IM2COL_WIDE_MODE_W,
@@ -130,7 +130,7 @@ driver_enum! {
 driver_enum! {
     /// Tensor map swizzling mode of shared memory banks
     #[derive(Default)]
-    pub enum Im2colWideSwizzle: sys::CUtensorMapSwizzle {
+    pub enum Im2colWideSwizzle: driver::CUtensorMapSwizzle {
         /// Swizzles 16-byte chunks within a 64-byte span.
         #[default]
         Bytes64 = CU_TENSOR_MAP_SWIZZLE_64B,
@@ -297,7 +297,7 @@ pub struct Im2colWideBox {
 /// This value owns no backing memory and makes no initialization or access claim.
 #[derive(Debug, Clone, Copy)]
 #[repr(transparent)]
-pub struct TensorMapDescriptor(sys::CUtensorMap);
+pub struct TensorMapDescriptor(driver::CUtensorMap);
 
 // SAFETY: the descriptor is a transparent 128-byte-aligned array of sixteen `u64` words, with no padding, host pointers, or Rust ownership.
 unsafe impl DeviceRepr for TensorMapDescriptor {}
@@ -308,13 +308,13 @@ unsafe impl NoUninitDeviceRepr for TensorMapDescriptor {}
 impl TensorMapDescriptor {
     /// Borrows the native descriptor bytes without retaining backing memory.
     #[must_use]
-    pub fn as_raw(&self) -> &sys::CUtensorMap {
+    pub fn as_raw(&self) -> &driver::CUtensorMap {
         &self.0
     }
 
     /// Returns the native descriptor bytes by value without retaining backing memory.
     #[must_use]
-    pub fn into_raw(self) -> sys::CUtensorMap {
+    pub fn into_raw(self) -> driver::CUtensorMap {
         self.0
     }
 
@@ -324,7 +324,7 @@ impl TensorMapDescriptor {
     ///
     /// The value must be a successfully encoded CUDA tensor map with initialized descriptor bytes.
     #[must_use]
-    pub unsafe fn from_raw(raw: sys::CUtensorMap) -> Self {
+    pub unsafe fn from_raw(raw: driver::CUtensorMap) -> Self {
         Self(raw)
     }
 
@@ -364,10 +364,10 @@ impl TensorMapDescriptor {
         }
 
         context.bind()?;
-        let mut raw = sys::CUtensorMap::default();
+        let mut raw = driver::CUtensorMap::default();
         // SAFETY: `validate` checked that the layout slices and `box_dimensions` hold `rank` entries, `raw` is a local output, and the caller guarantees the address meets CUDA's restrictions.
         unsafe {
-            try_ffi!(sys::cuTensorMapEncodeTiled(
+            try_ffi!(driver::cuTensorMapEncodeTiled(
                 &raw mut raw,
                 layout.data_type.into(),
                 rank,
@@ -421,10 +421,10 @@ impl TensorMapDescriptor {
         }
 
         context.bind()?;
-        let mut raw = sys::CUtensorMap::default();
+        let mut raw = driver::CUtensorMap::default();
         // SAFETY: the layout slices hold `rank` entries and both corners `rank - 2`, as checked above, `raw` is a local output, and the caller guarantees the address meets CUDA's restrictions.
         unsafe {
-            try_ffi!(sys::cuTensorMapEncodeIm2col(
+            try_ffi!(driver::cuTensorMapEncodeIm2col(
                 &raw mut raw,
                 layout.data_type.into(),
                 rank,
@@ -464,10 +464,10 @@ impl TensorMapDescriptor {
     ) -> Result<Self> {
         let rank = layout.validate(3)?;
         context.bind()?;
-        let mut raw = sys::CUtensorMap::default();
+        let mut raw = driver::CUtensorMap::default();
         // SAFETY: `validate` checked that the layout slices hold `rank` entries, `raw` is a local output, and the caller guarantees the address meets CUDA's restrictions.
         unsafe {
-            try_ffi!(sys::cuTensorMapEncodeIm2colWide(
+            try_ffi!(driver::cuTensorMapEncodeIm2colWide(
                 &raw mut raw,
                 layout.data_type.into(),
                 rank,
@@ -503,7 +503,7 @@ impl TensorMapDescriptor {
         context.bind()?;
         // SAFETY: `self.0` is an encoded descriptor borrowed exclusively, and the caller guarantees the new address satisfies its encoded layout.
         unsafe {
-            try_ffi!(sys::cuTensorMapReplaceAddress(
+            try_ffi!(driver::cuTensorMapReplaceAddress(
                 &raw mut self.0,
                 address.as_raw().cast()
             ))

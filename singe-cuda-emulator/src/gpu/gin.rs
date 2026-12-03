@@ -8,8 +8,8 @@ use std::{
     time::Duration,
 };
 
-use singe_cuda_sys::driver::{CUresult, CUstream, CUstream_flags};
-use singe_nccl_sys::ncclResult_t;
+use singe_cuda_sys::driver;
+use singe_nccl_sys as sys;
 use singe_ptx::emulator::ExecutionError;
 
 use crate::{
@@ -49,7 +49,7 @@ struct Channel {
 #[derive(Default)]
 pub(crate) struct Proxy {
     blocks: Mutex<Vec<Block>>,
-    channel: OnceLock<Result<Channel, CUresult>>,
+    channel: OnceLock<Result<Channel, driver::CUresult>>,
 }
 
 impl Gpu {
@@ -62,13 +62,13 @@ impl Gpu {
             .get_or_init(|| {
                 let device = &self.devices[0];
                 let channel = self.with_context(device.context, || {
-                    let mut stream: CUstream = ptr::null_mut();
+                    let mut stream: driver::CUstream = ptr::null_mut();
                     // SAFETY: `stream` is a local output slot; the green context is device 0's own.
                     check(unsafe {
                         (self.driver.green_stream_create)(
                             &raw mut stream,
                             handle(device.green),
-                            CUstream_flags::CU_STREAM_NON_BLOCKING.0,
+                            driver::CUstream_flags::CU_STREAM_NON_BLOCKING.0,
                             0,
                         )
                     })?;
@@ -83,7 +83,7 @@ impl Gpu {
                 thread::Builder::new()
                     .name("singe-nccl-gin-proxy".into())
                     .spawn(move || serve(channel, context))
-                    .map_err(|_| CUresult::CUDA_ERROR_OPERATING_SYSTEM)?;
+                    .map_err(|_| driver::CUresult::CUDA_ERROR_OPERATING_SYSTEM)?;
                 Ok(channel)
             })
             .as_ref()
@@ -99,7 +99,7 @@ impl Gpu {
         clique: usize,
         rank: usize,
         owner: u64,
-    ) -> Result<Placement, ncclResult_t> {
+    ) -> Result<Placement, sys::ncclResult_t> {
         self.start_proxy().map_err(cuda)?;
         let bytes = usize::try_from(layout.bytes()).map_err(invalid)?;
         let context = self.device(device).map_err(cuda)?.context;
@@ -241,7 +241,7 @@ unsafe fn write_volatile(host: usize, bytes: &[u8]) {
     atomic::fence(Ordering::SeqCst);
 }
 
-fn failed(call: &'static str) -> impl FnOnce(CUresult) -> ExecutionError {
+fn failed(call: &'static str) -> impl FnOnce(driver::CUresult) -> ExecutionError {
     move |status| {
         ExecutionError::Invalid(format!("`{call}` failed with {status:?} in the gin proxy"))
     }

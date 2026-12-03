@@ -1,6 +1,6 @@
 use std::{ptr, slice, task::Poll};
 
-use singe_cuda_sys::driver::{CUresult, CUstream};
+use singe_cuda_sys::driver;
 
 use crate::machine::{Machine, Status, size, submit_status};
 
@@ -13,7 +13,7 @@ pub(crate) enum Side {
 
 impl Machine {
     /// Allocates `bytes` of zeroed memory on `device` and returns its address, or zero for an empty allocation.
-    pub(crate) fn allocate(&self, device: usize, bytes: u64) -> Result<u64, CUresult> {
+    pub(crate) fn allocate(&self, device: usize, bytes: u64) -> Result<u64, driver::CUresult> {
         if bytes == 0 {
             return Ok(0);
         }
@@ -21,7 +21,7 @@ impl Machine {
         let len = size(bytes)?;
         let address = self
             .host(move |memory| memory.allocate(device, len, 256))
-            .map_err(|_| CUresult::CUDA_ERROR_OUT_OF_MEMORY)?;
+            .map_err(|_| driver::CUresult::CUDA_ERROR_OUT_OF_MEMORY)?;
         self.state().allocations.insert(address, (device, bytes));
         Ok(address)
     }
@@ -37,7 +37,7 @@ impl Machine {
             .allocations
             .get(&address)
             .copied()
-            .ok_or(CUresult::CUDA_ERROR_INVALID_VALUE)?;
+            .ok_or(driver::CUresult::CUDA_ERROR_INVALID_VALUE)?;
         self.synchronize_device(device)?;
         self.host(move |memory| memory.free(address))?;
         self.state().allocations.remove(&address);
@@ -63,7 +63,7 @@ impl Machine {
         destination: (u64, Side),
         source: (u64, Side),
         count: u64,
-        stream: CUstream,
+        stream: driver::CUstream,
         device: usize,
     ) -> Status {
         if count == 0 {
@@ -106,7 +106,7 @@ impl Machine {
         address: u64,
         value: u8,
         count: u64,
-        stream: CUstream,
+        stream: driver::CUstream,
         device: usize,
     ) -> Status {
         if count == 0 {

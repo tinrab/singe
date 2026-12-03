@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
-use singe_cuda_sys::runtime::cudaStream_t;
-use singe_nccl_sys::ncclResult_t;
+use singe_cuda_sys::runtime;
+use singe_nccl_sys as sys;
 use singe_ptx::emulator::Topology;
 
 use crate::{
@@ -36,7 +36,7 @@ pub(crate) type SignalKey = (usize, usize, i32, i32);
 /// What the NCCL front end needs from the machine that runs it.
 pub(crate) trait Backend: Sync {
     /// Returns the device current on this thread as the runtime sees it, making device 0 current if none is.
-    fn current_device(&self) -> Result<usize, ncclResult_t>;
+    fn current_device(&self) -> Result<usize, sys::ncclResult_t>;
 
     fn device_count(&self) -> usize;
 
@@ -54,7 +54,7 @@ pub(crate) trait Backend: Sync {
     fn last_failure(&self) -> Option<String>;
 
     /// Issues the parts one rank runs on one stream, which finish together.
-    fn issue(&self, stream: cudaStream_t, device: usize, parts: Vec<Part>) -> Outcome;
+    fn issue(&self, stream: runtime::cudaStream_t, device: usize, parts: Vec<Part>) -> Outcome;
 
     /// Waits for every stream of `device`.
     fn synchronize(&self, device: usize) -> Outcome;
@@ -62,7 +62,7 @@ pub(crate) trait Backend: Sync {
     /// Queues an optional put, then a signal, on `stream`.
     fn put_signal(
         &self,
-        stream: cudaStream_t,
+        stream: runtime::cudaStream_t,
         device: usize,
         clique: Arc<Clique>,
         put: Option<Put>,
@@ -72,14 +72,14 @@ pub(crate) trait Backend: Sync {
     /// Queues a wait on `stream` until each signal has arrived as often as its count asks, then takes the counts.
     fn wait_signals(
         &self,
-        stream: cudaStream_t,
+        stream: runtime::cudaStream_t,
         device: usize,
         clique: Arc<Clique>,
         waits: Vec<(SignalKey, u64)>,
     ) -> Outcome;
 
     /// Allocates `bytes` of device memory on `device`.
-    fn allocate(&self, device: usize, bytes: u64) -> Result<u64, ncclResult_t>;
+    fn allocate(&self, device: usize, bytes: u64) -> Result<u64, sys::ncclResult_t>;
 
     fn free(&self, address: u64) -> Outcome;
 
@@ -90,12 +90,12 @@ pub(crate) trait Backend: Sync {
     fn granularity(&self) -> u64;
 
     /// Creates `size` bytes of physical memory on `device`, a multiple of the granularity.
-    fn allocate_physical(&self, device: usize, size: u64) -> Result<u64, ncclResult_t>;
+    fn allocate_physical(&self, device: usize, size: u64) -> Result<u64, sys::ncclResult_t>;
 
     fn release_physical(&self, physical: u64) -> Outcome;
 
     /// Reserves `size` bytes of address space aligned to `alignment`, with no memory mapped in it.
-    fn reserve(&self, size: u64, alignment: u64) -> Result<u64, ncclResult_t>;
+    fn reserve(&self, size: u64, alignment: u64) -> Result<u64, sys::ncclResult_t>;
 
     fn free_reservation(&self, address: u64, size: u64) -> Outcome;
 
@@ -105,7 +105,11 @@ pub(crate) trait Backend: Sync {
     fn unmap(&self, address: u64, size: u64) -> Outcome;
 
     /// Creates and maps a multicast object over `devices`, or returns `None` when the machine has no multicast.
-    fn multicast(&self, devices: &[usize], bytes: u64) -> Result<Option<Multicast>, ncclResult_t>;
+    fn multicast(
+        &self,
+        devices: &[usize],
+        bytes: u64,
+    ) -> Result<Option<Multicast>, sys::ncclResult_t>;
 
     /// Binds `size` bytes of `device`'s physical memory `physical`, from `physical_offset`, into `multicast` at `offset`.
     fn bind_multicast(
@@ -128,18 +132,18 @@ pub(crate) trait Backend: Sync {
         clique: usize,
         rank: usize,
         owner: u64,
-    ) -> Result<Placement, ncclResult_t>;
+    ) -> Result<Placement, sys::ncclResult_t>;
 
     /// Stops proxying the GIN state of the device communicator `owner` and frees it.
     fn uninstall_gin(&self, owner: u64) -> Outcome;
 }
 
 /// Returns the installed backend: the PTX emulator or the virtual GPUs.
-pub(crate) fn backend() -> Result<&'static dyn Backend, ncclResult_t> {
+pub(crate) fn backend() -> Result<&'static dyn Backend, sys::ncclResult_t> {
     if let Some(machine) = machine::installed() {
         return Ok(machine);
     }
 
-    let gpu = gpu::installed().ok_or(ncclResult_t::ncclSystemError)?;
+    let gpu = gpu::installed().ok_or(sys::ncclResult_t::ncclSystemError)?;
     Ok(gpu)
 }

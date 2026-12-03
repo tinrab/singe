@@ -6,14 +6,8 @@ use std::{
     sync::Arc,
 };
 
-use singe_cuda_sys::driver::size_t;
-use singe_nccl_sys::{
-    NCCL_API_MAGIC, NCCL_VERSION_CODE, NCCL_WIN_COLL_SYMMETRIC, ncclComm_t, ncclCommProperties_t,
-    ncclDevComm_t, ncclDevCommRequirements_t, ncclDevResourceRequirements_t, ncclGinBarrierHandle,
-    ncclGinConnectionType_t, ncclGinType_t, ncclLsaBarrierHandle, ncclMultimemHandle,
-    ncclMultimemHandle_t, ncclNetDeviceType, ncclResourceWindow_vidmem, ncclResult_t, ncclTeam_t,
-    ncclWindow_t, ncclWindow_vidmem,
-};
+use singe_cuda_sys::driver;
+use singe_nccl_sys as sys;
 
 use crate::{
     machine::store,
@@ -93,7 +87,11 @@ struct Team {
     lsa_rank: usize,
 }
 
-fn lsa_team(backend: &dyn Backend, clique: &Clique, rank: usize) -> Result<Team, ncclResult_t> {
+fn lsa_team(
+    backend: &dyn Backend,
+    clique: &Clique,
+    rank: usize,
+) -> Result<Team, sys::ncclResult_t> {
     let devices = clique.devices()?;
     let topology = backend.topology();
     let node = topology.node_of(devices[rank]);
@@ -103,7 +101,7 @@ fn lsa_team(backend: &dyn Backend, clique: &Clique, rank: usize) -> Result<Team,
     let lsa_rank = members
         .iter()
         .position(|member| *member == rank)
-        .ok_or(ncclResult_t::ncclInternalError)?;
+        .ok_or(sys::ncclResult_t::ncclInternalError)?;
     Ok(Team {
         node,
         devices: members.iter().map(|member| devices[*member]).collect(),
@@ -116,7 +114,7 @@ fn reciprocal(value: usize) -> u32 {
     (u32::MAX / value).wrapping_add(u32::from(value.is_power_of_two()))
 }
 
-fn allocate(device: usize, bytes: u64) -> Result<u64, ncclResult_t> {
+fn allocate(device: usize, bytes: u64) -> Result<u64, sys::ncclResult_t> {
     let backend = backend()?;
     let granularity = backend.granularity();
     let size = bytes.max(1).div_ceil(granularity) * granularity;
@@ -146,10 +144,10 @@ fn free(address: u64) -> Outcome {
     let backend = backend()?;
     let allocation = with_nccl(|nccl| {
         let Entry::Occupied(entry) = nccl.symmetric.allocations.entry(address) else {
-            return Err(ncclResult_t::ncclInvalidArgument);
+            return Err(sys::ncclResult_t::ncclInvalidArgument);
         };
         if entry.get().windows > 0 {
-            return Err(ncclResult_t::ncclInvalidUsage);
+            return Err(sys::ncclResult_t::ncclInvalidUsage);
         }
         Ok(entry.remove())
     })?;
@@ -162,8 +160,8 @@ fn free(address: u64) -> Outcome {
 #[cfg_attr(feature = "c-library", unsafe(export_name = "ncclMemAlloc"))]
 pub(crate) unsafe extern "C" fn memory_allocate(
     pointer: *mut *mut c_void,
-    bytes: size_t,
-) -> ncclResult_t {
+    bytes: driver::size_t,
+) -> sys::ncclResult_t {
     outcome(|| {
         let device = backend()?.current_device()?;
         let address = allocate(device, bytes)?;
@@ -174,7 +172,7 @@ pub(crate) unsafe extern "C" fn memory_allocate(
 }
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "ncclMemFree"))]
-pub(crate) unsafe extern "C" fn memory_free(pointer: *mut c_void) -> ncclResult_t {
+pub(crate) unsafe extern "C" fn memory_free(pointer: *mut c_void) -> sys::ncclResult_t {
     outcome(|| free(pointer.addr() as u64))
 }
 
@@ -183,7 +181,7 @@ fn node_multicast(
     backend: &dyn Backend,
     spaces: &mut Spaces,
     team: &Team,
-) -> Result<Option<Multicast>, ncclResult_t> {
+) -> Result<Option<Multicast>, sys::ncclResult_t> {
     if let Some(multicast) = spaces.multicasts.get(&team.node) {
         return Ok(*multicast);
     }
@@ -199,7 +197,7 @@ fn space(
     clique: &Clique,
     sequence: u64,
     team: &Team,
-) -> Result<(u64, Option<Multicast>), ncclResult_t> {
+) -> Result<(u64, Option<Multicast>), sys::ncclResult_t> {
     let mut spaces = lock(&clique.spaces);
     let multicast = node_multicast(backend, &mut spaces, team)?;
     if let Some(space) = spaces.windows.get_mut(&(sequence, team.node)) {
@@ -225,10 +223,15 @@ fn space(
 ///
 /// Each rank maps its whole allocation into its slot of a flat range shared by its node's ranks, and binds the window into the node's multicast object; no rank waits for the others to register.
 /// The flat base points at the window's offset in slot 0, so peers' windows line up when every rank registers at the same offset in its allocation.
-fn register(comm: ncclComm_t, buffer: u64, size: u64, flags: c_int) -> Result<u64, ncclResult_t> {
+fn register(
+    comm: sys::ncclComm_t,
+    buffer: u64,
+    size: u64,
+    flags: c_int,
+) -> Result<u64, sys::ncclResult_t> {
     let backend = backend()?;
     if size == 0 {
-        return Err(ncclResult_t::ncclInvalidArgument);
+        return Err(sys::ncclResult_t::ncclInvalidArgument);
     }
 
     let mut held = Held::default();
@@ -240,12 +243,12 @@ fn register(comm: ncclComm_t, buffer: u64, size: u64, flags: c_int) -> Result<u6
 
 fn register_held(
     backend: &dyn Backend,
-    comm: ncclComm_t,
+    comm: sys::ncclComm_t,
     buffer: u64,
     size: u64,
     flags: c_int,
     held: &mut Held,
-) -> Result<u64, ncclResult_t> {
+) -> Result<u64, sys::ncclResult_t> {
     let (clique, rank, device, sequence) = with_communicator(comm, |communicator| {
         communicator.windows += 1;
         Ok((
@@ -256,7 +259,7 @@ fn register_held(
         ))
     })?;
     if (sequence + 1) * STRIDE > MULTICAST_BYTES {
-        return Err(ncclResult_t::ncclSystemError);
+        return Err(sys::ncclResult_t::ncclSystemError);
     }
 
     let (allocation, physical, mapped_bytes, offset) = with_nccl(|nccl| {
@@ -266,9 +269,9 @@ fn register_held(
             .range_mut(..=buffer)
             .next_back()
             .filter(|(start, allocation)| buffer + size <= **start + allocation.size)
-            .ok_or(ncclResult_t::ncclInvalidArgument)?;
+            .ok_or(sys::ncclResult_t::ncclInvalidArgument)?;
         if allocation.device != device || allocation.size > STRIDE {
-            return Err(ncclResult_t::ncclInvalidArgument);
+            return Err(sys::ncclResult_t::ncclInvalidArgument);
         }
 
         allocation.windows += 1;
@@ -296,34 +299,34 @@ fn register_held(
     } else {
         0
     };
-    let mut bytes = vec![0; size_of::<ncclWindow_vidmem>()];
+    let mut bytes = vec![0; size_of::<sys::ncclWindow_vidmem>()];
     for (offset, value) in [
         (
-            offset_of!(ncclWindow_vidmem, lsaFlatBase),
+            offset_of!(sys::ncclWindow_vidmem, lsaFlatBase),
             base.to_le_bytes().as_slice(),
         ),
         (
-            offset_of!(ncclWindow_vidmem, lsaRank),
+            offset_of!(sys::ncclWindow_vidmem, lsaRank),
             lsa_rank.to_le_bytes().as_slice(),
         ),
         (
-            offset_of!(ncclWindow_vidmem, worldRank),
+            offset_of!(sys::ncclWindow_vidmem, worldRank),
             world_rank.to_le_bytes().as_slice(),
         ),
         (
-            offset_of!(ncclWindow_vidmem, stride4G),
+            offset_of!(sys::ncclWindow_vidmem, stride4G),
             1u32.to_le_bytes().as_slice(),
         ),
         (
-            offset_of!(ncclWindow_vidmem, mcOffset4K),
+            offset_of!(sys::ncclWindow_vidmem, mcOffset4K),
             multicast_pages.to_le_bytes().as_slice(),
         ),
         (
-            offset_of!(ncclWindow_vidmem, winFlags),
+            offset_of!(sys::ncclWindow_vidmem, winFlags),
             flags.to_le_bytes().as_slice(),
         ),
         (
-            offset_of!(ncclWindow_vidmem, ginWinsDefaultBackend),
+            offset_of!(sys::ncclWindow_vidmem, ginWinsDefaultBackend),
             sequence.to_le_bytes().as_slice(),
         ),
     ] {
@@ -434,21 +437,23 @@ fn release(backend: &dyn Backend, held: Held) -> Outcome {
 
 /// Runs `body` on the record of a registered window, or fails for an unknown window.
 fn with_window<T>(
-    window: ncclWindow_t,
-    body: impl FnOnce(&Window) -> Result<T, ncclResult_t>,
-) -> Result<T, ncclResult_t> {
+    window: sys::ncclWindow_t,
+    body: impl FnOnce(&Window) -> Result<T, sys::ncclResult_t>,
+) -> Result<T, sys::ncclResult_t> {
     with_nccl(|nccl| {
         let record = nccl
             .symmetric
             .windows
             .get(&(window.addr() as u64))
-            .ok_or(ncclResult_t::ncclInvalidArgument)?;
+            .ok_or(sys::ncclResult_t::ncclInvalidArgument)?;
         body(record)
     })
 }
 
 /// Returns a window's clique key, sequence number, and user buffer.
-pub(crate) fn window_identity(window: ncclWindow_t) -> Result<(usize, u64, u64), ncclResult_t> {
+pub(crate) fn window_identity(
+    window: sys::ncclWindow_t,
+) -> Result<(usize, u64, u64), sys::ncclResult_t> {
     with_window(window, |record| {
         Ok((clique_key(&record.clique), record.sequence, record.buffer))
     })
@@ -456,10 +461,10 @@ pub(crate) fn window_identity(window: ncclWindow_t) -> Result<(usize, u64, u64),
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "ncclWinGetUserPtr"))]
 pub(crate) unsafe extern "C" fn window_user_pointer(
-    comm: ncclComm_t,
-    window: ncclWindow_t,
+    comm: sys::ncclComm_t,
+    window: sys::ncclWindow_t,
     pointer: *mut *mut c_void,
-) -> ncclResult_t {
+) -> sys::ncclResult_t {
     outcome(|| {
         with_communicator(comm, |_| Ok(()))?;
         let (_, _, buffer) = window_identity(window)?;
@@ -475,7 +480,7 @@ fn deregister(window: u64) -> Outcome {
         nccl.symmetric
             .windows
             .remove(&window)
-            .ok_or(ncclResult_t::ncclInvalidArgument)
+            .ok_or(sys::ncclResult_t::ncclInvalidArgument)
     })?;
     backend.synchronize(record.device)?;
     release(backend, Held::of(window, &record))
@@ -483,12 +488,12 @@ fn deregister(window: u64) -> Outcome {
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "ncclCommWindowRegister"))]
 pub(crate) unsafe extern "C" fn window_register(
-    comm: ncclComm_t,
+    comm: sys::ncclComm_t,
     buffer: *mut c_void,
-    size: size_t,
-    window: *mut ncclWindow_t,
+    size: driver::size_t,
+    window: *mut sys::ncclWindow_t,
     flags: c_int,
-) -> ncclResult_t {
+) -> sys::ncclResult_t {
     outcome(|| {
         let handle = register(comm, buffer.addr() as u64, size, flags)?;
         let handle = usize::try_from(handle).map_err(invalid)?;
@@ -502,9 +507,9 @@ pub(crate) unsafe extern "C" fn window_register(
     unsafe(export_name = "ncclCommWindowDeregister")
 )]
 pub(crate) unsafe extern "C" fn window_deregister(
-    comm: ncclComm_t,
-    window: ncclWindow_t,
-) -> ncclResult_t {
+    comm: sys::ncclComm_t,
+    window: sys::ncclWindow_t,
+) -> sys::ncclResult_t {
     outcome(|| {
         with_communicator(comm, |_| Ok(()))?;
         deregister(window.addr() as u64)
@@ -521,25 +526,25 @@ fn barrier_bytes(barriers: u64, ranks: u64) -> u64 {
     unsafe(export_name = "ncclLsaBarrierCreateRequirement")
 )]
 pub(crate) unsafe extern "C" fn lsa_barrier_requirement(
-    team: ncclTeam_t,
+    team: sys::ncclTeam_t,
     barriers: c_int,
-    handle: *mut ncclLsaBarrierHandle,
-    requirement: *mut ncclDevResourceRequirements_t,
-) -> ncclResult_t {
+    handle: *mut sys::ncclLsaBarrierHandle,
+    requirement: *mut sys::ncclDevResourceRequirements_t,
+) -> sys::ncclResult_t {
     outcome(|| {
         let count = u64::try_from(barriers).map_err(invalid)?;
         let ranks = u64::try_from(team.nRanks).map_err(invalid)?;
         // SAFETY: the caller passes writable output structures.
         let (handle, requirement) = unsafe { (handle.as_mut(), requirement.as_mut()) };
         let (Some(handle), Some(requirement)) = (handle, requirement) else {
-            return Err(ncclResult_t::ncclInvalidArgument);
+            return Err(sys::ncclResult_t::ncclInvalidArgument);
         };
         handle.nBarriers = barriers;
-        *requirement = ncclDevResourceRequirements_t {
+        *requirement = sys::ncclDevResourceRequirements_t {
             bufferSize: barrier_bytes(count, ranks),
             bufferAlign: RESOURCE_UNIT,
             outBufferHandle: &raw mut handle.bufHandle,
-            ..ncclDevResourceRequirements_t::default()
+            ..sys::ncclDevResourceRequirements_t::default()
         };
         Ok(())
     })
@@ -550,28 +555,28 @@ pub(crate) unsafe extern "C" fn lsa_barrier_requirement(
     unsafe(export_name = "ncclGinBarrierCreateRequirement")
 )]
 pub(crate) unsafe extern "C" fn gin_barrier_requirement(
-    comm: ncclComm_t,
-    team: ncclTeam_t,
+    comm: sys::ncclComm_t,
+    team: sys::ncclTeam_t,
     barriers: c_int,
-    handle: *mut ncclGinBarrierHandle,
-    requirement: *mut ncclDevResourceRequirements_t,
-) -> ncclResult_t {
+    handle: *mut sys::ncclGinBarrierHandle,
+    requirement: *mut sys::ncclDevResourceRequirements_t,
+) -> sys::ncclResult_t {
     outcome(|| {
         with_communicator(comm, |_| Ok(()))?;
         let signals = barriers
             .checked_mul(team.nRanks)
             .filter(|signals| *signals >= 0)
-            .ok_or(ncclResult_t::ncclInvalidArgument)?;
+            .ok_or(sys::ncclResult_t::ncclInvalidArgument)?;
         // SAFETY: the caller passes writable output structures.
         let (handle, requirement) = unsafe { (handle.as_mut(), requirement.as_mut()) };
         let (Some(handle), Some(requirement)) = (handle, requirement) else {
-            return Err(ncclResult_t::ncclInvalidArgument);
+            return Err(sys::ncclResult_t::ncclInvalidArgument);
         };
-        *handle = ncclGinBarrierHandle::default();
-        *requirement = ncclDevResourceRequirements_t {
+        *handle = sys::ncclGinBarrierHandle::default();
+        *requirement = sys::ncclDevResourceRequirements_t {
             ginSignalCount: signals,
             outGinSignalStart: &raw mut handle.signal0,
-            ..ncclDevResourceRequirements_t::default()
+            ..sys::ncclDevResourceRequirements_t::default()
         };
         Ok(())
     })
@@ -587,16 +592,16 @@ struct Resources {
 /// The GIN state and barriers a device communicator's requirements ask for.
 struct GinResources {
     layout: Layout,
-    world_barrier: ncclGinBarrierHandle,
-    rail_barrier: ncclGinBarrierHandle,
+    world_barrier: sys::ncclGinBarrierHandle,
+    rail_barrier: sys::ncclGinBarrierHandle,
 }
 
 /// Hands out consecutive indices from a counter.
-fn take(cursor: &mut u32, count: c_int) -> Result<u32, ncclResult_t> {
+fn take(cursor: &mut u32, count: c_int) -> Result<u32, sys::ncclResult_t> {
     let start = *cursor;
     *cursor = cursor
         .checked_add(u32::try_from(count).map_err(invalid)?)
-        .ok_or(ncclResult_t::ncclInvalidArgument)?;
+        .ok_or(sys::ncclResult_t::ncclInvalidArgument)?;
     Ok(start)
 }
 
@@ -606,21 +611,22 @@ fn take(cursor: &mut u32, count: c_int) -> Result<u32, ncclResult_t> {
 ///
 /// The requirement lists must be valid linked lists whose output pointers are null or writable.
 unsafe fn resources(
-    requirements: &ncclDevCommRequirements_t,
+    requirements: &sys::ncclDevCommRequirements_t,
     ranks: usize,
     lsa_size: usize,
-    multicast: Option<&ncclMultimemHandle_t>,
-) -> Result<Resources, ncclResult_t> {
+    multicast: Option<&sys::ncclMultimemHandle_t>,
+) -> Result<Resources, sys::ncclResult_t> {
     let connection = requirements.ginConnectionType;
-    let is_gin = connection != ncclGinConnectionType_t::NCCL_GIN_CONNECTION_NONE;
-    let is_proxy = requirements.ginType == ncclGinType_t::NCCL_GIN_TYPE_NONE
-        || requirements.ginType == ncclGinType_t::NCCL_GIN_TYPE_PROXY;
-    if (is_gin && (connection != ncclGinConnectionType_t::NCCL_GIN_CONNECTION_FULL || !is_proxy))
+    let is_gin = connection != sys::ncclGinConnectionType_t::NCCL_GIN_CONNECTION_NONE;
+    let is_proxy = requirements.ginType == sys::ncclGinType_t::NCCL_GIN_TYPE_NONE
+        || requirements.ginType == sys::ncclGinType_t::NCCL_GIN_TYPE_PROXY;
+    if (is_gin
+        && (connection != sys::ncclGinConnectionType_t::NCCL_GIN_CONNECTION_FULL || !is_proxy))
         || requirements.barrierCount > 0
         || requirements.lsaLLA2ABlockCount > 0
         || requirements.cftCaps != 0
     {
-        return Err(ncclResult_t::ncclInvalidUsage);
+        return Err(sys::ncclResult_t::ncclInvalidUsage);
     }
 
     let mut signals = u32::try_from(requirements.ginSignalCount.max(0)).map_err(invalid)?;
@@ -668,7 +674,7 @@ unsafe fn resources(
         let is_lsa = request.team.nRanks == lsa_ranks && request.team.stride == 1;
         if request.multimem {
             let Some(multicast) = multicast.filter(|_| is_lsa) else {
-                return Err(ncclResult_t::ncclInvalidUsage);
+                return Err(sys::ncclResult_t::ncclInvalidUsage);
             };
             if !request.outMultimemHandle.is_null() {
                 // SAFETY: the caller guarantees writable output pointers.
@@ -683,26 +689,26 @@ unsafe fn resources(
     let rail_ranks = c_int::try_from(ranks / lsa_size.max(1)).map_err(invalid)?;
     let world_count = requirements.worldGinBarrierCount.max(0);
     let rail_count = requirements.railGinBarrierCount.max(0);
-    let world_barrier = ncclGinBarrierHandle {
+    let world_barrier = sys::ncclGinBarrierHandle {
         signal0: take(
             &mut signals,
             world_count
                 .checked_mul(world_ranks)
-                .ok_or(ncclResult_t::ncclInvalidArgument)?,
+                .ok_or(sys::ncclResult_t::ncclInvalidArgument)?,
         )?,
-        ..ncclGinBarrierHandle::default()
+        ..sys::ncclGinBarrierHandle::default()
     };
-    let rail_barrier = ncclGinBarrierHandle {
+    let rail_barrier = sys::ncclGinBarrierHandle {
         signal0: take(
             &mut signals,
             rail_count
                 .checked_mul(rail_ranks)
-                .ok_or(ncclResult_t::ncclInvalidArgument)?,
+                .ok_or(sys::ncclResult_t::ncclInvalidArgument)?,
         )?,
-        ..ncclGinBarrierHandle::default()
+        ..sys::ncclGinBarrierHandle::default()
     };
     if !is_gin && (signals > 0 || counters > 0) {
-        return Err(ncclResult_t::ncclInvalidUsage);
+        return Err(sys::ncclResult_t::ncclInvalidUsage);
     }
 
     let gin = is_gin.then(|| GinResources {
@@ -727,17 +733,17 @@ unsafe fn resources(
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "ncclDevCommCreate"))]
 pub(crate) unsafe extern "C" fn device_communicator_create(
-    comm: ncclComm_t,
-    requirements: *const ncclDevCommRequirements_t,
-    device_communicator: *mut ncclDevComm_t,
-) -> ncclResult_t {
+    comm: sys::ncclComm_t,
+    requirements: *const sys::ncclDevCommRequirements_t,
+    device_communicator: *mut sys::ncclDevComm_t,
+) -> sys::ncclResult_t {
     outcome(|| {
         let backend = backend()?;
         // SAFETY: the caller passes valid requirements.
         let requirements =
-            unsafe { requirements.as_ref() }.ok_or(ncclResult_t::ncclInvalidArgument)?;
+            unsafe { requirements.as_ref() }.ok_or(sys::ncclResult_t::ncclInvalidArgument)?;
         if device_communicator.is_null() {
-            return Err(ncclResult_t::ncclInvalidArgument);
+            return Err(sys::ncclResult_t::ncclInvalidArgument);
         }
 
         let Caller {
@@ -751,7 +757,7 @@ pub(crate) unsafe extern "C" fn device_communicator_create(
         let multicast = node_multicast(backend, &mut lock(&clique.spaces), &team)?;
         let multimem = multicast
             .map(|multicast| {
-                Ok(ncclMultimemHandle {
+                Ok(sys::ncclMultimemHandle {
                     mcBasePtr: ptr::without_provenance_mut(
                         usize::try_from(multicast.base).map_err(invalid)?,
                     ),
@@ -759,13 +765,13 @@ pub(crate) unsafe extern "C" fn device_communicator_create(
             })
             .transpose()?;
         if requirements.lsaMultimem && multimem.is_none() {
-            return Err(ncclResult_t::ncclInvalidUsage);
+            return Err(sys::ncclResult_t::ncclInvalidUsage);
         }
 
         // SAFETY: the caller passes valid requirement lists.
         let resources = unsafe { resources(requirements, ranks, lsa_size, multimem.as_ref()) }?;
         let len = usize::try_from(resources.bytes).map_err(invalid)?;
-        let flags = c_int::try_from(NCCL_WIN_COLL_SYMMETRIC).map_err(invalid)?;
+        let flags = c_int::try_from(sys::NCCL_WIN_COLL_SYMMETRIC).map_err(invalid)?;
         let memory = allocate(device, resources.bytes)?;
         let window = backend
             .write(device, memory, vec![0; len])
@@ -798,9 +804,9 @@ pub(crate) unsafe extern "C" fn device_communicator_create(
                 },
             };
             let gin = resources.gin.as_ref();
-            let value = ncclDevComm_t {
-                magic: NCCL_API_MAGIC,
-                version: NCCL_VERSION_CODE,
+            let value = sys::ncclDevComm_t {
+                magic: sys::NCCL_API_MAGIC,
+                version: sys::NCCL_VERSION_CODE,
                 rank: c_int::try_from(rank).map_err(invalid)?,
                 nRanks: c_int::try_from(ranks).map_err(invalid)?,
                 nRanks_rcp32: reciprocal(ranks),
@@ -810,7 +816,7 @@ pub(crate) unsafe extern "C" fn device_communicator_create(
                 resourceWindow: ptr::without_provenance_mut(
                     usize::try_from(window).map_err(invalid)?,
                 ),
-                resourceWindow_inlined: ncclResourceWindow_vidmem {
+                resourceWindow_inlined: sys::ncclResourceWindow_vidmem {
                     lsaFlatBase: ptr::without_provenance_mut(
                         usize::try_from(base).map_err(invalid)?,
                     ),
@@ -820,13 +826,13 @@ pub(crate) unsafe extern "C" fn device_communicator_create(
                 lsaMultimem: multimem
                     .filter(|_| requirements.lsaMultimem)
                     .unwrap_or_default(),
-                lsaBarrier: ncclLsaBarrierHandle {
+                lsaBarrier: sys::ncclLsaBarrierHandle {
                     bufHandle: 0,
                     nBarriers: resources.lsa_barriers,
                 },
                 ginConnectionCount: u8::from(gin.is_some()),
                 ginNetDeviceTypes: [
-                    u8::try_from(ncclNetDeviceType::NCCL_NET_DEVICE_GIN_PROXY.0)
+                    u8::try_from(sys::ncclNetDeviceType::NCCL_NET_DEVICE_GIN_PROXY.0)
                         .map_err(invalid)?,
                     0,
                     0,
@@ -852,10 +858,10 @@ pub(crate) unsafe extern "C" fn device_communicator_create(
                 ginConnectionStride: 1,
                 ginContextStride: 1,
                 worldGinBarrier: gin
-                    .map_or_else(ncclGinBarrierHandle::default, |gin| gin.world_barrier),
+                    .map_or_else(sys::ncclGinBarrierHandle::default, |gin| gin.world_barrier),
                 railGinBarrier: gin
-                    .map_or_else(ncclGinBarrierHandle::default, |gin| gin.rail_barrier),
-                ..ncclDevComm_t::default()
+                    .map_or_else(sys::ncclGinBarrierHandle::default, |gin| gin.rail_barrier),
+                ..sys::ncclDevComm_t::default()
             };
             Ok(value)
         };
@@ -870,14 +876,14 @@ pub(crate) unsafe extern "C" fn device_communicator_create(
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "ncclDevCommDestroy"))]
 pub(crate) unsafe extern "C" fn device_communicator_destroy(
-    comm: ncclComm_t,
-    device_communicator: *const ncclDevComm_t,
-) -> ncclResult_t {
+    comm: sys::ncclComm_t,
+    device_communicator: *const sys::ncclDevComm_t,
+) -> sys::ncclResult_t {
     outcome(|| {
         let device = caller(comm)?.device;
         // SAFETY: the caller passes the device communicator `ncclDevCommCreate` filled.
-        let value =
-            unsafe { device_communicator.as_ref() }.ok_or(ncclResult_t::ncclInvalidArgument)?;
+        let value = unsafe { device_communicator.as_ref() }
+            .ok_or(sys::ncclResult_t::ncclInvalidArgument)?;
         let window = value.resourceWindow.addr() as u64;
         // Kernels still using the device communicator need the GIN proxy until they finish.
         let backend = backend()?;
@@ -891,7 +897,7 @@ fn release_resources(backend: &dyn Backend, window: u64) -> Outcome {
         nccl.symmetric
             .resources
             .remove(&window)
-            .ok_or(ncclResult_t::ncclInvalidArgument)
+            .ok_or(sys::ncclResult_t::ncclInvalidArgument)
     })?;
     backend.uninstall_gin(window)?;
     deregister(window)?;
@@ -900,13 +906,14 @@ fn release_resources(backend: &dyn Backend, window: u64) -> Outcome {
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "ncclCommQueryProperties"))]
 pub(crate) unsafe extern "C" fn query_properties(
-    comm: ncclComm_t,
-    properties: *mut ncclCommProperties_t,
-) -> ncclResult_t {
+    comm: sys::ncclComm_t,
+    properties: *mut sys::ncclCommProperties_t,
+) -> sys::ncclResult_t {
     outcome(|| {
         let backend = backend()?;
         // SAFETY: the caller passes a writable properties structure.
-        let properties = unsafe { properties.as_mut() }.ok_or(ncclResult_t::ncclInvalidArgument)?;
+        let properties =
+            unsafe { properties.as_mut() }.ok_or(sys::ncclResult_t::ncclInvalidArgument)?;
         let Caller {
             clique,
             rank,
@@ -928,11 +935,11 @@ pub(crate) unsafe extern "C" fn query_properties(
         properties.nLsaTeams = c_int::try_from(nodes.len()).map_err(invalid)?;
         properties.hostRmaSupport = true;
         properties.commHash = clique_key(&clique) as u64;
-        properties.ginConnectionType = ncclGinConnectionType_t::NCCL_GIN_CONNECTION_FULL;
+        properties.ginConnectionType = sys::ncclGinConnectionType_t::NCCL_GIN_CONNECTION_FULL;
         properties.ginSupport
-            [usize::try_from(ncclGinType_t::NCCL_GIN_TYPE_PROXY.0).map_err(invalid)?] = true;
+            [usize::try_from(sys::ncclGinType_t::NCCL_GIN_TYPE_PROXY.0).map_err(invalid)?] = true;
         properties.ginMinStride = 1;
-        properties.devCommRuntimeVersionSize = size_of::<ncclDevComm_t>() as size_t;
+        properties.devCommRuntimeVersionSize = size_of::<sys::ncclDevComm_t>() as driver::size_t;
         properties.cftSupport = false;
         Ok(())
     })
@@ -946,7 +953,7 @@ struct Position {
 }
 
 /// Returns a communicator's rank and rank count, and its rank and size in its LSA team, or `None` for an unknown communicator.
-fn position(comm: ncclComm_t) -> Option<Position> {
+fn position(comm: sys::ncclComm_t) -> Option<Position> {
     let backend = backend().ok()?;
     let Caller { clique, rank, .. } = caller(comm).ok()?;
     let team = lsa_team(backend, &clique, rank).ok()?;
@@ -959,8 +966,8 @@ fn position(comm: ncclComm_t) -> Option<Position> {
 }
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "ncclTeamWorld"))]
-pub(crate) unsafe extern "C" fn team_world(comm: ncclComm_t) -> ncclTeam_t {
-    position(comm).map_or_else(ncclTeam_t::default, |position| ncclTeam_t {
+pub(crate) unsafe extern "C" fn team_world(comm: sys::ncclComm_t) -> sys::ncclTeam_t {
+    position(comm).map_or_else(sys::ncclTeam_t::default, |position| sys::ncclTeam_t {
         nRanks: position.ranks,
         rank: position.rank,
         stride: 1,
@@ -968,8 +975,8 @@ pub(crate) unsafe extern "C" fn team_world(comm: ncclComm_t) -> ncclTeam_t {
 }
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "ncclTeamLsa"))]
-pub(crate) unsafe extern "C" fn team_lsa(comm: ncclComm_t) -> ncclTeam_t {
-    position(comm).map_or_else(ncclTeam_t::default, |position| ncclTeam_t {
+pub(crate) unsafe extern "C" fn team_lsa(comm: sys::ncclComm_t) -> sys::ncclTeam_t {
+    position(comm).map_or_else(sys::ncclTeam_t::default, |position| sys::ncclTeam_t {
         nRanks: position.lsa_size,
         rank: position.lsa_rank,
         stride: 1,
@@ -977,8 +984,8 @@ pub(crate) unsafe extern "C" fn team_lsa(comm: ncclComm_t) -> ncclTeam_t {
 }
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "ncclTeamRail"))]
-pub(crate) unsafe extern "C" fn team_rail(comm: ncclComm_t) -> ncclTeam_t {
-    position(comm).map_or_else(ncclTeam_t::default, |position| ncclTeam_t {
+pub(crate) unsafe extern "C" fn team_rail(comm: sys::ncclComm_t) -> sys::ncclTeam_t {
+    position(comm).map_or_else(sys::ncclTeam_t::default, |position| sys::ncclTeam_t {
         nRanks: position.ranks / position.lsa_size,
         rank: position.rank / position.lsa_size,
         stride: position.lsa_size,
@@ -987,8 +994,8 @@ pub(crate) unsafe extern "C" fn team_rail(comm: ncclComm_t) -> ncclTeam_t {
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "ncclTeamRankToWorld"))]
 pub(crate) unsafe extern "C" fn team_rank_to_world(
-    comm: ncclComm_t,
-    team: ncclTeam_t,
+    comm: sys::ncclComm_t,
+    team: sys::ncclTeam_t,
     rank: c_int,
 ) -> c_int {
     position(comm).map_or(-1, |position| {
@@ -998,8 +1005,8 @@ pub(crate) unsafe extern "C" fn team_rank_to_world(
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "ncclTeamRankToLsa"))]
 pub(crate) unsafe extern "C" fn team_rank_to_lsa(
-    comm: ncclComm_t,
-    team: ncclTeam_t,
+    comm: sys::ncclComm_t,
+    team: sys::ncclTeam_t,
     rank: c_int,
 ) -> c_int {
     position(comm).map_or(-1, |position| {
@@ -1009,9 +1016,9 @@ pub(crate) unsafe extern "C" fn team_rank_to_lsa(
 
 /// Writes the address `locate` computes from a window's record, or fails for an unknown window.
 fn window_pointer(
-    window: ncclWindow_t,
+    window: sys::ncclWindow_t,
     pointer: *mut *mut c_void,
-    locate: impl FnOnce(&Window) -> Result<u64, ncclResult_t>,
+    locate: impl FnOnce(&Window) -> Result<u64, sys::ncclResult_t>,
 ) -> Outcome {
     let address = with_window(window, locate)?;
     let address = usize::try_from(address).map_err(invalid)?;
@@ -1021,16 +1028,16 @@ fn window_pointer(
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "ncclGetLsaDevicePointer"))]
 pub(crate) unsafe extern "C" fn lsa_pointer(
-    window: ncclWindow_t,
-    offset: size_t,
+    window: sys::ncclWindow_t,
+    offset: driver::size_t,
     lsa_rank: c_int,
     pointer: *mut *mut c_void,
-) -> ncclResult_t {
+) -> sys::ncclResult_t {
     outcome(|| {
         window_pointer(window, pointer, |record| {
             let lsa_rank = usize::try_from(lsa_rank).map_err(invalid)?;
             if lsa_rank >= record.lsa_size || offset >= record.size {
-                return Err(ncclResult_t::ncclInvalidArgument);
+                return Err(sys::ncclResult_t::ncclInvalidArgument);
             }
             Ok(record.base + lsa_rank as u64 * STRIDE + offset)
         })
@@ -1042,11 +1049,11 @@ pub(crate) unsafe extern "C" fn lsa_pointer(
     unsafe(export_name = "ncclGetPeerDevicePointer")
 )]
 pub(crate) unsafe extern "C" fn peer_pointer(
-    window: ncclWindow_t,
-    offset: size_t,
+    window: sys::ncclWindow_t,
+    offset: driver::size_t,
     peer: c_int,
     pointer: *mut *mut c_void,
-) -> ncclResult_t {
+) -> sys::ncclResult_t {
     outcome(|| {
         window_pointer(window, pointer, |record| {
             let index = i64::try_from(record.lsa_rank).map_err(invalid)? + i64::from(peer)
@@ -1066,13 +1073,15 @@ pub(crate) unsafe extern "C" fn peer_pointer(
     unsafe(export_name = "ncclGetLsaMultimemDevicePointer")
 )]
 pub(crate) unsafe extern "C" fn lsa_multimem_pointer(
-    window: ncclWindow_t,
-    offset: size_t,
+    window: sys::ncclWindow_t,
+    offset: driver::size_t,
     pointer: *mut *mut c_void,
-) -> ncclResult_t {
+) -> sys::ncclResult_t {
     outcome(|| {
         window_pointer(window, pointer, |record| {
-            let multicast = record.multicast.ok_or(ncclResult_t::ncclInvalidUsage)?;
+            let multicast = record
+                .multicast
+                .ok_or(sys::ncclResult_t::ncclInvalidUsage)?;
             Ok(multicast.base + record.sequence * STRIDE + offset)
         })
     })
@@ -1083,11 +1092,11 @@ pub(crate) unsafe extern "C" fn lsa_multimem_pointer(
     unsafe(export_name = "ncclGetMultimemDevicePointer")
 )]
 pub(crate) unsafe extern "C" fn multimem_pointer(
-    window: ncclWindow_t,
-    offset: size_t,
-    multimem: ncclMultimemHandle_t,
+    window: sys::ncclWindow_t,
+    offset: driver::size_t,
+    multimem: sys::ncclMultimemHandle_t,
     pointer: *mut *mut c_void,
-) -> ncclResult_t {
+) -> sys::ncclResult_t {
     outcome(|| {
         window_pointer(window, pointer, |record| {
             Ok(multimem.mcBasePtr.addr() as u64 + record.sequence * STRIDE + offset)

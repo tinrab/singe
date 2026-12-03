@@ -3,7 +3,7 @@
 use std::{ffi::CString, mem, ptr, result::Result as StdResult};
 
 use singe_core::{impl_enum_display, report_cleanup_failure};
-use singe_cuda_sys::nvjitlink as sys;
+use singe_cuda_sys::nvjitlink;
 
 use crate::{
     architecture::GpuArchitecture,
@@ -13,7 +13,7 @@ use crate::{
 singe_core::wrapper_status! {
     library = "nvjitlink",
     error = Error::NvJitLink,
-    raw = sys::nvJitLinkResult,
+    raw = nvjitlink::nvJitLinkResult,
     success = NVJITLINK_SUCCESS,
     absence = singe_cuda_sys::take_absence,
     check = check_nvjitlink,
@@ -68,34 +68,34 @@ singe_core::wrapper_status! {
 #[non_exhaustive]
 pub enum InputType {
     /// CUDA binaries.
-    Cubin = sys::nvJitLinkInputType::NVJITLINK_INPUT_CUBIN.0,
+    Cubin = nvjitlink::nvJitLinkInputType::NVJITLINK_INPUT_CUBIN.0,
     /// PTX.
-    Ptx = sys::nvJitLinkInputType::NVJITLINK_INPUT_PTX.0,
+    Ptx = nvjitlink::nvJitLinkInputType::NVJITLINK_INPUT_PTX.0,
     /// LTO-IR.
-    LtoIr = sys::nvJitLinkInputType::NVJITLINK_INPUT_LTOIR.0,
+    LtoIr = nvjitlink::nvJitLinkInputType::NVJITLINK_INPUT_LTOIR.0,
     /// Fatbin.
-    Fatbin = sys::nvJitLinkInputType::NVJITLINK_INPUT_FATBIN.0,
+    Fatbin = nvjitlink::nvJitLinkInputType::NVJITLINK_INPUT_FATBIN.0,
     /// Host object.
-    Object = sys::nvJitLinkInputType::NVJITLINK_INPUT_OBJECT.0,
+    Object = nvjitlink::nvJitLinkInputType::NVJITLINK_INPUT_OBJECT.0,
     /// Host library.
-    Library = sys::nvJitLinkInputType::NVJITLINK_INPUT_LIBRARY.0,
+    Library = nvjitlink::nvJitLinkInputType::NVJITLINK_INPUT_LIBRARY.0,
     /// Index file.
-    Index = sys::nvJitLinkInputType::NVJITLINK_INPUT_INDEX.0,
+    Index = nvjitlink::nvJitLinkInputType::NVJITLINK_INPUT_INDEX.0,
     /// Dynamically chooses from the valid types.
-    Any = sys::nvJitLinkInputType::NVJITLINK_INPUT_ANY.0,
+    Any = nvjitlink::nvJitLinkInputType::NVJITLINK_INPUT_ANY.0,
 }
 
 impl InputType {
-    fn raw(self) -> sys::nvJitLinkInputType {
+    fn raw(self) -> nvjitlink::nvJitLinkInputType {
         match self {
-            Self::Cubin => sys::nvJitLinkInputType::NVJITLINK_INPUT_CUBIN,
-            Self::Ptx => sys::nvJitLinkInputType::NVJITLINK_INPUT_PTX,
-            Self::LtoIr => sys::nvJitLinkInputType::NVJITLINK_INPUT_LTOIR,
-            Self::Fatbin => sys::nvJitLinkInputType::NVJITLINK_INPUT_FATBIN,
-            Self::Object => sys::nvJitLinkInputType::NVJITLINK_INPUT_OBJECT,
-            Self::Library => sys::nvJitLinkInputType::NVJITLINK_INPUT_LIBRARY,
-            Self::Index => sys::nvJitLinkInputType::NVJITLINK_INPUT_INDEX,
-            Self::Any => sys::nvJitLinkInputType::NVJITLINK_INPUT_ANY,
+            Self::Cubin => nvjitlink::nvJitLinkInputType::NVJITLINK_INPUT_CUBIN,
+            Self::Ptx => nvjitlink::nvJitLinkInputType::NVJITLINK_INPUT_PTX,
+            Self::LtoIr => nvjitlink::nvJitLinkInputType::NVJITLINK_INPUT_LTOIR,
+            Self::Fatbin => nvjitlink::nvJitLinkInputType::NVJITLINK_INPUT_FATBIN,
+            Self::Object => nvjitlink::nvJitLinkInputType::NVJITLINK_INPUT_OBJECT,
+            Self::Library => nvjitlink::nvJitLinkInputType::NVJITLINK_INPUT_LIBRARY,
+            Self::Index => nvjitlink::nvJitLinkInputType::NVJITLINK_INPUT_INDEX,
+            Self::Any => nvjitlink::nvJitLinkInputType::NVJITLINK_INPUT_ANY,
         }
     }
 }
@@ -170,7 +170,7 @@ impl LinkedArtifact {
 /// Linker handle used during linking operations.
 #[derive(Debug)]
 pub struct Linker {
-    handle: sys::nvJitLinkHandle,
+    handle: nvjitlink::nvJitLinkHandle,
     output: OutputKind,
 }
 
@@ -180,7 +180,7 @@ pub struct Linker {
 #[derive(Debug)]
 pub struct RawLinker {
     /// Native linker handle.
-    pub handle: sys::nvJitLinkHandle,
+    pub handle: nvjitlink::nvJitLinkHandle,
     /// Output mode the linker was created with.
     pub output: OutputKind,
 }
@@ -218,7 +218,7 @@ impl Linker {
         let mut handle = ptr::null_mut();
         // SAFETY: `handle` is a local output, and `pointers` holds the counted NUL-terminated options in `args`, which outlive the call.
         let code = unsafe {
-            sys::__nvJitLinkCreate_13_4(
+            nvjitlink::__nvJitLinkCreate_13_4(
                 &raw mut handle,
                 pointers
                     .len()
@@ -240,7 +240,7 @@ impl Linker {
 
     /// Borrows the linker handle.
     #[must_use]
-    pub fn as_raw(&self) -> sys::nvJitLinkHandle {
+    pub fn as_raw(&self) -> nvjitlink::nvJitLinkHandle {
         self.handle
     }
 
@@ -286,7 +286,7 @@ impl Linker {
         let name = CString::new(name)?;
         // SAFETY: `self` owns the live linker exclusively, and `bytes` and the NUL-terminated `name` are borrowed for the call, which copies them.
         self.check(unsafe {
-            sys::__nvJitLinkAddData_13_4(
+            nvjitlink::__nvJitLinkAddData_13_4(
                 self.handle,
                 kind.raw(),
                 bytes.as_ptr().cast(),
@@ -305,7 +305,9 @@ impl Linker {
     pub fn add_file(&mut self, kind: InputType, file: &str) -> Result<()> {
         let file = CString::new(file)?;
         // SAFETY: `self` owns the live linker exclusively, and `file` is a NUL-terminated path borrowed for the call.
-        self.check(unsafe { sys::__nvJitLinkAddFile_13_4(self.handle, kind.raw(), file.as_ptr()) })
+        self.check(unsafe {
+            nvjitlink::__nvJitLinkAddFile_13_4(self.handle, kind.raw(), file.as_ptr())
+        })
     }
 
     /// Does the actual link and retrieves the linked output.
@@ -316,19 +318,19 @@ impl Linker {
     /// The consumed linker is destroyed on both success and failure; successful output owns its bytes independently.
     pub fn complete(self) -> Result<LinkedArtifact> {
         // SAFETY: `self` owns the live linker, consumed by this call.
-        self.check(unsafe { sys::__nvJitLinkComplete_13_4(self.handle) })?;
+        self.check(unsafe { nvjitlink::__nvJitLinkComplete_13_4(self.handle) })?;
         let mut size = 0;
         // SAFETY: the linker completed above, and `size` is a local output.
         self.check(unsafe {
             match self.output {
                 OutputKind::Cubin => {
-                    sys::__nvJitLinkGetLinkedCubinSize_13_4(self.handle, &raw mut size)
+                    nvjitlink::__nvJitLinkGetLinkedCubinSize_13_4(self.handle, &raw mut size)
                 }
                 OutputKind::Ptx => {
-                    sys::__nvJitLinkGetLinkedPtxSize_13_4(self.handle, &raw mut size)
+                    nvjitlink::__nvJitLinkGetLinkedPtxSize_13_4(self.handle, &raw mut size)
                 }
                 OutputKind::LtoIr => {
-                    sys::__nvJitLinkGetLinkedLTOIRSize_13_4(self.handle, &raw mut size)
+                    nvjitlink::__nvJitLinkGetLinkedLTOIRSize_13_4(self.handle, &raw mut size)
                 }
             }
         })?;
@@ -336,15 +338,17 @@ impl Linker {
         // SAFETY: `bytes` holds the `size` bytes the linker reported for the same output kind.
         self.check(unsafe {
             match self.output {
-                OutputKind::Cubin => {
-                    sys::__nvJitLinkGetLinkedCubin_13_4(self.handle, bytes.as_mut_ptr().cast())
-                }
+                OutputKind::Cubin => nvjitlink::__nvJitLinkGetLinkedCubin_13_4(
+                    self.handle,
+                    bytes.as_mut_ptr().cast(),
+                ),
                 OutputKind::Ptx => {
-                    sys::__nvJitLinkGetLinkedPtx_13_4(self.handle, bytes.as_mut_ptr().cast())
+                    nvjitlink::__nvJitLinkGetLinkedPtx_13_4(self.handle, bytes.as_mut_ptr().cast())
                 }
-                OutputKind::LtoIr => {
-                    sys::__nvJitLinkGetLinkedLTOIR_13_4(self.handle, bytes.as_mut_ptr().cast())
-                }
+                OutputKind::LtoIr => nvjitlink::__nvJitLinkGetLinkedLTOIR_13_4(
+                    self.handle,
+                    bytes.as_mut_ptr().cast(),
+                ),
             }
         })?;
         Ok(LinkedArtifact {
@@ -360,7 +364,7 @@ impl Linker {
         self.log(false)
     }
 
-    fn check(&self, status: sys::nvJitLinkResult) -> Result<()> {
+    fn check(&self, status: nvjitlink::nvJitLinkResult) -> Result<()> {
         Error::check_nvjitlink(status).map_err(|error| match error {
             Error::NvJitLink { code, .. } => Error::NvJitLink {
                 code,
@@ -378,21 +382,21 @@ impl Linker {
         unsafe {
             let mut size = 0;
             let result = if error {
-                sys::__nvJitLinkGetErrorLogSize_13_4(self.handle, &raw mut size)
+                nvjitlink::__nvJitLinkGetErrorLogSize_13_4(self.handle, &raw mut size)
             } else {
-                sys::__nvJitLinkGetInfoLogSize_13_4(self.handle, &raw mut size)
+                nvjitlink::__nvJitLinkGetInfoLogSize_13_4(self.handle, &raw mut size)
             };
-            if result != sys::nvJitLinkResult::NVJITLINK_SUCCESS || size == 0 {
+            if result != nvjitlink::nvJitLinkResult::NVJITLINK_SUCCESS || size == 0 {
                 return String::new();
             }
 
             let mut bytes = vec![0u8; size];
             let result = if error {
-                sys::__nvJitLinkGetErrorLog_13_4(self.handle, bytes.as_mut_ptr().cast())
+                nvjitlink::__nvJitLinkGetErrorLog_13_4(self.handle, bytes.as_mut_ptr().cast())
             } else {
-                sys::__nvJitLinkGetInfoLog_13_4(self.handle, bytes.as_mut_ptr().cast())
+                nvjitlink::__nvJitLinkGetInfoLog_13_4(self.handle, bytes.as_mut_ptr().cast())
             };
-            if result != sys::nvJitLinkResult::NVJITLINK_SUCCESS {
+            if result != nvjitlink::nvJitLinkResult::NVJITLINK_SUCCESS {
                 return String::new();
             }
             String::from_utf8_lossy(&bytes)
@@ -406,8 +410,8 @@ impl Drop for Linker {
     fn drop(&mut self) {
         if !self.handle.is_null() {
             // SAFETY: this wrapper owns the non-null linker, and nvJitLink nulls the handle field it destroys.
-            let status = unsafe { sys::__nvJitLinkDestroy_13_4(&raw mut self.handle) };
-            if status != sys::nvJitLinkResult::NVJITLINK_SUCCESS {
+            let status = unsafe { nvjitlink::__nvJitLinkDestroy_13_4(&raw mut self.handle) };
+            if status != nvjitlink::nvJitLinkResult::NVJITLINK_SUCCESS {
                 // The linker log is not read through a handle whose destruction failed.
                 let error = Error::from(Status::from(status));
                 report_cleanup_failure("destroy", "nvjitlink linker", &error);

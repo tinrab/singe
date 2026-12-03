@@ -7,7 +7,7 @@ mod options;
 mod program;
 
 use singe_core::LibraryVersion;
-use singe_cuda_sys::nvrtc as sys;
+use singe_cuda_sys::nvrtc;
 
 pub use self::{
     cache::{CompiledModule, ModuleSource, compile_cached},
@@ -27,12 +27,12 @@ use crate::{
 singe_core::wrapper_status! {
     library = "nvrtc",
     error = Error::Nvrtc,
-    raw = sys::nvrtcResult,
+    raw = nvrtc::nvrtcResult,
     success = NVRTC_SUCCESS,
     absence = singe_cuda_sys::take_absence,
     check = check_nvrtc,
     unknown = "UNKNOWN_NVRTC_STATUS",
-    description = sys::nvrtcGetErrorString,
+    description = nvrtc::nvrtcGetErrorString,
     /// NVRTC result code returned by compiler operations.
     pub enum Status: u32 {
         /// The operation completed successfully.
@@ -86,7 +86,7 @@ pub fn version() -> Result<LibraryVersion> {
     let mut minor = 0;
     // SAFETY: `major` and `minor` are local outputs.
     unsafe {
-        try_nvrtc!(sys::nvrtcVersion(&raw mut major, &raw mut minor))?;
+        try_nvrtc!(nvrtc::nvrtcVersion(&raw mut major, &raw mut minor))?;
     }
     LibraryVersion::from_properties(major, minor, 0)
         .ok_or_else(|| Error::out_of_range("nvrtc version"))
@@ -101,7 +101,7 @@ pub fn supported_architectures() -> Result<Vec<i32>> {
     let mut count = 0;
     // SAFETY: `count` is a local output.
     unsafe {
-        try_nvrtc!(sys::nvrtcGetNumSupportedArchs(&raw mut count))?;
+        try_nvrtc!(nvrtc::nvrtcGetNumSupportedArchs(&raw mut count))?;
     }
 
     let mut architectures = vec![0; to_usize(count, "NVRTC supported architecture count")?];
@@ -111,7 +111,7 @@ pub fn supported_architectures() -> Result<Vec<i32>> {
 
     // SAFETY: `architectures` holds the `count` entries NVRTC reported.
     unsafe {
-        try_nvrtc!(sys::nvrtcGetSupportedArchs(architectures.as_mut_ptr()))?;
+        try_nvrtc!(nvrtc::nvrtcGetSupportedArchs(architectures.as_mut_ptr()))?;
     }
     Ok(architectures)
 }
@@ -125,7 +125,7 @@ pub fn pch_heap_size() -> Result<usize> {
     let mut size = 0;
     // SAFETY: `size` is a local output.
     unsafe {
-        try_nvrtc!(sys::nvrtcGetPCHHeapSize(&raw mut size))?;
+        try_nvrtc!(nvrtc::nvrtcGetPCHHeapSize(&raw mut size))?;
     }
     to_usize(size, "NVRTC output byte count")
 }
@@ -141,7 +141,7 @@ pub fn pch_heap_size() -> Result<usize> {
 pub fn set_pch_heap_size(size: usize) -> Result<()> {
     let size = to_c_ulong(size, "PCH heap size")?;
     // SAFETY: `nvrtcSetPCHHeapSize` takes only the size and reallocates NVRTC's own heap.
-    unsafe { try_nvrtc!(sys::nvrtcSetPCHHeapSize(size)) }
+    unsafe { try_nvrtc!(nvrtc::nvrtcSetPCHHeapSize(size)) }
 }
 
 #[cfg(all(test, feature = "testing"))]

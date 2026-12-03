@@ -4,13 +4,7 @@ use std::{
     ptr,
 };
 
-use singe_cuda_sys::{
-    driver::{
-        CUDA_MEMCPY3D, CUdeviceptr, CUevent, CUevent_flags, CUfunction, CUgraphExec, CUhostFn,
-        CUlaunchConfig, CUresult, CUstream, CUstream_flags, size_t,
-    },
-    runtime::{cudaError_t, cudaLaunchConfig_t, cudaMemcpyKind, dim3},
-};
+use singe_cuda_sys::{driver, runtime};
 
 use crate::{
     InstallError,
@@ -93,25 +87,25 @@ pub(crate) struct Streams {
 }
 
 /// Returns whether `stream` names the current context's legacy default stream: the NULL stream or `CU_STREAM_LEGACY`.
-fn is_legacy(stream: CUstream) -> bool {
+fn is_legacy(stream: driver::CUstream) -> bool {
     stream.addr() <= 1
 }
 
 impl Gpu {
     /// Records a stream the program created, so legacy default stream work orders with it if it blocks.
-    fn add_stream(&self, stream: CUstream, flags: c_uint) -> Status {
-        if flags & CUstream_flags::CU_STREAM_NON_BLOCKING.0 != 0 {
+    fn add_stream(&self, stream: driver::CUstream, flags: c_uint) -> Status {
+        if flags & driver::CUstream_flags::CU_STREAM_NON_BLOCKING.0 != 0 {
             return Ok(());
         }
 
         let mut context = ptr::null_mut();
-        let mut event: CUevent = ptr::null_mut();
+        let mut event: driver::CUevent = ptr::null_mut();
         // SAFETY: both calls write local output slots; the stream was just created.
         unsafe {
             check((self.driver.stream_context)(stream, &raw mut context))?;
             check((self.driver.event_create)(
                 &raw mut event,
-                CUevent_flags::CU_EVENT_DISABLE_TIMING.0,
+                driver::CUevent_flags::CU_EVENT_DISABLE_TIMING.0,
             ))?;
         }
 
@@ -125,7 +119,7 @@ impl Gpu {
         Ok(())
     }
 
-    fn remove_stream(&self, stream: CUstream) {
+    fn remove_stream(&self, stream: driver::CUstream) {
         let removed = self.state().streams.blocking.remove(&stream.addr());
         if let Some(blocking) = removed {
             // SAFETY: the event was created for the stream, and nothing records it after the stream is gone.
@@ -138,9 +132,9 @@ impl Gpu {
     /// A green context's default stream does not synchronize with its blocking streams, so for work on the legacy default stream the providers order it themselves: the work waits for what each blocking stream of the context has queued, and each blocking stream's later work waits for it.
     pub(crate) fn ordered<T>(
         &self,
-        stream: CUstream,
-        call: impl FnOnce() -> Result<T, CUresult>,
-    ) -> Result<T, CUresult> {
+        stream: driver::CUstream,
+        call: impl FnOnce() -> Result<T, driver::CUresult>,
+    ) -> Result<T, driver::CUresult> {
         if !is_legacy(stream) {
             return call();
         }
@@ -162,10 +156,13 @@ impl Gpu {
         let legacy = if let Some(event) = state.streams.legacy.get(&context) {
             *event
         } else {
-            let mut event: CUevent = ptr::null_mut();
+            let mut event: driver::CUevent = ptr::null_mut();
             // SAFETY: `event` is a local output slot, created in the current context.
             check(unsafe {
-                (self.driver.event_create)(&raw mut event, CUevent_flags::CU_EVENT_DISABLE_TIMING.0)
+                (self.driver.event_create)(
+                    &raw mut event,
+                    driver::CUevent_flags::CU_EVENT_DISABLE_TIMING.0,
+                )
             })?;
             state.streams.legacy.insert(context, event.addr());
             event.addr()
@@ -196,12 +193,20 @@ impl Gpu {
     }
 
     /// Runs a real driver call that queues work on `stream`, in legacy default stream order.
-    fn driver_ordered(&self, stream: CUstream, call: impl FnOnce() -> CUresult) -> Status {
+    fn driver_ordered(
+        &self,
+        stream: driver::CUstream,
+        call: impl FnOnce() -> driver::CUresult,
+    ) -> Status {
         self.ordered(stream, || check(call()))
     }
 
     /// Runs a real runtime call that queues work on `stream`, in legacy default stream order.
-    fn runtime_ordered(&self, stream: CUstream, call: impl FnOnce() -> CUresult) -> Status {
+    fn runtime_ordered(
+        &self,
+        stream: driver::CUstream,
+        call: impl FnOnce() -> driver::CUresult,
+    ) -> Status {
         self.ordered(stream, || self.runtime_call(call))
     }
 }
@@ -229,63 +234,63 @@ macro_rules! ordered_functions {
 }
 
 ordered_functions!(DriverStreams from DRIVER {
-    stream_create = cuStreamCreate: fn(*mut CUstream, c_uint) -> CUresult;
-    stream_create_with_priority = cuStreamCreateWithPriority: fn(*mut CUstream, c_uint, c_int) -> CUresult;
-    stream_destroy = cuStreamDestroy_v2: fn(CUstream) -> CUresult;
-    copy = cuMemcpy: fn(CUdeviceptr, CUdeviceptr, size_t) -> CUresult;
-    copy_async = cuMemcpyAsync: fn(CUdeviceptr, CUdeviceptr, size_t, CUstream) -> CUresult;
-    copy_to_device = cuMemcpyHtoD_v2: fn(CUdeviceptr, *const c_void, size_t) -> CUresult;
-    copy_to_host = cuMemcpyDtoH_v2: fn(*mut c_void, CUdeviceptr, size_t) -> CUresult;
-    copy_on_device = cuMemcpyDtoD_v2: fn(CUdeviceptr, CUdeviceptr, size_t) -> CUresult;
-    copy_to_device_async = cuMemcpyHtoDAsync_v2: fn(CUdeviceptr, *const c_void, size_t, CUstream) -> CUresult;
-    copy_to_host_async = cuMemcpyDtoHAsync_v2: fn(*mut c_void, CUdeviceptr, size_t, CUstream) -> CUresult;
-    copy_on_device_async = cuMemcpyDtoDAsync_v2: fn(CUdeviceptr, CUdeviceptr, size_t, CUstream) -> CUresult;
-    copy_3d_async = cuMemcpy3DAsync_v2: fn(*const CUDA_MEMCPY3D, CUstream) -> CUresult;
-    set_8 = cuMemsetD8_v2: fn(CUdeviceptr, c_uchar, size_t) -> CUresult;
-    set_16 = cuMemsetD16_v2: fn(CUdeviceptr, c_ushort, size_t) -> CUresult;
-    set_32 = cuMemsetD32_v2: fn(CUdeviceptr, c_uint, size_t) -> CUresult;
-    set_8_async = cuMemsetD8Async: fn(CUdeviceptr, c_uchar, size_t, CUstream) -> CUresult;
-    set_16_async = cuMemsetD16Async: fn(CUdeviceptr, c_ushort, size_t, CUstream) -> CUresult;
-    set_32_async = cuMemsetD32Async: fn(CUdeviceptr, c_uint, size_t, CUstream) -> CUresult;
-    launch = cuLaunchKernel: fn(CUfunction, c_uint, c_uint, c_uint, c_uint, c_uint, c_uint, c_uint, CUstream, *mut *mut c_void, *mut *mut c_void) -> CUresult;
-    launch_ex = cuLaunchKernelEx: fn(*const CUlaunchConfig, CUfunction, *mut *mut c_void, *mut *mut c_void) -> CUresult;
-    launch_host = cuLaunchHostFunc: fn(CUstream, CUhostFn, *mut c_void) -> CUresult;
-    event_record = cuEventRecord: fn(CUevent, CUstream) -> CUresult;
-    event_record_with_flags = cuEventRecordWithFlags: fn(CUevent, CUstream, c_uint) -> CUresult;
-    stream_wait_event = cuStreamWaitEvent: fn(CUstream, CUevent, c_uint) -> CUresult;
-    stream_synchronize = cuStreamSynchronize: fn(CUstream) -> CUresult;
-    graph_launch = cuGraphLaunch: fn(CUgraphExec, CUstream) -> CUresult;
+    stream_create = cuStreamCreate: fn(*mut driver::CUstream, c_uint) -> driver::CUresult;
+    stream_create_with_priority = cuStreamCreateWithPriority: fn(*mut driver::CUstream, c_uint, c_int) -> driver::CUresult;
+    stream_destroy = cuStreamDestroy_v2: fn(driver::CUstream) -> driver::CUresult;
+    copy = cuMemcpy: fn(driver::CUdeviceptr, driver::CUdeviceptr, driver::size_t) -> driver::CUresult;
+    copy_async = cuMemcpyAsync: fn(driver::CUdeviceptr, driver::CUdeviceptr, driver::size_t, driver::CUstream) -> driver::CUresult;
+    copy_to_device = cuMemcpyHtoD_v2: fn(driver::CUdeviceptr, *const c_void, driver::size_t) -> driver::CUresult;
+    copy_to_host = cuMemcpyDtoH_v2: fn(*mut c_void, driver::CUdeviceptr, driver::size_t) -> driver::CUresult;
+    copy_on_device = cuMemcpyDtoD_v2: fn(driver::CUdeviceptr, driver::CUdeviceptr, driver::size_t) -> driver::CUresult;
+    copy_to_device_async = cuMemcpyHtoDAsync_v2: fn(driver::CUdeviceptr, *const c_void, driver::size_t, driver::CUstream) -> driver::CUresult;
+    copy_to_host_async = cuMemcpyDtoHAsync_v2: fn(*mut c_void, driver::CUdeviceptr, driver::size_t, driver::CUstream) -> driver::CUresult;
+    copy_on_device_async = cuMemcpyDtoDAsync_v2: fn(driver::CUdeviceptr, driver::CUdeviceptr, driver::size_t, driver::CUstream) -> driver::CUresult;
+    copy_3d_async = cuMemcpy3DAsync_v2: fn(*const driver::CUDA_MEMCPY3D, driver::CUstream) -> driver::CUresult;
+    set_8 = cuMemsetD8_v2: fn(driver::CUdeviceptr, c_uchar, driver::size_t) -> driver::CUresult;
+    set_16 = cuMemsetD16_v2: fn(driver::CUdeviceptr, c_ushort, driver::size_t) -> driver::CUresult;
+    set_32 = cuMemsetD32_v2: fn(driver::CUdeviceptr, c_uint, driver::size_t) -> driver::CUresult;
+    set_8_async = cuMemsetD8Async: fn(driver::CUdeviceptr, c_uchar, driver::size_t, driver::CUstream) -> driver::CUresult;
+    set_16_async = cuMemsetD16Async: fn(driver::CUdeviceptr, c_ushort, driver::size_t, driver::CUstream) -> driver::CUresult;
+    set_32_async = cuMemsetD32Async: fn(driver::CUdeviceptr, c_uint, driver::size_t, driver::CUstream) -> driver::CUresult;
+    launch = cuLaunchKernel: fn(driver::CUfunction, c_uint, c_uint, c_uint, c_uint, c_uint, c_uint, c_uint, driver::CUstream, *mut *mut c_void, *mut *mut c_void) -> driver::CUresult;
+    launch_ex = cuLaunchKernelEx: fn(*const driver::CUlaunchConfig, driver::CUfunction, *mut *mut c_void, *mut *mut c_void) -> driver::CUresult;
+    launch_host = cuLaunchHostFunc: fn(driver::CUstream, driver::CUhostFn, *mut c_void) -> driver::CUresult;
+    event_record = cuEventRecord: fn(driver::CUevent, driver::CUstream) -> driver::CUresult;
+    event_record_with_flags = cuEventRecordWithFlags: fn(driver::CUevent, driver::CUstream, c_uint) -> driver::CUresult;
+    stream_wait_event = cuStreamWaitEvent: fn(driver::CUstream, driver::CUevent, c_uint) -> driver::CUresult;
+    stream_synchronize = cuStreamSynchronize: fn(driver::CUstream) -> driver::CUresult;
+    graph_launch = cuGraphLaunch: fn(driver::CUgraphExec, driver::CUstream) -> driver::CUresult;
 });
 
 ordered_functions!(RuntimeStreams from RUNTIME {
-    stream_create = cudaStreamCreate: fn(*mut CUstream) -> cudaError_t;
-    stream_create_with_flags = cudaStreamCreateWithFlags: fn(*mut CUstream, c_uint) -> cudaError_t;
-    stream_create_with_priority = cudaStreamCreateWithPriority: fn(*mut CUstream, c_uint, c_int) -> cudaError_t;
-    stream_destroy = cudaStreamDestroy: fn(CUstream) -> cudaError_t;
-    memcpy = cudaMemcpy: fn(*mut c_void, *const c_void, size_t, cudaMemcpyKind) -> cudaError_t;
-    memcpy_async = cudaMemcpyAsync: fn(*mut c_void, *const c_void, size_t, cudaMemcpyKind, CUstream) -> cudaError_t;
-    memcpy_2d = cudaMemcpy2D: fn(*mut c_void, size_t, *const c_void, size_t, size_t, size_t, cudaMemcpyKind) -> cudaError_t;
-    memcpy_2d_async = cudaMemcpy2DAsync: fn(*mut c_void, size_t, *const c_void, size_t, size_t, size_t, cudaMemcpyKind, CUstream) -> cudaError_t;
-    memset = cudaMemset: fn(*mut c_void, c_int, size_t) -> cudaError_t;
-    memset_async = cudaMemsetAsync: fn(*mut c_void, c_int, size_t, CUstream) -> cudaError_t;
-    launch = cudaLaunchKernel: fn(*const c_void, dim3, dim3, *mut *mut c_void, size_t, CUstream) -> cudaError_t;
-    launch_ex = cudaLaunchKernelExC: fn(*const cudaLaunchConfig_t, *const c_void, *mut *mut c_void) -> cudaError_t;
-    launch_host = cudaLaunchHostFunc: fn(CUstream, CUhostFn, *mut c_void) -> cudaError_t;
-    event_record = cudaEventRecord: fn(CUevent, CUstream) -> cudaError_t;
-    event_record_with_flags = cudaEventRecordWithFlags: fn(CUevent, CUstream, c_uint) -> cudaError_t;
-    stream_wait_event = cudaStreamWaitEvent: fn(CUstream, CUevent, c_uint) -> cudaError_t;
-    stream_synchronize = cudaStreamSynchronize: fn(CUstream) -> cudaError_t;
-    graph_launch = cudaGraphLaunch: fn(CUgraphExec, CUstream) -> cudaError_t;
+    stream_create = cudaStreamCreate: fn(*mut driver::CUstream) -> runtime::cudaError_t;
+    stream_create_with_flags = cudaStreamCreateWithFlags: fn(*mut driver::CUstream, c_uint) -> runtime::cudaError_t;
+    stream_create_with_priority = cudaStreamCreateWithPriority: fn(*mut driver::CUstream, c_uint, c_int) -> runtime::cudaError_t;
+    stream_destroy = cudaStreamDestroy: fn(driver::CUstream) -> runtime::cudaError_t;
+    memcpy = cudaMemcpy: fn(*mut c_void, *const c_void, driver::size_t, runtime::cudaMemcpyKind) -> runtime::cudaError_t;
+    memcpy_async = cudaMemcpyAsync: fn(*mut c_void, *const c_void, driver::size_t, runtime::cudaMemcpyKind, driver::CUstream) -> runtime::cudaError_t;
+    memcpy_2d = cudaMemcpy2D: fn(*mut c_void, driver::size_t, *const c_void, driver::size_t, driver::size_t, driver::size_t, runtime::cudaMemcpyKind) -> runtime::cudaError_t;
+    memcpy_2d_async = cudaMemcpy2DAsync: fn(*mut c_void, driver::size_t, *const c_void, driver::size_t, driver::size_t, driver::size_t, runtime::cudaMemcpyKind, driver::CUstream) -> runtime::cudaError_t;
+    memset = cudaMemset: fn(*mut c_void, c_int, driver::size_t) -> runtime::cudaError_t;
+    memset_async = cudaMemsetAsync: fn(*mut c_void, c_int, driver::size_t, driver::CUstream) -> runtime::cudaError_t;
+    launch = cudaLaunchKernel: fn(*const c_void, runtime::dim3, runtime::dim3, *mut *mut c_void, driver::size_t, driver::CUstream) -> runtime::cudaError_t;
+    launch_ex = cudaLaunchKernelExC: fn(*const runtime::cudaLaunchConfig_t, *const c_void, *mut *mut c_void) -> runtime::cudaError_t;
+    launch_host = cudaLaunchHostFunc: fn(driver::CUstream, driver::CUhostFn, *mut c_void) -> runtime::cudaError_t;
+    event_record = cudaEventRecord: fn(driver::CUevent, driver::CUstream) -> runtime::cudaError_t;
+    event_record_with_flags = cudaEventRecordWithFlags: fn(driver::CUevent, driver::CUstream, c_uint) -> runtime::cudaError_t;
+    stream_wait_event = cudaStreamWaitEvent: fn(driver::CUstream, driver::CUevent, c_uint) -> runtime::cudaError_t;
+    stream_synchronize = cudaStreamSynchronize: fn(driver::CUstream) -> runtime::cudaError_t;
+    graph_launch = cudaGraphLaunch: fn(driver::CUgraphExec, driver::CUstream) -> runtime::cudaError_t;
 });
 
 /// Defines providers that run a real function in legacy default stream order for the stream `$stream` names.
 macro_rules! ordered_providers {
     ($table:ident, $order:ident, { $($wrapper:ident = $field:ident($($argument:ident: $type:ty),* $(,)?), stream = $stream:expr;)* }) => {
         $(
-            unsafe extern "C" fn $wrapper($($argument: $type),*) -> CUresult {
+            unsafe extern "C" fn $wrapper($($argument: $type),*) -> driver::CUresult {
                 status(|| {
                     let gpu = gpu()?;
-                    let stream: CUstream = $stream;
+                    let stream: driver::CUstream = $stream;
                     // SAFETY: the caller's arguments go to the real function unchanged.
                     gpu.$order(stream, || unsafe { (gpu.$table.$field)($($argument),*) })
                 })
@@ -299,7 +304,7 @@ macro_rules! ordered_providers {
 /// # Safety
 ///
 /// `config` must be null or point to a valid configuration.
-unsafe fn launch_stream(config: *const CUlaunchConfig) -> CUstream {
+unsafe fn launch_stream(config: *const driver::CUlaunchConfig) -> driver::CUstream {
     // SAFETY: the caller guarantees a valid configuration or null.
     unsafe { config.as_ref() }.map_or(ptr::null_mut(), |config| config.hStream)
 }
@@ -309,29 +314,29 @@ unsafe fn launch_stream(config: *const CUlaunchConfig) -> CUstream {
 /// # Safety
 ///
 /// `config` must be null or point to a valid configuration.
-unsafe fn runtime_launch_stream(config: *const cudaLaunchConfig_t) -> CUstream {
+unsafe fn runtime_launch_stream(config: *const runtime::cudaLaunchConfig_t) -> driver::CUstream {
     // SAFETY: the caller guarantees a valid configuration or null.
     unsafe { config.as_ref() }.map_or(ptr::null_mut(), |config| config.stream)
 }
 
 ordered_providers!(driver_streams, driver_ordered, {
-    copy = copy(destination: CUdeviceptr, source: CUdeviceptr, bytes: size_t), stream = ptr::null_mut();
-    copy_async = copy_async(destination: CUdeviceptr, source: CUdeviceptr, bytes: size_t, stream: CUstream), stream = stream;
-    copy_to_device = copy_to_device(destination: CUdeviceptr, source: *const c_void, bytes: size_t), stream = ptr::null_mut();
-    copy_to_host = copy_to_host(destination: *mut c_void, source: CUdeviceptr, bytes: size_t), stream = ptr::null_mut();
-    copy_on_device = copy_on_device(destination: CUdeviceptr, source: CUdeviceptr, bytes: size_t), stream = ptr::null_mut();
-    copy_to_device_async = copy_to_device_async(destination: CUdeviceptr, source: *const c_void, bytes: size_t, stream: CUstream), stream = stream;
-    copy_to_host_async = copy_to_host_async(destination: *mut c_void, source: CUdeviceptr, bytes: size_t, stream: CUstream), stream = stream;
-    copy_on_device_async = copy_on_device_async(destination: CUdeviceptr, source: CUdeviceptr, bytes: size_t, stream: CUstream), stream = stream;
-    copy_3d_async = copy_3d_async(copy: *const CUDA_MEMCPY3D, stream: CUstream), stream = stream;
-    set_8 = set_8(destination: CUdeviceptr, value: c_uchar, count: size_t), stream = ptr::null_mut();
-    set_16 = set_16(destination: CUdeviceptr, value: c_ushort, count: size_t), stream = ptr::null_mut();
-    set_32 = set_32(destination: CUdeviceptr, value: c_uint, count: size_t), stream = ptr::null_mut();
-    set_8_async = set_8_async(destination: CUdeviceptr, value: c_uchar, count: size_t, stream: CUstream), stream = stream;
-    set_16_async = set_16_async(destination: CUdeviceptr, value: c_ushort, count: size_t, stream: CUstream), stream = stream;
-    set_32_async = set_32_async(destination: CUdeviceptr, value: c_uint, count: size_t, stream: CUstream), stream = stream;
+    copy = copy(destination: driver::CUdeviceptr, source: driver::CUdeviceptr, bytes: driver::size_t), stream = ptr::null_mut();
+    copy_async = copy_async(destination: driver::CUdeviceptr, source: driver::CUdeviceptr, bytes: driver::size_t, stream: driver::CUstream), stream = stream;
+    copy_to_device = copy_to_device(destination: driver::CUdeviceptr, source: *const c_void, bytes: driver::size_t), stream = ptr::null_mut();
+    copy_to_host = copy_to_host(destination: *mut c_void, source: driver::CUdeviceptr, bytes: driver::size_t), stream = ptr::null_mut();
+    copy_on_device = copy_on_device(destination: driver::CUdeviceptr, source: driver::CUdeviceptr, bytes: driver::size_t), stream = ptr::null_mut();
+    copy_to_device_async = copy_to_device_async(destination: driver::CUdeviceptr, source: *const c_void, bytes: driver::size_t, stream: driver::CUstream), stream = stream;
+    copy_to_host_async = copy_to_host_async(destination: *mut c_void, source: driver::CUdeviceptr, bytes: driver::size_t, stream: driver::CUstream), stream = stream;
+    copy_on_device_async = copy_on_device_async(destination: driver::CUdeviceptr, source: driver::CUdeviceptr, bytes: driver::size_t, stream: driver::CUstream), stream = stream;
+    copy_3d_async = copy_3d_async(copy: *const driver::CUDA_MEMCPY3D, stream: driver::CUstream), stream = stream;
+    set_8 = set_8(destination: driver::CUdeviceptr, value: c_uchar, count: driver::size_t), stream = ptr::null_mut();
+    set_16 = set_16(destination: driver::CUdeviceptr, value: c_ushort, count: driver::size_t), stream = ptr::null_mut();
+    set_32 = set_32(destination: driver::CUdeviceptr, value: c_uint, count: driver::size_t), stream = ptr::null_mut();
+    set_8_async = set_8_async(destination: driver::CUdeviceptr, value: c_uchar, count: driver::size_t, stream: driver::CUstream), stream = stream;
+    set_16_async = set_16_async(destination: driver::CUdeviceptr, value: c_ushort, count: driver::size_t, stream: driver::CUstream), stream = stream;
+    set_32_async = set_32_async(destination: driver::CUdeviceptr, value: c_uint, count: driver::size_t, stream: driver::CUstream), stream = stream;
     launch = launch(
-        function: CUfunction,
+        function: driver::CUfunction,
         grid_x: c_uint,
         grid_y: c_uint,
         grid_z: c_uint,
@@ -339,46 +344,46 @@ ordered_providers!(driver_streams, driver_ordered, {
         block_y: c_uint,
         block_z: c_uint,
         shared: c_uint,
-        stream: CUstream,
+        stream: driver::CUstream,
         parameters: *mut *mut c_void,
         extra: *mut *mut c_void,
     ), stream = stream;
     // SAFETY: the caller passes a valid configuration or null.
-    launch_ex = launch_ex(config: *const CUlaunchConfig, function: CUfunction, parameters: *mut *mut c_void, extra: *mut *mut c_void), stream = unsafe { launch_stream(config) };
-    launch_host = launch_host(stream: CUstream, function: CUhostFn, data: *mut c_void), stream = stream;
-    event_record = event_record(event: CUevent, stream: CUstream), stream = stream;
-    event_record_with_flags = event_record_with_flags(event: CUevent, stream: CUstream, flags: c_uint), stream = stream;
-    stream_wait_event = stream_wait_event(stream: CUstream, event: CUevent, flags: c_uint), stream = stream;
-    stream_synchronize = stream_synchronize(stream: CUstream), stream = stream;
-    graph_launch = graph_launch(graph: CUgraphExec, stream: CUstream), stream = stream;
+    launch_ex = launch_ex(config: *const driver::CUlaunchConfig, function: driver::CUfunction, parameters: *mut *mut c_void, extra: *mut *mut c_void), stream = unsafe { launch_stream(config) };
+    launch_host = launch_host(stream: driver::CUstream, function: driver::CUhostFn, data: *mut c_void), stream = stream;
+    event_record = event_record(event: driver::CUevent, stream: driver::CUstream), stream = stream;
+    event_record_with_flags = event_record_with_flags(event: driver::CUevent, stream: driver::CUstream, flags: c_uint), stream = stream;
+    stream_wait_event = stream_wait_event(stream: driver::CUstream, event: driver::CUevent, flags: c_uint), stream = stream;
+    stream_synchronize = stream_synchronize(stream: driver::CUstream), stream = stream;
+    graph_launch = graph_launch(graph: driver::CUgraphExec, stream: driver::CUstream), stream = stream;
 });
 
 ordered_providers!(runtime_streams, runtime_ordered, {
-    runtime_memcpy = memcpy(destination: *mut c_void, source: *const c_void, bytes: size_t, kind: cudaMemcpyKind), stream = ptr::null_mut();
-    runtime_memcpy_async = memcpy_async(destination: *mut c_void, source: *const c_void, bytes: size_t, kind: cudaMemcpyKind, stream: CUstream), stream = stream;
-    runtime_memcpy_2d = memcpy_2d(destination: *mut c_void, destination_pitch: size_t, source: *const c_void, source_pitch: size_t, width: size_t, height: size_t, kind: cudaMemcpyKind), stream = ptr::null_mut();
-    runtime_memcpy_2d_async = memcpy_2d_async(destination: *mut c_void, destination_pitch: size_t, source: *const c_void, source_pitch: size_t, width: size_t, height: size_t, kind: cudaMemcpyKind, stream: CUstream), stream = stream;
-    runtime_memset = memset(destination: *mut c_void, value: c_int, bytes: size_t), stream = ptr::null_mut();
-    runtime_memset_async = memset_async(destination: *mut c_void, value: c_int, bytes: size_t, stream: CUstream), stream = stream;
-    runtime_launch = launch(function: *const c_void, grid: dim3, block: dim3, arguments: *mut *mut c_void, shared: size_t, stream: CUstream), stream = stream;
+    runtime_memcpy = memcpy(destination: *mut c_void, source: *const c_void, bytes: driver::size_t, kind: runtime::cudaMemcpyKind), stream = ptr::null_mut();
+    runtime_memcpy_async = memcpy_async(destination: *mut c_void, source: *const c_void, bytes: driver::size_t, kind: runtime::cudaMemcpyKind, stream: driver::CUstream), stream = stream;
+    runtime_memcpy_2d = memcpy_2d(destination: *mut c_void, destination_pitch: driver::size_t, source: *const c_void, source_pitch: driver::size_t, width: driver::size_t, height: driver::size_t, kind: runtime::cudaMemcpyKind), stream = ptr::null_mut();
+    runtime_memcpy_2d_async = memcpy_2d_async(destination: *mut c_void, destination_pitch: driver::size_t, source: *const c_void, source_pitch: driver::size_t, width: driver::size_t, height: driver::size_t, kind: runtime::cudaMemcpyKind, stream: driver::CUstream), stream = stream;
+    runtime_memset = memset(destination: *mut c_void, value: c_int, bytes: driver::size_t), stream = ptr::null_mut();
+    runtime_memset_async = memset_async(destination: *mut c_void, value: c_int, bytes: driver::size_t, stream: driver::CUstream), stream = stream;
+    runtime_launch = launch(function: *const c_void, grid: runtime::dim3, block: runtime::dim3, arguments: *mut *mut c_void, shared: driver::size_t, stream: driver::CUstream), stream = stream;
     // SAFETY: the caller passes a valid configuration or null.
-    runtime_launch_ex = launch_ex(config: *const cudaLaunchConfig_t, function: *const c_void, arguments: *mut *mut c_void), stream = unsafe { runtime_launch_stream(config) };
-    runtime_launch_host = launch_host(stream: CUstream, function: CUhostFn, data: *mut c_void), stream = stream;
-    runtime_event_record = event_record(event: CUevent, stream: CUstream), stream = stream;
-    runtime_event_record_with_flags = event_record_with_flags(event: CUevent, stream: CUstream, flags: c_uint), stream = stream;
-    runtime_stream_wait_event = stream_wait_event(stream: CUstream, event: CUevent, flags: c_uint), stream = stream;
-    runtime_stream_synchronize = stream_synchronize(stream: CUstream), stream = stream;
-    runtime_graph_launch = graph_launch(graph: CUgraphExec, stream: CUstream), stream = stream;
+    runtime_launch_ex = launch_ex(config: *const runtime::cudaLaunchConfig_t, function: *const c_void, arguments: *mut *mut c_void), stream = unsafe { runtime_launch_stream(config) };
+    runtime_launch_host = launch_host(stream: driver::CUstream, function: driver::CUhostFn, data: *mut c_void), stream = stream;
+    runtime_event_record = event_record(event: driver::CUevent, stream: driver::CUstream), stream = stream;
+    runtime_event_record_with_flags = event_record_with_flags(event: driver::CUevent, stream: driver::CUstream, flags: c_uint), stream = stream;
+    runtime_stream_wait_event = stream_wait_event(stream: driver::CUstream, event: driver::CUevent, flags: c_uint), stream = stream;
+    runtime_stream_synchronize = stream_synchronize(stream: driver::CUstream), stream = stream;
+    runtime_graph_launch = graph_launch(graph: driver::CUgraphExec, stream: driver::CUstream), stream = stream;
 });
 
 /// Creates a stream with the real function `create`, records it if it blocks, and writes it to `stream`.
 fn create_stream(
-    stream: *mut CUstream,
+    stream: *mut driver::CUstream,
     flags: c_uint,
-    create: impl FnOnce(*mut CUstream) -> CUresult,
+    create: impl FnOnce(*mut driver::CUstream) -> driver::CUresult,
 ) -> Status {
     let gpu = gpu()?;
-    let mut created: CUstream = ptr::null_mut();
+    let mut created: driver::CUstream = ptr::null_mut();
     check(create(&raw mut created))?;
     // Puts device 0's context back if the real runtime made the real primary context current.
     gpu.current_context()?;
@@ -387,7 +392,10 @@ fn create_stream(
     unsafe { store(stream, created) }
 }
 
-unsafe extern "C" fn stream_create(stream: *mut CUstream, flags: c_uint) -> CUresult {
+unsafe extern "C" fn stream_create(
+    stream: *mut driver::CUstream,
+    flags: c_uint,
+) -> driver::CUresult {
     status(|| {
         let real = gpu()?.driver_streams.stream_create;
         // SAFETY: the real function writes the local slot `create_stream` passes.
@@ -396,10 +404,10 @@ unsafe extern "C" fn stream_create(stream: *mut CUstream, flags: c_uint) -> CUre
 }
 
 unsafe extern "C" fn stream_create_with_priority(
-    stream: *mut CUstream,
+    stream: *mut driver::CUstream,
     flags: c_uint,
     priority: c_int,
-) -> CUresult {
+) -> driver::CUresult {
     status(|| {
         let real = gpu()?.driver_streams.stream_create_with_priority;
         // SAFETY: the real function writes the local slot `create_stream` passes.
@@ -407,7 +415,7 @@ unsafe extern "C" fn stream_create_with_priority(
     })
 }
 
-unsafe extern "C" fn stream_destroy(stream: CUstream) -> CUresult {
+unsafe extern "C" fn stream_destroy(stream: driver::CUstream) -> driver::CUresult {
     status(|| {
         let gpu = gpu()?;
         gpu.remove_stream(stream);
@@ -416,7 +424,7 @@ unsafe extern "C" fn stream_destroy(stream: CUstream) -> CUresult {
     })
 }
 
-unsafe extern "C" fn runtime_stream_create(stream: *mut CUstream) -> cudaError_t {
+unsafe extern "C" fn runtime_stream_create(stream: *mut driver::CUstream) -> runtime::cudaError_t {
     status(|| {
         let real = gpu()?.runtime_streams.stream_create;
         // SAFETY: the real function writes the local slot `create_stream` passes.
@@ -425,9 +433,9 @@ unsafe extern "C" fn runtime_stream_create(stream: *mut CUstream) -> cudaError_t
 }
 
 unsafe extern "C" fn runtime_stream_create_with_flags(
-    stream: *mut CUstream,
+    stream: *mut driver::CUstream,
     flags: c_uint,
-) -> cudaError_t {
+) -> runtime::cudaError_t {
     status(|| {
         let real = gpu()?.runtime_streams.stream_create_with_flags;
         // SAFETY: the real function writes the local slot `create_stream` passes.
@@ -436,10 +444,10 @@ unsafe extern "C" fn runtime_stream_create_with_flags(
 }
 
 unsafe extern "C" fn runtime_stream_create_with_priority(
-    stream: *mut CUstream,
+    stream: *mut driver::CUstream,
     flags: c_uint,
     priority: c_int,
-) -> cudaError_t {
+) -> runtime::cudaError_t {
     status(|| {
         let real = gpu()?.runtime_streams.stream_create_with_priority;
         // SAFETY: the real function writes the local slot `create_stream` passes.
@@ -447,7 +455,7 @@ unsafe extern "C" fn runtime_stream_create_with_priority(
     })
 }
 
-unsafe extern "C" fn runtime_stream_destroy(stream: CUstream) -> cudaError_t {
+unsafe extern "C" fn runtime_stream_destroy(stream: driver::CUstream) -> runtime::cudaError_t {
     status(|| {
         let gpu = gpu()?;
         gpu.remove_stream(stream);

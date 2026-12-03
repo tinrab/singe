@@ -7,12 +7,12 @@ use std::{
     time::Instant,
 };
 
-use singe_cuda_sys::runtime::cudaStream_t;
-use singe_nccl_sys::ncclResult_t;
+use singe_cuda_sys::runtime;
+use singe_nccl_sys as sys;
 use singe_ptx::emulator::{Agent, ExecutionError, HostMemory, Topology};
 
 use crate::{
-    driver::GRANULARITY,
+    driver_api::GRANULARITY,
     last_fault,
     machine::{Machine, submit_status},
     nccl::{
@@ -175,7 +175,7 @@ impl Machine {
     /// Queues `task` on `stream` of `device`.
     fn submit(
         &self,
-        stream: cudaStream_t,
+        stream: runtime::cudaStream_t,
         device: usize,
         task: impl FnMut(&mut HostMemory<'_>) -> Poll<Result<(), ExecutionError>> + Send + 'static,
     ) -> Outcome {
@@ -188,13 +188,13 @@ impl Machine {
     fn on_host<T: Send + 'static>(
         &self,
         task: impl FnOnce(&mut HostMemory<'_>) -> Result<T, ExecutionError> + Send + 'static,
-    ) -> Result<T, ncclResult_t> {
+    ) -> Result<T, sys::ncclResult_t> {
         self.host(task).map_err(cuda)
     }
 }
 
 impl Backend for Machine {
-    fn current_device(&self) -> Result<usize, ncclResult_t> {
+    fn current_device(&self) -> Result<usize, sys::ncclResult_t> {
         self.runtime_device().map_err(cuda)
     }
 
@@ -225,7 +225,7 @@ impl Backend for Machine {
         last_fault().map(|fault| fault.to_string())
     }
 
-    fn issue(&self, stream: cudaStream_t, device: usize, parts: Vec<Part>) -> Outcome {
+    fn issue(&self, stream: runtime::cudaStream_t, device: usize, parts: Vec<Part>) -> Outcome {
         if !self.is_capturing(stream, device).map_err(invalid)? {
             let mut parts: Vec<Polled> = parts.into_iter().map(Polled::new).collect();
             return self.submit(stream, device, move |memory| poll_parts(&mut parts, memory));
@@ -252,7 +252,7 @@ impl Backend for Machine {
 
     fn put_signal(
         &self,
-        stream: cudaStream_t,
+        stream: runtime::cudaStream_t,
         device: usize,
         clique: Arc<Clique>,
         put: Option<Put>,
@@ -272,7 +272,7 @@ impl Backend for Machine {
 
     fn wait_signals(
         &self,
-        stream: cudaStream_t,
+        stream: runtime::cudaStream_t,
         device: usize,
         clique: Arc<Clique>,
         waits: Vec<(SignalKey, u64)>,
@@ -318,7 +318,7 @@ impl Backend for Machine {
         })
     }
 
-    fn allocate(&self, device: usize, bytes: u64) -> Result<u64, ncclResult_t> {
+    fn allocate(&self, device: usize, bytes: u64) -> Result<u64, sys::ncclResult_t> {
         Self::allocate(self, device, bytes).map_err(cuda)
     }
 
@@ -334,7 +334,7 @@ impl Backend for Machine {
         GRANULARITY
     }
 
-    fn allocate_physical(&self, device: usize, size: u64) -> Result<u64, ncclResult_t> {
+    fn allocate_physical(&self, device: usize, size: u64) -> Result<u64, sys::ncclResult_t> {
         let len = usize::try_from(size).map_err(invalid)?;
         self.on_host(move |memory| memory.allocate_physical(device, len))
     }
@@ -343,7 +343,7 @@ impl Backend for Machine {
         self.on_host(move |memory| memory.free(physical))
     }
 
-    fn reserve(&self, size: u64, alignment: u64) -> Result<u64, ncclResult_t> {
+    fn reserve(&self, size: u64, alignment: u64) -> Result<u64, sys::ncclResult_t> {
         let address = self.on_host(move |memory| memory.reserve(size, alignment))?;
         self.state().reservations.insert(address, size);
         Ok(address)
@@ -370,7 +370,11 @@ impl Backend for Machine {
         self.on_host(move |memory| memory.unmap(address, size))
     }
 
-    fn multicast(&self, devices: &[usize], bytes: u64) -> Result<Option<Multicast>, ncclResult_t> {
+    fn multicast(
+        &self,
+        devices: &[usize],
+        bytes: u64,
+    ) -> Result<Option<Multicast>, sys::ncclResult_t> {
         let devices = devices.to_vec();
         self.on_host(move |memory| {
             let handle = memory.create_multicast(&devices, bytes)?;
@@ -411,7 +415,7 @@ impl Backend for Machine {
         clique: usize,
         rank: usize,
         owner: u64,
-    ) -> Result<Placement, ncclResult_t> {
+    ) -> Result<Placement, sys::ncclResult_t> {
         let base = Backend::allocate(self, device, layout.bytes())?;
         let placement = gin::install(layout, base, clique, rank, owner, |block| {
             Backend::write(self, device, base, block)

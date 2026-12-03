@@ -1,7 +1,7 @@
 //! Typed 16-bit and 32-bit word fills.
 
 mod sealed {
-    use singe_cuda_sys::driver as sys;
+    use singe_cuda_sys::driver;
 
     use crate::{error::Result, view::AnyBitPatternDeviceRepr};
 
@@ -15,14 +15,14 @@ mod sealed {
             pointer: *mut Self,
             count: usize,
             value: Self,
-            stream: sys::CUstream,
+            stream: driver::CUstream,
         ) -> Result<()>;
     }
 }
 
 use std::{mem::MaybeUninit, sync::Arc};
 
-use singe_cuda_sys::driver as sys;
+use singe_cuda_sys::driver;
 
 use crate::{
     context::Context,
@@ -49,7 +49,7 @@ macro_rules! pattern {
                 pointer: *mut Self,
                 count: usize,
                 value: Self,
-                stream: sys::CUstream,
+                stream: driver::CUstream,
             ) -> Result<()> {
                 count
                     .checked_mul(size_of::<Self>())
@@ -66,7 +66,7 @@ macro_rules! pattern {
                 let address = to_u64(pointer.addr(), "fill destination address")?;
                 // SAFETY: `pointer` is non-null and aligned, and `enqueue`'s caller guarantees it names `count` writable words in the bound context that owns `stream`.
                 unsafe {
-                    try_ffi!(sys::$native(
+                    try_ffi!(driver::$native(
                         address,
                         value,
                         to_u64(count, "pattern element count")?,

@@ -10,7 +10,7 @@ use std::{
 
 use bitflags::parser;
 use singe_core::report_cleanup_failure;
-use singe_cuda_sys::driver as sys;
+use singe_cuda_sys::driver;
 
 use crate::{
     context::Context,
@@ -25,7 +25,7 @@ use crate::{
 driver_enum! {
     /// Texture reference addressing modes
     #[derive(Default)]
-    pub enum AddressMode: sys::CUaddress_mode {
+    pub enum AddressMode: driver::CUaddress_mode {
         /// Wrapping address mode.
         Wrap = CU_TR_ADDRESS_MODE_WRAP,
         /// Clamp to edge address mode.
@@ -41,7 +41,7 @@ driver_enum! {
 driver_enum! {
     /// Texture reference filtering modes
     #[derive(Default)]
-    pub enum FilterMode: sys::CUfilter_mode {
+    pub enum FilterMode: driver::CUfilter_mode {
         /// Point filter mode.
         #[default]
         Point = CU_TR_FILTER_MODE_POINT,
@@ -55,15 +55,15 @@ bitflags::bitflags! {
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
     pub struct TextureFlags: u32 {
         /// Read integer texels as integers instead of promoting them to normalized floating-point values.
-        const READ_AS_INTEGER = sys::CU_TRSF_READ_AS_INTEGER;
+        const READ_AS_INTEGER = driver::CU_TRSF_READ_AS_INTEGER;
         /// Use normalized coordinates in `[0, 1)` instead of `[0, dimension)`.
-        const NORMALIZED_COORDINATES = sys::CU_TRSF_NORMALIZED_COORDINATES;
+        const NORMALIZED_COORDINATES = driver::CU_TRSF_NORMALIZED_COORDINATES;
         /// Convert sRGB samples to linear color values during texture reads.
-        const SRGB = sys::CU_TRSF_SRGB;
+        const SRGB = driver::CU_TRSF_SRGB;
         /// Disable trilinear filtering optimizations.
-        const DISABLE_TRILINEAR_OPTIMIZATION = sys::CU_TRSF_DISABLE_TRILINEAR_OPTIMIZATION;
+        const DISABLE_TRILINEAR_OPTIMIZATION = driver::CU_TRSF_DISABLE_TRILINEAR_OPTIMIZATION;
         /// Enable seamless cube-map filtering.
-        const SEAMLESS_CUBEMAP = sys::CU_TRSF_SEAMLESS_CUBEMAP;
+        const SEAMLESS_CUBEMAP = driver::CU_TRSF_SEAMLESS_CUBEMAP;
     }
 }
 
@@ -121,14 +121,14 @@ impl TextureOptions {
         }
     }
 
-    fn native(self, levels: u32) -> sys::CUDA_TEXTURE_DESC {
+    fn native(self, levels: u32) -> driver::CUDA_TEXTURE_DESC {
         let clamp = self.mipmap_level_clamp.unwrap_or_else(|| {
             [
                 0.0,
                 f32::from(u16::try_from(levels.saturating_sub(1)).expect("mipmap levels fit u16")),
             ]
         });
-        sys::CUDA_TEXTURE_DESC {
+        driver::CUDA_TEXTURE_DESC {
             addressMode: self.address_modes.map(Into::into),
             filterMode: self.filter.into(),
             flags: self.flags.bits(),
@@ -175,8 +175,8 @@ struct TextureStorage {
     context: Arc<Context>,
     _owner: Arc<dyn Any + Send + Sync>,
     access: Access,
-    pointer: sys::CUdeviceptr,
-    format: sys::CUarray_format,
+    pointer: driver::CUdeviceptr,
+    format: driver::CUarray_format,
     channels: u32,
 }
 
@@ -202,7 +202,7 @@ impl TextureStorage {
         Self {
             context: Arc::clone(region.context()),
             access: Access::new(region.region(), AccessMode::Read),
-            pointer: region.region().as_ptr().addr() as sys::CUdeviceptr,
+            pointer: region.region().as_ptr().addr() as driver::CUdeviceptr,
             format: T::FORMAT.into(),
             channels: T::CHANNELS,
             _owner: region.into_owner() as Arc<dyn Any + Send + Sync>,
@@ -313,20 +313,20 @@ impl TextureResource {
 
     /// Borrows raw resource parameters while this storage owner remains live.
     #[must_use]
-    pub fn as_raw(&self) -> sys::CUDA_RESOURCE_DESC {
-        let mut raw = sys::CUDA_RESOURCE_DESC::default();
+    pub fn as_raw(&self) -> driver::CUDA_RESOURCE_DESC {
+        let mut raw = driver::CUDA_RESOURCE_DESC::default();
         match self {
             Self::Array(array) => {
-                raw.resType = sys::CUresourcetype::CU_RESOURCE_TYPE_ARRAY;
+                raw.resType = driver::CUresourcetype::CU_RESOURCE_TYPE_ARRAY;
                 raw.res.array.hArray = array.as_raw();
             }
             Self::MipmappedArray(array) => {
-                raw.resType = sys::CUresourcetype::CU_RESOURCE_TYPE_MIPMAPPED_ARRAY;
+                raw.resType = driver::CUresourcetype::CU_RESOURCE_TYPE_MIPMAPPED_ARRAY;
                 raw.res.mipmap.hMipmappedArray = array.as_raw();
             }
             Self::Linear(linear) => {
-                raw.resType = sys::CUresourcetype::CU_RESOURCE_TYPE_LINEAR;
-                raw.res.linear = sys::CUDA_RESOURCE_DESC_st__bindgen_ty_1__bindgen_ty_3 {
+                raw.resType = driver::CUresourcetype::CU_RESOURCE_TYPE_LINEAR;
+                raw.res.linear = driver::CUDA_RESOURCE_DESC_st__bindgen_ty_1__bindgen_ty_3 {
                     devPtr: linear.storage.pointer,
                     format: linear.storage.format,
                     numChannels: linear.storage.channels,
@@ -334,8 +334,8 @@ impl TextureResource {
                 };
             }
             Self::Pitched2D(pitched) => {
-                raw.resType = sys::CUresourcetype::CU_RESOURCE_TYPE_PITCH2D;
-                raw.res.pitch2D = sys::CUDA_RESOURCE_DESC_st__bindgen_ty_1__bindgen_ty_4 {
+                raw.resType = driver::CUresourcetype::CU_RESOURCE_TYPE_PITCH2D;
+                raw.res.pitch2D = driver::CUDA_RESOURCE_DESC_st__bindgen_ty_1__bindgen_ty_4 {
                     devPtr: pitched.storage.pointer,
                     format: pitched.storage.format,
                     numChannels: pitched.storage.channels,
@@ -362,7 +362,7 @@ impl TextureResource {
 #[derive(Debug)]
 pub struct RawTextureObject {
     /// Native object handle.
-    pub handle: sys::CUtexObject,
+    pub handle: driver::CUtexObject,
     /// Backing resource the texture samples.
     pub resource: TextureResource,
 }
@@ -370,7 +370,7 @@ pub struct RawTextureObject {
 /// Owns a native sampler and retains its resource through destruction.
 #[derive(Debug)]
 pub struct TextureObject {
-    handle: sys::CUtexObject,
+    handle: driver::CUtexObject,
     resource: TextureResource,
 }
 
@@ -395,7 +395,7 @@ impl TextureObject {
         let mut handle = 0;
         // SAFETY: `resource` retains the storage the descriptor names in the bound context, the descriptors live through the call, and `handle` is a local output.
         unsafe {
-            try_ffi!(sys::cuTexObjectCreate(
+            try_ffi!(driver::cuTexObjectCreate(
                 &raw mut handle,
                 &resource.as_raw(),
                 &raw const native,
@@ -421,13 +421,13 @@ impl TextureObject {
     pub unsafe fn create_with_raw_view(
         resource: TextureResource,
         options: TextureOptions,
-        view: &sys::CUDA_RESOURCE_VIEW_DESC,
+        view: &driver::CUDA_RESOURCE_VIEW_DESC,
     ) -> Result<Self> {
         resource.context().bind()?;
         let mut handle = 0;
         // SAFETY: `resource` retains the storage the descriptor names in the bound context, the caller guarantees `view` describes it, and `handle` is a local output.
         unsafe {
-            try_ffi!(sys::cuTexObjectCreate(
+            try_ffi!(driver::cuTexObjectCreate(
                 &raw mut handle,
                 &resource.as_raw(),
                 &options.native(resource.levels()),
@@ -462,7 +462,7 @@ impl TextureObject {
 
     /// Returns the borrowed native texture handle without retaining another resource owner.
     #[must_use]
-    pub fn as_raw(&self) -> sys::CUtexObject {
+    pub fn as_raw(&self) -> driver::CUtexObject {
         self.handle
     }
 
@@ -518,7 +518,7 @@ impl Drop for TextureObject {
         }
 
         // SAFETY: this wrapper owns the nonzero texture object, its context is bound, and `self.resource` outlives the destroy.
-        if let Err(error) = unsafe { try_ffi!(sys::cuTexObjectDestroy(self.handle)) } {
+        if let Err(error) = unsafe { try_ffi!(driver::cuTexObjectDestroy(self.handle)) } {
             report_cleanup_failure("destroy", "cuda texture object", &error);
         }
     }
@@ -530,7 +530,7 @@ impl Drop for TextureObject {
 #[derive(Debug)]
 pub struct RawSurfaceObject {
     /// Native object handle.
-    pub handle: sys::CUsurfObject,
+    pub handle: driver::CUsurfObject,
     /// Array allocation the surface refers to.
     pub allocation: Arc<ArrayAllocation>,
 }
@@ -538,7 +538,7 @@ pub struct RawSurfaceObject {
 /// Owns a native surface retaining its writable array allocation.
 #[derive(Debug)]
 pub struct SurfaceObject {
-    handle: sys::CUsurfObject,
+    handle: driver::CUsurfObject,
     allocation: Arc<ArrayAllocation>,
 }
 
@@ -563,15 +563,15 @@ impl SurfaceObject {
         }
 
         allocation.context().bind()?;
-        let mut raw = sys::CUDA_RESOURCE_DESC {
-            resType: sys::CUresourcetype::CU_RESOURCE_TYPE_ARRAY,
+        let mut raw = driver::CUDA_RESOURCE_DESC {
+            resType: driver::CUresourcetype::CU_RESOURCE_TYPE_ARRAY,
             ..Default::default()
         };
         raw.res.array.hArray = allocation.as_raw();
         let mut handle = 0;
         // SAFETY: `raw` names the array `allocation` retains in the bound context, and `handle` is a local output.
         unsafe {
-            try_ffi!(sys::cuSurfObjectCreate(&raw mut handle, &raw const raw))?;
+            try_ffi!(driver::cuSurfObjectCreate(&raw mut handle, &raw const raw))?;
         }
 
         if handle == 0 {
@@ -601,7 +601,7 @@ impl SurfaceObject {
 
     /// Returns the borrowed native surface handle without retaining another allocation owner.
     #[must_use]
-    pub fn as_raw(&self) -> sys::CUsurfObject {
+    pub fn as_raw(&self) -> driver::CUsurfObject {
         self.handle
     }
 
@@ -659,7 +659,7 @@ impl Drop for SurfaceObject {
         }
 
         // SAFETY: this wrapper owns the nonzero surface object, its context is bound, and `self.allocation` outlives the destroy.
-        if let Err(error) = unsafe { try_ffi!(sys::cuSurfObjectDestroy(self.handle)) } {
+        if let Err(error) = unsafe { try_ffi!(driver::cuSurfObjectDestroy(self.handle)) } {
             report_cleanup_failure("destroy", "cuda surface object", &error);
         }
     }

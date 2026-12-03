@@ -7,7 +7,7 @@
 use std::fmt;
 
 use bitflags::parser;
-use singe_cuda_sys::driver as sys;
+use singe_cuda_sys::driver;
 
 use crate::{
     error::{Error, Result},
@@ -21,7 +21,7 @@ use crate::{
 
 driver_enum! {
     /// Condition used when a stream waits on a 32-bit or 64-bit memory value.
-    pub enum WaitCondition: sys::CUstreamWaitValue_flags {
+    pub enum WaitCondition: driver::CUstreamWaitValue_flags {
         /// Cyclic signed comparison: `(signed)(current - value) >= 0`.
         GreaterOrEqual = CU_STREAM_WAIT_VALUE_GEQ,
         /// Wait until \*addr == value.
@@ -45,7 +45,7 @@ bitflags::bitflags! {
         /// The device is permitted to reorder remote writes internally.
         /// For example, this flag would be required if two remote writes arrive in a defined order, the wait is satisfied by the second write, and downstream work needs to observe the first write.
         /// Only selected platforms support it, as [`DeviceAttribute::CanFlushRemoteWrites`](crate::device::DeviceAttribute::CanFlushRemoteWrites) reports.
-        const FLUSH_REMOTE_WRITES = sys::CUstreamWaitValue_flags::CU_STREAM_WAIT_VALUE_FLUSH.0;
+        const FLUSH_REMOTE_WRITES = driver::CUstreamWaitValue_flags::CU_STREAM_WAIT_VALUE_FLUSH.0;
     }
 }
 
@@ -111,9 +111,8 @@ pub enum MemoryOperation {
 }
 
 impl MemoryOperation {
-    pub(crate) fn native(self) -> Result<sys::CUstreamBatchMemOpParams> {
-        use sys::CUstreamBatchMemOpType as Kind;
-        let mut raw = sys::CUstreamBatchMemOpParams::default();
+    pub(crate) fn native(self) -> Result<driver::CUstreamBatchMemOpParams> {
+        let mut raw = driver::CUstreamBatchMemOpParams::default();
         match self {
             Self::Wait32 {
                 address,
@@ -122,7 +121,8 @@ impl MemoryOperation {
                 flags,
             } => {
                 check_address(address, 4)?;
-                raw.waitValue.operation = Kind::CU_STREAM_MEM_OP_WAIT_VALUE_32;
+                raw.waitValue.operation =
+                    driver::CUstreamBatchMemOpType::CU_STREAM_MEM_OP_WAIT_VALUE_32;
                 raw.waitValue.address = to_u64(address.addr(), "memory operation address")?;
                 raw.waitValue.__bindgen_anon_1.value = value;
                 raw.waitValue.flags = u32::from(condition) | flags.bits();
@@ -134,36 +134,41 @@ impl MemoryOperation {
                 flags,
             } => {
                 check_address(address, 8)?;
-                raw.waitValue.operation = Kind::CU_STREAM_MEM_OP_WAIT_VALUE_64;
+                raw.waitValue.operation =
+                    driver::CUstreamBatchMemOpType::CU_STREAM_MEM_OP_WAIT_VALUE_64;
                 raw.waitValue.address = to_u64(address.addr(), "memory operation address")?;
                 raw.waitValue.__bindgen_anon_1.value64 = value;
                 raw.waitValue.flags = u32::from(condition) | flags.bits();
             }
             Self::Write32 { address, value } => {
                 check_address(address, 4)?;
-                raw.writeValue.operation = Kind::CU_STREAM_MEM_OP_WRITE_VALUE_32;
+                raw.writeValue.operation =
+                    driver::CUstreamBatchMemOpType::CU_STREAM_MEM_OP_WRITE_VALUE_32;
                 raw.writeValue.address = to_u64(address.addr(), "memory operation address")?;
                 raw.writeValue.__bindgen_anon_1.value = value;
             }
             Self::Write64 { address, value } => {
                 check_address(address, 8)?;
-                raw.writeValue.operation = Kind::CU_STREAM_MEM_OP_WRITE_VALUE_64;
+                raw.writeValue.operation =
+                    driver::CUstreamBatchMemOpType::CU_STREAM_MEM_OP_WRITE_VALUE_64;
                 raw.writeValue.address = to_u64(address.addr(), "memory operation address")?;
                 raw.writeValue.__bindgen_anon_1.value64 = value;
             }
             Self::Barrier(scope) => {
-                raw.memoryBarrier.operation = Kind::CU_STREAM_MEM_OP_BARRIER;
+                raw.memoryBarrier.operation =
+                    driver::CUstreamBatchMemOpType::CU_STREAM_MEM_OP_BARRIER;
                 raw.memoryBarrier.flags = match scope {
                     MemoryBarrierScope::System => {
-                        sys::CUstreamMemoryBarrier_flags::CU_STREAM_MEMORY_BARRIER_TYPE_SYS.0
+                        driver::CUstreamMemoryBarrier_flags::CU_STREAM_MEMORY_BARRIER_TYPE_SYS.0
                     }
                     MemoryBarrierScope::Device => {
-                        sys::CUstreamMemoryBarrier_flags::CU_STREAM_MEMORY_BARRIER_TYPE_GPU.0
+                        driver::CUstreamMemoryBarrier_flags::CU_STREAM_MEMORY_BARRIER_TYPE_GPU.0
                     }
                 };
             }
             Self::FlushRemoteWrites => {
-                raw.flushRemoteWrites.operation = Kind::CU_STREAM_MEM_OP_FLUSH_REMOTE_WRITES;
+                raw.flushRemoteWrites.operation =
+                    driver::CUstreamBatchMemOpType::CU_STREAM_MEM_OP_FLUSH_REMOTE_WRITES;
             }
         }
         Ok(raw)
@@ -172,7 +177,7 @@ impl MemoryOperation {
 
 pub(crate) fn native_batch(
     operations: &[MemoryOperation],
-) -> Result<Vec<sys::CUstreamBatchMemOpParams>> {
+) -> Result<Vec<driver::CUstreamBatchMemOpParams>> {
     // CUDA's batch count is strictly less than 256, including graph nodes.
     if operations.len() >= 256 {
         return Err(Error::out_of_range("stream memory operation count"));
@@ -207,7 +212,7 @@ impl Stream {
     // The batch is validated on construction; CUDA copies the descriptors during this call.
     unsafe fn enqueue_memory_operations(
         &self,
-        native: &mut [sys::CUstreamBatchMemOpParams],
+        native: &mut [driver::CUstreamBatchMemOpParams],
     ) -> Result<()> {
         if native.is_empty() {
             return Ok(());
@@ -216,7 +221,7 @@ impl Stream {
         self.context().bind()?;
         // SAFETY: the stream is live in the context bound above, and `native` holds the validated descriptors CUDA copies during the call; the caller guarantees the addressed storage.
         unsafe {
-            try_ffi!(sys::cuStreamBatchMemOp_v2(
+            try_ffi!(driver::cuStreamBatchMemOp_v2(
                 self.as_raw(),
                 to_u32(native.len(), "stream memory operation count")?,
                 native.as_mut_ptr(),
@@ -250,7 +255,7 @@ macro_rules! word_operations {
                 self.context().bind()?;
                 // SAFETY: the address is checked non-null and aligned above, the stream is live in the bound context, and the caller guarantees the word's liveness and that the wait can be satisfied.
                 unsafe {
-                    try_ffi!(sys::$native_wait(
+                    try_ffi!(driver::$native_wait(
                         self.as_raw(),
                         to_u64(address.addr(), "memory operation address")?,
                         value,
@@ -274,7 +279,7 @@ macro_rules! word_operations {
                 self.context().bind()?;
                 // SAFETY: the address is checked non-null and aligned above, the stream is live in the bound context, and the caller guarantees the word's liveness and access exclusion.
                 unsafe {
-                    try_ffi!(sys::$native_write(
+                    try_ffi!(driver::$native_write(
                         self.as_raw(),
                         to_u64(address.addr(), "memory operation address")?,
                         value,
@@ -304,7 +309,7 @@ word_operations!(
 
 /// Prepared memory operations using the common resource ledger for submission or capture.
 pub struct MemoryOperations {
-    operations: Vec<sys::CUstreamBatchMemOpParams>,
+    operations: Vec<driver::CUstreamBatchMemOpParams>,
     resources: Resources,
 }
 

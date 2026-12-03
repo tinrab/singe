@@ -1,23 +1,20 @@
 use std::{ffi::c_ulonglong, ptr, sync::Arc};
 
-use singe_cuda_sys::{
-    driver::CUresult,
-    runtime::{cudaError_t, cudaGraph_t, cudaGraphExec_t, cudaStream_t, cudaStreamCaptureMode},
-};
+use singe_cuda_sys::{driver, runtime};
 
 use crate::{
     machine::{Node, is_default_stream, machine, store},
-    runtime::status,
+    runtime_api::status,
 };
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cudaStreamBeginCapture"))]
 pub(crate) unsafe extern "C" fn begin_capture(
-    handle: cudaStream_t,
-    _mode: cudaStreamCaptureMode,
-) -> cudaError_t {
+    handle: runtime::cudaStream_t,
+    _mode: runtime::cudaStreamCaptureMode,
+) -> runtime::cudaError_t {
     status(|| {
         if is_default_stream(handle) {
-            return Err(CUresult::CUDA_ERROR_STREAM_CAPTURE_UNSUPPORTED);
+            return Err(driver::CUresult::CUDA_ERROR_STREAM_CAPTURE_UNSUPPORTED);
         }
 
         let machine = machine()?;
@@ -26,7 +23,7 @@ pub(crate) unsafe extern "C" fn begin_capture(
             .id();
         let mut state = machine.state();
         if state.captures.contains_key(&id) {
-            return Err(CUresult::CUDA_ERROR_ILLEGAL_STATE);
+            return Err(driver::CUresult::CUDA_ERROR_ILLEGAL_STATE);
         }
 
         state.captures.insert(id, Vec::new());
@@ -37,9 +34,9 @@ pub(crate) unsafe extern "C" fn begin_capture(
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cudaStreamEndCapture"))]
 pub(crate) unsafe extern "C" fn end_capture(
-    handle: cudaStream_t,
-    graph: *mut cudaGraph_t,
-) -> cudaError_t {
+    handle: runtime::cudaStream_t,
+    graph: *mut runtime::cudaGraph_t,
+) -> runtime::cudaError_t {
     status(|| {
         let machine = machine()?;
         let id = machine
@@ -50,7 +47,7 @@ pub(crate) unsafe extern "C" fn end_capture(
             let nodes = state
                 .captures
                 .remove(&id)
-                .ok_or(CUresult::CUDA_ERROR_ILLEGAL_STATE)?;
+                .ok_or(driver::CUresult::CUDA_ERROR_ILLEGAL_STATE)?;
             let key = state.handle();
             state.graphs.insert(key, nodes.into());
             key
@@ -60,7 +57,10 @@ pub(crate) unsafe extern "C" fn end_capture(
     })
 }
 
-fn instantiate(executable: *mut cudaGraphExec_t, graph: cudaGraph_t) -> Result<(), CUresult> {
+fn instantiate(
+    executable: *mut runtime::cudaGraphExec_t,
+    graph: runtime::cudaGraph_t,
+) -> Result<(), driver::CUresult> {
     let machine = machine()?;
     let key = {
         let mut state = machine.state();
@@ -68,7 +68,7 @@ fn instantiate(executable: *mut cudaGraphExec_t, graph: cudaGraph_t) -> Result<(
             .graphs
             .get(&graph.addr())
             .cloned()
-            .ok_or(CUresult::CUDA_ERROR_INVALID_VALUE)?;
+            .ok_or(driver::CUresult::CUDA_ERROR_INVALID_VALUE)?;
         let key = state.handle();
         state.executables.insert(key, nodes);
         key
@@ -79,10 +79,10 @@ fn instantiate(executable: *mut cudaGraphExec_t, graph: cudaGraph_t) -> Result<(
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cudaGraphInstantiate"))]
 pub(crate) unsafe extern "C" fn graph_instantiate(
-    executable: *mut cudaGraphExec_t,
-    graph: cudaGraph_t,
+    executable: *mut runtime::cudaGraphExec_t,
+    graph: runtime::cudaGraph_t,
     _flags: c_ulonglong,
-) -> cudaError_t {
+) -> runtime::cudaError_t {
     status(|| instantiate(executable, graph))
 }
 
@@ -91,27 +91,27 @@ pub(crate) unsafe extern "C" fn graph_instantiate(
     unsafe(export_name = "cudaGraphInstantiateWithFlags")
 )]
 pub(crate) unsafe extern "C" fn graph_instantiate_with_flags(
-    executable: *mut cudaGraphExec_t,
-    graph: cudaGraph_t,
+    executable: *mut runtime::cudaGraphExec_t,
+    graph: runtime::cudaGraph_t,
     _flags: c_ulonglong,
-) -> cudaError_t {
+) -> runtime::cudaError_t {
     status(|| instantiate(executable, graph))
 }
 
-fn nodes(executable: cudaGraphExec_t) -> Result<Arc<[Node]>, CUresult> {
+fn nodes(executable: runtime::cudaGraphExec_t) -> Result<Arc<[Node]>, driver::CUresult> {
     machine()?
         .state()
         .executables
         .get(&executable.addr())
         .cloned()
-        .ok_or(CUresult::CUDA_ERROR_INVALID_VALUE)
+        .ok_or(driver::CUresult::CUDA_ERROR_INVALID_VALUE)
 }
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cudaGraphLaunch"))]
 pub(crate) unsafe extern "C" fn graph_launch(
-    executable: cudaGraphExec_t,
-    handle: cudaStream_t,
-) -> cudaError_t {
+    executable: runtime::cudaGraphExec_t,
+    handle: runtime::cudaStream_t,
+) -> runtime::cudaError_t {
     status(|| {
         let nodes = nodes(executable)?;
         let machine = machine()?;
@@ -123,9 +123,9 @@ pub(crate) unsafe extern "C" fn graph_launch(
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cudaGraphUpload"))]
 pub(crate) unsafe extern "C" fn graph_upload(
-    executable: cudaGraphExec_t,
-    handle: cudaStream_t,
-) -> cudaError_t {
+    executable: runtime::cudaGraphExec_t,
+    handle: runtime::cudaStream_t,
+) -> runtime::cudaError_t {
     status(|| {
         nodes(executable)?;
         let machine = machine()?;
@@ -137,26 +137,26 @@ pub(crate) unsafe extern "C" fn graph_upload(
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cudaGraphExecDestroy"))]
 pub(crate) unsafe extern "C" fn graph_executable_destroy(
-    executable: cudaGraphExec_t,
-) -> cudaError_t {
+    executable: runtime::cudaGraphExec_t,
+) -> runtime::cudaError_t {
     status(|| {
         machine()?
             .state()
             .executables
             .remove(&executable.addr())
             .map(|_| ())
-            .ok_or(CUresult::CUDA_ERROR_INVALID_VALUE)
+            .ok_or(driver::CUresult::CUDA_ERROR_INVALID_VALUE)
     })
 }
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cudaGraphDestroy"))]
-pub(crate) unsafe extern "C" fn graph_destroy(graph: cudaGraph_t) -> cudaError_t {
+pub(crate) unsafe extern "C" fn graph_destroy(graph: runtime::cudaGraph_t) -> runtime::cudaError_t {
     status(|| {
         machine()?
             .state()
             .graphs
             .remove(&graph.addr())
             .map(|_| ())
-            .ok_or(CUresult::CUDA_ERROR_INVALID_VALUE)
+            .ok_or(driver::CUresult::CUDA_ERROR_INVALID_VALUE)
     })
 }

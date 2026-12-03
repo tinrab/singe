@@ -3,10 +3,8 @@ use std::{
     slice,
 };
 
-use singe_cuda_sys::{driver::size_t, runtime::cudaStream_t};
-use singe_nccl_sys::{
-    ncclComm_t, ncclDataType_t, ncclResult_t, ncclWaitSignalDesc_t, ncclWindow_t,
-};
+use singe_cuda_sys::{driver, runtime};
+use singe_nccl_sys as sys;
 
 use crate::nccl::{
     Caller,
@@ -18,15 +16,15 @@ use crate::nccl::{
 
 /// Returns the calling rank and the peer it signals, after checking the peer, signal, and context.
 fn sender(
-    comm: ncclComm_t,
+    comm: sys::ncclComm_t,
     peer: c_int,
     signal: c_int,
     context: c_int,
-) -> Result<(Caller, usize), ncclResult_t> {
+) -> Result<(Caller, usize), sys::ncclResult_t> {
     let sender = caller(comm)?;
     let peer = usize::try_from(peer).map_err(invalid)?;
     if peer >= sender.clique.size || signal < 0 || context < 0 {
-        return Err(ncclResult_t::ncclInvalidArgument);
+        return Err(sys::ncclResult_t::ncclInvalidArgument);
     }
     Ok((sender, peer))
 }
@@ -34,27 +32,27 @@ fn sender(
 #[cfg_attr(feature = "c-library", unsafe(export_name = "ncclPutSignal"))]
 pub(crate) unsafe extern "C" fn put_signal(
     source: *const c_void,
-    count: size_t,
-    data_type: ncclDataType_t,
+    count: driver::size_t,
+    data_type: sys::ncclDataType_t,
     peer: c_int,
-    window: ncclWindow_t,
-    offset: size_t,
+    window: sys::ncclWindow_t,
+    offset: driver::size_t,
     signal: c_int,
     context: c_int,
     flags: c_uint,
-    comm: ncclComm_t,
-    stream: cudaStream_t,
-) -> ncclResult_t {
+    comm: sys::ncclComm_t,
+    stream: runtime::cudaStream_t,
+) -> sys::ncclResult_t {
     outcome(|| {
         let (sender, peer) = sender(comm, peer, signal, context)?;
         let element_size = DataType::try_from(data_type)?.size();
         let bytes = usize::try_from(count)
             .map_err(invalid)?
             .checked_mul(element_size)
-            .ok_or(ncclResult_t::ncclInvalidArgument)?;
+            .ok_or(sys::ncclResult_t::ncclInvalidArgument)?;
         let (key, sequence, _) = symmetric::window_identity(window)?;
         if flags != 0 || key != clique_key(&sender.clique) {
-            return Err(ncclResult_t::ncclInvalidArgument);
+            return Err(sys::ncclResult_t::ncclInvalidArgument);
         }
 
         let Caller {
@@ -86,13 +84,13 @@ pub(crate) unsafe extern "C" fn signal(
     signal: c_int,
     context: c_int,
     flags: c_uint,
-    comm: ncclComm_t,
-    stream: cudaStream_t,
-) -> ncclResult_t {
+    comm: sys::ncclComm_t,
+    stream: runtime::cudaStream_t,
+) -> sys::ncclResult_t {
     outcome(|| {
         let (sender, peer) = sender(comm, peer, signal, context)?;
         if flags != 0 {
-            return Err(ncclResult_t::ncclInvalidArgument);
+            return Err(sys::ncclResult_t::ncclInvalidArgument);
         }
 
         let Caller {
@@ -107,14 +105,14 @@ pub(crate) unsafe extern "C" fn signal(
 #[cfg_attr(feature = "c-library", unsafe(export_name = "ncclWaitSignal"))]
 pub(crate) unsafe extern "C" fn wait_signal(
     count: c_int,
-    descriptors: *mut ncclWaitSignalDesc_t,
-    comm: ncclComm_t,
-    stream: cudaStream_t,
-) -> ncclResult_t {
+    descriptors: *mut sys::ncclWaitSignalDesc_t,
+    comm: sys::ncclComm_t,
+    stream: runtime::cudaStream_t,
+) -> sys::ncclResult_t {
     outcome(|| {
         let count = usize::try_from(count).map_err(invalid)?;
         if count > 0 && descriptors.is_null() {
-            return Err(ncclResult_t::ncclInvalidArgument);
+            return Err(sys::ncclResult_t::ncclInvalidArgument);
         }
 
         let descriptors = if count == 0 {
@@ -133,7 +131,7 @@ pub(crate) unsafe extern "C" fn wait_signal(
                 || descriptor.sigIdx < 0
                 || descriptor.ctx < 0
             {
-                return Err(ncclResult_t::ncclInvalidArgument);
+                return Err(sys::ncclResult_t::ncclInvalidArgument);
             }
 
             waits.push((

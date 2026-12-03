@@ -3,22 +3,12 @@ use std::{
     ptr,
 };
 
-use singe_cuda_sys::{
-    driver::{
-        CUdevice_P2PAttribute, CUmem_advise, CUmemAccess_flags, CUmemAccessDesc, CUmemLocation,
-        CUmemPoolProps, CUmemoryPool, CUresult, size_t,
-    },
-    runtime::{
-        cudaDeviceAttr, cudaDeviceProp, cudaDriverEntryPointQueryResult, cudaError_t, cudaExtent,
-        cudaGraph_t, cudaGraphNode_t, cudaMemAllocNodeParams, cudaMemcpyKind, cudaPitchedPtr,
-        cudaPointerAttributes, cudaStream_t,
-    },
-};
+use singe_cuda_sys::{driver, runtime};
 
 use crate::{
     gpu::{
         Gpu, check, device_index,
-        driver::{self, entry_point, physical_access},
+        driver_api::{self, entry_point, physical_access},
         gpu, legacy, ordinal, real, write_text,
     },
     machine::{Status, index, provide_symbols, status, store},
@@ -84,14 +74,14 @@ fn virtualized_device(name: &CStr) -> Option<*const ()> {
 
 impl Gpu {
     /// Runs a real runtime call, then puts back device 0's context if the runtime made the real primary context current.
-    pub(crate) fn runtime_call(&self, call: impl FnOnce() -> CUresult) -> Status {
+    pub(crate) fn runtime_call(&self, call: impl FnOnce() -> driver::CUresult) -> Status {
         let status = call();
         self.current_context()?;
         check(status)
     }
 }
 
-unsafe extern "C" fn device_count(count: *mut c_int) -> cudaError_t {
+unsafe extern "C" fn device_count(count: *mut c_int) -> runtime::cudaError_t {
     status(|| {
         let value = ordinal(gpu()?.devices.len())?;
         // SAFETY: `count` is the caller's output slot.
@@ -99,7 +89,7 @@ unsafe extern "C" fn device_count(count: *mut c_int) -> cudaError_t {
     })
 }
 
-unsafe extern "C" fn get_device(device: *mut c_int) -> cudaError_t {
+unsafe extern "C" fn get_device(device: *mut c_int) -> runtime::cudaError_t {
     status(|| {
         let current = ordinal(gpu()?.runtime_device()?)?;
         // SAFETY: `device` is the caller's output slot.
@@ -107,7 +97,7 @@ unsafe extern "C" fn get_device(device: *mut c_int) -> cudaError_t {
     })
 }
 
-unsafe extern "C" fn set_device(device: c_int) -> cudaError_t {
+unsafe extern "C" fn set_device(device: c_int) -> runtime::cudaError_t {
     status(|| {
         let (gpu, device) = device_index(device)?;
         gpu.set_current_context(gpu.devices[device].context)
@@ -118,7 +108,7 @@ unsafe extern "C" fn init_device(
     device: c_int,
     device_flags: c_uint,
     _flags: c_uint,
-) -> cudaError_t {
+) -> runtime::cudaError_t {
     status(|| {
         let (gpu, device) = device_index(device)?;
         gpu.state().flags[device] = device_flags;
@@ -126,7 +116,7 @@ unsafe extern "C" fn init_device(
     })
 }
 
-unsafe extern "C" fn set_device_flags(flags: c_uint) -> cudaError_t {
+unsafe extern "C" fn set_device_flags(flags: c_uint) -> runtime::cudaError_t {
     status(|| {
         let gpu = gpu()?;
         let device = gpu.runtime_device()?;
@@ -135,7 +125,7 @@ unsafe extern "C" fn set_device_flags(flags: c_uint) -> cudaError_t {
     })
 }
 
-unsafe extern "C" fn get_device_flags(flags: *mut c_uint) -> cudaError_t {
+unsafe extern "C" fn get_device_flags(flags: *mut c_uint) -> runtime::cudaError_t {
     status(|| {
         let gpu = gpu()?;
         let device = gpu.runtime_device()?;
@@ -147,8 +137,8 @@ unsafe extern "C" fn get_device_flags(flags: *mut c_uint) -> cudaError_t {
 
 unsafe extern "C" fn choose_device(
     device: *mut c_int,
-    _properties: *const cudaDeviceProp,
-) -> cudaError_t {
+    _properties: *const runtime::cudaDeviceProp,
+) -> runtime::cudaError_t {
     status(|| {
         gpu()?;
         // SAFETY: `device` is the caller's output slot; every virtual device matches equally.
@@ -157,13 +147,13 @@ unsafe extern "C" fn choose_device(
 }
 
 unsafe extern "C" fn device_properties(
-    properties: *mut cudaDeviceProp,
+    properties: *mut runtime::cudaDeviceProp,
     device: c_int,
-) -> cudaError_t {
+) -> runtime::cudaError_t {
     status(|| {
         let (gpu, device) = device_index(device)?;
         if properties.is_null() {
-            return Err(CUresult::CUDA_ERROR_INVALID_VALUE);
+            return Err(driver::CUresult::CUDA_ERROR_INVALID_VALUE);
         }
 
         // SAFETY: `properties` is the caller's output structure.
@@ -190,9 +180,9 @@ unsafe extern "C" fn device_properties(
 
 unsafe extern "C" fn device_attribute(
     value: *mut c_int,
-    attribute: cudaDeviceAttr,
+    attribute: runtime::cudaDeviceAttr,
     device: c_int,
-) -> cudaError_t {
+) -> runtime::cudaError_t {
     status(|| {
         let (gpu, device) = device_index(device)?;
         let result = gpu.attribute(attribute, device)?;
@@ -201,7 +191,11 @@ unsafe extern "C" fn device_attribute(
     })
 }
 
-unsafe extern "C" fn pci_bus_id(id: *mut c_char, len: c_int, device: c_int) -> cudaError_t {
+unsafe extern "C" fn pci_bus_id(
+    id: *mut c_char,
+    len: c_int,
+    device: c_int,
+) -> runtime::cudaError_t {
     status(|| {
         let (gpu, device) = device_index(device)?;
         // SAFETY: `id` is the caller's buffer of `len` bytes.
@@ -209,16 +203,19 @@ unsafe extern "C" fn pci_bus_id(id: *mut c_char, len: c_int, device: c_int) -> c
     })
 }
 
-unsafe extern "C" fn device_by_pci_bus_id(device: *mut c_int, id: *const c_char) -> cudaError_t {
+unsafe extern "C" fn device_by_pci_bus_id(
+    device: *mut c_int,
+    id: *const c_char,
+) -> runtime::cudaError_t {
     // SAFETY: the runtime's arguments have the driver function's types and requirements.
-    unsafe { driver::device_by_pci_bus_id(device, id) }
+    unsafe { driver_api::device_by_pci_bus_id(device, id) }
 }
 
 unsafe extern "C" fn can_access_peer(
     result: *mut c_int,
     device: c_int,
     peer: c_int,
-) -> cudaError_t {
+) -> runtime::cudaError_t {
     status(|| {
         let value = gpu()?.can_access_peer(index(device)?, index(peer)?)?;
         // SAFETY: `result` is the caller's output slot.
@@ -228,10 +225,10 @@ unsafe extern "C" fn can_access_peer(
 
 unsafe extern "C" fn peer_attribute(
     value: *mut c_int,
-    attribute: CUdevice_P2PAttribute,
+    attribute: driver::CUdevice_P2PAttribute,
     source: c_int,
     destination: c_int,
-) -> cudaError_t {
+) -> runtime::cudaError_t {
     status(|| {
         let result = gpu()?.peer_attribute(attribute, index(source)?, index(destination)?)?;
         // SAFETY: `value` is the caller's output slot.
@@ -239,21 +236,24 @@ unsafe extern "C" fn peer_attribute(
     })
 }
 
-unsafe extern "C" fn enable_peer_access(peer: c_int, _flags: c_uint) -> cudaError_t {
+unsafe extern "C" fn enable_peer_access(peer: c_int, _flags: c_uint) -> runtime::cudaError_t {
     status(|| {
         let gpu = gpu()?;
         gpu.enable_peer_access(gpu.runtime_device()?, index(peer)?)
     })
 }
 
-unsafe extern "C" fn disable_peer_access(peer: c_int) -> cudaError_t {
+unsafe extern "C" fn disable_peer_access(peer: c_int) -> runtime::cudaError_t {
     status(|| {
         let gpu = gpu()?;
         gpu.disable_peer_access(gpu.runtime_device()?, index(peer)?)
     })
 }
 
-unsafe extern "C" fn memory_info(free: *mut size_t, total: *mut size_t) -> cudaError_t {
+unsafe extern "C" fn memory_info(
+    free: *mut driver::size_t,
+    total: *mut driver::size_t,
+) -> runtime::cudaError_t {
     status(|| {
         let gpu = gpu()?;
         let (available, budget) = gpu.memory(gpu.runtime_device()?)?;
@@ -266,13 +266,13 @@ unsafe extern "C" fn memory_info(free: *mut size_t, total: *mut size_t) -> cudaE
 }
 
 unsafe extern "C" fn pointer_attributes(
-    attributes: *mut cudaPointerAttributes,
+    attributes: *mut runtime::cudaPointerAttributes,
     pointer: *const c_void,
-) -> cudaError_t {
+) -> runtime::cudaError_t {
     status(|| {
         let gpu = gpu()?;
         if attributes.is_null() {
-            return Err(CUresult::CUDA_ERROR_INVALID_VALUE);
+            return Err(driver::CUresult::CUDA_ERROR_INVALID_VALUE);
         }
 
         // SAFETY: `attributes` is the caller's output structure.
@@ -286,7 +286,7 @@ unsafe extern "C" fn pointer_attributes(
     })
 }
 
-unsafe extern "C" fn device_synchronize() -> cudaError_t {
+unsafe extern "C" fn device_synchronize() -> runtime::cudaError_t {
     status(|| {
         let gpu = gpu()?;
         gpu.synchronize_device(gpu.runtime_device()?)
@@ -296,7 +296,7 @@ unsafe extern "C" fn device_synchronize() -> cudaError_t {
 /// Waits for the current device, frees what the providers allocated on it, and forgets its peer access and flags.
 ///
 /// The real device is shared by every virtual device, so it is never reset.
-unsafe extern "C" fn device_reset() -> cudaError_t {
+unsafe extern "C" fn device_reset() -> runtime::cudaError_t {
     status(|| {
         let gpu = gpu()?;
         let device = gpu.runtime_device()?;
@@ -325,7 +325,9 @@ unsafe extern "C" fn device_reset() -> cudaError_t {
 }
 
 /// Runs a real runtime allocation that writes its pointer to a local slot, and returns the address.
-fn allocated(allocation: impl FnOnce(*mut *mut c_void) -> CUresult) -> Result<u64, CUresult> {
+fn allocated(
+    allocation: impl FnOnce(*mut *mut c_void) -> driver::CUresult,
+) -> Result<u64, driver::CUresult> {
     let mut pointer = ptr::null_mut();
     check(allocation(&raw mut pointer))?;
     Ok(pointer.addr() as u64)
@@ -337,12 +339,15 @@ fn allocated(allocation: impl FnOnce(*mut *mut c_void) -> CUresult) -> Result<u6
 ///
 /// `slot` must be null or valid for a write of a pointer.
 unsafe fn store_pointer(slot: *mut *mut c_void, address: u64) -> Status {
-    let address = usize::try_from(address).map_err(|_| CUresult::CUDA_ERROR_UNKNOWN)?;
+    let address = usize::try_from(address).map_err(|_| driver::CUresult::CUDA_ERROR_UNKNOWN)?;
     // SAFETY: the caller guarantees the slot.
     unsafe { store(slot, ptr::with_exposed_provenance_mut(address)) }
 }
 
-unsafe extern "C" fn malloc(pointer: *mut *mut c_void, bytes: size_t) -> cudaError_t {
+unsafe extern "C" fn malloc(
+    pointer: *mut *mut c_void,
+    bytes: driver::size_t,
+) -> runtime::cudaError_t {
     status(|| {
         let gpu = gpu()?;
         let device = gpu.runtime_device()?;
@@ -357,10 +362,10 @@ unsafe extern "C" fn malloc(pointer: *mut *mut c_void, bytes: size_t) -> cudaErr
 
 unsafe extern "C" fn malloc_pitch(
     pointer: *mut *mut c_void,
-    pitch: *mut size_t,
-    width: size_t,
-    height: size_t,
-) -> cudaError_t {
+    pitch: *mut driver::size_t,
+    width: driver::size_t,
+    height: driver::size_t,
+) -> runtime::cudaError_t {
     status(|| {
         let gpu = gpu()?;
         let device = gpu.runtime_device()?;
@@ -381,12 +386,15 @@ unsafe extern "C" fn malloc_pitch(
     })
 }
 
-unsafe extern "C" fn malloc_3d(pitched: *mut cudaPitchedPtr, extent: cudaExtent) -> cudaError_t {
+unsafe extern "C" fn malloc_3d(
+    pitched: *mut runtime::cudaPitchedPtr,
+    extent: runtime::cudaExtent,
+) -> runtime::cudaError_t {
     status(|| {
         let gpu = gpu()?;
         let device = gpu.runtime_device()?;
         if pitched.is_null() {
-            return Err(CUresult::CUDA_ERROR_INVALID_VALUE);
+            return Err(driver::CUresult::CUDA_ERROR_INVALID_VALUE);
         }
 
         let rows = extent.height * extent.depth;
@@ -404,9 +412,9 @@ unsafe extern "C" fn malloc_3d(pitched: *mut cudaPitchedPtr, extent: cudaExtent)
 
 unsafe extern "C" fn malloc_managed(
     pointer: *mut *mut c_void,
-    bytes: size_t,
+    bytes: driver::size_t,
     flags: c_uint,
-) -> cudaError_t {
+) -> runtime::cudaError_t {
     status(|| {
         let gpu = gpu()?;
         let device = gpu.runtime_device()?;
@@ -421,9 +429,9 @@ unsafe extern "C" fn malloc_managed(
 
 unsafe extern "C" fn malloc_async(
     pointer: *mut *mut c_void,
-    bytes: size_t,
-    stream: cudaStream_t,
-) -> cudaError_t {
+    bytes: driver::size_t,
+    stream: runtime::cudaStream_t,
+) -> runtime::cudaError_t {
     status(|| {
         let gpu = gpu()?;
         let device = gpu.stream_device(stream)?;
@@ -438,10 +446,10 @@ unsafe extern "C" fn malloc_async(
 
 unsafe extern "C" fn malloc_from_pool(
     pointer: *mut *mut c_void,
-    bytes: size_t,
-    pool: CUmemoryPool,
-    stream: cudaStream_t,
-) -> cudaError_t {
+    bytes: driver::size_t,
+    pool: driver::CUmemoryPool,
+    stream: runtime::cudaStream_t,
+) -> runtime::cudaError_t {
     status(|| {
         let gpu = gpu()?;
         let device = gpu.stream_device(stream)?;
@@ -454,7 +462,7 @@ unsafe extern "C" fn malloc_from_pool(
     })
 }
 
-unsafe extern "C" fn free(pointer: *mut c_void) -> cudaError_t {
+unsafe extern "C" fn free(pointer: *mut c_void) -> runtime::cudaError_t {
     status(|| {
         let gpu = gpu()?;
         // SAFETY: the real runtime validates the pointer.
@@ -464,7 +472,10 @@ unsafe extern "C" fn free(pointer: *mut c_void) -> cudaError_t {
     })
 }
 
-unsafe extern "C" fn free_async(pointer: *mut c_void, stream: cudaStream_t) -> cudaError_t {
+unsafe extern "C" fn free_async(
+    pointer: *mut c_void,
+    stream: runtime::cudaStream_t,
+) -> runtime::cudaError_t {
     status(|| {
         let gpu = gpu()?;
         // SAFETY: the real runtime validates the pointer and stream.
@@ -479,8 +490,8 @@ unsafe extern "C" fn memcpy_peer(
     destination_device: c_int,
     source: *const c_void,
     source_device: c_int,
-    bytes: size_t,
-) -> cudaError_t {
+    bytes: driver::size_t,
+) -> runtime::cudaError_t {
     status(|| {
         device_index(destination_device)?;
         let (gpu, _) = device_index(source_device)?;
@@ -490,7 +501,7 @@ unsafe extern "C" fn memcpy_peer(
                 destination,
                 source,
                 bytes,
-                cudaMemcpyKind::cudaMemcpyDefault,
+                runtime::cudaMemcpyKind::cudaMemcpyDefault,
             )
         })
     })
@@ -501,9 +512,9 @@ unsafe extern "C" fn memcpy_peer_async(
     destination_device: c_int,
     source: *const c_void,
     source_device: c_int,
-    bytes: size_t,
-    stream: cudaStream_t,
-) -> cudaError_t {
+    bytes: driver::size_t,
+    stream: runtime::cudaStream_t,
+) -> runtime::cudaError_t {
     status(|| {
         device_index(destination_device)?;
         let (gpu, _) = device_index(source_device)?;
@@ -513,14 +524,17 @@ unsafe extern "C" fn memcpy_peer_async(
                 destination,
                 source,
                 bytes,
-                cudaMemcpyKind::cudaMemcpyDefault,
+                runtime::cudaMemcpyKind::cudaMemcpyDefault,
                 stream,
             )
         })
     })
 }
 
-unsafe extern "C" fn device_default_pool(pool: *mut CUmemoryPool, device: c_int) -> cudaError_t {
+unsafe extern "C" fn device_default_pool(
+    pool: *mut driver::CUmemoryPool,
+    device: c_int,
+) -> runtime::cudaError_t {
     status(|| {
         let (gpu, _) = device_index(device)?;
         // SAFETY: `pool` is the caller's output slot; the device is the real one.
@@ -530,7 +544,10 @@ unsafe extern "C" fn device_default_pool(pool: *mut CUmemoryPool, device: c_int)
     })
 }
 
-unsafe extern "C" fn device_pool(pool: *mut CUmemoryPool, device: c_int) -> cudaError_t {
+unsafe extern "C" fn device_pool(
+    pool: *mut driver::CUmemoryPool,
+    device: c_int,
+) -> runtime::cudaError_t {
     status(|| {
         let (gpu, _) = device_index(device)?;
         // SAFETY: `pool` is the caller's output slot; the device is the real one.
@@ -538,7 +555,10 @@ unsafe extern "C" fn device_pool(pool: *mut CUmemoryPool, device: c_int) -> cuda
     })
 }
 
-unsafe extern "C" fn device_set_pool(device: c_int, pool: CUmemoryPool) -> cudaError_t {
+unsafe extern "C" fn device_set_pool(
+    device: c_int,
+    pool: driver::CUmemoryPool,
+) -> runtime::cudaError_t {
     status(|| {
         let (gpu, _) = device_index(device)?;
         // SAFETY: the real runtime validates the pool; the device is the real one.
@@ -549,37 +569,37 @@ unsafe extern "C" fn device_set_pool(device: c_int, pool: CUmemoryPool) -> cudaE
 }
 
 unsafe extern "C" fn pool_create(
-    pool: *mut CUmemoryPool,
-    properties: *const CUmemPoolProps,
-) -> cudaError_t {
+    pool: *mut driver::CUmemoryPool,
+    properties: *const driver::CUmemPoolProps,
+) -> runtime::cudaError_t {
     // SAFETY: the runtime's arguments have the driver function's types and requirements.
-    unsafe { driver::pool_create(pool, properties) }
+    unsafe { driver_api::pool_create(pool, properties) }
 }
 
 unsafe extern "C" fn pool_set_access(
-    pool: CUmemoryPool,
-    descriptors: *const CUmemAccessDesc,
-    count: size_t,
-) -> cudaError_t {
+    pool: driver::CUmemoryPool,
+    descriptors: *const driver::CUmemAccessDesc,
+    count: driver::size_t,
+) -> runtime::cudaError_t {
     // SAFETY: the runtime's arguments have the driver function's types and requirements.
-    unsafe { driver::pool_set_access(pool, descriptors, count) }
+    unsafe { driver_api::pool_set_access(pool, descriptors, count) }
 }
 
 unsafe extern "C" fn pool_get_access(
-    flags: *mut CUmemAccess_flags,
-    pool: CUmemoryPool,
-    location: *mut CUmemLocation,
-) -> cudaError_t {
+    flags: *mut driver::CUmemAccess_flags,
+    pool: driver::CUmemoryPool,
+    location: *mut driver::CUmemLocation,
+) -> runtime::cudaError_t {
     // SAFETY: the runtime's arguments have the driver function's types and requirements.
-    unsafe { driver::pool_get_access(flags, pool, location) }
+    unsafe { driver_api::pool_get_access(flags, pool, location) }
 }
 
 unsafe extern "C" fn advise(
     pointer: *const c_void,
-    bytes: size_t,
-    advice: CUmem_advise,
-    location: CUmemLocation,
-) -> cudaError_t {
+    bytes: driver::size_t,
+    advice: driver::CUmem_advise,
+    location: driver::CUmemLocation,
+) -> runtime::cudaError_t {
     status(|| {
         let gpu = gpu()?;
         let location = gpu.physical_location(location)?;
@@ -590,11 +610,11 @@ unsafe extern "C" fn advise(
 
 unsafe extern "C" fn prefetch(
     pointer: *const c_void,
-    bytes: size_t,
-    location: CUmemLocation,
+    bytes: driver::size_t,
+    location: driver::CUmemLocation,
     flags: c_uint,
-    stream: cudaStream_t,
-) -> cudaError_t {
+    stream: runtime::cudaStream_t,
+) -> runtime::cudaError_t {
     status(|| {
         let gpu = gpu()?;
         let location = gpu.physical_location(location)?;
@@ -605,7 +625,10 @@ unsafe extern "C" fn prefetch(
     })
 }
 
-unsafe extern "C" fn stream_device(stream: cudaStream_t, device: *mut c_int) -> cudaError_t {
+unsafe extern "C" fn stream_device(
+    stream: runtime::cudaStream_t,
+    device: *mut c_int,
+) -> runtime::cudaError_t {
     status(|| {
         let found = ordinal(gpu()?.stream_device(stream)?)?;
         // SAFETY: `device` is the caller's output slot.
@@ -631,8 +654,8 @@ unsafe extern "C" fn driver_entry_point(
     symbol: *const c_char,
     function: *mut *mut c_void,
     flags: c_ulonglong,
-    result: *mut cudaDriverEntryPointQueryResult,
-) -> cudaError_t {
+    result: *mut runtime::cudaDriverEntryPointQueryResult,
+) -> runtime::cudaError_t {
     status(|| {
         let gpu = gpu()?;
         // SAFETY: the caller's arguments go to the real runtime unchanged.
@@ -650,8 +673,8 @@ unsafe extern "C" fn driver_entry_point_by_version(
     function: *mut *mut c_void,
     version: c_uint,
     flags: c_ulonglong,
-    result: *mut cudaDriverEntryPointQueryResult,
-) -> cudaError_t {
+    result: *mut runtime::cudaDriverEntryPointQueryResult,
+) -> runtime::cudaError_t {
     status(|| {
         let gpu = gpu()?;
         // SAFETY: the caller's arguments go to the real runtime unchanged.
@@ -665,16 +688,17 @@ unsafe extern "C" fn driver_entry_point_by_version(
 }
 
 unsafe extern "C" fn graph_add_allocation(
-    node: *mut cudaGraphNode_t,
-    graph: cudaGraph_t,
-    dependencies: *const cudaGraphNode_t,
-    count: size_t,
-    parameters: *mut cudaMemAllocNodeParams,
-) -> cudaError_t {
+    node: *mut runtime::cudaGraphNode_t,
+    graph: runtime::cudaGraph_t,
+    dependencies: *const runtime::cudaGraphNode_t,
+    count: driver::size_t,
+    parameters: *mut runtime::cudaMemAllocNodeParams,
+) -> runtime::cudaError_t {
     status(|| {
         let gpu = gpu()?;
         // SAFETY: the caller passes valid parameters or null.
-        let original = unsafe { parameters.as_mut() }.ok_or(CUresult::CUDA_ERROR_INVALID_VALUE)?;
+        let original =
+            unsafe { parameters.as_mut() }.ok_or(driver::CUresult::CUDA_ERROR_INVALID_VALUE)?;
         let mut physical = *original;
         physical.poolProps.location = gpu.physical_location(physical.poolProps.location)?;
         // SAFETY: the parameters name `accessDescCount` descriptors.
@@ -685,7 +709,7 @@ unsafe extern "C" fn graph_add_allocation(
         } else {
             access.as_ptr()
         };
-        physical.accessDescCount = access.len() as size_t;
+        physical.accessDescCount = access.len() as driver::size_t;
         // SAFETY: `physical` and `access` outlive the call, and the other arguments are the caller's.
         gpu.runtime_call(|| unsafe {
             (gpu.runtime.graph_add_allocation)(node, graph, dependencies, count, &raw mut physical)

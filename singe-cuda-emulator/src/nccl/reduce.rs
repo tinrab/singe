@@ -1,4 +1,4 @@
-use singe_nccl_sys::{ncclDataType_t, ncclRedOp_t, ncclResult_t};
+use singe_nccl_sys as sys;
 use singe_ptx::emulator::{bf16, f16};
 
 /// An element type NCCL reduces.
@@ -27,22 +27,22 @@ impl DataType {
     }
 }
 
-impl TryFrom<ncclDataType_t> for DataType {
-    type Error = ncclResult_t;
+impl TryFrom<sys::ncclDataType_t> for DataType {
+    type Error = sys::ncclResult_t;
 
-    fn try_from(value: ncclDataType_t) -> Result<Self, Self::Error> {
+    fn try_from(value: sys::ncclDataType_t) -> Result<Self, Self::Error> {
         Ok(match value {
-            ncclDataType_t::ncclInt8 => Self::I8,
-            ncclDataType_t::ncclUint8 => Self::U8,
-            ncclDataType_t::ncclInt32 => Self::I32,
-            ncclDataType_t::ncclUint32 => Self::U32,
-            ncclDataType_t::ncclInt64 => Self::I64,
-            ncclDataType_t::ncclUint64 => Self::U64,
-            ncclDataType_t::ncclFloat16 => Self::F16,
-            ncclDataType_t::ncclFloat32 => Self::F32,
-            ncclDataType_t::ncclFloat64 => Self::F64,
-            ncclDataType_t::ncclBfloat16 => Self::Bf16,
-            _ => return Err(ncclResult_t::ncclInvalidArgument),
+            sys::ncclDataType_t::ncclInt8 => Self::I8,
+            sys::ncclDataType_t::ncclUint8 => Self::U8,
+            sys::ncclDataType_t::ncclInt32 => Self::I32,
+            sys::ncclDataType_t::ncclUint32 => Self::U32,
+            sys::ncclDataType_t::ncclInt64 => Self::I64,
+            sys::ncclDataType_t::ncclUint64 => Self::U64,
+            sys::ncclDataType_t::ncclFloat16 => Self::F16,
+            sys::ncclDataType_t::ncclFloat32 => Self::F32,
+            sys::ncclDataType_t::ncclFloat64 => Self::F64,
+            sys::ncclDataType_t::ncclBfloat16 => Self::Bf16,
+            _ => return Err(sys::ncclResult_t::ncclInvalidArgument),
         })
     }
 }
@@ -75,17 +75,17 @@ impl Reduction {
     }
 }
 
-impl TryFrom<ncclRedOp_t> for Reduction {
-    type Error = ncclResult_t;
+impl TryFrom<sys::ncclRedOp_t> for Reduction {
+    type Error = sys::ncclResult_t;
 
-    fn try_from(value: ncclRedOp_t) -> Result<Self, Self::Error> {
+    fn try_from(value: sys::ncclRedOp_t) -> Result<Self, Self::Error> {
         Ok(match value {
-            ncclRedOp_t::ncclSum => Self::Sum,
-            ncclRedOp_t::ncclProd => Self::Product,
-            ncclRedOp_t::ncclMax => Self::Max,
-            ncclRedOp_t::ncclMin => Self::Min,
-            ncclRedOp_t::ncclAvg => Self::Average,
-            _ => return Err(ncclResult_t::ncclInvalidArgument),
+            sys::ncclRedOp_t::ncclSum => Self::Sum,
+            sys::ncclRedOp_t::ncclProd => Self::Product,
+            sys::ncclRedOp_t::ncclMax => Self::Max,
+            sys::ncclRedOp_t::ncclMin => Self::Min,
+            sys::ncclRedOp_t::ncclAvg => Self::Average,
+            _ => return Err(sys::ncclResult_t::ncclInvalidArgument),
         })
     }
 }

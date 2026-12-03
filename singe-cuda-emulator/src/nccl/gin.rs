@@ -1,6 +1,6 @@
 use std::{collections::HashMap, ffi::c_int, sync::Mutex};
 
-use singe_nccl_sys::ncclResult_t;
+use singe_nccl_sys as sys;
 use singe_ptx::emulator::{ExecutionError, HostMemory};
 
 use crate::nccl::{Outcome, invalid, lock};
@@ -186,7 +186,7 @@ pub(crate) fn install(
     rank: usize,
     owner: u64,
     write: impl FnOnce(Vec<u8>) -> Outcome,
-) -> Result<Placement, ncclResult_t> {
+) -> Result<Placement, sys::ncclResult_t> {
     let ranks = layout.ranks as u64;
     let rank_count = c_int::try_from(layout.ranks).map_err(invalid)?;
     let mut block = vec![0; usize::try_from(layout.bytes()).map_err(invalid)?];

@@ -5,7 +5,7 @@ use std::{
     ptr,
 };
 
-use singe_cuda_sys::runtime::cudaStream_t;
+use singe_cuda_sys::runtime;
 use singe_nvtiff_sys as sys;
 
 /// Callback that allocates device memory for nvTIFF.
@@ -13,7 +13,7 @@ pub type DeviceMallocCallback = unsafe extern "C" fn(
     context: *mut c_void,
     ptr: *mut *mut c_void,
     size: c_ulong,
-    stream: cudaStream_t,
+    stream: runtime::cudaStream_t,
 ) -> c_int;
 
 /// Callback that frees device memory allocated by a [`DeviceMallocCallback`].
@@ -21,7 +21,7 @@ pub type DeviceFreeCallback = unsafe extern "C" fn(
     context: *mut c_void,
     ptr: *mut c_void,
     size: c_ulong,
-    stream: cudaStream_t,
+    stream: runtime::cudaStream_t,
 ) -> c_int;
 
 /// Callback that allocates pinned host memory for nvTIFF.
@@ -29,7 +29,7 @@ pub type PinnedMallocCallback = unsafe extern "C" fn(
     context: *mut c_void,
     ptr: *mut *mut c_void,
     size: c_ulong,
-    stream: cudaStream_t,
+    stream: runtime::cudaStream_t,
 ) -> c_int;
 
 /// Callback that frees pinned host memory allocated by a [`PinnedMallocCallback`].
@@ -37,7 +37,7 @@ pub type PinnedFreeCallback = unsafe extern "C" fn(
     context: *mut c_void,
     ptr: *mut c_void,
     size: c_ulong,
-    stream: cudaStream_t,
+    stream: runtime::cudaStream_t,
 ) -> c_int;
 
 /// Device memory allocation callbacks and the context pointer passed to them.

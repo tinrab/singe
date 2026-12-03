@@ -18,7 +18,7 @@ use singe_cuda::{
     stream::{AsStream, BorrowedStream, Stream as CudaStream},
     view::{DeviceRange, DeviceRegion, DeviceSlice},
 };
-use singe_cuda_sys::runtime::cudaStream_t;
+use singe_cuda_sys::runtime;
 use singe_nvtiff_sys as sys;
 
 use crate::{
@@ -320,7 +320,7 @@ impl Encoder {
             sys::nvtiffEncoder_t,
             *mut sys::nvtiffEncodeParams_t,
             u32,
-            cudaStream_t,
+            runtime::cudaStream_t,
         ) -> sys::nvtiffStatus_t,
         params: &mut [sys::nvtiffEncodeParams_t],
     ) -> Result<()> {

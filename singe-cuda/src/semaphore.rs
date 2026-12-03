@@ -3,7 +3,7 @@
 use std::{mem::ManuallyDrop, os::fd::OwnedFd, ptr, result::Result as StdResult, sync::Arc};
 
 use singe_core::report_cleanup_failure;
-use singe_cuda_sys::driver as sys;
+use singe_cuda_sys::driver;
 
 use crate::{
     context::Context,
@@ -16,7 +16,7 @@ use crate::{
 /// An imported external semaphore.
 #[derive(Debug)]
 pub struct ExternalSemaphore {
-    handle: sys::CUexternalSemaphore,
+    handle: driver::CUexternalSemaphore,
     context: Arc<Context>,
 }
 
@@ -26,7 +26,7 @@ pub struct ExternalSemaphore {
 #[derive(Debug)]
 pub struct RawExternalSemaphore {
     /// Native external semaphore handle.
-    pub handle: sys::CUexternalSemaphore,
+    pub handle: driver::CUexternalSemaphore,
     /// Context the semaphore was imported into.
     pub context: Arc<Context>,
 }
@@ -51,11 +51,11 @@ impl ExternalSemaphore {
         use std::os::fd::{AsRawFd, IntoRawFd};
         context.bind()?;
         let kind = if timeline {
-            sys::CUexternalSemaphoreHandleType::CU_EXTERNAL_SEMAPHORE_HANDLE_TYPE_TIMELINE_SEMAPHORE_FD
+            driver::CUexternalSemaphoreHandleType::CU_EXTERNAL_SEMAPHORE_HANDLE_TYPE_TIMELINE_SEMAPHORE_FD
         } else {
-            sys::CUexternalSemaphoreHandleType::CU_EXTERNAL_SEMAPHORE_HANDLE_TYPE_OPAQUE_FD
+            driver::CUexternalSemaphoreHandleType::CU_EXTERNAL_SEMAPHORE_HANDLE_TYPE_OPAQUE_FD
         };
-        let mut desc = sys::CUDA_EXTERNAL_SEMAPHORE_HANDLE_DESC {
+        let mut desc = driver::CUDA_EXTERNAL_SEMAPHORE_HANDLE_DESC {
             type_: kind,
             ..Default::default()
         };
@@ -63,7 +63,7 @@ impl ExternalSemaphore {
         let mut handle = ptr::null_mut();
         // SAFETY: `handle` is a writable local, and `desc` is a local descriptor holding the still-owned descriptor `fd` for the call.
         unsafe {
-            try_ffi!(sys::cuImportExternalSemaphore(
+            try_ffi!(driver::cuImportExternalSemaphore(
                 &raw mut handle,
                 &raw const desc
             ))?;
@@ -100,7 +100,7 @@ impl ExternalSemaphore {
 
     /// Returns the borrowed native semaphore handle without transferring ownership.
     #[must_use]
-    pub fn as_raw(&self) -> sys::CUexternalSemaphore {
+    pub fn as_raw(&self) -> driver::CUexternalSemaphore {
         self.handle
     }
 
@@ -154,13 +154,13 @@ impl ExternalSemaphore {
     /// Returns `Error::StreamContextMismatch` if `stream` belongs to another context.
     /// Also returns an error if CUDA rejects the semaphore, fence parameters, or asynchronous signal operation, or reports previous asynchronous failures.
     pub unsafe fn signal_async(self: &Arc<Self>, value: u64, stream: &Stream) -> Result<()> {
-        let mut params = sys::CUDA_EXTERNAL_SEMAPHORE_SIGNAL_PARAMS::default();
+        let mut params = driver::CUDA_EXTERNAL_SEMAPHORE_SIGNAL_PARAMS::default();
         params.params.fence.value = value;
         let enqueue = || {
             self.context.bind()?;
             // SAFETY: the semaphore and stream are live in the bound context, and `params` outlives the call.
             unsafe {
-                try_ffi!(sys::cuSignalExternalSemaphoresAsync(
+                try_ffi!(driver::cuSignalExternalSemaphoresAsync(
                     &raw const self.handle,
                     &raw const params,
                     1,
@@ -186,13 +186,13 @@ impl ExternalSemaphore {
     /// Returns `Error::StreamContextMismatch` if `stream` belongs to another context.
     /// Also returns an error if CUDA rejects the semaphore, fence parameters, or asynchronous wait operation, or reports previous asynchronous failures.
     pub unsafe fn wait_async(self: &Arc<Self>, value: u64, stream: &Stream) -> Result<()> {
-        let mut params = sys::CUDA_EXTERNAL_SEMAPHORE_WAIT_PARAMS::default();
+        let mut params = driver::CUDA_EXTERNAL_SEMAPHORE_WAIT_PARAMS::default();
         params.params.fence.value = value;
         let enqueue = || {
             self.context.bind()?;
             // SAFETY: the semaphore and stream are live in the bound context, and `params` outlives the call.
             unsafe {
-                try_ffi!(sys::cuWaitExternalSemaphoresAsync(
+                try_ffi!(driver::cuWaitExternalSemaphoresAsync(
                     &raw const self.handle,
                     &raw const params,
                     1,
@@ -217,7 +217,7 @@ impl Drop for ExternalSemaphore {
         }
 
         // SAFETY: `self.handle` is the live semaphore this owner imported into `self.context`, bound above, and dropping the last owner leaves no other user.
-        if let Err(error) = unsafe { try_ffi!(sys::cuDestroyExternalSemaphore(self.handle)) } {
+        if let Err(error) = unsafe { try_ffi!(driver::cuDestroyExternalSemaphore(self.handle)) } {
             report_cleanup_failure("destroy", "cuda external semaphore", &error);
         }
     }

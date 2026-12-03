@@ -18,7 +18,7 @@ use singe_cuda::{
         DeviceRegionProvider, DeviceRepr,
     },
 };
-use singe_cuda_sys::library_types::cudaDataType_t;
+use singe_cuda_sys::library_types;
 
 use crate::{
     error::{Error, Result, Status, try_ffi},
@@ -406,11 +406,11 @@ impl MatmulDescriptor {
     ///
     /// Returns an error if cuBLASLt rejects the attribute.
     pub fn set_bias_data_type(&mut self, data_type: DataType) -> Result<()> {
-        // SAFETY: `MatmulDescriptorAttribute::BiasDataType` stores one `cudaDataType_t`, the type passed here.
+        // SAFETY: `MatmulDescriptorAttribute::BiasDataType` stores one `library_types::cudaDataType_t`, the type passed here.
         unsafe {
             self.set_attribute(
                 MatmulDescriptorAttribute::BiasDataType,
-                &cudaDataType_t::from(data_type),
+                &library_types::cudaDataType_t::from(data_type),
             )
         }
     }

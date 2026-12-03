@@ -2,7 +2,7 @@
 
 use std::ptr;
 
-use singe_cuda_sys::driver as sys;
+use singe_cuda_sys::driver;
 
 use crate::{
     error::Result,
@@ -36,7 +36,7 @@ impl Graph {
         let mut node = ptr::null_mut();
         // SAFETY: `node` is a local output, `check_nodes` confirmed the dependencies belong to this exclusively borrowed graph, `native_batch` validated the operations in `native`, which `params` points into and which outlives the call, and the caller keeps the addresses valid for every replay.
         unsafe {
-            try_ffi!(sys::cuGraphAddBatchMemOpNode(
+            try_ffi!(driver::cuGraphAddBatchMemOpNode(
                 &raw mut node,
                 self.as_raw(),
                 dependencies.as_ptr(),
@@ -68,7 +68,7 @@ impl Graph {
         let params = batch_params(context.as_raw(), &mut native)?;
         // SAFETY: `check_node` confirmed `node` belongs to this exclusively borrowed graph, `native_batch` validated the operations in `native`, which outlives the call, and the caller keeps the new addresses valid for every replay.
         unsafe {
-            try_ffi!(sys::cuGraphBatchMemOpNodeSetParams(
+            try_ffi!(driver::cuGraphBatchMemOpNodeSetParams(
                 node.as_raw(),
                 &raw const params
             ))
@@ -99,7 +99,7 @@ impl ExecutableGraph {
         let params = batch_params(context.as_raw(), &mut native)?;
         // SAFETY: `self` owns the live executable, `check_node` confirmed `node` comes from its source graph, `native_batch` validated the operations in `native`, which outlives the call, and the caller keeps the new addresses valid for every later launch.
         unsafe {
-            try_ffi!(sys::cuGraphExecBatchMemOpNodeSetParams(
+            try_ffi!(driver::cuGraphExecBatchMemOpNodeSetParams(
                 self.as_raw(),
                 node.as_raw(),
                 &raw const params
@@ -109,10 +109,10 @@ impl ExecutableGraph {
 }
 
 fn batch_params(
-    context: sys::CUcontext,
-    operations: &mut [sys::CUstreamBatchMemOpParams],
-) -> Result<sys::CUDA_BATCH_MEM_OP_NODE_PARAMS> {
-    Ok(sys::CUDA_BATCH_MEM_OP_NODE_PARAMS {
+    context: driver::CUcontext,
+    operations: &mut [driver::CUstreamBatchMemOpParams],
+) -> Result<driver::CUDA_BATCH_MEM_OP_NODE_PARAMS> {
+    Ok(driver::CUDA_BATCH_MEM_OP_NODE_PARAMS {
         ctx: context,
         count: to_u32(operations.len(), "stream memory operation count")?,
         paramArray: operations.as_mut_ptr(),

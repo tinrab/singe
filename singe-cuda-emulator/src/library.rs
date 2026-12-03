@@ -1,6 +1,6 @@
 use std::{env, error::Error, ptr, sync::OnceLock};
 
-use singe_cuda_sys::driver::CUresult;
+use singe_cuda_sys::driver;
 use singe_ptx::emulator::{EmulatorOptions, ExecutionError};
 
 use crate::{
@@ -9,9 +9,9 @@ use crate::{
     parse_request,
 };
 
-static FIRST_USE: OnceLock<Result<(), CUresult>> = OnceLock::new();
+static FIRST_USE: OnceLock<Result<(), driver::CUresult>> = OnceLock::new();
 
-pub(crate) fn install_on_first_use() -> Result<&'static Machine, CUresult> {
+pub(crate) fn install_on_first_use() -> Result<&'static Machine, driver::CUresult> {
     (*FIRST_USE.get_or_init(|| {
         let options = match env::var("SINGE_EMULATOR") {
             Err(_) => EmulatorOptions::default(),
@@ -20,7 +20,7 @@ pub(crate) fn install_on_first_use() -> Result<&'static Machine, CUresult> {
                     report(&format!(
                         "SINGE_EMULATOR is `{value}`, but the library takes a device count such as `4` or nodes and devices such as `2x4`, then `,seed=N`, `,seed=random` or `,memory=weak`"
                     ));
-                    return Err(CUresult::CUDA_ERROR_INVALID_VALUE);
+                    return Err(driver::CUresult::CUDA_ERROR_INVALID_VALUE);
                 };
                 options
             }
@@ -28,10 +28,10 @@ pub(crate) fn install_on_first_use() -> Result<&'static Machine, CUresult> {
         announce_seed(&options);
         install(options).map_err(|error| {
             report(&format!("the emulator did not start: {error}"));
-            CUresult::CUDA_ERROR_NOT_INITIALIZED
+            driver::CUresult::CUDA_ERROR_NOT_INITIALIZED
         })
     }))?;
-    installed().ok_or(CUresult::CUDA_ERROR_NOT_INITIALIZED)
+    installed().ok_or(driver::CUresult::CUDA_ERROR_NOT_INITIALIZED)
 }
 
 pub(crate) fn report(text: &str) {

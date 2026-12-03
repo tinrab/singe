@@ -27,7 +27,7 @@ use std::{
 use bitflags::parser;
 use half::f16;
 use singe_core::report_cleanup_failure;
-use singe_cuda_sys::driver as sys;
+use singe_cuda_sys::driver;
 
 use crate::{
     context::Context,
@@ -41,7 +41,7 @@ use crate::{
 
 driver_enum! {
     /// Element formats of CUDA arrays.
-    pub enum ArrayFormat: sys::CUarray_format {
+    pub enum ArrayFormat: driver::CUarray_format {
         /// Unsigned 8-bit integers.
         U8 = CU_AD_FORMAT_UNSIGNED_INT8,
         /// Unsigned 16-bit integers.
@@ -160,15 +160,15 @@ bitflags::bitflags! {
     #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
     pub struct ArrayFlags: u32 {
         /// Allows binding the array for surface loads and stores.
-        const SURFACE_LOAD_STORE = sys::CUDA_ARRAY3D_SURFACE_LDST;
+        const SURFACE_LOAD_STORE = driver::CUDA_ARRAY3D_SURFACE_LDST;
         /// Allows texture gather operations on the array.
-        const TEXTURE_GATHER = sys::CUDA_ARRAY3D_TEXTURE_GATHER;
+        const TEXTURE_GATHER = driver::CUDA_ARRAY3D_TEXTURE_GATHER;
         /// Marks the array as a depth texture.
-        const DEPTH_TEXTURE = sys::CUDA_ARRAY3D_DEPTH_TEXTURE;
+        const DEPTH_TEXTURE = driver::CUDA_ARRAY3D_DEPTH_TEXTURE;
         /// Allows binding the array as a color target in an external graphics API.
-        const COLOR_ATTACHMENT = sys::CUDA_ARRAY3D_COLOR_ATTACHMENT;
+        const COLOR_ATTACHMENT = driver::CUDA_ARRAY3D_COLOR_ATTACHMENT;
         /// Enables use by hardware video encoding or decoding operations.
-        const VIDEO_ENCODE_DECODE = sys::CUDA_ARRAY3D_VIDEO_ENCODE_DECODE;
+        const VIDEO_ENCODE_DECODE = driver::CUDA_ARRAY3D_VIDEO_ENCODE_DECODE;
     }
 }
 
@@ -188,13 +188,13 @@ impl ArrayShape {
                 height,
                 depth,
             } => ([width, height, depth], 0),
-            Self::Layered1D { width, layers } => ([width, 0, layers], sys::CUDA_ARRAY3D_LAYERED),
+            Self::Layered1D { width, layers } => ([width, 0, layers], driver::CUDA_ARRAY3D_LAYERED),
             Self::Layered2D {
                 width,
                 height,
                 layers,
-            } => ([width, height, layers], sys::CUDA_ARRAY3D_LAYERED),
-            Self::Cube { edge } => ([edge, edge, 6], sys::CUDA_ARRAY3D_CUBEMAP),
+            } => ([width, height, layers], driver::CUDA_ARRAY3D_LAYERED),
+            Self::Cube { edge } => ([edge, edge, 6], driver::CUDA_ARRAY3D_CUBEMAP),
             Self::CubeArray { edge, cubes } => (
                 [
                     edge,
@@ -203,7 +203,7 @@ impl ArrayShape {
                         .checked_mul(6)
                         .ok_or_else(|| Error::out_of_range("cube layer count"))?,
                 ],
-                sys::CUDA_ARRAY3D_CUBEMAP | sys::CUDA_ARRAY3D_LAYERED,
+                driver::CUDA_ARRAY3D_CUBEMAP | driver::CUDA_ARRAY3D_LAYERED,
             ),
         };
         let valid = match self {
@@ -358,7 +358,7 @@ fn volume(extent: [usize; 3]) -> Result<usize> {
 #[derive(Debug)]
 pub struct ArrayAllocation {
     context: Arc<Context>,
-    handle: sys::CUarray,
+    handle: driver::CUarray,
     id: AllocationId,
     range: Range<usize>,
     shape: ArrayShape,
@@ -383,7 +383,7 @@ impl ArrayAllocation {
 
     /// Borrows the native array handle; ownership remains with this allocation.
     #[must_use]
-    pub fn as_raw(&self) -> sys::CUarray {
+    pub fn as_raw(&self) -> driver::CUarray {
         self.handle
     }
 
@@ -445,7 +445,7 @@ impl Drop for ArrayAllocation {
         }
 
         // SAFETY: `handle` is a standalone array this allocation owns, its context is bound, and no `Array` can still use it once the last `Arc` drops.
-        if let Err(error) = unsafe { try_ffi!(sys::cuArrayDestroy(self.handle)) } {
+        if let Err(error) = unsafe { try_ffi!(driver::cuArrayDestroy(self.handle)) } {
             report_cleanup_failure("destroy", "cuda array", &error);
         }
     }
@@ -457,7 +457,7 @@ impl Drop for ArrayAllocation {
 #[derive(Debug)]
 pub struct RawArray {
     /// Native array handle.
-    pub handle: sys::CUarray,
+    pub handle: driver::CUarray,
     /// Context the array belongs to.
     pub context: Arc<Context>,
     /// Array extent.
@@ -488,7 +488,7 @@ impl<T: ArrayElement, S> Array<T, S> {
 
     /// Borrows the native array handle without transferring destruction responsibility.
     #[must_use]
-    pub fn as_raw(&self) -> sys::CUarray {
+    pub fn as_raw(&self) -> driver::CUarray {
         self.allocation.as_raw()
     }
 
@@ -533,12 +533,13 @@ impl<T: ArrayElement, S> Array<T, S> {
         })
     }
 
-    fn run_copy(&self, raw: &sys::CUDA_MEMCPY3D, accesses: &[Access]) -> Result<()> {
+    fn run_copy(&self, raw: &driver::CUDA_MEMCPY3D, accesses: &[Access]) -> Result<()> {
         let _guard = self.context().acquire_accesses(accesses)?;
         self.context().bind()?;
         let binding = StreamBinding::Default(Arc::clone(self.context()));
         // SAFETY: `transfer` built `raw` from an array region validated against the shape and operands whose lengths match it, the guard holds the declared accesses, the context is bound, and `sync_scope` waits for the copy before the borrows end.
-        binding.sync_scope(|| unsafe { try_ffi!(sys::cuMemcpy3DAsync_v2(raw, binding.as_raw())) })
+        binding
+            .sync_scope(|| unsafe { try_ffi!(driver::cuMemcpy3DAsync_v2(raw, binding.as_raw())) })
     }
 
     /// Writes a checked rectangular region without promoting whole-array initialization.
@@ -602,7 +603,7 @@ impl<T: ArrayElement, S> Array<T, S> {
         // SAFETY: `raw` describes a validated array region and a `source` of matching length, the `'env` borrows keep both live until the scope drains, the declared write orders tracked work on the array, and the contexts match.
         unsafe {
             scope.enqueue(&accesses, || {
-                try_ffi!(sys::cuMemcpy3DAsync_v2(
+                try_ffi!(driver::cuMemcpy3DAsync_v2(
                     &raw const raw,
                     scope.stream().as_raw()
                 ))
@@ -719,19 +720,19 @@ impl<T: ArrayElement, S> Array<T, S> {
 }
 
 struct ArrayEndpoint {
-    handle: sys::CUarray,
+    handle: driver::CUarray,
     origin: [u64; 3],
 }
 
 enum CopySource {
     Host(*const c_void),
-    Device(sys::CUdeviceptr),
+    Device(driver::CUdeviceptr),
     Array(ArrayEndpoint),
 }
 
 enum CopyDestination {
     Host(*mut c_void),
-    Device(sys::CUdeviceptr),
+    Device(driver::CUdeviceptr),
     Array(ArrayEndpoint),
 }
 
@@ -739,18 +740,18 @@ fn transfer<T: ArrayElement>(
     extent: [usize; 3],
     source: CopySource,
     destination: CopyDestination,
-) -> Result<sys::CUDA_MEMCPY3D> {
+) -> Result<driver::CUDA_MEMCPY3D> {
     let row_bytes = extent[0]
         .checked_mul(size_of::<T>())
         .ok_or_else(|| Error::out_of_range("array row bytes"))?;
     volume(extent)?
         .checked_mul(size_of::<T>())
         .ok_or_else(|| Error::out_of_range("array transfer bytes"))?;
-    let mut raw = MaybeUninit::<sys::CUDA_MEMCPY3D>::zeroed();
+    let mut raw = MaybeUninit::<driver::CUDA_MEMCPY3D>::zeroed();
     // SAFETY: every field except the two memory-type enums is an integer or pointer that accepts zero, and both enums get valid discriminants before `assume_init`.
     let mut raw = unsafe {
-        (*raw.as_mut_ptr()).srcMemoryType = sys::CUmemorytype::CU_MEMORYTYPE_HOST;
-        (*raw.as_mut_ptr()).dstMemoryType = sys::CUmemorytype::CU_MEMORYTYPE_HOST;
+        (*raw.as_mut_ptr()).srcMemoryType = driver::CUmemorytype::CU_MEMORYTYPE_HOST;
+        (*raw.as_mut_ptr()).dstMemoryType = driver::CUmemorytype::CU_MEMORYTYPE_HOST;
         raw.assume_init()
     };
     raw.WidthInBytes = to_u64(row_bytes, "array row bytes")?;
@@ -763,13 +764,13 @@ fn transfer<T: ArrayElement>(
             raw.srcHeight = raw.Height;
         }
         CopySource::Device(pointer) => {
-            raw.srcMemoryType = sys::CUmemorytype::CU_MEMORYTYPE_DEVICE;
+            raw.srcMemoryType = driver::CUmemorytype::CU_MEMORYTYPE_DEVICE;
             raw.srcDevice = pointer;
             raw.srcPitch = raw.WidthInBytes;
             raw.srcHeight = raw.Height;
         }
         CopySource::Array(array) => {
-            raw.srcMemoryType = sys::CUmemorytype::CU_MEMORYTYPE_ARRAY;
+            raw.srcMemoryType = driver::CUmemorytype::CU_MEMORYTYPE_ARRAY;
             raw.srcArray = array.handle;
             [raw.srcXInBytes, raw.srcY, raw.srcZ] = array.origin;
         }
@@ -782,13 +783,13 @@ fn transfer<T: ArrayElement>(
             raw.dstHeight = raw.Height;
         }
         CopyDestination::Device(pointer) => {
-            raw.dstMemoryType = sys::CUmemorytype::CU_MEMORYTYPE_DEVICE;
+            raw.dstMemoryType = driver::CUmemorytype::CU_MEMORYTYPE_DEVICE;
             raw.dstDevice = pointer;
             raw.dstPitch = raw.WidthInBytes;
             raw.dstHeight = raw.Height;
         }
         CopyDestination::Array(array) => {
-            raw.dstMemoryType = sys::CUmemorytype::CU_MEMORYTYPE_ARRAY;
+            raw.dstMemoryType = driver::CUmemorytype::CU_MEMORYTYPE_ARRAY;
             raw.dstArray = array.handle;
             [raw.dstXInBytes, raw.dstY, raw.dstZ] = array.origin;
         }
@@ -799,12 +800,12 @@ fn transfer<T: ArrayElement>(
 fn descriptor<T: ArrayElement>(
     shape: ArrayShape,
     flags: ArrayFlags,
-) -> Result<(sys::CUDA_ARRAY3D_DESCRIPTOR, usize)> {
+) -> Result<(driver::CUDA_ARRAY3D_DESCRIPTOR, usize)> {
     let (dimensions, shape_flags) = shape.native_dimensions()?;
     let bytes = volume(shape.extent()?)?
         .checked_mul(size_of::<T>())
         .ok_or_else(|| Error::out_of_range("array byte size"))?;
-    let descriptor = sys::CUDA_ARRAY3D_DESCRIPTOR {
+    let descriptor = driver::CUDA_ARRAY3D_DESCRIPTOR {
         Width: to_u64(dimensions[0], "array width")?,
         Height: to_u64(dimensions[1], "array height")?,
         Depth: to_u64(dimensions[2], "array depth")?,
@@ -838,7 +839,7 @@ impl<T: ArrayElement> Array<T> {
         let mut handle = ptr::null_mut();
         // SAFETY: `handle` is a writable local, `descriptor` is a local that outlives the call, and `context` is bound.
         unsafe {
-            try_ffi!(sys::cuArray3DCreate_v2(
+            try_ffi!(driver::cuArray3DCreate_v2(
                 &raw mut handle,
                 &raw const descriptor
             ))?;
@@ -914,10 +915,13 @@ impl<T: ArrayElement> Array<T, Uninitialized> {
 
         let (expected, bytes) = descriptor::<T>(shape, flags)?;
         context.bind()?;
-        let mut actual = MaybeUninit::<sys::CUDA_ARRAY3D_DESCRIPTOR>::uninit();
+        let mut actual = MaybeUninit::<driver::CUDA_ARRAY3D_DESCRIPTOR>::uninit();
         // SAFETY: `actual` is a writable local, the caller guarantees `handle` is a live array of the bound `context`, and it is non-null.
         unsafe {
-            try_ffi!(sys::cuArray3DGetDescriptor_v2(actual.as_mut_ptr(), handle))?;
+            try_ffi!(driver::cuArray3DGetDescriptor_v2(
+                actual.as_mut_ptr(),
+                handle
+            ))?;
         }
 
         // SAFETY: `cuArray3DGetDescriptor_v2` succeeded, so it wrote the whole descriptor.
@@ -1086,7 +1090,7 @@ impl<T: ArrayElement> Array<T> {
         // SAFETY: `raw` describes a validated array region and a `destination` of matching length, the `'env` borrows keep both live until the scope drains, the declared read orders tracked work on the array, and the contexts match.
         unsafe {
             scope.enqueue(&accesses, || {
-                try_ffi!(sys::cuMemcpy3DAsync_v2(
+                try_ffi!(driver::cuMemcpy3DAsync_v2(
                     &raw const raw,
                     scope.stream().as_raw()
                 ))
@@ -1099,7 +1103,7 @@ impl<T: ArrayElement> Array<T> {
 #[derive(Debug)]
 pub struct MipmappedAllocation {
     context: Arc<Context>,
-    handle: sys::CUmipmappedArray,
+    handle: driver::CUmipmappedArray,
     id: AllocationId,
     shape: ArrayShape,
     flags: ArrayFlags,
@@ -1122,7 +1126,7 @@ impl MipmappedAllocation {
 
     /// Borrows the native mipmapped-array handle without transferring ownership.
     #[must_use]
-    pub fn as_raw(&self) -> sys::CUmipmappedArray {
+    pub fn as_raw(&self) -> driver::CUmipmappedArray {
         self.handle
     }
 
@@ -1178,7 +1182,7 @@ impl Drop for MipmappedAllocation {
         }
 
         // SAFETY: `handle` is the mipmapped array this allocation owns, its context is bound, and every level `Array` retains this allocation, so none outlives the destroy.
-        if let Err(error) = unsafe { try_ffi!(sys::cuMipmappedArrayDestroy(self.handle)) } {
+        if let Err(error) = unsafe { try_ffi!(driver::cuMipmappedArrayDestroy(self.handle)) } {
             report_cleanup_failure("destroy", "cuda mipmapped array", &error);
         }
     }
@@ -1190,7 +1194,7 @@ impl Drop for MipmappedAllocation {
 #[derive(Debug)]
 pub struct RawMipmappedArray {
     /// Native mipmapped array handle.
-    pub handle: sys::CUmipmappedArray,
+    pub handle: driver::CUmipmappedArray,
     /// Context the array belongs to.
     pub context: Arc<Context>,
     /// Extent of level zero.
@@ -1217,7 +1221,7 @@ impl<T: ArrayElement, S> MipmappedArray<T, S> {
 
     /// Borrows the native mipmapped-array handle without transferring ownership.
     #[must_use]
-    pub fn as_raw(&self) -> sys::CUmipmappedArray {
+    pub fn as_raw(&self) -> driver::CUmipmappedArray {
         self.allocation.as_raw()
     }
 
@@ -1242,7 +1246,7 @@ impl<T: ArrayElement, S> MipmappedArray<T, S> {
         let mut handle = ptr::null_mut();
         // SAFETY: `handle` is a writable local, the mipmapped array is live for `&self`, its context is bound, and `level` is below the level count.
         unsafe {
-            try_ffi!(sys::cuMipmappedArrayGetLevel(
+            try_ffi!(driver::cuMipmappedArrayGetLevel(
                 &raw mut handle,
                 self.as_raw(),
                 level
@@ -1342,13 +1346,16 @@ impl<T: ArrayElement> MipmappedArray<T, Uninitialized> {
         let mut level = ptr::null_mut();
         // SAFETY: `level` is a writable local, the caller guarantees `handle` is a live mipmapped array of the bound `context`, and level 0 always exists.
         unsafe {
-            try_ffi!(sys::cuMipmappedArrayGetLevel(&raw mut level, handle, 0))?;
+            try_ffi!(driver::cuMipmappedArrayGetLevel(&raw mut level, handle, 0))?;
         }
 
-        let mut actual = MaybeUninit::<sys::CUDA_ARRAY3D_DESCRIPTOR>::uninit();
+        let mut actual = MaybeUninit::<driver::CUDA_ARRAY3D_DESCRIPTOR>::uninit();
         // SAFETY: `actual` is a writable local, and `level` is the live level-zero array CUDA just returned.
         unsafe {
-            try_ffi!(sys::cuArray3DGetDescriptor_v2(actual.as_mut_ptr(), level))?;
+            try_ffi!(driver::cuArray3DGetDescriptor_v2(
+                actual.as_mut_ptr(),
+                level
+            ))?;
         }
 
         // SAFETY: `cuArray3DGetDescriptor_v2` succeeded, so it wrote the whole descriptor.
@@ -1358,7 +1365,7 @@ impl<T: ArrayElement> MipmappedArray<T, Uninitialized> {
 
         // SAFETY: `level` is a writable local, `handle` is the live mipmapped array, and `levels` is nonzero, as `mip_level_ranges` checked; CUDA rejects a last level the chain lacks.
         unsafe {
-            try_ffi!(sys::cuMipmappedArrayGetLevel(
+            try_ffi!(driver::cuMipmappedArrayGetLevel(
                 &raw mut level,
                 handle,
                 levels - 1
@@ -1403,7 +1410,7 @@ impl<T: ArrayElement> MipmappedArray<T> {
         let mut handle = ptr::null_mut();
         // SAFETY: `handle` is a writable local, `desc` is a local that outlives the call, and `context` is bound.
         unsafe {
-            try_ffi!(sys::cuMipmappedArrayCreate(
+            try_ffi!(driver::cuMipmappedArrayCreate(
                 &raw mut handle,
                 &raw const desc,
                 levels

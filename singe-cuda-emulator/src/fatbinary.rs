@@ -5,7 +5,7 @@ use std::{
 };
 
 use ruzstd::decoding::StreamingDecoder;
-use singe_cuda_sys::driver::CUresult;
+use singe_cuda_sys::driver;
 
 const WRAPPER_MAGIC: u32 = 0x4662_43B1;
 
@@ -37,44 +37,44 @@ struct Entry<'a> {
     compressed: bool,
 }
 
-pub(crate) unsafe fn ptx(wrapper: *const c_void) -> Result<Option<String>, CUresult> {
+pub(crate) unsafe fn ptx(wrapper: *const c_void) -> Result<Option<String>, driver::CUresult> {
     // SAFETY: the caller passes nvcc's wrapper.
-    let wrapper =
-        unsafe { wrapper.cast::<Wrapper>().as_ref() }.ok_or(CUresult::CUDA_ERROR_INVALID_VALUE)?;
+    let wrapper = unsafe { wrapper.cast::<Wrapper>().as_ref() }
+        .ok_or(driver::CUresult::CUDA_ERROR_INVALID_VALUE)?;
     if wrapper.magic.cast_unsigned() != WRAPPER_MAGIC || wrapper.data.is_null() {
-        return Err(CUresult::CUDA_ERROR_INVALID_IMAGE);
+        return Err(driver::CUresult::CUDA_ERROR_INVALID_IMAGE);
     }
 
     // Programs built with `-rdc=true` register their device code for the runtime to link, which the emulator does not do.
     if wrapper.version != WHOLE_PROGRAM {
-        return Err(CUresult::CUDA_ERROR_NOT_SUPPORTED);
+        return Err(driver::CUresult::CUDA_ERROR_NOT_SUPPORTED);
     }
 
     // SAFETY: a blob starts with its header.
     let header = unsafe { slice::from_raw_parts(wrapper.data, BLOB_HEADER_BYTES) };
     if read_u32(header, 0)? != BLOB_MAGIC {
-        return Err(CUresult::CUDA_ERROR_INVALID_IMAGE);
+        return Err(driver::CUresult::CUDA_ERROR_INVALID_IMAGE);
     }
 
-    let entries_bytes =
-        usize::try_from(read_u64(header, 8)?).map_err(|_| CUresult::CUDA_ERROR_INVALID_IMAGE)?;
+    let entries_bytes = usize::try_from(read_u64(header, 8)?)
+        .map_err(|_| driver::CUresult::CUDA_ERROR_INVALID_IMAGE)?;
     // SAFETY: the header gives the size of the entries that follow it.
     let blob = unsafe { slice::from_raw_parts(wrapper.data, BLOB_HEADER_BYTES + entries_bytes) };
     select(blob)
 }
 
-fn select(blob: &[u8]) -> Result<Option<String>, CUresult> {
+fn select(blob: &[u8]) -> Result<Option<String>, driver::CUresult> {
     let mut chosen: Option<Entry<'_>> = None;
     let mut offset = BLOB_HEADER_BYTES;
     while offset + ENTRY_HEADER_BYTES <= blob.len() {
         let entry = &blob[offset..];
         let kind = read_u16(entry, 0)?;
         let header_bytes = read_u32(entry, 4)? as usize;
-        let payload_bytes =
-            usize::try_from(read_u64(entry, 8)?).map_err(|_| CUresult::CUDA_ERROR_INVALID_IMAGE)?;
+        let payload_bytes = usize::try_from(read_u64(entry, 8)?)
+            .map_err(|_| driver::CUresult::CUDA_ERROR_INVALID_IMAGE)?;
         let payload = entry
             .get(header_bytes..header_bytes + payload_bytes)
-            .ok_or(CUresult::CUDA_ERROR_INVALID_IMAGE)?;
+            .ok_or(driver::CUresult::CUDA_ERROR_INVALID_IMAGE)?;
         let architecture = read_u32(entry, 28)?;
         let compressed = read_u64(entry, 40)? & ZSTD_COMPRESSED != 0;
         if kind == PTX_KIND
@@ -87,7 +87,7 @@ fn select(blob: &[u8]) -> Result<Option<String>, CUresult> {
                 let frame_bytes = read_u32(entry, 16)? as usize;
                 payload
                     .get(..frame_bytes)
-                    .ok_or(CUresult::CUDA_ERROR_INVALID_IMAGE)?
+                    .ok_or(driver::CUresult::CUDA_ERROR_INVALID_IMAGE)?
             } else {
                 payload
             };
@@ -106,11 +106,11 @@ fn select(blob: &[u8]) -> Result<Option<String>, CUresult> {
     };
     let mut text = Vec::new();
     if entry.compressed {
-        let mut decoder =
-            StreamingDecoder::new(entry.payload).map_err(|_| CUresult::CUDA_ERROR_INVALID_IMAGE)?;
+        let mut decoder = StreamingDecoder::new(entry.payload)
+            .map_err(|_| driver::CUresult::CUDA_ERROR_INVALID_IMAGE)?;
         decoder
             .read_to_end(&mut text)
-            .map_err(|_| CUresult::CUDA_ERROR_INVALID_IMAGE)?;
+            .map_err(|_| driver::CUresult::CUDA_ERROR_INVALID_IMAGE)?;
     } else {
         text.extend_from_slice(entry.payload);
     }
@@ -120,24 +120,24 @@ fn select(blob: &[u8]) -> Result<Option<String>, CUresult> {
     }
     String::from_utf8(text)
         .map(Some)
-        .map_err(|_| CUresult::CUDA_ERROR_INVALID_PTX)
+        .map_err(|_| driver::CUresult::CUDA_ERROR_INVALID_PTX)
 }
 
-fn field<const N: usize>(bytes: &[u8], offset: usize) -> Result<[u8; N], CUresult> {
+fn field<const N: usize>(bytes: &[u8], offset: usize) -> Result<[u8; N], driver::CUresult> {
     bytes
         .get(offset..offset + N)
         .and_then(|field| field.try_into().ok())
-        .ok_or(CUresult::CUDA_ERROR_INVALID_IMAGE)
+        .ok_or(driver::CUresult::CUDA_ERROR_INVALID_IMAGE)
 }
 
-fn read_u16(bytes: &[u8], offset: usize) -> Result<u16, CUresult> {
+fn read_u16(bytes: &[u8], offset: usize) -> Result<u16, driver::CUresult> {
     field(bytes, offset).map(u16::from_le_bytes)
 }
 
-fn read_u32(bytes: &[u8], offset: usize) -> Result<u32, CUresult> {
+fn read_u32(bytes: &[u8], offset: usize) -> Result<u32, driver::CUresult> {
     field(bytes, offset).map(u32::from_le_bytes)
 }
 
-fn read_u64(bytes: &[u8], offset: usize) -> Result<u64, CUresult> {
+fn read_u64(bytes: &[u8], offset: usize) -> Result<u64, driver::CUresult> {
     field(bytes, offset).map(u64::from_le_bytes)
 }

@@ -33,7 +33,7 @@ library:
     cp "{{ root }}/target/release/libsinge_cuda_emulator_c.a" "$out/lib/libsinge_cuda_emulator.a"
     cp "{{ c_crate }}/include/singe_cuda_emulator.h" "$out/include/"
 
-    served=$(rg --no-filename -o '^\s+((cu|nccl)[A-Za-z0-9_]+) =>' -r '$1' src/driver.rs src/runtime.rs src/nccl/mod.rs | sort -u)
+    served=$(rg --no-filename -o '^\s+((cu|nccl)[A-Za-z0-9_]+) =>' -r '$1' src/driver_api.rs src/runtime_api.rs src/nccl/mod.rs | sort -u)
     exported=$(nm -D --defined-only "$out/lib/libsinge_cuda_emulator.so" | awk '{ print $3 }' | sed 's/@.*//' | sort -u)
     missing=$(comm -23 <(echo "$served") <(echo "$exported"))
     if [[ -n "$missing" ]]; then

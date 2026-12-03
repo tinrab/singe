@@ -6,7 +6,7 @@ use std::{
 };
 
 use singe_cuda::memory::DeviceMemory;
-use singe_cuda_sys::runtime::{self, cudaStream_t};
+use singe_cuda_sys::runtime;
 use singe_cudss::{config::Config, memory::DeviceMemoryHandler, solver_state::SolverState};
 
 use crate::common::{create_context, dense_matrix, dense_output, solve, spd_csr_matrix};
@@ -15,7 +15,7 @@ unsafe extern "C" fn device_alloc(
     _ctx: *mut c_void,
     ptr: *mut *mut c_void,
     size: singe_cudss_sys::size_t,
-    stream: cudaStream_t,
+    stream: runtime::cudaStream_t,
 ) -> c_int {
     // SAFETY: cuDSS calls this allocator with a writable `ptr` and a live stream of the handle's context.
     let status = unsafe { runtime::cudaMallocAsync(ptr, size, stream) };
@@ -27,7 +27,7 @@ unsafe extern "C" fn device_free(
     _ctx: *mut c_void,
     ptr: *mut c_void,
     size: singe_cudss_sys::size_t,
-    stream: cudaStream_t,
+    stream: runtime::cudaStream_t,
 ) -> c_int {
     // SAFETY: cuDSS frees only pointers `device_alloc` returned, on a live stream of the handle's context.
     let status = unsafe { runtime::cudaFreeAsync(ptr, stream) };

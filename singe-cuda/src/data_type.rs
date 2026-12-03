@@ -4,7 +4,7 @@ use std::fmt::Debug;
 
 use num_enum::{IntoPrimitive, TryFromPrimitive};
 use singe_core::impl_enum_display;
-use singe_cuda_sys::library_types::cudaDataType_t;
+use singe_cuda_sys::library_types;
 
 use crate::{
     types::{
@@ -19,7 +19,7 @@ singe_core::native_enum! {
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, TryFromPrimitive, IntoPrimitive)]
     #[non_exhaustive]
     #[repr(u32)]
-    pub enum DataType: cudaDataType_t {
+    pub enum DataType: library_types::cudaDataType_t {
         /// Real as an unsigned `nv_fp8_ue5m3`.
         F8UE5M3 = CUDA_R_8F_UE5M3,
         /// 16-bit real half precision floating-point (IEEE 754-2008 binary16).

@@ -6,7 +6,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use singe_nccl_sys::ncclResult_t;
+use singe_nccl_sys as sys;
 use singe_ptx::emulator::ExecutionError;
 
 use crate::{
@@ -235,7 +235,7 @@ impl Clique {
     }
 
     /// Returns each rank's device, waiting for ranks that have not joined yet.
-    pub(crate) fn devices(&self) -> Result<Vec<usize>, ncclResult_t> {
+    pub(crate) fn devices(&self) -> Result<Vec<usize>, sys::ncclResult_t> {
         let devices = self
             .known
             .wait_timeout_while(lock(&self.devices), RENDEZVOUS_TIMEOUT, |devices| {
@@ -247,7 +247,7 @@ impl Clique {
             .iter()
             .copied()
             .collect::<Option<Vec<usize>>>()
-            .ok_or(ncclResult_t::ncclInvalidUsage)
+            .ok_or(sys::ncclResult_t::ncclInvalidUsage)
     }
 
     /// Returns `rank`'s device if the rank has joined.
@@ -552,7 +552,7 @@ impl Split {
     }
 
     /// Returns the clique and rank of `rank`'s new communicator, waiting for the other ranks to call the split.
-    pub(crate) fn resolve(&self, rank: usize) -> Result<(Arc<Clique>, usize), ncclResult_t> {
+    pub(crate) fn resolve(&self, rank: usize) -> Result<(Arc<Clique>, usize), sys::ncclResult_t> {
         let state = self
             .complete
             .wait_timeout_while(lock(&self.state), RENDEZVOUS_TIMEOUT, |state| {
@@ -564,7 +564,7 @@ impl Split {
             .results
             .as_ref()
             .and_then(|results| results[rank].clone())
-            .ok_or(ncclResult_t::ncclInvalidUsage)
+            .ok_or(sys::ncclResult_t::ncclInvalidUsage)
     }
 }
 

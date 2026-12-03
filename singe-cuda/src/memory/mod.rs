@@ -22,10 +22,7 @@ use std::{
 use bitflags::parser;
 use num_enum::{IntoPrimitive, TryFromPrimitive};
 use singe_core::impl_enum_display;
-use singe_cuda_sys::{
-    driver::{self, CUmemLocationType as MemoryLocationKind},
-    runtime,
-};
+use singe_cuda_sys::{driver, runtime};
 
 pub use self::{
     allocation::DeviceAllocation,
@@ -273,16 +270,18 @@ impl From<driver::CUmemLocation> for MemoryLocation {
         // SAFETY: each arm reads the union field that the matched location type selects.
         unsafe {
             match value.type_ {
-                MemoryLocationKind::CU_MEM_LOCATION_TYPE_DEVICE => {
+                driver::CUmemLocationType::CU_MEM_LOCATION_TYPE_DEVICE => {
                     Self::Device(value.__bindgen_anon_1.id)
                 }
-                MemoryLocationKind::CU_MEM_LOCATION_TYPE_HOST => Self::Host,
-                MemoryLocationKind::CU_MEM_LOCATION_TYPE_HOST_NUMA => {
+                driver::CUmemLocationType::CU_MEM_LOCATION_TYPE_HOST => Self::Host,
+                driver::CUmemLocationType::CU_MEM_LOCATION_TYPE_HOST_NUMA => {
                     Self::Numa(value.__bindgen_anon_1.id)
                 }
-                MemoryLocationKind::CU_MEM_LOCATION_TYPE_HOST_NUMA_CURRENT => Self::NumaCurrent,
-                MemoryLocationKind::CU_MEM_LOCATION_TYPE_INVISIBLE => Self::Invisible,
-                MemoryLocationKind::CU_MEM_LOCATION_TYPE_DEVICE_LOCALITY_DOMAIN => {
+                driver::CUmemLocationType::CU_MEM_LOCATION_TYPE_HOST_NUMA_CURRENT => {
+                    Self::NumaCurrent
+                }
+                driver::CUmemLocationType::CU_MEM_LOCATION_TYPE_INVISIBLE => Self::Invisible,
+                driver::CUmemLocationType::CU_MEM_LOCATION_TYPE_DEVICE_LOCALITY_DOMAIN => {
                     let location = value.__bindgen_anon_1.localized;
                     Self::DeviceLocalityDomain {
                         device_id: location.deviceId,
@@ -299,20 +298,30 @@ impl From<MemoryLocation> for driver::CUmemLocation {
     fn from(value: MemoryLocation) -> Self {
         let mut raw = Self::default();
         let (kind, id) = match value {
-            MemoryLocation::Unspecified => (MemoryLocationKind::CU_MEM_LOCATION_TYPE_INVALID, 0),
-            MemoryLocation::Device(id) => (MemoryLocationKind::CU_MEM_LOCATION_TYPE_DEVICE, id),
-            MemoryLocation::Host => (MemoryLocationKind::CU_MEM_LOCATION_TYPE_HOST, 0),
-            MemoryLocation::Numa(id) => (MemoryLocationKind::CU_MEM_LOCATION_TYPE_HOST_NUMA, id),
+            MemoryLocation::Unspecified => {
+                (driver::CUmemLocationType::CU_MEM_LOCATION_TYPE_INVALID, 0)
+            }
+            MemoryLocation::Device(id) => {
+                (driver::CUmemLocationType::CU_MEM_LOCATION_TYPE_DEVICE, id)
+            }
+            MemoryLocation::Host => (driver::CUmemLocationType::CU_MEM_LOCATION_TYPE_HOST, 0),
+            MemoryLocation::Numa(id) => (
+                driver::CUmemLocationType::CU_MEM_LOCATION_TYPE_HOST_NUMA,
+                id,
+            ),
             MemoryLocation::NumaCurrent => (
-                MemoryLocationKind::CU_MEM_LOCATION_TYPE_HOST_NUMA_CURRENT,
+                driver::CUmemLocationType::CU_MEM_LOCATION_TYPE_HOST_NUMA_CURRENT,
                 0,
             ),
-            MemoryLocation::Invisible => (MemoryLocationKind::CU_MEM_LOCATION_TYPE_INVISIBLE, -2),
+            MemoryLocation::Invisible => (
+                driver::CUmemLocationType::CU_MEM_LOCATION_TYPE_INVISIBLE,
+                -2,
+            ),
             MemoryLocation::DeviceLocalityDomain {
                 device_id,
                 locality_domain_id,
             } => {
-                raw.type_ = MemoryLocationKind::CU_MEM_LOCATION_TYPE_DEVICE_LOCALITY_DOMAIN;
+                raw.type_ = driver::CUmemLocationType::CU_MEM_LOCATION_TYPE_DEVICE_LOCALITY_DOMAIN;
                 raw.__bindgen_anon_1.localized =
                     driver::CUmemLocation_st__bindgen_ty_1__bindgen_ty_1 {
                         deviceId: device_id,

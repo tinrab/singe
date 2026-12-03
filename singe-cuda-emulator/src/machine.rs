@@ -11,7 +11,7 @@ use std::{
     time::Instant,
 };
 
-use singe_cuda_sys::driver::{CUresult, CUstream};
+use singe_cuda_sys::driver;
 use singe_ptx::emulator::{
     Device, Emulator, EmulatorOptions, Event, ExecutionError, HostMemory, Kernel, Module, Stream,
     Submission, SubmitError,
@@ -22,7 +22,7 @@ use crate::library;
 
 use crate::InstallError;
 
-pub(crate) type Status = Result<(), CUresult>;
+pub(crate) type Status = Result<(), driver::CUresult>;
 
 /// Primary context handles sit below every handle [`State::handle`] returns.
 const PRIMARY_BASE: usize = 0x100;
@@ -148,12 +148,12 @@ pub(crate) fn installed() -> Option<&'static Machine> {
 }
 
 #[cfg(not(feature = "c-library"))]
-pub(crate) fn machine() -> Result<&'static Machine, CUresult> {
-    installed().ok_or(CUresult::CUDA_ERROR_NOT_INITIALIZED)
+pub(crate) fn machine() -> Result<&'static Machine, driver::CUresult> {
+    installed().ok_or(driver::CUresult::CUDA_ERROR_NOT_INITIALIZED)
 }
 
 #[cfg(feature = "c-library")]
-pub(crate) fn machine() -> Result<&'static Machine, CUresult> {
+pub(crate) fn machine() -> Result<&'static Machine, driver::CUresult> {
     installed().map_or_else(library::install_on_first_use, Ok)
 }
 
@@ -162,36 +162,36 @@ impl Machine {
         self.state.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    pub(crate) fn device(&self, index: usize) -> Result<&Device, CUresult> {
+    pub(crate) fn device(&self, index: usize) -> Result<&Device, driver::CUresult> {
         self.devices
             .get(index)
-            .ok_or(CUresult::CUDA_ERROR_INVALID_DEVICE)
+            .ok_or(driver::CUresult::CUDA_ERROR_INVALID_DEVICE)
     }
 
     /// Returns the handle of `device`'s primary context, which the machine creates up front.
-    pub(crate) fn primary_context(&self, device: usize) -> Result<usize, CUresult> {
+    pub(crate) fn primary_context(&self, device: usize) -> Result<usize, driver::CUresult> {
         self.device(device)?;
         Ok(PRIMARY_BASE + device * 0x10)
     }
 
     /// Returns the device of the context current on this thread.
-    pub(crate) fn current_device(&self) -> Result<usize, CUresult> {
+    pub(crate) fn current_device(&self) -> Result<usize, driver::CUresult> {
         let current = CURRENT.get();
         if current == 0 {
-            return Err(CUresult::CUDA_ERROR_INVALID_CONTEXT);
+            return Err(driver::CUresult::CUDA_ERROR_INVALID_CONTEXT);
         }
         self.context_device(current)
     }
 
     /// Returns the current device as the runtime sees it, making device 0's primary context current if none is.
-    pub(crate) fn runtime_device(&self) -> Result<usize, CUresult> {
+    pub(crate) fn runtime_device(&self) -> Result<usize, driver::CUresult> {
         if CURRENT.get() == 0 {
             CURRENT.set(self.primary_context(0)?);
         }
         self.current_device()
     }
 
-    pub(crate) fn context_device(&self, context: usize) -> Result<usize, CUresult> {
+    pub(crate) fn context_device(&self, context: usize) -> Result<usize, driver::CUresult> {
         if let Some(device) = context
             .checked_sub(PRIMARY_BASE)
             .map(|offset| offset / 0x10)
@@ -203,11 +203,15 @@ impl Machine {
             .contexts
             .get(&context)
             .copied()
-            .ok_or(CUresult::CUDA_ERROR_INVALID_CONTEXT)
+            .ok_or(driver::CUresult::CUDA_ERROR_INVALID_CONTEXT)
     }
 
     /// Returns the stream `handle` names; null and the legacy handle name `device`'s default stream, and the per-thread handle this thread's stream on `device`.
-    pub(crate) fn named_stream(&self, handle: CUstream, device: usize) -> Result<Stream, CUresult> {
+    pub(crate) fn named_stream(
+        &self,
+        handle: driver::CUstream,
+        device: usize,
+    ) -> Result<Stream, driver::CUresult> {
         if is_default_stream(handle) {
             return Ok(self.device(device)?.default_stream());
         }
@@ -235,12 +239,12 @@ impl Machine {
             .streams
             .get(&key)
             .cloned()
-            .ok_or(CUresult::CUDA_ERROR_INVALID_HANDLE)
+            .ok_or(driver::CUresult::CUDA_ERROR_INVALID_HANDLE)
     }
 
     pub(crate) fn enqueue(
         &self,
-        handle: CUstream,
+        handle: driver::CUstream,
         device: usize,
         work: impl Fn(&Stream) -> Status + Send + Sync + 'static,
     ) -> Status {
@@ -252,14 +256,18 @@ impl Machine {
         work(&self.stream(handle, device)?)
     }
 
-    pub(crate) fn refuse_capture(&self, handle: CUstream, device: usize) -> Status {
+    pub(crate) fn refuse_capture(&self, handle: driver::CUstream, device: usize) -> Status {
         if self.is_capturing(handle, device)? {
-            return Err(CUresult::CUDA_ERROR_STREAM_CAPTURE_UNSUPPORTED);
+            return Err(driver::CUresult::CUDA_ERROR_STREAM_CAPTURE_UNSUPPORTED);
         }
         Ok(())
     }
 
-    pub(crate) fn is_capturing(&self, handle: CUstream, device: usize) -> Result<bool, CUresult> {
+    pub(crate) fn is_capturing(
+        &self,
+        handle: driver::CUstream,
+        device: usize,
+    ) -> Result<bool, driver::CUresult> {
         if is_default_stream(handle) {
             return Ok(false);
         }
@@ -271,7 +279,11 @@ impl Machine {
     /// Resolves a stream handle for new work, as [`named_stream`](Self::named_stream) does, and drops the stream's pending `cudaStreamQuery` event, which no longer covers all of its work.
     ///
     /// As with CUDA's legacy default stream, work on the default stream waits for the work already on the device's blocking streams, and work on a blocking stream waits for the work already on the default stream.
-    pub(crate) fn stream(&self, handle: CUstream, device: usize) -> Result<Stream, CUresult> {
+    pub(crate) fn stream(
+        &self,
+        handle: driver::CUstream,
+        device: usize,
+    ) -> Result<Stream, driver::CUresult> {
         let stream = self.named_stream(handle, device)?;
         let waited = if is_default_stream(handle) {
             self.blocking_streams(device)
@@ -351,10 +363,10 @@ impl Machine {
         &self,
         module: &Module,
         name: &str,
-    ) -> Result<(u64, u64), CUresult> {
+    ) -> Result<(u64, u64), driver::CUresult> {
         let view = module
             .global(name)
-            .map_err(|_| CUresult::CUDA_ERROR_NOT_FOUND)?;
+            .map_err(|_| driver::CUresult::CUDA_ERROR_NOT_FOUND)?;
         let (address, len) = (view.device_address(), view.len() as u64);
         self.state().globals.insert(address, len);
         Ok((address, len))
@@ -364,7 +376,7 @@ impl Machine {
     pub(crate) fn host<T: Send + 'static>(
         &self,
         task: impl FnOnce(&mut HostMemory<'_>) -> Result<T, ExecutionError> + Send + 'static,
-    ) -> Result<T, CUresult> {
+    ) -> Result<T, driver::CUresult> {
         let mut task = Some(task);
         self.wait(self.emulator.host_task(move |memory| {
             Poll::Ready(task.take().expect("host tasks are polled until ready")(
@@ -377,7 +389,7 @@ impl Machine {
     pub(crate) fn wait<T>(
         &self,
         submission: Result<Submission<T>, SubmitError>,
-    ) -> Result<T, CUresult> {
+    ) -> Result<T, driver::CUresult> {
         submission
             .map_err(|error| submit_status(&error))?
             .wait()
@@ -385,7 +397,7 @@ impl Machine {
     }
 
     /// Returns the CUDA status of `error`, keeping it as the machine's fault if it is the first.
-    pub(crate) fn keep_fault(&self, error: ExecutionError) -> CUresult {
+    pub(crate) fn keep_fault(&self, error: ExecutionError) -> driver::CUresult {
         let error = match error {
             ExecutionError::Faulted { device } => self
                 .devices
@@ -413,12 +425,12 @@ pub(crate) fn set_current_context(context: usize) {
     CURRENT.set(context);
 }
 
-pub(crate) fn is_default_stream(handle: CUstream) -> bool {
+pub(crate) fn is_default_stream(handle: driver::CUstream) -> bool {
     handle.addr() <= 1
 }
 
 #[cfg(feature = "c-library")]
-pub(crate) fn per_thread(handle: CUstream) -> CUstream {
+pub(crate) fn per_thread(handle: driver::CUstream) -> driver::CUstream {
     if handle.is_null() {
         ptr::without_provenance_mut(PER_THREAD_STREAM)
     } else {
@@ -426,39 +438,41 @@ pub(crate) fn per_thread(handle: CUstream) -> CUstream {
     }
 }
 
-pub(crate) fn submit_status(error: &SubmitError) -> CUresult {
+pub(crate) fn submit_status(error: &SubmitError) -> driver::CUresult {
     match error {
-        SubmitError::Closed | SubmitError::Faulted => CUresult::CUDA_ERROR_LAUNCH_FAILED,
-        SubmitError::ForeignResource => CUresult::CUDA_ERROR_INVALID_HANDLE,
-        SubmitError::UnknownDevice(_) => CUresult::CUDA_ERROR_INVALID_DEVICE,
+        SubmitError::Closed | SubmitError::Faulted => driver::CUresult::CUDA_ERROR_LAUNCH_FAILED,
+        SubmitError::ForeignResource => driver::CUresult::CUDA_ERROR_INVALID_HANDLE,
+        SubmitError::UnknownDevice(_) => driver::CUresult::CUDA_ERROR_INVALID_DEVICE,
         SubmitError::QueueFull | SubmitError::StagingLimit | SubmitError::ExecutionStateLimit => {
-            CUresult::CUDA_ERROR_OUT_OF_MEMORY
+            driver::CUresult::CUDA_ERROR_OUT_OF_MEMORY
         }
-        _ => CUresult::CUDA_ERROR_INVALID_VALUE,
+        _ => driver::CUresult::CUDA_ERROR_INVALID_VALUE,
     }
 }
 
-fn execution_status(error: &ExecutionError) -> CUresult {
+fn execution_status(error: &ExecutionError) -> driver::CUresult {
     match error {
         ExecutionError::Launch { cause, .. } | ExecutionError::Lane { cause, .. } => {
             execution_status(cause)
         }
-        ExecutionError::Memory(_) => CUresult::CUDA_ERROR_ILLEGAL_ADDRESS,
+        ExecutionError::Memory(_) => driver::CUresult::CUDA_ERROR_ILLEGAL_ADDRESS,
         ExecutionError::MemoryLimit | ExecutionError::AddressSpaceExhausted(_) => {
-            CUresult::CUDA_ERROR_OUT_OF_MEMORY
+            driver::CUresult::CUDA_ERROR_OUT_OF_MEMORY
         }
-        ExecutionError::Trap | ExecutionError::Assertion { .. } => CUresult::CUDA_ERROR_ASSERT,
+        ExecutionError::Trap | ExecutionError::Assertion { .. } => {
+            driver::CUresult::CUDA_ERROR_ASSERT
+        }
         ExecutionError::ExecutionStateLimit | ExecutionError::CallDepth => {
-            CUresult::CUDA_ERROR_LAUNCH_OUT_OF_RESOURCES
+            driver::CUresult::CUDA_ERROR_LAUNCH_OUT_OF_RESOURCES
         }
-        _ => CUresult::CUDA_ERROR_LAUNCH_FAILED,
+        _ => driver::CUresult::CUDA_ERROR_LAUNCH_FAILED,
     }
 }
 
 /// Runs `body` and turns its result into a CUDA status.
-pub(crate) fn status(body: impl FnOnce() -> Status) -> CUresult {
+pub(crate) fn status(body: impl FnOnce() -> Status) -> driver::CUresult {
     match body() {
-        Ok(()) => CUresult::CUDA_SUCCESS,
+        Ok(()) => driver::CUresult::CUDA_SUCCESS,
         Err(status) => status,
     }
 }
@@ -470,7 +484,7 @@ pub(crate) fn status(body: impl FnOnce() -> Status) -> CUresult {
 /// `slot` must be null or valid for a write of `T`.
 pub(crate) unsafe fn store<T>(slot: *mut T, value: T) -> Status {
     if slot.is_null() {
-        return Err(CUresult::CUDA_ERROR_INVALID_VALUE);
+        return Err(driver::CUresult::CUDA_ERROR_INVALID_VALUE);
     }
 
     // SAFETY: the caller guarantees a non-null `slot` is valid for a write of `T`.
@@ -478,10 +492,10 @@ pub(crate) unsafe fn store<T>(slot: *mut T, value: T) -> Status {
     Ok(())
 }
 
-pub(crate) fn index(value: i32) -> Result<usize, CUresult> {
-    usize::try_from(value).map_err(|_| CUresult::CUDA_ERROR_INVALID_DEVICE)
+pub(crate) fn index(value: i32) -> Result<usize, driver::CUresult> {
+    usize::try_from(value).map_err(|_| driver::CUresult::CUDA_ERROR_INVALID_DEVICE)
 }
 
-pub(crate) fn size(value: u64) -> Result<usize, CUresult> {
-    usize::try_from(value).map_err(|_| CUresult::CUDA_ERROR_INVALID_VALUE)
+pub(crate) fn size(value: u64) -> Result<usize, driver::CUresult> {
+    usize::try_from(value).map_err(|_| driver::CUresult::CUDA_ERROR_INVALID_VALUE)
 }
