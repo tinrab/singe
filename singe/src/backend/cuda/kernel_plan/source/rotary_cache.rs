@@ -8,10 +8,7 @@ use singe_codegen::emit::cuda_c::spelling::{compute_type, load_expression, store
 use crate::{
     backend::{
         cuda::kernel_plan::source::{
-            KernelInput, KernelPlan, KernelPlanner,
-            paging::report_index_error,
-            parameters::{KernelParameters, RotaryCacheParameters, parameter_key},
-            writer::KernelWriter,
+            KernelInput, KernelPlan, paging::report_index_error, writer::KernelWriter,
         },
         kernel_lowering::element_type,
         registry::Operation,
@@ -21,6 +18,19 @@ use crate::{
     utility::to_usize,
     value::ValueSpec,
 };
+
+const THREADS_PER_BLOCK: u32 = 128;
+
+const fn threads_per_head(head_dim: usize) -> u32 {
+    // vLLM's `fused_qknorm_rope_cache_kernel.cu` fixes the threads per head from the head size; the kernel is memory-bound, so its launch shape is not tuned.
+    if head_dim <= 64 {
+        8
+    } else if head_dim <= 192 {
+        16
+    } else {
+        32
+    }
+}
 
 // The RMS normalization a rotation applies first, where a graph has one.
 #[derive(Debug, Clone)]
@@ -45,36 +55,6 @@ pub struct RotaryCacheInputs {
     pub value_cache: KernelInput,
     pub query_norm: Option<RotationNorm>,
     pub key_norm: Option<RotationNorm>,
-}
-
-impl RotaryCacheInputs {
-    // What the kernel's launch reads, in the order its parameters take them.
-    fn operands(&self) -> Vec<KernelInput> {
-        let mut operands = self.query.iter().cloned().collect::<Vec<_>>();
-        operands.extend([
-            self.key.clone(),
-            self.value.clone(),
-            self.cos.clone(),
-            self.sin.clone(),
-            self.pages.clone(),
-            self.slots.clone(),
-        ]);
-        for norm in [&self.query_norm, &self.key_norm].into_iter().flatten() {
-            operands.extend(norm.weight.clone());
-        }
-        operands
-    }
-
-    fn parameter_key(&self) -> String {
-        let eps = |norm: &Option<RotationNorm>| norm.as_ref().map(|norm| norm.eps.to_bits());
-        let mut operands = self.operands();
-        operands.extend([self.key_cache.clone(), self.value_cache.clone()]);
-        parameter_key(
-            "rotary_cache_write",
-            &operands,
-            &format!("{:?}{:?}", eps(&self.query_norm), eps(&self.key_norm)),
-        )
-    }
 }
 
 // The expression of a buffer's index along a head of `[T, H, D]`, at `token` and `head`, relative to its first element, where an input's pointer starts.
@@ -185,73 +165,43 @@ for (unsigned int pair = first_pair; pair < last_pair; ++pair) {{
     ))
 }
 
-impl KernelPlanner {
-    // The parameters this kernel may run with, the default first.
-    pub(crate) fn rotary_cache_candidates(&self, head_dim: usize) -> Vec<RotaryCacheParameters> {
-        let default = RotaryCacheParameters::for_head(head_dim);
-        let mut candidates = vec![default];
-        for threads_per_head in [8, 16, 32] {
-            for threads_per_block in [64, 128, 256] {
-                let candidate = RotaryCacheParameters {
-                    threads_per_head,
-                    threads_per_block,
-                    min_blocks: None,
-                };
-                if candidate != default {
-                    candidates.push(candidate);
-                }
-            }
+impl RotaryCacheInputs {
+    fn operands(&self) -> Vec<KernelInput> {
+        // The launch reads these in the order the kernel's parameters take them.
+        let mut operands = self.query.iter().cloned().collect::<Vec<_>>();
+        operands.extend([
+            self.key.clone(),
+            self.value.clone(),
+            self.cos.clone(),
+            self.sin.clone(),
+            self.pages.clone(),
+            self.slots.clone(),
+        ]);
+        for norm in [&self.query_norm, &self.key_norm].into_iter().flatten() {
+            operands.extend(norm.weight.clone());
         }
-
-        candidates.extend(
-            self.launch_bound_candidates(default.threads_per_block as usize)
-                .into_iter()
-                .flatten()
-                .map(|bound| RotaryCacheParameters {
-                    min_blocks: Some(bound),
-                    ..default
-                }),
-        );
-        candidates
-    }
-
-    // The key this kernel's parameters are recorded under and what tuning may choose among.
-    pub(crate) fn rotary_cache_parameters(
-        &self,
-        inputs: &RotaryCacheInputs,
-    ) -> Result<(String, Vec<KernelParameters>)> {
-        let &[_, _, head_dim, ..] = inputs.key.layout.shape().dimensions() else {
-            return Err(Error::invalid_argument("cuda rotary cache key dimensions"));
-        };
-        let head_dim = to_usize(head_dim, "cuda rotary cache head")?;
-        Ok((
-            inputs.parameter_key(),
-            self.rotary_cache_candidates(head_dim)
-                .into_iter()
-                .map(KernelParameters::RotaryCache)
-                .collect(),
-        ))
+        operands
     }
 
     // Plans the kernel, whose outputs are the rotated queries and the two caches with this step written.
     // The caller fills the caches first, since only the selected slots are written.
-    pub(crate) fn rotary_cache_write(&self, inputs: &RotaryCacheInputs) -> Result<KernelPlan> {
+    pub(crate) fn plan(&self) -> Result<KernelPlan> {
         let extent = |value: i64| to_usize(value, "cuda rotary cache extent");
-        let &[tokens, cache_heads, head_dim, ..] = inputs.key.layout.shape().dimensions() else {
+        let &[tokens, cache_heads, head_dim, ..] = self.key.layout.shape().dimensions() else {
             return Err(Error::invalid_argument("cuda rotary cache key dimensions"));
         };
-        let &[pages, slots, ..] = inputs.key_cache.layout.shape().dimensions() else {
+        let &[pages, slots, ..] = self.key_cache.layout.shape().dimensions() else {
             return Err(Error::invalid_argument(
                 "cuda rotary cache key cache dimensions",
             ));
         };
-        let value_shape = inputs.value.layout.shape().dimensions();
+        let value_shape = self.value.layout.shape().dimensions();
         let Some(&value_dim) = value_shape.last() else {
             return Err(Error::invalid_argument(
                 "cuda rotary cache value dimensions",
             ));
         };
-        let query_heads = match &inputs.query {
+        let query_heads = match &self.query {
             Some(query) => {
                 let &[_, heads, ..] = query.layout.shape().dimensions() else {
                     return Err(Error::invalid_argument(
@@ -267,42 +217,30 @@ impl KernelPlanner {
         let value_dim = extent(value_dim)?;
         let (pages, slots) = (extent(pages)?, extent(slots)?);
         let half = head_dim / 2;
-        let default = RotaryCacheParameters::for_head(head_dim);
-        let key = inputs.parameter_key();
-        let parameters = match self.tuned_parameters(&key) {
-            Some(KernelParameters::RotaryCache(parameters))
-                if self.rotary_cache_candidates(head_dim).contains(&parameters) =>
-            {
-                parameters
-            }
-            Some(_) => return Err(Self::stale_parameters(&key)),
-            None => default,
-        };
-        let data_type = inputs.key.data_type;
+        let data_type = self.key.data_type;
         let element = element_type(data_type)?;
 
         let mut writer = KernelWriter::new();
-        writer.min_blocks(parameters.min_blocks);
-        let query = inputs
+        let query = self
             .query
             .as_ref()
             .map(|_| writer.input(data_type, "query"))
             .transpose()?;
         let key = writer.input(data_type, "key")?;
         let value = writer.input(data_type, "value")?;
-        let cos = writer.input(inputs.cos.data_type, "cos")?;
-        let sin = writer.input(inputs.sin.data_type, "sin")?;
-        let page_index = writer.input(inputs.pages.data_type, "page_index")?;
-        let slot_index = writer.input(inputs.slots.data_type, "slot_index")?;
+        let cos = writer.input(self.cos.data_type, "cos")?;
+        let sin = writer.input(self.sin.data_type, "sin")?;
+        let page_index = writer.input(self.pages.data_type, "page_index")?;
+        let slot_index = writer.input(self.slots.data_type, "slot_index")?;
         let mut weight_of = |norm: &Option<RotationNorm>, name: &str| -> Result<Option<String>> {
             norm.as_ref()
                 .and_then(|norm| norm.weight.as_ref())
                 .map(|weight| writer.input(weight.data_type, name))
                 .transpose()
         };
-        let query_weight = weight_of(&inputs.query_norm, "query_weight")?;
-        let key_weight = weight_of(&inputs.key_norm, "key_weight")?;
-        let query_out = inputs
+        let query_weight = weight_of(&self.query_norm, "query_weight")?;
+        let key_weight = weight_of(&self.key_norm, "key_weight")?;
+        let query_out = self
             .query
             .as_ref()
             .map(|_| writer.output(data_type, "query_out"))
@@ -311,16 +249,13 @@ impl KernelPlanner {
         let value_cache = writer.output(data_type, "value_cache")?;
         writer.status();
 
-        let threads_per_head = parameters.threads_per_head;
-        let heads_per_block = parameters.threads_per_block / threads_per_head;
+        let threads_per_head = threads_per_head(head_dim);
+        let heads_per_block = THREADS_PER_BLOCK / threads_per_head;
         let total_heads = query_heads + 2 * cache_heads;
         let items = tokens
             .checked_mul(total_heads)
             .ok_or_else(|| Error::out_of_range("cuda rotary cache heads"))?;
-        let launch = writer.blocks(
-            items.div_ceil(heads_per_block as usize),
-            parameters.threads_per_block,
-        );
+        let launch = writer.blocks(items.div_ceil(heads_per_block as usize), THREADS_PER_BLOCK);
         let pairs_per_thread = half.div_ceil(threads_per_head as usize);
         let values_per_thread = value_dim.div_ceil(threads_per_head as usize);
         let store = |name: &str, base: &str| {
@@ -331,18 +266,18 @@ impl KernelPlanner {
                 store_expression(element, "second"),
             )
         };
-        let query_block = match (&inputs.query, &query, &query_out) {
+        let query_block = match (&self.query, &query, &query_out) {
             (Some(input), Some(source), Some(output)) => {
                 let code = rotation_code(
                     &Rotation {
                         source,
                         input,
                         weight: query_weight.as_deref(),
-                        norm: inputs.query_norm.as_ref(),
+                        norm: self.query_norm.as_ref(),
                         store: store(output, "to"),
                     },
                     (&cos, &sin),
-                    (&inputs.cos, &inputs.sin),
+                    (&self.cos, &self.sin),
                     data_type,
                     half,
                     threads_per_head,
@@ -363,13 +298,13 @@ impl KernelPlanner {
         let key_code = rotation_code(
             &Rotation {
                 source: &key,
-                input: &inputs.key,
+                input: &self.key,
                 weight: key_weight.as_deref(),
-                norm: inputs.key_norm.as_ref(),
+                norm: self.key_norm.as_ref(),
                 store: store(&key_cache, "to"),
             },
             (&cos, &sin),
-            (&inputs.cos, &inputs.sin),
+            (&self.cos, &self.sin),
             data_type,
             half,
             threads_per_head,
@@ -377,10 +312,10 @@ impl KernelPlanner {
         let index_at = |name: &str, input: &KernelInput| {
             format!("{name}[token * {}LL]", input.layout.strides()[0])
         };
-        let value_strides = inputs.value.layout.strides();
+        let value_strides = self.value.layout.strides();
         let value_step = value_strides[value_strides.len() - 1];
         let value_start = if value_shape.len() == 3 {
-            head_start(&inputs.value, "head")
+            head_start(&self.value, "head")
         } else {
             format!("token * {}LL", value_strides[0])
         };
@@ -419,26 +354,26 @@ const unsigned int last_value = min(first_value + {values_per_thread}U, {value_d
 for (unsigned int dim = first_value; dim < last_value; ++dim) {{
     {value_cache}[to + dim] = {value}[from + static_cast<long long>(dim) * {value_step}LL];
 }}",
-            key_start = head_start(&inputs.key, "head"),
-            page = index_at(&page_index, &inputs.pages),
-            slot = index_at(&slot_index, &inputs.slots),
+            key_start = head_start(&self.key, "head"),
+            page = index_at(&page_index, &self.pages),
+            slot = index_at(&slot_index, &self.slots),
             report = report_index_error(),
             keys_end = query_heads + cache_heads,
         ));
-        let mut outputs = inputs
+        let mut outputs = self
             .query
             .iter()
             .map(|query| ValueSpec::new(data_type, query.layout.shape().clone()))
             .collect::<Vec<_>>();
         outputs.extend([
-            ValueSpec::new(data_type, inputs.key_cache.layout.shape().clone()),
-            ValueSpec::new(data_type, inputs.value_cache.layout.shape().clone()),
+            ValueSpec::new(data_type, self.key_cache.layout.shape().clone()),
+            ValueSpec::new(data_type, self.value_cache.layout.shape().clone()),
         ]);
         Ok(writer.finish(
             "rotary_cache_write",
             launch,
             outputs,
-            &inputs.operands(),
+            &self.operands(),
             &[Operation::RotaryEmbedding, Operation::IndexPut],
         ))
     }

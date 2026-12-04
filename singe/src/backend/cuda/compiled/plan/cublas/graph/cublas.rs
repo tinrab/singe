@@ -1,14 +1,15 @@
 use std::{collections::HashMap, hash::RandomState, sync::Arc};
 
-use singe_cuda::{
-    graph::Graph as NativeCudaGraph,
-    stream::{StreamCaptureMode, StreamFlags},
-};
+use singe_cuda::stream::{StreamCaptureMode, StreamFlags};
 
 use crate::{
     backend::cuda::{
         CudaStream,
-        compiled::plan::cublas::launch::launch_cublas_matmul,
+        compiled::plan::cublas::{
+            graph::{COMPILED_WORKSPACE_BYTES, CublasMatmulGraph},
+            launch::launch_cublas_matmul,
+            tuning::cublas_workspace,
+        },
         graph_binding::{validate_graph_matmul, validate_graph_node_value_tensor},
         graph_value::CudaGraphValue,
         runtime::CudaRuntime,
@@ -30,7 +31,7 @@ pub fn build_cublas_matmul_graph(
     inputs: [ValueId; 2],
     output: &CudaGraphValue,
     cache: &HashMap<ValueId, CudaGraphValue, RandomState>,
-) -> Result<NativeCudaGraph> {
+) -> Result<CublasMatmulGraph> {
     validate_graph_matmul(ir, id, inputs)?;
 
     let a = cache
@@ -50,8 +51,9 @@ pub fn build_cublas_matmul_graph(
         ir.required_value(output_value)?.device(),
         StreamFlags::NON_BLOCKING,
     )?;
+    let mut workspace = cublas_workspace(runtime.context(), COMPILED_WORKSPACE_BYTES)?;
     let (graph, ()) = stream.capture(StreamCaptureMode::ThreadLocal, || {
-        launch_cublas_matmul(runtime, a, b, output)
+        launch_cublas_matmul(runtime, a, b, output, workspace.as_mut())
     })?;
-    Ok(graph.into_native())
+    Ok(CublasMatmulGraph::new(graph.into_native(), workspace))
 }

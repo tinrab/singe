@@ -69,6 +69,7 @@ impl MmaTiling {
 }
 
 // Products of fewer tiles than this split their depth, so they still fill the GPU.
+// No reference gives this count; it was measured on one GPU.
 const SPLIT_BELOW_BLOCKS: PerMultiprocessor = PerMultiprocessor::new(16, 5);
 
 const SQUARE_TILES_FROM: PerMultiprocessor = PerMultiprocessor::new(16, 5);
@@ -241,13 +242,22 @@ impl KernelPlanner {
             if !tiling.fits(problem.rhs_transposed, self.max_shared()) {
                 continue;
             }
+
+            // Thresholds that split this product alike run one kernel.
+            let base = problem.batch
+                * problem.m.div_ceil(tiling.block_m())
+                * problem.n.div_ceil(tiling.block_n());
+            let slices = problem.k.div_ceil(tiling.block_k);
+            let mut splits = Vec::new();
             for split_below_blocks in [split, 0, 4 * split] {
+                let planned = depth_splits(base, slices, split_below_blocks);
                 let candidate = MmaParameters {
                     tiling,
                     split_below_blocks,
                     min_blocks: None,
                 };
-                if !candidates.contains(&candidate) {
+                if !splits.contains(&planned) && !candidates.contains(&candidate) {
+                    splits.push(planned);
                     candidates.push(candidate);
                 }
             }
@@ -293,6 +303,7 @@ impl KernelPlanner {
 
     fn untuned_mma(&self, problem: &Problem) -> MmaParameters {
         let tiles = |rows| problem.batch * problem.m.div_ceil(rows) * problem.n.div_ceil(128);
+        // Larger tiles read each operand fewer times once there are blocks enough to fill the GPU; the counts where the tiles change were measured on one GPU, as no reference gives them.
         let tiling = if tiles(128) < self.count(SQUARE_TILES_FROM) {
             MmaTiling {
                 warps_m: 2,

@@ -5,7 +5,7 @@ use crate::{
         compiled::{
             build::{fusion::GraphFusionLowering, realized::record_realized_cuda_lowering},
             executable::{CudaCompiledGraph, CudnnGraphStep, LibraryResource},
-            plan::{cublas::CublasLtMatmulGraph, lowering::CudaGraphProvider},
+            plan::{cublas::CublasMatmulGraph, lowering::CudaGraphProvider},
         },
         cudnn_backend::CudnnBackendExecutable,
         graph_binding::{graph_native_dependencies, push_unique_cuda_graph_dependency},
@@ -87,10 +87,10 @@ impl GraphFusionLowering<'_> {
     pub(crate) fn finish_cublaslt_fusion(
         &mut self,
         completion: GraphFusionCompletion<'_>,
-        cublaslt_graph: CublasLtMatmulGraph,
+        cublaslt_graph: CublasMatmulGraph,
     ) -> Result<()> {
         self.stats
-            .add_cublaslt_workspace_bytes(cublaslt_graph.workspace_byte_size())?;
+            .add_cublas_workspace_bytes(cublaslt_graph.workspace_byte_size())?;
         let dependencies = self.dependencies(
             completion.dependency_ids,
             completion.allocation_dependencies,
@@ -99,7 +99,7 @@ impl GraphFusionLowering<'_> {
             .native_graph
             .add_child_graph_node(&dependencies, cublaslt_graph.child_graph())?;
         self.library_resources
-            .push(LibraryResource::CublasLt(cublaslt_graph));
+            .push(LibraryResource::Cublas(cublaslt_graph));
         self.cache
             .insert(completion.output_id, completion.output.clone());
         self.values.insert(completion.output_id, completion.output);

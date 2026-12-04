@@ -10,7 +10,6 @@ mod writer;
 
 use std::sync::Arc;
 
-use singe_cuda::architecture::ComputeCapability;
 pub use singe_cuda::architecture::GpuArchitecture;
 
 use self::builder::build_program;
@@ -32,7 +31,7 @@ use crate::{
                 plan::lowering::{CudaGraphProvider, LibraryFeature, LoweringPolicy, ModuleKernel},
             },
             kernel_plan::KernelPlanner,
-            tuning::{TunedChoice, TuningRecordSet, dependent_launch_key},
+            tuning::TuningRecordSet,
         },
         registry::Operation,
     },
@@ -302,15 +301,6 @@ impl CudaExport {
         program.state_functions = self.state_functions;
         program.library_table = self.library_table;
         program.decoding.clone_from(&self.decoding);
-        // A record decides, for targets that have the instructions.
-        if self.target.compute_capability() >= ComputeCapability::new(9, 0)
-            && let Some(records) = planner.context().records()
-            && records.get(&dependent_launch_key(&ir)) == Some(TunedChoice::DependentLaunch)
-        {
-            records.note_used();
-            program.dependent_launch = true;
-        }
-
         Ok(program)
     }
 }

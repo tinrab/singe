@@ -269,6 +269,7 @@ for (unsigned long long pick = 0; pick < {k}ULL; ++pick) {{
 }
 
 // Scans of fewer rows than this split each row across blocks, so a few long rows still fill the GPU.
+// No reference gives this count; it was measured on one GPU.
 pub const SPLIT_BELOW_ROWS: PerMultiprocessor = PerMultiprocessor::new(16, 5);
 
 // The fewest points a split row has; shorter rows scan fast enough in one block.

@@ -11,8 +11,9 @@ use crate::{
             },
             kernel_plan::{
                 DecodedWeights, GroupedWeights, KernelInput, KernelParameters, KernelPlan,
-                KernelPlanner, QueryRotation, RotaryCacheInputs, RotationNorm, parameter_key,
+                KernelPlanner, QueryRotation, RotaryCacheInputs, RotationNorm,
             },
+            tuning::parameter_key,
         },
         kernel_lowering::{
             ElementGroup, Epilogue, EpilogueNode, EpilogueValue, FusedOperand, FusedStep,
@@ -87,7 +88,7 @@ pub fn plan_group_kernel(
                 .collect::<Vec<_>>();
             outputs.extend([module.key_write, module.value_write]);
             Ok(Some(GroupKernel {
-                plan: planner.rotary_cache_write(&inputs)?,
+                plan: inputs.plan()?,
                 inputs: values,
                 outputs,
             }))
@@ -203,16 +204,14 @@ fn rotary_attention_operands(
     Ok((metadata, values, attention))
 }
 
-/// The key a module's parameters are recorded under and what tuning may choose among.
+/// The key a module's parameters are recorded under and what tuning may choose among, or `None` for a module that follows a fixed rule.
 pub fn module_parameters(
     planner: &KernelPlanner,
     ir: &Graph,
     kind: &ModuleKind,
-) -> Result<(String, Vec<KernelParameters>)> {
+) -> Result<Option<(String, Vec<KernelParameters>)>> {
     match kind {
-        ModuleKind::RotaryCacheWrite(module) => {
-            planner.rotary_cache_parameters(&rotary_cache_inputs(ir, module)?)
-        }
+        ModuleKind::RotaryCacheWrite(_) => Ok(None),
         ModuleKind::RotaryAttention(module) => {
             let (metadata, _, attention) = rotary_attention_operands(ir, module)?;
             let &[_, _, dim, ..] = ir.required_value_shape(module.query.input)?.dimensions() else {
@@ -221,19 +220,19 @@ pub fn module_parameters(
                 ));
             };
             let dim = to_usize(dim, "cuda rotary attention head")?;
-            Ok((
+            Ok(Some((
                 parameter_key("paged_attention", &metadata, &format!("{attention:?}")),
                 planner
                     .attention_candidates(dim)
                     .into_iter()
                     .map(KernelParameters::Attention)
                     .collect(),
-            ))
+            )))
         }
         ModuleKind::DequantizedGroupedMatMul(module) => {
             let (_, inputs) = dequantized_grouped_operands(ir, module)?;
             let (rows, weights, offsets) = decoded_weights(&module.weight, &inputs)?;
-            Ok(planner.grouped_parameters(rows, &weights, offsets))
+            Ok(Some(planner.grouped_parameters(rows, &weights, offsets)))
         }
     }
 }

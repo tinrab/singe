@@ -2,7 +2,9 @@
 //!
 //! [`tune`] times a kernel's candidate schedules on buffers shaped for its launch, after checking each candidate's outputs against the default schedule's, and `tuning::tune_graph` keeps the winners in records that later compiling and exporting read.
 //! A schedule is not a choice point of `tuning`: a choice point times a small graph through the ordinary compile path, while a schedule is one kernel launched on its own buffers, with no graph around it to compile.
-//! Both judge a winner by `tuning::Comparison` over rounds that time every candidate in turn, and both time with the L2 cache warm, as a graph's kernels mostly run.
+//! Both time with `tuning::timing`, with the L2 cache warm, as a graph's kernels mostly run, and judge a winner by `tuning::Comparison` over rounds that time every candidate in turn.
+//! A choice point compares fresh pairs of instances, since one instance of a plan can stay a few percent from another for as long as it lives; a schedule's kernels share one bench's buffers, so its rounds compare them directly.
+//! Both check outputs with `tuning::reference::tolerance`.
 //! A [`KernelRecorder`](crate::backend::cuda::KernelRecorder) collects the kernels planned under its context, so an offline tuner can search all of them, and [`PlannedKernel::emit`] returns the artifact each one compiles from.
 
 mod measure;

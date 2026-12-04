@@ -1,27 +1,20 @@
-// The one rule for whether a candidate beats what it would replace.
-// Both are timed in the same rounds, so what drifts over a tuning run moves them together, and each round gives one ratio.
-
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
 const ONE_PPM: u32 = 1_000_000;
 
-// A candidate replaces another only when it is at least this much faster.
 const FASTER_PPM: u32 = 970_000;
 
-// What timing a candidate against a baseline in rounds showed, as the candidate's time over the baseline's, in millionths.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Comparison {
     pub median_ppm: u32,
     pub lower_quartile_ppm: u32,
     pub upper_quartile_ppm: u32,
-    // Whether both were alive and took turns, rather than alternating in blocks because they did not fit together.
     pub together: bool,
 }
 
 impl Comparison {
-    // What the rounds of `baseline` and `candidate` show, pairing them in order, or `None` without a round to read.
     #[must_use]
     pub fn of(baseline: &[Duration], candidate: &[Duration]) -> Option<Self> {
         let mut ratios = baseline
@@ -43,9 +36,9 @@ impl Comparison {
         })
     }
 
-    // What rounds in alternating order show, reading two at a time, since going first has a cost of its own that a round alone would count against one of them.
     #[must_use]
     pub fn of_alternating(baseline: &[Duration], candidate: &[Duration]) -> Option<Self> {
+        // Going first has a cost of its own, which a single round would count against one side, so rounds are read two at a time.
         let pairs = |times: &[Duration]| {
             times
                 .as_chunks::<2>()
@@ -57,10 +50,9 @@ impl Comparison {
         Self::of(&pairs(baseline), &pairs(candidate))
     }
 
-    // What fresh pairs of instances show together: the median of their medians, and the widest either way as the quartiles, so `wins` then asks that every pair agrees.
-    // One instance of a plan can stay a few percent from another of the same plan for as long as it lives, which no number of rounds averages out.
     #[must_use]
     pub fn across(pairs: &[Self]) -> Option<Self> {
+        // One instance of a plan can stay a few percent from another of the same plan for as long as it lives, which no number of rounds averages out, so the widest pair either way stands for the quartiles and `wins` asks that every pair agrees.
         let mut medians = pairs.iter().map(|pair| pair.median_ppm).collect::<Vec<_>>();
         medians.sort_unstable();
         Some(Self {
@@ -71,13 +63,12 @@ impl Comparison {
         })
     }
 
-    // Whether the candidate is measurably faster: across pairs of instances, every pair over the margin, since noise that widens the pairs can carry the median of a smaller win past it.
     #[must_use]
     pub const fn wins(&self) -> bool {
+        // Noise that widens the rounds can carry the median of a smaller win past the margin, so the upper quartile must clear it.
         self.upper_quartile_ppm < FASTER_PPM
     }
 
-    // This comparison with its two sides swapped, whose order pairs of instances alternate.
     #[must_use]
     pub fn inverted(&self) -> Self {
         let inverse = |ppm: u32| {
@@ -92,7 +83,6 @@ impl Comparison {
         }
     }
 
-    // Whether the candidate is measurably slower, by the same rule from the other side.
     #[must_use]
     pub fn loses(&self) -> bool {
         let needed = f64::from(ONE_PPM) / f64::from(FASTER_PPM);
@@ -101,7 +91,6 @@ impl Comparison {
     }
 }
 
-// How far a ratio in millionths sits from no difference, as a fraction.
 #[must_use]
 pub fn change(ppm: u32) -> f64 {
     f64::from(ppm) / f64::from(ONE_PPM) - 1.0

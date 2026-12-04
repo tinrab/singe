@@ -36,7 +36,7 @@ pub fn validate_cublaslt_matmul_tensors(
     Ok(())
 }
 
-pub fn cublaslt_workspace(
+pub fn cublas_workspace(
     context: &Arc<CudaContext>,
     workspace_bytes: usize,
 ) -> Result<Option<DeviceMemory<MaybeUninit<u8>>>> {

@@ -1,4 +1,4 @@
-// A matmul of a few rows against a linear layer's weight as dot products, `[m, k] × [n, k]ᵀ`, after vLLM's `_ll_bf16_dotprod.py` and `_skinny_gemm.py`, FlashInfer's `dense_bf16_gemm_direct.py`, and `csrc/fp32_router_gemm.cu`: the weight is read once, a warp per output column walking its row a vector per lane, and every row reuses each value it loaded.
+// A matmul of a few rows against a linear layer's weight as dot products, `[m, k] × [n, k]ᵀ`, after vLLM's `_ll_bf16_dotprod.py` and `_skinny_gemm.py`, FlashInfer's `dense_bf16_gemm_direct.py`, and `csrc/fp32_router_gemm.cu`: the weight is read once, a few lanes per output column walking its row a vector per lane, and every row reuses each value it loaded.
 
 use singe_codegen::emit::cuda_c::spelling::{load_expression, store_expression};
 
@@ -76,6 +76,20 @@ impl Problem {
     }
 }
 
+fn vector(data_type: DataType, wide: bool) -> usize {
+    let bytes = if wide { 32 } else { 16 };
+    bytes / data_type.size_bytes()
+}
+
+fn lanes_per_column(vectors: usize) -> usize {
+    // llama.cpp's `mmvf.cu` picks the block size that leaves the fewest threads idle in a row's last pass; of 32, 16 and 8 lanes to a column, this takes the one that leaves the fewest lanes idle, the most lanes on a tie.
+    // SmolLM2's depth of 576 is 72 vectors, which 32 lanes take in three passes with a quarter of the last one busy, and 8 lanes in nine full ones.
+    [32, 16, 8]
+        .into_iter()
+        .min_by_key(|&lanes| vectors.div_ceil(lanes) * lanes - vectors)
+        .unwrap_or(32)
+}
+
 impl KernelPlanner {
     // The parameters this kernel may run `lhs × rhs` with, the default first, or none when it cannot run them.
     pub(crate) fn dot_product_candidates(
@@ -89,27 +103,30 @@ impl KernelPlanner {
         let wide_loads = has_wide_loads(self.context.target)
             && (problem.depth * problem.data_type.size_bytes()).is_multiple_of(32);
         let mut candidates = Vec::new();
-        for warps in [8, 4, 16, 2] {
+        for columns in [8, 4, 16, 2] {
             for wide in [false, true] {
-                if wide && !wide_loads {
+                let lanes = lanes_per_column(problem.depth / vector(problem.data_type, wide));
+                if (wide && !wide_loads) || !(columns * lanes).is_multiple_of(32) {
                     continue;
                 }
 
                 candidates.push(DotProductParameters {
-                    warps,
+                    columns,
                     wide_loads: wide,
                     min_blocks: None,
                 });
             }
         }
 
+        let default = DotProductParameters::default();
+        let lanes = lanes_per_column(problem.depth / vector(problem.data_type, false));
         candidates.extend(
-            self.launch_bound_candidates(DotProductParameters::default().warps * 32)
+            self.launch_bound_candidates(default.columns * lanes)
                 .into_iter()
                 .flatten()
                 .map(|bound| DotProductParameters {
                     min_blocks: Some(bound),
-                    ..DotProductParameters::default()
+                    ..default
                 }),
         );
         Ok(candidates)
@@ -136,7 +153,7 @@ impl KernelPlanner {
         lhs: &KernelInput,
         rhs: &KernelInput,
         DotProductParameters {
-            warps,
+            columns: block_columns,
             wide_loads,
             min_blocks,
         }: DotProductParameters,
@@ -159,13 +176,13 @@ impl KernelPlanner {
         } else {
             "unsigned short"
         };
-        // Lanes load 16 or 32 bytes of the weight row at a time.
-        let bytes = if wide { 32 } else { 16 };
-        let vector = bytes / data_type.size_bytes();
+        let vector = vector(data_type, wide);
+        let bytes = vector * data_type.size_bytes();
+        let lanes = lanes_per_column(depth / vector);
         let load = |source: &str| load_expression(element, source);
         let (load_row, load_weight) = (load("staged[r * DEPTH + d + e]"), load("raw[e]"));
         let stored = store_expression(element, "sum");
-        let threads = u32::try_from(warps * 32)
+        let threads = u32::try_from(block_columns * lanes)
             .map_err(|_| Error::invalid_argument("cuda dot product threads"))?;
         // A 256-bit load needs its 32-byte alignment, which a weight's own alignment gives or does not, so a lane checks once per column.
         let read = if wide {
@@ -196,22 +213,25 @@ impl KernelPlanner {
         let a = writer.input(data_type, "rows")?;
         let w = writer.input(data_type, "weight")?;
         let out = writer.output(data_type, "output")?;
-        let launch = writer.blocks(columns.div_ceil(warps), threads);
+        let launch = writer.blocks(columns.div_ceil(block_columns), threads);
         writer.lines(&format!(
             "
 constexpr unsigned int DEPTH = {depth}U;
 __shared__ __align__(16) {ty} staged[{staged}];
 for (unsigned int i = lane; i < {staged}U; i += blockDim.x) staged[i] = {a}[i];
 __syncthreads();
-const unsigned int warp_lane = lane % 32;
-const unsigned long long column = static_cast<unsigned long long>(blockIdx.x) * {warps}ULL + lane / 32;
-if (column >= {columns}ULL) return;
+// A warp can span several columns, so a lane past the last column reads the first one instead of returning, to take part in the shuffles.
+const unsigned int part = lane % {lanes}U;
+const unsigned long long column = static_cast<unsigned long long>(blockIdx.x) * {block_columns}ULL + lane / {lanes}U;
+const bool valid = column < {columns}ULL;
 float sums[{rows}];
 #pragma unroll
 for (int r = 0; r < {rows}; ++r) sums[r] = 0.0f;
-const {ty}* weight_row = {w} + column * DEPTH;
+const {ty}* weight_row = {w} + (valid ? column : 0ULL) * DEPTH;
 {aligned}
-for (unsigned int d = warp_lane * {vector}U; d < DEPTH; d += 32U * {vector}U) {{
+// The depth is a constant, so unrolled, a lane issues all its loads of a column before it waits on the first.
+#pragma unroll
+for (unsigned int d = part * {vector}U; d < DEPTH; d += {lanes}U * {vector}U) {{
     alignas({bytes}) {ty} raw[{vector}];
 {read}
 #pragma unroll
@@ -224,10 +244,11 @@ for (unsigned int d = warp_lane * {vector}U; d < DEPTH; d += 32U * {vector}U) {{
 #pragma unroll
 for (int r = 0; r < {rows}; ++r) {{
     float sum = sums[r];
-    for (int offset = 16; offset > 0; offset /= 2) sum += __shfl_xor_sync(0xffffffffu, sum, offset);
-    if (warp_lane == 0) {out}[r * {columns}ULL + column] = {stored};
+    for (int offset = {half_lanes}; offset > 0; offset /= 2) sum += __shfl_xor_sync(0xffffffffu, sum, offset);
+    if (valid && part == 0) {out}[r * {columns}ULL + column] = {stored};
 }}",
             staged = rows * depth,
+            half_lanes = lanes / 2,
         ));
         let (&[ref leading @ .., _], &[_, output_columns]) = (
             lhs.layout.shape().dimensions(),

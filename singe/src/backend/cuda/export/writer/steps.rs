@@ -2,10 +2,7 @@ use std::collections::HashMap;
 
 use crate::{
     backend::cuda::{
-        codegen::{
-            CompileRequirements, KernelArgument, KernelArtifact, KernelCode, KernelOutput,
-            ProgramLaunch,
-        },
+        codegen::{CompileRequirements, KernelArgument, KernelArtifact, KernelCode, KernelOutput},
         export::{
             program::{BufferView, Library, ProgramStep},
             writer::{LibraryCode, Renderer, string_literal},
@@ -75,16 +72,9 @@ impl Renderer<'_> {
 
     pub fn render_steps(&self, steps: &[ProgramStep], out: &mut StepOutput) -> Result<String> {
         let mut body = String::new();
-        let mut follows_kernel = false;
         for step in steps {
             let index = out.calls;
             out.calls += 1;
-            let launch = match (self.program.dependent_launch, follows_kernel) {
-                (false, _) => ProgramLaunch::Serial,
-                (true, false) => ProgramLaunch::Dependent,
-                (true, true) => ProgramLaunch::DependentOnKernel,
-            };
-            follows_kernel = matches!(step, ProgramStep::Kernel { .. });
             let label = string_literal(&step_label(index, step));
             emit!(body, "    singe_step = {label};");
             match step {
@@ -95,7 +85,7 @@ impl Renderer<'_> {
                     scratch,
                     status,
                 } => {
-                    let namespace = kernel_namespace(artifact, launch, out)?;
+                    let namespace = kernel_namespace(artifact, out)?;
                     let scratch = scratch.iter().map(|id| id.0).collect::<Vec<_>>();
                     body.push_str(&self.launch(
                         &namespace,
@@ -155,17 +145,13 @@ fn step_label(index: usize, step: &ProgramStep) -> String {
 
 // The namespace of `artifact`'s definition, writing it the first time.
 // Identical kernels share one definition, and each definition has a namespace of its own, so kernels may share a name.
-fn kernel_namespace(
-    artifact: &KernelArtifact,
-    launch: ProgramLaunch,
-    out: &mut StepOutput,
-) -> Result<String> {
+fn kernel_namespace(artifact: &KernelArtifact, out: &mut StepOutput) -> Result<String> {
     out.needs.architecture_specific |= artifact.requirements.architecture_specific;
     if let KernelCode::Source(source) = &artifact.code {
         out.prelude.get_or_insert_with(|| source.prelude());
     }
 
-    let unit = artifact.render(KernelOutput::ProgramUnit(launch))?;
+    let unit = artifact.render(KernelOutput::ProgramUnit)?;
     if let Some(namespace) = out.units.get(&unit) {
         return Ok(namespace.clone());
     }

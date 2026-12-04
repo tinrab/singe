@@ -4,7 +4,7 @@
 // The tuner forces one candidate at a time through the ordinary compile path, so what it times is what a graph runs.
 // `tune_graph` runs in stages:
 // - it compiles the graph once (`Analysis`) and evaluates it, which is what every candidate is compared against;
-// - it times each choice point on a small graph cut around it (`small_graph`, `measure::Measurer`), fusion groups first, with `plan::decide_in_two` and `plan::confirm`;
+// - it times each choice point on a small graph cut around it (`timed_graph`, `measure::Measurer`), fusion groups first, with `plan::decide_with_libraries` and `plan::confirm`;
 // - it decides the choices only a whole graph can judge, each tuned for itself first;
 // - it checks the whole plan (`plan::check_plan`), which drops what fails, disagrees, does not fit, or makes the graph slower;
 // - it searches the schedules of the generated kernels the plan leaves (`kernel_tuning`), keeps them if they win together, and checks the plan again.
@@ -16,15 +16,16 @@ mod library;
 mod measure;
 mod plan;
 mod records;
-mod reference;
+pub(crate) mod reference;
 mod report;
-mod small_graph;
+mod timed_graph;
+pub(crate) mod timing;
 mod tune;
 
 pub use self::{
     comparison::Comparison,
     keys::{
-        dependent_launch_key, fused_attention_key, group_key, library_key, schedule_key, way_key,
+        fused_attention_key, group_key, library_key, parameter_key, schedule_key, way_key,
         weight_key,
     },
     library::{ForcedLibrary, LibraryRecorder, build_forced},

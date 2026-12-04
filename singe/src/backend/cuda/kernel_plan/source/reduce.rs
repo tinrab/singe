@@ -29,6 +29,7 @@ const SPLIT_ELEMENTS: usize = 1 << 15;
 pub const DEFAULT_SPLIT_THREADS: u32 = 256;
 
 // The most blocks a split reduction launches, which bounds the partials the last block combines.
+// No reference gives this count; it was measured on one GPU.
 pub const SPLIT_BLOCKS: PerMultiprocessor = PerMultiprocessor::new(256, 5);
 
 // The elements each thread folds before a block has enough work, so small inputs launch fewer blocks.

@@ -5,7 +5,6 @@ use std::{
     time::{Duration, Instant},
 };
 
-use half::{bf16, f16};
 use singe_codegen::{
     abi::Bindings,
     ir::{AxisKind, ElementType, Kernel, OperandRole},
@@ -13,11 +12,18 @@ use singe_codegen::{
 };
 
 use crate::{
-    backend::cuda::{
-        codegen::{KernelArtifact, KernelDescription, PlanningContext, emit_kernel},
-        kernel_tuning::measure::{KernelBench, median},
-        runtime::runtime_for_device,
-        tuning::{CandidateFailure, Comparison, FailureStage},
+    backend::{
+        cuda::{
+            codegen::{KernelArtifact, KernelDescription, PlanningContext, emit_kernel},
+            kernel_tuning::measure::KernelBench,
+            runtime::{CudaRuntime, runtime_for_device},
+            tuning::{
+                CandidateFailure, Comparison, FailureStage,
+                reference::{Expected, tolerance},
+                timing::median,
+            },
+        },
+        kernel_lowering::data_type,
     },
     device::Device,
     error::Result,
@@ -26,8 +32,6 @@ use crate::{
 /// How a search runs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TuneOptions {
-    /// Whether Tile IR schedules are candidates, each of which `tileiras` compiles alone.
-    pub tile: bool,
     /// How many interleaved rounds each candidate is timed over.
     pub rounds: usize,
     /// The time after which no further candidates are compiled or timed.
@@ -37,7 +41,6 @@ pub struct TuneOptions {
 impl Default for TuneOptions {
     fn default() -> Self {
         Self {
-            tile: false,
             rounds: 25,
             budget: Duration::from_secs(10),
         }
@@ -99,15 +102,11 @@ pub fn tune(
     options: TuneOptions,
 ) -> Result<TuningResult> {
     let started = Instant::now();
-    let mut bench = KernelBench::create(device, kernel, bindings)?;
-    let reference_kernel = emit_kernel(kernel, default, bindings, &KernelDescription::default())?;
-    let reference = bench.outputs(&reference_kernel)?;
     let runtime = runtime_for_device(device)?;
     let mut schedules = vec![default];
     for schedule in candidates(
         kernel,
         &bindings.sizes,
-        options.tile,
         PlanningContext::for_runtime(&runtime).gpu(),
     ) {
         if !schedules.contains(&schedule) {
@@ -115,13 +114,65 @@ pub fn tune(
         }
     }
 
+    let mut bench = KernelBench::create(device, kernel, bindings)?;
     let mut outcomes = vec![Outcome::Skipped; schedules.len()];
-    let mut timed = vec![(0, reference_kernel)];
+    // Checking stops at half the budget, which leaves the rest for timing what matched.
+    let matched = check(
+        &runtime,
+        &mut bench,
+        kernel,
+        bindings,
+        &schedules,
+        &mut outcomes,
+        started + options.budget / 2,
+    )?;
+    let left = options.budget.saturating_sub(started.elapsed());
+    let (timed, rounds) = time(&bench, &matched, left, options.rounds)?;
+    let medians = rounds
+        .iter()
+        .map(|samples| median(samples.clone()).unwrap_or_default())
+        .collect::<Vec<_>>();
+    for (&index, median) in timed.iter().zip(&medians) {
+        outcomes[index] = Outcome::Timed(*median);
+    }
+
+    let best = timed
+        .iter()
+        .zip(&medians)
+        .zip(&rounds)
+        .min_by_key(|((_, median), _)| **median)
+        .filter(|(_, candidate)| {
+            Comparison::of(&rounds[0], candidate).is_some_and(|comparison| comparison.wins())
+        })
+        .map_or(default, |((index, _), _)| schedules[*index]);
+    Ok(TuningResult {
+        default,
+        best,
+        candidates: schedules.into_iter().zip(outcomes).collect(),
+    })
+}
+
+fn check(
+    runtime: &CudaRuntime,
+    bench: &mut KernelBench,
+    kernel: &Kernel,
+    bindings: &Bindings,
+    schedules: &[Schedule],
+    outcomes: &mut [Outcome],
+    deadline: Instant,
+) -> Result<Vec<(usize, KernelArtifact)>> {
     let emitted = schedules
         .iter()
         .map(|&schedule| emit_kernel(kernel, schedule, bindings, &KernelDescription::default()))
         .collect::<Vec<_>>();
-    let output_elements = kernel
+    let default = emit_kernel(
+        kernel,
+        schedules[0],
+        bindings,
+        &KernelDescription::default(),
+    )?;
+    let reference = bench.outputs(&default)?;
+    let elements = kernel
         .operands
         .iter()
         .filter(|operand| operand.role == OperandRole::Output)
@@ -134,9 +185,9 @@ pub fn tune(
         .filter(|axis| axis.kind == AxisKind::Reduction)
         .map(|axis| sizes[axis.extent.0])
         .fold(1_u64, u64::saturating_mul);
+    let mut matched = vec![(0, default)];
     for (index, generated) in emitted.iter().enumerate().skip(1) {
-        // Checking stops at half the budget, which leaves the rest for timing what matched.
-        if started.elapsed() > options.budget / 2 {
+        if Instant::now() > deadline {
             break;
         }
 
@@ -146,61 +197,50 @@ pub fn tune(
         }
 
         let generated = match generated {
-            Ok(generated) => generated.clone(),
+            Ok(generated) => generated,
             Err(error) => {
                 outcomes[index] =
                     Outcome::Failed(CandidateFailure::from_error(FailureStage::Export, error));
                 continue;
             }
         };
-        match bench.outputs(&generated) {
+        match bench.outputs(generated) {
             Err(error) => {
                 outcomes[index] =
                     Outcome::Failed(CandidateFailure::from_error(FailureStage::Run, &error));
             }
-            Ok(values) if !agrees(&output_elements, &values, &reference, reduced) => {
+            Ok(values) if !agrees(&elements, &values, &reference, reduced)? => {
                 outcomes[index] = Outcome::Disagreed;
             }
-            Ok(_) => timed.push((index, generated)),
+            Ok(_) => matched.push((index, generated.clone())),
         }
     }
+    Ok(matched)
+}
 
-    let kernels = timed
+fn time(
+    bench: &KernelBench,
+    matched: &[(usize, KernelArtifact)],
+    left: Duration,
+    rounds: usize,
+) -> Result<(Vec<usize>, Vec<Vec<Duration>>)> {
+    let kernels = matched
         .iter()
         .map(|(_, generated)| generated.clone())
-        .collect::<Vec<KernelArtifact>>();
+        .collect::<Vec<_>>();
     let batches = bench.batches(&kernels)?;
     // Timing every matched candidate over every round can take minutes on a large kernel, so one round first says what a round costs, and the rounds after it fit what is left of the budget.
     let probed = Instant::now();
     let probe = batches.time_rounds(1)?;
-    let left = options.budget.saturating_sub(started.elapsed());
-    let (kept, rounds) = rounds_that_fit(&probe, probed.elapsed(), left, options.rounds);
-    let timed = kept.iter().map(|&at| timed[at].clone()).collect::<Vec<_>>();
+    let (kept, rounds) = rounds_that_fit(&probe, probed.elapsed(), left, rounds);
+    let indices = kept.iter().map(|&at| matched[at].0).collect();
     // The default alone has nothing to be compared with, so its probe round stands.
     let rounds = if kept.len() > 1 {
         batches.select(&kept).time_rounds(rounds)?
     } else {
         probe.into_iter().take(1).collect()
     };
-    let medians = rounds.iter().cloned().map(median).collect::<Vec<_>>();
-    for ((index, _), median) in timed.iter().zip(&medians) {
-        outcomes[*index] = Outcome::Timed(*median);
-    }
-
-    let best = timed
-        .iter()
-        .zip(&medians)
-        .zip(&rounds)
-        .min_by_key(|((_, median), _)| **median)
-        .filter(|(_, candidate)| {
-            Comparison::of(&rounds[0], candidate).is_some_and(|comparison| comparison.wins())
-        })
-        .map_or(default, |(((index, _), _), _)| schedules[*index]);
-    Ok(TuningResult {
-        default,
-        best,
-        candidates: schedules.into_iter().zip(outcomes).collect(),
-    })
+    Ok((indices, rounds))
 }
 
 /// Returns which kernels to time again, by their index in `probe`, and over how many rounds, so the timing fits in `left`.
@@ -230,45 +270,18 @@ fn rounds_that_fit(
     (kept, fewest)
 }
 
-/// Returns whether every output in `values` agrees with `reference`, both from a kernel that reduces `reduced` terms into each output: exact for integers and `bool`, and for floats within a tolerance relative to the larger of one and the reference's magnitude.
 fn agrees(
     elements: &[ElementType],
     values: &[Vec<u8>],
     reference: &[Vec<u8>],
     reduced: u64,
-) -> bool {
-    let reordering = |epsilon: f64| 2.0 * epsilon * (reduced as f64).sqrt();
-    elements
-        .iter()
-        .zip(values.iter().zip(reference))
-        .all(|(&element, (value, reference))| {
-            let tolerance = match element {
-                ElementType::F16 => 2e-3 + reordering(f64::from(f32::EPSILON)),
-                ElementType::Bf16 => 1.6e-2 + reordering(f64::from(f32::EPSILON)),
-                ElementType::F32 => 1e-4 + reordering(f64::from(f32::EPSILON)),
-                ElementType::F64 => 1e-10 + reordering(f64::EPSILON),
-                _ => return value == reference,
-            };
-            let (value, reference) = (decode(element, value), decode(element, reference));
-            value.len() == reference.len()
-                && value.iter().zip(&reference).all(|(value, reference)| {
-                    value == reference
-                        || (value.is_nan() && reference.is_nan())
-                        || (value - reference).abs() <= tolerance * reference.abs().max(1.0)
-                })
-        })
-}
-
-fn decode(element: ElementType, bytes: &[u8]) -> Vec<f64> {
-    bytes
-        .chunks_exact(element.size_bytes())
-        .map(|chunk| match element {
-            ElementType::F16 => f16::from_le_bytes([chunk[0], chunk[1]]).to_f64(),
-            ElementType::Bf16 => bf16::from_le_bytes([chunk[0], chunk[1]]).to_f64(),
-            ElementType::F32 => {
-                f64::from(f32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]))
-            }
-            _ => f64::from_le_bytes(chunk.try_into().unwrap_or([0; 8])),
-        })
-        .collect()
+) -> Result<bool> {
+    for ((&element, value), reference) in elements.iter().zip(values).zip(reference) {
+        let data_type = data_type(element);
+        let expected = Expected::from_bytes(data_type, reference.clone())?;
+        if !expected.agrees(data_type, value, tolerance(data_type, reduced))? {
+            return Ok(false);
+        }
+    }
+    Ok(true)
 }

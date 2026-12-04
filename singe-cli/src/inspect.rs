@@ -195,13 +195,11 @@ fn records(path: &Path, device: Device) -> Result<()> {
     match records.environment() {
         Some(environment) => {
             println!(
-                "measured: as {:?} on {} ({}, {} multiprocessors), driver {}, NVRTC {}, cuBLAS {}, cuDNN {}, emitter {}",
+                "measured: as {:?} on {} ({}, {} multiprocessors), cuBLAS {}, cuDNN {}, emitter {}",
                 environment.measurement,
                 environment.device,
                 environment.architecture,
                 environment.multiprocessors,
-                environment.driver,
-                environment.nvrtc,
                 environment.cublas,
                 environment.cudnn,
                 environment.emitter,

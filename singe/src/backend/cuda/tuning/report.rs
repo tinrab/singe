@@ -5,26 +5,18 @@ use singe_core::ErrorChain;
 
 use crate::backend::cuda::tuning::comparison::{Comparison, change};
 
-// Where a candidate stopped.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub enum FailureStage {
-    // Making the small graph of a choice point.
     Graph,
-    // Writing the candidate's kernel or program.
     Export,
-    // Compiling and loading a program.
     Build,
-    // Compiling the graph.
     Prepare,
-    // Running it.
     Run,
-    // Reading back what it computed.
     ReadBack,
 }
 
 pub type Attempt<T, E = CandidateFailure> = Result<T, E>;
 
-// Why a candidate has no time.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CandidateFailure {
     pub stage: FailureStage,
@@ -39,7 +31,6 @@ impl CandidateFailure {
         }
     }
 
-    // A failure at `stage`, whose message keeps everything `error` was caused by.
     pub(crate) fn from_error(stage: FailureStage, error: &(dyn StdError + 'static)) -> Self {
         Self {
             stage,
@@ -48,48 +39,35 @@ impl CandidateFailure {
     }
 }
 
-// What became of one candidate of a choice point.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum CandidateOutcome {
     Timed { median_ns: u64, bytes: u64 },
     Failed(CandidateFailure),
-    // Its values differ from the evaluated graph's beyond what rounding allows.
     Disagreed,
-    // It allocates more than the whole plan may.
     OverMemory { bytes: u64 },
-    // The budget ran out before it was timed.
     Skipped,
-    // A library refused the configuration it states, so nothing could time that configuration.
     Refused,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CandidateReport {
-    // What the candidate chose, as a reader of the file sees it.
     pub choice: String,
     pub outcome: CandidateOutcome,
 }
 
-// Where the values a choice point's second inputs should give came from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum SecondReference {
-    // Eager evaluation on the host, which shares no library with a candidate.
     Host,
-    // Eager evaluation on the device, as the first inputs' values are, since the inputs did not fit on the host or the host could not evaluate them.
     Device,
 }
 
-// What a choice point's candidates came to, or why it has none.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ChoiceReport {
     pub key: String,
     pub candidates: Vec<CandidateReport>,
     pub failure: Option<CandidateFailure>,
-    // Where the values of the second inputs every candidate is also judged on came from, or `None` when it had no floating input to change.
     pub second_reference: Option<SecondReference>,
-    // What timing the fastest candidates against the first in rounds showed.
     pub comparisons: Vec<ComparisonReport>,
-    // What timing a later winner against the winner it would replace showed.
     pub between_winners: Vec<ComparisonReport>,
 }
 
@@ -105,7 +83,6 @@ impl ChoiceReport {
         }
     }
 
-    // A choice point that has no candidates, because of `failure`.
     pub(crate) fn failed(key: String, failure: CandidateFailure) -> Self {
         Self {
             failure: Some(failure),
@@ -114,7 +91,6 @@ impl ChoiceReport {
     }
 }
 
-// What timing one candidate against the first in rounds showed, or why that could not finish.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ComparisonReport {
     pub choice: String,
@@ -135,22 +111,18 @@ impl ComparisonReport {
         }
     }
 
-    // Whether the comparison finished and the candidate won it.
     pub(crate) fn wins(&self) -> bool {
         self.comparison.is_some_and(|comparison| comparison.wins())
     }
 }
 
-// What timing a plan against itself showed, which is how far timing alone moves a comparison.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SelfComparison {
     pub key: String,
     pub in_rounds: Comparison,
-    // The second of two separate timings over the first, in millionths.
     pub in_turn_ppm: u32,
 }
 
-// Where a tuning step's time went, in nanoseconds.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TimeSpent {
     pub total_ns: u64,
@@ -159,7 +131,6 @@ pub struct TimeSpent {
     pub create_ns: u64,
     pub run_ns: u64,
     pub check_ns: u64,
-    // Searching generated kernels' schedules, each timed alone, which the stages above leave out.
     pub schedules_ns: u64,
 }
 
@@ -175,7 +146,6 @@ impl TimeSpent {
     }
 }
 
-// Why a plan lost a choice point's records.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum DropReason {
     Failed(CandidateFailure),
@@ -190,34 +160,27 @@ pub struct DroppedChoice {
     pub reason: DropReason,
 }
 
-// How one check of a whole plan went.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PlanCheckReport {
     pub default_ns: Option<u64>,
     pub default_bytes: Option<u64>,
     pub plan_ns: Option<u64>,
     pub plan_bytes: Option<u64>,
-    // Why the path with no records could not be timed or does not agree, which a reader should look into.
     pub default_failure: Option<CandidateFailure>,
     pub default_disagreed: bool,
     pub default_over_limit: bool,
-    // The plan timed in rounds against the path with no records, which drift between the two timings above does not move.
     pub against_default: Option<Comparison>,
     pub dropped: Vec<DroppedChoice>,
 }
 
-// What a tuning step tried, and why what lost lost.
-// Compiling and exporting never read this, so it does not count towards records being equal.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TuningReport {
     pub choices: Vec<ChoiceReport>,
     pub checks: Vec<PlanCheckReport>,
-    // Only when `GraphTuneOptions::self_comparisons` asked.
     pub self_comparisons: Vec<SelfComparison>,
     pub spent: TimeSpent,
 }
 
-// How many candidates ended each way, with the first failure of each stage.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct OutcomeCounts {
     pub timed: usize,
@@ -288,7 +251,6 @@ impl TuningReport {
         counts
     }
 
-    // The candidates that failed or disagreed, each with its choice point's key, which are what a reader should look into.
     pub fn problems(&self) -> impl Iterator<Item = (&str, &str, &CandidateOutcome)> {
         self.choices.iter().flat_map(|choice| {
             choice
@@ -453,7 +415,6 @@ fn percent(ppm: u32) -> f64 {
     change(ppm) * 100.0
 }
 
-// A time in milliseconds, or that nothing was timed.
 pub fn milliseconds(nanoseconds: Option<u64>) -> String {
     nanoseconds.map_or_else(
         || "not timed".to_owned(),

@@ -5,8 +5,6 @@
 
 use std::f32::consts::LOG2_E;
 
-use singe_codegen::gpu::PerMultiprocessor;
-
 use crate::{
     backend::{
         cuda::{
@@ -15,10 +13,11 @@ use crate::{
                 KernelInput, KernelPlan, KernelPlanner,
                 paged_general::{GeneralPaged, ScoreTerm, general_paged},
                 paging::{PagedSequence, leading_dimension, paged_indices, report_index_error},
-                parameters::{KernelParameters, MlaParameters, parameter_key},
+                parameters::{KernelParameters, MlaParameters},
                 tensor_core::{operand_kind, row_accumulators, tensor_core_helpers},
                 writer::KernelWriter,
             },
+            tuning::parameter_key,
         },
         registry::{Operation, ScaledDotProductAttentionAttributes},
         spec,
@@ -31,34 +30,20 @@ use crate::{
 
 const ROWS: usize = 16;
 const PAD: usize = 8;
-const SPLIT_KEYS: usize = 64;
 const MAX_SPLITS: usize = 32;
 
-const TARGET_BLOCKS: PerMultiprocessor = PerMultiprocessor::new(32, 5);
-
 impl KernelPlanner {
-    fn untuned_mla(&self) -> MlaParameters {
-        MlaParameters::untuned(self.count(TARGET_BLOCKS))
-    }
-
     // The parameters latent attention with `width` query values may run with, the default first.
     pub(crate) fn mla_candidates(&self, latent: usize, width: usize) -> Vec<MlaParameters> {
-        let default = self.untuned_mla();
+        let default = MlaParameters::default();
         let mut candidates = vec![default];
         // Each warp computes eight keys of a tile, so a tile is as long as its warps make it.
         for warps in [4, 2, 8] {
-            for target_blocks in [
-                default.target_blocks,
-                default.target_blocks / 2,
-                2 * default.target_blocks,
-            ] {
-                candidates.push(MlaParameters {
-                    warps,
-                    key_tile: warps * 8,
-                    target_blocks,
-                    min_blocks: None,
-                });
-            }
+            candidates.push(MlaParameters {
+                warps,
+                key_tile: warps * 8,
+                min_blocks: None,
+            });
         }
 
         candidates.extend(
@@ -126,7 +111,6 @@ impl KernelPlanner {
         let MlaParameters {
             warps,
             key_tile,
-            target_blocks,
             min_blocks,
         } = match self.tuned_parameters(&key) {
             Some(KernelParameters::Mla(parameters))
@@ -135,7 +119,7 @@ impl KernelPlanner {
                 parameters
             }
             Some(_) => return Err(Self::stale_parameters(&key)),
-            None => self.untuned_mla(),
+            None => MlaParameters::default(),
         };
         if attention.masked || attention.sinks {
             return Err(Error::unsupported_operation(
@@ -198,12 +182,6 @@ impl KernelPlanner {
         let block_rows = ROWS * groups;
         // Every sequence's rows fit in this many tiles, since no sequence has more queries than all of them.
         let tiles = (heads * tokens).div_ceil(block_rows).max(1);
-        // Few long sequences split their keys across blocks, about `target_blocks` in all, each split at least `SPLIT_KEYS` keys long on average, and a second kernel merges the splits by their log-sum-exps.
-        let average_keys = pages.layout.shape().element_count() * page_size / sequences.max(1);
-        let splits = (target_blocks / (sequences * tiles).max(1))
-            .min(average_keys / SPLIT_KEYS)
-            .clamp(1, MAX_SPLITS);
-        let blocks = (sequences * tiles * splits).max(1);
         let rows_total = tokens * heads;
         let scale = attention
             .scale
@@ -218,6 +196,12 @@ impl KernelPlanner {
         let shared_bytes = 2
             * ((block_rows + stages * key_tile) * row + block_rows * probability_row)
             + 4 * 2 * groups * warps * ROWS;
+        // Few long sequences split their keys across blocks by `key_splits`, each split at least a key tile of a sequence's average share of the cache, and a second kernel merges the splits by their log-sum-exps.
+        let average_keys = pages.layout.shape().element_count() * page_size / sequences.max(1);
+        let splits = self
+            .key_splits(sequences * tiles, shared_bytes, average_keys / key_tile)
+            .min(MAX_SPLITS);
+        let blocks = (sequences * tiles * splits).max(1);
         let threads = u32::try_from(groups * warps * 32)
             .map_err(|_| Error::invalid_argument("cuda mla attention threads"))?;
 

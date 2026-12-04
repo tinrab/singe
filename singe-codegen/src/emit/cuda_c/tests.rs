@@ -522,7 +522,7 @@ fn emitted_corpus() -> String {
     let mut corpus = String::new();
     for kernel in &kernels {
         let sizes = vec![64; kernel.argument_sizes().count()];
-        for schedule in candidates(kernel, &sizes, false, Gpu::default())
+        for schedule in candidates(kernel, &sizes, Gpu::default())
             .into_iter()
             .filter_map(Schedule::thread)
         {

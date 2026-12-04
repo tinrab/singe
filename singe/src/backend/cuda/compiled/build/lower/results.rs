@@ -88,6 +88,20 @@ pub fn sibling(operation: Operation) -> Operation {
     }
 }
 
+pub const fn projected_node(operation: Operation) -> Operation {
+    match operation {
+        Operation::PagedAttentionOutput | Operation::PagedAttentionLse => Operation::PagedAttention,
+        Operation::PagedMlaAttentionOutput | Operation::PagedMlaAttentionLse => {
+            Operation::PagedMlaAttention
+        }
+        Operation::GatedDeltaRuleOutput | Operation::GatedDeltaRuleState => {
+            Operation::GatedDeltaRule
+        }
+        Operation::SelectiveScanOutput | Operation::SelectiveScanState => Operation::SelectiveScan,
+        other => other,
+    }
+}
+
 // The value of the other result: top-k's own second result, or the not yet lowered attention node that computes it from the same operands.
 fn other_result(request: &GraphOperationLoweringRequest<'_>) -> Result<Option<ValueId>> {
     let ir = request.ir;

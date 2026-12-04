@@ -11,10 +11,11 @@ use crate::{
             codegen::CompileRequirements,
             kernel_plan::source::{
                 KernelInput, KernelPlan, KernelPlanner,
-                parameters::{GroupedParameters, KernelParameters, parameter_key},
+                parameters::{GroupedParameters, KernelParameters},
                 tensor_core::tensor_core_helpers,
                 writer::KernelWriter,
             },
+            tuning::parameter_key,
         },
         kernel_lowering::element_type,
         registry::{Operation, PackedFormat},

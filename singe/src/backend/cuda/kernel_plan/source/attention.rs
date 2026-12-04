@@ -2,10 +2,7 @@
 
 use std::f32::consts::LOG2_E;
 
-use singe_codegen::{
-    emit::cuda_c::spelling::{load_expression, store_expression},
-    gpu::PerMultiprocessor,
-};
+use singe_codegen::emit::cuda_c::spelling::{load_expression, store_expression};
 
 use crate::{
     backend::{
@@ -13,7 +10,7 @@ use crate::{
             codegen::CompileRequirements,
             kernel_plan::source::{
                 KernelInput, KernelPlan, KernelPlanner,
-                parameters::{AttentionParameters, KernelParameters, has_tcgen05, parameter_key},
+                parameters::{AttentionParameters, KernelParameters, has_tcgen05},
                 tcgen05_attention::{EngineAttention, engine_attention},
                 tensor_core::{
                     COMBINE_ROW_TOTALS, fold_key_tile, key_tile_loop, load_query_fragments,
@@ -22,6 +19,7 @@ use crate::{
                 },
                 writer::KernelWriter,
             },
+            tuning::parameter_key,
         },
         kernel_lowering::element_type,
         registry::{Operation, ScaledDotProductAttentionAttributes},
@@ -107,17 +105,10 @@ const unsigned int keys = {keys}U;"
 // Shared rows are padded by one 16-byte chunk, so the rows an `ldmatrix` reads fall in different banks.
 pub const PAD: usize = 8;
 
-const SPLIT_BELOW_BLOCKS: PerMultiprocessor = PerMultiprocessor::new(16, 5);
-
 impl KernelPlanner {
-    fn untuned_attention(&self) -> AttentionParameters {
-        AttentionParameters::untuned(self.count(SPLIT_BELOW_BLOCKS))
-    }
-
     // The parameters attention of `inputs` may run with, the default first: `key_tile` holds the queries too on their way to registers, and two tiles fit static shared memory.
     pub(crate) fn attention_candidates(&self, dim: usize) -> Vec<AttentionParameters> {
-        let default = self.untuned_attention();
-        let split = default.split_below_blocks;
+        let default = AttentionParameters::default();
         let mut candidates = vec![default];
         for warps in [4, 2, 8] {
             for key_tile in [64, 32, 96, 128] {
@@ -125,22 +116,14 @@ impl KernelPlanner {
                     continue;
                 }
 
-                for split_below_blocks in [split, 0, 4 * split] {
+                for stages in [1, 2] {
                     candidates.push(AttentionParameters {
                         warps,
                         key_tile,
-                        stages: 1,
-                        split_below_blocks,
+                        stages,
                         min_blocks: None,
                     });
                 }
-
-                candidates.push(AttentionParameters {
-                    warps,
-                    key_tile,
-                    stages: 2,
-                    ..default
-                });
             }
         }
 
@@ -163,6 +146,15 @@ impl KernelPlanner {
         unique
     }
 
+    pub(crate) fn key_splits(&self, blocks: usize, shared_bytes: usize, key_tiles: usize) -> usize {
+        // FlashInfer's `PartitionPagedKVCacheBinarySearchMinNumPagePerBatch` (`scheduler.cuh`) and llama.cpp's `fattn-common.cuh` split a decode's keys until its blocks fill one wave of the GPU, at the blocks a multiprocessor holds at once, which shared memory bounds here.
+        // A split takes at least one key tile, so `key_tiles`, the most a sequence can have, bounds the splits.
+        let resident = (self.max_shared() / shared_bytes.max(1)).max(1);
+        let multiprocessors = usize::try_from(self.gpu().multiprocessors).unwrap_or(1);
+        let wave = resident * multiprocessors;
+        wave.div_ceil(blocks.max(1)).clamp(1, key_tiles.max(1))
+    }
+
     // The parameters a record gives attention with this key, or the default.
     pub(crate) fn attention_parameters(
         &self,
@@ -176,7 +168,7 @@ impl KernelPlanner {
                 Ok(parameters)
             }
             Some(_) => Err(Self::stale_parameters(key)),
-            None => Ok(self.untuned_attention()),
+            None => Ok(AttentionParameters::default()),
         }
     }
 
@@ -270,7 +262,6 @@ impl KernelPlanner {
             warps,
             key_tile,
             stages,
-            split_below_blocks,
             min_blocks,
         } = parameters;
         let query_rows = warps * 16;
@@ -294,12 +285,14 @@ impl KernelPlanner {
         let packed = groups * queries;
         let blocks = batch * (heads / groups) * packed.div_ceil(query_rows);
         // Too few blocks to fill the GPU, as in decoding at small batches, split the keys into chunks attended separately and combined after.
-        let (splits, chunk) = if blocks >= split_below_blocks || keys <= 4 * key_tile {
+        let wanted = self.key_splits(
+            blocks,
+            parameters.shared_bytes(row),
+            keys.div_ceil(key_tile),
+        );
+        let (splits, chunk) = if wanted == 1 {
             (1, keys)
         } else {
-            let wanted = (2 * split_below_blocks)
-                .div_ceil(blocks)
-                .min(keys.div_ceil(4 * key_tile));
             let chunk = keys.div_ceil(wanted).div_ceil(key_tile) * key_tile;
             (keys.div_ceil(chunk), chunk)
         };
@@ -545,6 +538,8 @@ const unsigned int first_position = first_query / {queries}U == last_row / {quer
         Ok(Some(combine_splits(
             attend,
             &SplitCombiner {
+                label: "fused_attention_combine",
+                operation: Operation::ScaledDotProductAttention,
                 data_type,
                 splits,
                 rows_total,
@@ -552,6 +547,7 @@ const unsigned int first_position = first_query / {queries}U == last_row / {quer
                 masked: mask.is_some() || key_lengths.is_some(),
                 sink: sink_read,
                 output,
+                lse: None,
             },
             &inputs,
         )?))
@@ -560,7 +556,7 @@ const unsigned int first_position = first_query / {queries}U == last_row / {quer
 
 // How a block reads the sink logit of a row's query head.
 #[derive(Debug, Clone, Copy)]
-struct SinkRead {
+pub(crate) struct SinkRead {
     data_type: DataType,
     stride: u64,
     queries: usize,
@@ -585,25 +581,30 @@ impl SinkRead {
     }
 }
 
-// What the kernel that combines split keys reads.
+// What the kernel that combines split keys reads, and what it writes: the output, and the log-sum-exp in base two where `lse` names it.
 #[derive(Debug, Clone)]
-struct SplitCombiner {
-    data_type: DataType,
-    splits: usize,
-    rows_total: usize,
-    dim: usize,
-    masked: bool,
-    sink: Option<SinkRead>,
-    output: ValueSpec,
+pub(crate) struct SplitCombiner {
+    pub(crate) label: &'static str,
+    pub(crate) operation: Operation,
+    pub(crate) data_type: DataType,
+    pub(crate) splits: usize,
+    pub(crate) rows_total: usize,
+    pub(crate) dim: usize,
+    pub(crate) masked: bool,
+    pub(crate) sink: Option<SinkRead>,
+    pub(crate) output: ValueSpec,
+    pub(crate) lse: Option<ValueSpec>,
 }
 
 // Runs `attend`, which leaves each split's unnormalized output, maximum, and sum, before a kernel where each output element weighs its splits' outputs by their maxima, as the online softmax weighs tiles.
-fn combine_splits(
+pub(crate) fn combine_splits(
     attend: KernelPlan,
     combined: &SplitCombiner,
     inputs: &[KernelInput],
 ) -> Result<KernelPlan> {
     let &SplitCombiner {
+        label,
+        operation,
         data_type,
         splits,
         rows_total,
@@ -633,6 +634,17 @@ fn combine_splits(
         String::new()
     };
     let os = combine.output(data_type, "output")?;
+    let lse = combined
+        .lse
+        .as_ref()
+        .map(|_| {
+            let ls = combine.output(DataType::F32, "lse")?;
+            Ok::<_, Error>(format!(
+                "\nif (index % {dim}ULL == 0ULL) {ls}[row] = total > 0.0f ? largest + log2f(total) : -__uint_as_float(0x7f800000U);"
+            ))
+        })
+        .transpose()?
+        .unwrap_or_default();
     let partials = combine.scratch(DataType::F32, splits * rows_total * dim, "partials")?;
     let statistics = combine.scratch(DataType::F32, splits * rows_total * 2, "statistics")?;
     let launch = combine.elements(rows_total * dim);
@@ -648,20 +660,19 @@ for (unsigned int split = 0; split < {splits}U; ++split) largest = fmaxf(largest
 float total = 0.0f, value = 0.0f;
 if (largest != -__uint_as_float(0x7f800000U)) {{
     for (unsigned int split = 0; split < {splits}U; ++split) {{
-        const float weight = exp2f({statistics}[(split * {rows_total}ULL + row) * 2ULL] - largest);
+        // A split that saw none of the row's keys may have written no partials.
+        const float split_largest = {statistics}[(split * {rows_total}ULL + row) * 2ULL];
+        if (split_largest == -__uint_as_float(0x7f800000U)) continue;
+        const float weight = exp2f(split_largest - largest);
         total += weight * {statistics}[(split * {rows_total}ULL + row) * 2ULL + 1ULL];
         value += weight * {partials}[split * {rows_total}ULL * {dim}ULL + index];
     }}
 }}{sunk_total}
-{os}[index] = {stored};"
+{os}[index] = {stored};{lse}"
     ));
-    let mut plan = combine.finish(
-        "fused_attention_combine",
-        launch,
-        vec![combined.output.clone()],
-        inputs,
-        &[Operation::ScaledDotProductAttention],
-    );
+    let mut outputs = vec![combined.output.clone()];
+    outputs.extend(combined.lse.clone());
+    let mut plan = combine.finish(label, launch, outputs, inputs, &[operation]);
     plan.before.push(attend.kernel);
     Ok(plan)
 }

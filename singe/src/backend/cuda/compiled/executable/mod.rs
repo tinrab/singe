@@ -37,7 +37,7 @@ use crate::{
             cache_key::{
                 ConcreteShapeBucket, DynamicShapePolicy, GraphCacheKey, SymbolicDimensionKey,
             },
-            cublas::CublasLtMatmulGraph,
+            cublas::CublasMatmulGraph,
             fusion::FusionPlan,
             lowering::{LoweringPlan, RealizedLoweringPlan},
         },
@@ -65,7 +65,7 @@ use crate::{
 pub enum LibraryResource {
     Graph(NativeCudaGraph),
     FftPlan(Plan),
-    CublasLt(CublasLtMatmulGraph),
+    Cublas(CublasMatmulGraph),
     Nccl(NcclRank),
 }
 
@@ -74,7 +74,7 @@ impl fmt::Debug for LibraryResource {
         formatter.write_str(match self {
             Self::Graph(_) => "graph",
             Self::FftPlan(_) => "fft plan",
-            Self::CublasLt(_) => "cublaslt graph",
+            Self::Cublas(_) => "cublas graph",
             Self::Nccl(_) => "nccl communicator",
         })
     }

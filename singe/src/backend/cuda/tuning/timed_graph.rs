@@ -27,36 +27,24 @@ use crate::{
     tensor::Tensor,
 };
 
-// Rounding builds up through a whole graph, so what a whole plan computes may sit this much further from the evaluated graph than one choice point's result.
 const WHOLE_GRAPH_TOLERANCE: f64 = 4.0;
 
-// A small graph whose inputs hold at most this many bytes has its second inputs' values evaluated on the host, which shares no library with a candidate.
 const HOST_REFERENCE_BYTES: usize = 1 << 26;
 
-// A graph candidates run, what it reads, and what it should compute.
-pub struct SmallGraph {
+pub struct TimedGraph {
     pub graph: Graph,
     pub inputs: HashMap<String, Tensor>,
-    // The inputs it writes where they are, as the whole graph does, each with what it holds before a run.
     pub written: Vec<(String, Tensor)>,
-    // What its outputs and then its written inputs should hold, from the evaluated graph.
     pub expected: Vec<Expected>,
-    // The type whose rounding decides how close its results must be.
     pub rounding: DataType,
     pub tolerance_scale: f64,
-    // Other values for its floating inputs, which every candidate must also agree on, since one set of inputs can hide a kernel's error.
     pub second: Option<SecondInputs>,
-    // The graph with its constants on the host, which every candidate's export plans from, moved once, since moving a model's weights takes seconds.
     host: OnceCell<Graph>,
 }
 
-impl SmallGraph {
-    // The graph with its constants on the host.
-    //
-    // # Errors
-    //
-    // Returns an error if a constant cannot be copied to the host.
+impl TimedGraph {
     pub fn host_graph(&self) -> Result<&Graph> {
+        // Every candidate's export plans from the graph with its constants on the host, which is made once, since moving a model's weights takes seconds.
         if let Some(graph) = self.host.get() {
             return Ok(graph);
         }
@@ -65,7 +53,6 @@ impl SmallGraph {
         Ok(self.host.get_or_init(|| graph))
     }
 
-    // Options that compile it under `policy` and `records`, writing its inputs where they are, as the whole graph does.
     pub fn cuda_options(
         &self,
         policy: &LoweringPolicy,
@@ -82,18 +69,15 @@ impl SmallGraph {
     }
 }
 
-// A second set of a small graph's inputs, of the same shapes, and what its outputs and written inputs should then hold.
 pub struct SecondInputs {
-    // The inputs that differ from the first set, with their second values, on the device.
     pub values: Vec<(String, Tensor)>,
     pub expected: Vec<Expected>,
     pub reference: SecondReference,
 }
 
-// The coarsest floating point type among `values`, which rounds the most, or an integer type if they have no other.
-// An F32 result of an operation the numerical policy lets round its inputs to TF32 rounds as F16 does, whose mantissa TF32 keeps; under the default policy that is every F32 convolution, as in PyTorch.
 fn coarsest(ir: &IrGraph, values: impl IntoIterator<Item = ValueId>) -> Result<DataType> {
     let policy = NumericalPolicy::current();
+    // An F32 result of an operation the numerical policy lets round its inputs to TF32 rounds as F16 does, whose mantissa TF32 keeps.
     let rounds_to_tf32 = |value| {
         let opcode = ir
             .required_operation_for_value(value)
@@ -124,15 +108,12 @@ fn coarsest(ir: &IrGraph, values: impl IntoIterator<Item = ValueId>) -> Result<D
     Ok(coarsest)
 }
 
-// A copy of `tensor` with storage of its own.
 fn copied(tensor: &Tensor) -> Result<Tensor> {
     let copy = Tensor::zeroed_on(tensor.device(), tensor.data_type(), tensor.shape().clone())?;
     copy.assign(tensor)?;
     Ok(copy)
 }
 
-// A small graph of `members`, returning `outputs`, reading what they read from outside as inputs, and the values of those inputs.
-// A plain cache write the whole graph makes in place stays in place here on a copy of its cache, so what a candidate is timed on holds no copy of that cache, and what it wrote is compared by reading the copy.
 pub fn subgraph(
     ir: &IrGraph,
     evaluated: &Evaluated,
@@ -140,7 +121,74 @@ pub fn subgraph(
     outputs: &[ValueId],
     in_place: &InPlaceWritePlan,
     device: Device,
-) -> Result<SmallGraph> {
+) -> Result<TimedGraph> {
+    let (nodes, included) = with_views(ir, members)?;
+    let writes = in_place_writes(ir, outputs, in_place)?;
+    let mut operands = Vec::new();
+    let mut names = HashMap::new();
+    let mut written = Vec::new();
+    let mut written_values = Vec::new();
+    for &id in &nodes {
+        for &input in ir.required_operation_for_value(id)?.inputs() {
+            if included.contains(&input) || names.contains_key(&input) {
+                continue;
+            }
+
+            let tensor = evaluated
+                .values
+                .get(&input)
+                .cloned()
+                .or_else(|| held_tensor(ir, input).cloned())
+                .ok_or_else(|| Error::missing_input("tuning subgraph"))?
+                .to_device(device)?;
+            let name = format!("input{}", input.index());
+            let write = writes
+                .iter()
+                .find_map(|(&write, &base)| (base == input).then_some(write));
+            let tensor = if let Some(write) = write {
+                // Nothing writes the evaluated tensor, so it holds what a run starts from.
+                written.push((name.clone(), tensor.clone()));
+                written_values.push(write);
+                copied(&tensor)?
+            } else {
+                tensor
+            };
+            names.insert(input, operands.len());
+            operands.push((name, tensor));
+        }
+    }
+
+    let kept = outputs
+        .iter()
+        .copied()
+        .filter(|output| !writes.contains_key(output))
+        .collect::<Vec<_>>();
+    let graph = captured(ir, &nodes, &names, &writes, &kept, operands.clone())?;
+    let expected = kept
+        .iter()
+        .chain(&written_values)
+        .map(|&id| evaluated.expected(ir, id))
+        .collect::<Result<Vec<_>>>()?;
+    let mut touched = nodes.clone();
+    for &id in &nodes {
+        touched.extend_from_slice(ir.required_operation_for_value(id)?.inputs());
+    }
+
+    let mut timed = TimedGraph {
+        graph,
+        inputs: operands.into_iter().collect(),
+        written,
+        expected,
+        rounding: coarsest(ir, touched)?,
+        tolerance_scale: 1.0,
+        second: None,
+        host: OnceCell::new(),
+    };
+    timed.second = second_inputs(&timed, device)?;
+    Ok(timed)
+}
+
+fn with_views(ir: &IrGraph, members: &[ValueId]) -> Result<(Vec<ValueId>, HashSet<ValueId>)> {
     // Views stay in the small graph, so its nodes read the layouts the whole graph's do.
     let mut nodes = Vec::new();
     let mut pending = members.to_vec();
@@ -151,8 +199,7 @@ pub fn subgraph(
         }
 
         nodes.push(id);
-        let operation = ir.required_operation_for_value(id)?;
-        for &input in operation.inputs() {
+        for &input in ir.required_operation_for_value(id)?.inputs() {
             if ir.required_value_alias(input).ok().flatten().is_some() {
                 pending.push(input);
             }
@@ -160,6 +207,14 @@ pub fn subgraph(
     }
 
     nodes.sort_unstable_by_key(|id| id.index());
+    Ok((nodes, included))
+}
+
+fn in_place_writes(
+    ir: &IrGraph,
+    outputs: &[ValueId],
+    in_place: &InPlaceWritePlan,
+) -> Result<HashMap<ValueId, ValueId>> {
     let mut writes = HashMap::new();
     for &id in outputs {
         let operation = ir.required_operation_for_value(id)?;
@@ -174,48 +229,21 @@ pub fn subgraph(
     if outputs.iter().all(|output| writes.contains_key(output)) {
         writes.clear();
     }
+    Ok(writes)
+}
 
-    let mut operands_by_name = Vec::new();
-    let mut names = HashMap::new();
-    let mut written = Vec::new();
-    let mut written_values = Vec::new();
-    for &id in &nodes {
-        for &input in ir.required_operation_for_value(id)?.inputs() {
-            if !included.contains(&input) && !names.contains_key(&input) {
-                let tensor = evaluated
-                    .values
-                    .get(&input)
-                    .cloned()
-                    .or_else(|| held_tensor(ir, input).cloned())
-                    .ok_or_else(|| Error::missing_input("tuning subgraph"))?;
-                let name = format!("input{}", input.index());
-                let tensor = tensor.to_device(device)?;
-                let write = writes
-                    .iter()
-                    .find_map(|(&write, &base)| (base == input).then_some(write));
-                let tensor = if let Some(write) = write {
-                    // Nothing writes the evaluated tensor, so it holds what a run starts from.
-                    written.push((name.clone(), tensor.clone()));
-                    written_values.push(write);
-                    copied(&tensor)?
-                } else {
-                    tensor
-                };
-                names.insert(input, operands_by_name.len());
-                operands_by_name.push((name, tensor));
-            }
-        }
-    }
-
-    let kept = outputs
-        .iter()
-        .copied()
-        .filter(|output| !writes.contains_key(output))
-        .collect::<Vec<_>>();
-    let (graph, _) = Graph::capture(operands_by_name.clone(), |tensors| {
+fn captured(
+    ir: &IrGraph,
+    nodes: &[ValueId],
+    names: &HashMap<ValueId, usize>,
+    writes: &HashMap<ValueId, ValueId>,
+    kept: &[ValueId],
+    operands: Vec<(String, Tensor)>,
+) -> Result<Graph> {
+    let (graph, _) = Graph::capture(operands, |tensors| {
         let mut produced: HashMap<ValueId, Tensor> = HashMap::new();
         let mut seen = HashSet::new();
-        for &id in &nodes {
+        for &id in nodes {
             let operation = ir.required_operation_for_value(id)?;
             if !seen.insert(operation.id()) {
                 continue;
@@ -253,38 +281,17 @@ pub fn subgraph(
             })
             .collect()
     })?;
-    let expected = kept
-        .iter()
-        .chain(&written_values)
-        .map(|&id| evaluated.expected(ir, id))
-        .collect::<Result<Vec<_>>>()?;
-    let mut touched = nodes.clone();
-    for &id in &nodes {
-        touched.extend_from_slice(ir.required_operation_for_value(id)?.inputs());
-    }
-
-    let mut small = SmallGraph {
-        graph,
-        inputs: operands_by_name.into_iter().collect(),
-        written,
-        expected,
-        rounding: coarsest(ir, touched)?,
-        tolerance_scale: 1.0,
-        second: None,
-        host: OnceCell::new(),
-    };
-    small.second = second_inputs(&small, device)?;
-    Ok(small)
+    Ok(graph)
 }
 
-// Other values for each floating input `small` does not write, of other signs and magnitudes, with zeros moved off zero, and what the graph computes from them, evaluated on the host when its inputs fit.
-fn second_inputs(small: &SmallGraph, device: Device) -> Result<Option<SecondInputs>> {
-    let written = small
+fn second_inputs(timed: &TimedGraph, device: Device) -> Result<Option<SecondInputs>> {
+    // One set of inputs can hide a kernel's error, so every candidate is also judged on values of other signs and magnitudes, evaluated on the host when they fit, which shares no library with a candidate.
+    let written = timed
         .written
         .iter()
         .map(|(name, _)| name.as_str())
         .collect::<HashSet<_>>();
-    let mut names = small
+    let mut names = timed
         .inputs
         .iter()
         .filter(|(name, tensor)| {
@@ -301,7 +308,7 @@ fn second_inputs(small: &SmallGraph, device: Device) -> Result<Option<SecondInpu
     names.sort_unstable();
     let mut values = Vec::with_capacity(names.len());
     for name in names {
-        let first = &small.inputs[&name];
+        let first = &timed.inputs[&name];
         let second = first
             .cast(DataType::F32)?
             .mul_scalar(-1.5)?
@@ -311,16 +318,16 @@ fn second_inputs(small: &SmallGraph, device: Device) -> Result<Option<SecondInpu
     }
 
     // What a run starts from: the second values, and what each written input holds before a run.
-    let mut inputs = small.inputs.clone();
+    let mut inputs = timed.inputs.clone();
     for (name, second) in &values {
         inputs.insert(name.clone(), second.clone());
     }
 
-    for (name, before) in &small.written {
+    for (name, before) in &timed.written {
         inputs.insert(name.clone(), before.clone());
     }
 
-    let compiled = small
+    let compiled = timed
         .graph
         .compile_with_options(GraphCompileOptions::new())?;
     let ir = compiled.shared_ir();
@@ -355,15 +362,13 @@ fn second_inputs(small: &SmallGraph, device: Device) -> Result<Option<SecondInpu
     }))
 }
 
-// The whole graph as candidates run, writing the caller's tensors, whose starting values wait on the host, since a model's caches may not fit on the device twice.
-// `restore_written` puts them back, which the caller of this must do last.
 pub fn whole_graph(
     graph: &Graph,
     ir: &IrGraph,
     order: &[ValueId],
     evaluated: &Evaluated,
     inputs: &HashMap<String, Tensor>,
-) -> Result<SmallGraph> {
+) -> Result<TimedGraph> {
     let outputs = ir.output_values_vec();
     let writes = ir.input_writes();
     let mut written = Vec::with_capacity(writes.len());
@@ -378,12 +383,13 @@ pub fn whole_graph(
         .iter()
         .map(|&id| evaluated.expected(ir, id))
         .collect::<Result<Vec<_>>>()?;
-    Ok(SmallGraph {
+    Ok(TimedGraph {
         graph: graph.clone(),
         inputs: inputs.clone(),
         written,
         expected,
         rounding: coarsest(ir, order.iter().copied())?,
+        // Rounding builds up through a whole graph, so a whole plan may sit further from the evaluated graph than one choice point's result.
         tolerance_scale: WHOLE_GRAPH_TOLERANCE,
         // A model's caches do not fit twice, and each choice point's candidates were judged on second inputs already.
         second: None,
@@ -391,14 +397,9 @@ pub fn whole_graph(
     })
 }
 
-// Puts back what the small graph's written inputs held, so what a candidate leaves there is its own.
-//
-// # Errors
-//
-// Returns an error if a written input is missing or cannot be copied back.
-pub fn restore_written(small: &SmallGraph) -> Result<()> {
-    for (name, before) in &small.written {
-        let target = small
+pub fn restore_written(timed: &TimedGraph) -> Result<()> {
+    for (name, before) in &timed.written {
+        let target = timed
             .inputs
             .get(name)
             .ok_or_else(|| Error::missing_input("written tuning input"))?;
@@ -407,39 +408,37 @@ pub fn restore_written(small: &SmallGraph) -> Result<()> {
     Ok(())
 }
 
-// Whether a candidate also computes what it should from the second inputs, which `run` runs it on with them in place; the first inputs are back in place afterwards.
-fn second_agrees(small: &SmallGraph, run: impl FnOnce() -> Attempt<Vec<Tensor>>) -> Attempt<bool> {
-    let Some(second) = &small.second else {
+fn second_agrees(timed: &TimedGraph, run: impl FnOnce() -> Attempt<Vec<Tensor>>) -> Attempt<bool> {
+    let Some(second) = &timed.second else {
         return Ok(true);
     };
     let failed = |error: &Error| CandidateFailure::from_error(FailureStage::Run, error);
     let mut firsts = Vec::with_capacity(second.values.len());
     for (name, values) in &second.values {
-        let target = small.inputs.get(name).ok_or_else(|| {
+        let target = timed.inputs.get(name).ok_or_else(|| {
             CandidateFailure::at(FailureStage::Run, format!("no second input {name}"))
         })?;
         firsts.push((target, copied(target).map_err(|error| failed(&error))?));
         target.assign(values).map_err(|error| failed(&error))?;
     }
 
-    restore_written(small).map_err(|error| failed(&error))?;
-    let outcome = run().and_then(|outputs| computed_agrees(small, &second.expected, &outputs));
+    restore_written(timed).map_err(|error| failed(&error))?;
+    let outcome = run().and_then(|outputs| computed_agrees(timed, &second.expected, &outputs));
     for (target, first) in &firsts {
         target.assign(first).map_err(|error| failed(&error))?;
     }
 
-    restore_written(small).map_err(|error| failed(&error))?;
+    restore_written(timed).map_err(|error| failed(&error))?;
     outcome
 }
 
-// Whether `outputs` and what is left in the written inputs agree with `expected`.
-fn computed_agrees(small: &SmallGraph, expected: &[Expected], outputs: &[Tensor]) -> Attempt<bool> {
+fn computed_agrees(timed: &TimedGraph, expected: &[Expected], outputs: &[Tensor]) -> Attempt<bool> {
     let read_back = |error: &Error| CandidateFailure::from_error(FailureStage::ReadBack, error);
-    let written = small
+    let written = timed
         .written
         .iter()
         .map(|(name, _)| {
-            small.inputs.get(name).ok_or_else(|| {
+            timed.inputs.get(name).ok_or_else(|| {
                 CandidateFailure::at(FailureStage::ReadBack, format!("no written input {name}"))
             })
         })
@@ -449,7 +448,7 @@ fn computed_agrees(small: &SmallGraph, expected: &[Expected], outputs: &[Tensor]
     }
 
     for (tensor, expected) in outputs.iter().chain(written).zip(expected) {
-        if !agrees(small.rounding, small.tolerance_scale, tensor, expected)
+        if !agrees(timed.rounding, timed.tolerance_scale, tensor, expected)
             .map_err(|error| read_back(&error))?
         {
             return Ok(false);
@@ -465,7 +464,7 @@ pub enum Judging {
 }
 
 pub fn judged(
-    small: &SmallGraph,
+    timed: &TimedGraph,
     judging: Judging,
     outputs: Vec<Tensor>,
     rerun: impl FnOnce() -> Attempt<Vec<Tensor>>,
@@ -474,11 +473,11 @@ pub fn judged(
         return Ok(true);
     }
 
-    let agrees = computed_agrees(small, &small.expected, &outputs)?;
+    let agrees = computed_agrees(timed, &timed.expected, &outputs)?;
     drop(outputs);
     if !agrees {
         return Ok(false);
     }
 
-    second_agrees(small, rerun)
+    second_agrees(timed, rerun)
 }

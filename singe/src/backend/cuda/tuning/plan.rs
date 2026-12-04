@@ -12,10 +12,8 @@ use crate::backend::cuda::tuning::{
     },
 };
 
-// How many of a choice point's fastest candidates are timed in rounds, since the fastest of many alike is only the luckiest.
 const FINALISTS: usize = 8;
 
-// One candidate of a choice point, as the records that force it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Candidate {
     pub choices: Vec<(String, TunedChoice)>,
@@ -34,7 +32,6 @@ impl Candidate {
     }
 }
 
-// A candidate's values judged, its time, and what it allocates.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Measured {
     pub agrees: bool,
@@ -42,12 +39,10 @@ pub struct Measured {
     pub bytes: u64,
 }
 
-// What running one candidate can come to, short of being judged.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum MeasureError {
     Failed(CandidateFailure),
     OverMemory(u64),
-    // A library refused the configuration this candidate states.
     Refused,
 }
 
@@ -57,7 +52,6 @@ impl From<CandidateFailure> for MeasureError {
     }
 }
 
-// Why a candidate that could not be judged failed, for a report to say.
 impl From<MeasureError> for CandidateFailure {
     fn from(error: MeasureError) -> Self {
         match error {
@@ -72,7 +66,6 @@ impl From<MeasureError> for CandidateFailure {
     }
 }
 
-// A candidate that ran and agreed.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Alternative {
     pub candidate: Candidate,
@@ -80,41 +73,34 @@ pub struct Alternative {
     pub bytes: u64,
 }
 
-// One choice point, with what its candidates came to.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ChoicePoint {
     pub key: String,
-    // The first candidate's time, which nothing has when it failed or disagreed.
     pub default_ns: Option<u64>,
     pub default_bytes: Option<u64>,
     pub alternatives: Vec<Alternative>,
-    // The alternative this choice point keeps, if any.
     pub chosen: Option<usize>,
 }
 
-// Which alternative each choice point runs, or none for the path with no record.
 pub type Plan = Vec<Option<usize>>;
 
 pub fn nanoseconds(time: Duration) -> u64 {
     u64::try_from(time.as_nanos()).unwrap_or(u64::MAX)
 }
 
-// Times `candidates` of one choice point, the first being what runs with no record, and returns what they came to.
-// The fastest is only provisional until `confirm` times it against the first, and every candidate is free to win when the first failed or disagreed, since no record would then run something broken.
 pub fn decide(
     key: String,
     candidates: &[Candidate],
     budget: Duration,
     measure: impl FnMut(&Candidate) -> Attempt<Measured, MeasureError>,
 ) -> (ChoicePoint, ChoiceReport) {
-    decide_in_two(key, candidates, candidates.len(), budget, measure)
+    decide_with_libraries(key, candidates, candidates.len(), budget, measure)
 }
 
-// As `decide`, with the candidates from `second` on taking a budget of their own, so what is costly to time and comes last still gets its turn.
-pub fn decide_in_two(
+pub fn decide_with_libraries(
     key: String,
     candidates: &[Candidate],
-    second: usize,
+    libraries_from: usize,
     budget: Duration,
     mut measure: impl FnMut(&Candidate) -> Attempt<Measured, MeasureError>,
 ) -> (ChoicePoint, ChoiceReport) {
@@ -127,15 +113,15 @@ pub fn decide_in_two(
         chosen: None,
     };
     let mut reports = Vec::with_capacity(candidates.len());
-    let mut timed_before_second = 0;
+    let mut timed_before_libraries = 0;
     for (index, candidate) in candidates.iter().enumerate() {
-        if index == second {
+        if index == libraries_from {
             started = Instant::now();
-            timed_before_second = point.alternatives.len();
+            timed_before_libraries = point.alternatives.len();
         }
 
         // Each part times at least one of its candidates.
-        let timed_in_part = point.alternatives.len() > timed_before_second;
+        let timed_in_part = point.alternatives.len() > timed_before_libraries;
         let outcome = if started.elapsed() > budget && timed_in_part {
             CandidateOutcome::Skipped
         } else {
@@ -174,8 +160,6 @@ pub fn decide_in_two(
     (point, ChoiceReport::new(key, reports))
 }
 
-// Settles what `decide` found: the first stands unless one of the fastest wins when both are timed in rounds, which `compare` does, given what stands and then the candidate.
-// A later winner must also win against the winner it would replace, since a cost both sides share moves a ratio between one comparison and the next, so two ratios against the first cannot say which of two winners is faster.
 pub fn confirm(
     point: &mut ChoicePoint,
     report: &mut ChoiceReport,
@@ -189,6 +173,7 @@ pub fn confirm(
         .filter(|&index| point.alternatives[index].median_ns < default_ns)
         .collect::<Vec<_>>();
     finalists.sort_by_key(|&index| point.alternatives[index].median_ns);
+    // The fastest of many alike is only the luckiest, so only the fastest few are timed in rounds.
     finalists.truncate(FINALISTS);
     // In the order they were listed, which does not depend on how fast one timing made them look.
     finalists.sort_unstable();
@@ -206,6 +191,7 @@ pub fn confirm(
             continue;
         }
 
+        // A cost both sides share moves a ratio between one comparison and the next, so two ratios against the first cannot say which of two winners is faster.
         let Some(standing) = best else {
             best = Some(index);
             continue;
@@ -238,20 +224,9 @@ fn outcome_of(measured: &Attempt<Measured, MeasureError>) -> CandidateOutcome {
     }
 }
 
-// What runs whole plans and says what they did, which is all that the logic here needs of a device.
 pub trait PlanRunner {
-    // Runs the graph under `records`.
-    //
-    // # Errors
-    //
-    // Returns why the plan could not be built or run.
     fn run(&mut self, records: &TuningRecordSet) -> Attempt<Measured>;
 
-    // Times `candidate` against `baseline` in rounds.
-    //
-    // # Errors
-    //
-    // Returns why either could not be built or run.
     fn compare(
         &mut self,
         baseline: &TuningRecordSet,
@@ -259,7 +234,6 @@ pub trait PlanRunner {
     ) -> Attempt<Comparison>;
 }
 
-// The records a plan makes.
 #[must_use]
 pub fn plan_records(
     points: &[ChoicePoint],
@@ -286,11 +260,9 @@ pub fn plan_records(
     records
 }
 
-// What a check of a whole plan may do.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct PlanLimits {
     pub memory: Option<u64>,
-    // Whether a plan slower than the path with no records loses its records.
     pub speed: bool,
 }
 
@@ -316,7 +288,6 @@ impl<R: PlanRunner> Checker<'_, R> {
         });
     }
 
-    // Keeps those of `testing` that hold together with `kept`, halving to find those at fault, which it drops.
     fn keep_what_holds(&mut self, kept: &mut Vec<usize>, testing: &[usize]) {
         if testing.is_empty() {
             return;
@@ -345,7 +316,6 @@ impl<R: PlanRunner> Checker<'_, R> {
         self.keep_what_holds(kept, right);
     }
 
-    // Drops what adds the most bytes over the path with no records, until what is left fits.
     fn fit(&mut self, kept: &[usize], limit: u64) -> Attempt<Measured> {
         let mut adding = kept.to_vec();
         adding.sort_by_key(|&index| {
@@ -367,16 +337,40 @@ impl<R: PlanRunner> Checker<'_, R> {
         Ok(measured)
     }
 
-    // The plan timed in rounds against the path with no records, since one timing of each can be noise.
     fn against_default(&mut self) -> Option<Comparison> {
         let empty = plan_records(self.points, &vec![None; self.plan.len()], self.environment);
         let plan = plan_records(self.points, &self.plan, self.environment);
         self.runner.compare(&empty, &plan).ok()
     }
+
+    fn whole_plan_fault(
+        &mut self,
+        measured: &Attempt<Measured>,
+        default: Option<&Measured>,
+        limits: PlanLimits,
+        report: &mut PlanCheckReport,
+    ) -> Option<DropReason> {
+        // What held in pieces should hold whole, and when it does not, nothing here can say which is at fault.
+        let plan_time = match measured {
+            Ok(run) if run.agrees => run.median,
+            Ok(_) => return Some(DropReason::Disagreed),
+            Err(failure) => return Some(DropReason::Failed(failure.clone())),
+        };
+        let default = default.filter(|default| default.agrees)?;
+        if !limits.speed || !self.plan.iter().any(Option::is_some) {
+            return None;
+        }
+
+        report.against_default = self.against_default();
+        // Without rounds to read, one timing of each is judged by the same rule.
+        let loses = report
+            .against_default
+            .or_else(|| Comparison::of(&[default.median], &[plan_time]))
+            .is_some_and(|comparison| comparison.loses());
+        loses.then_some(DropReason::Slower)
+    }
 }
 
-// Runs the plan as a whole, against the path with no records, and returns the plan that holds, which loses what is at fault.
-// What this returns does not fail, disagree, or exceed the limit, unless the path with no records does.
 pub fn check_plan<R: PlanRunner>(
     points: &[ChoicePoint],
     plan: Plan,
@@ -430,28 +424,8 @@ pub fn check_plan<R: PlanRunner>(
         Some(limit) => checker.fit(&kept, limit),
         None => checker.run(&checker.plan.clone()),
     };
-    // What held in pieces should hold whole, and when it does not, nothing here can say which is at fault.
-    let broken = match &measured {
-        Ok(run) if run.agrees => None,
-        Ok(_) => Some(DropReason::Disagreed),
-        Err(failure) => Some(DropReason::Failed(failure.clone())),
-    };
-    let lose_everything = broken.or_else(|| {
-        let plan_time = measured.as_ref().ok()?.median;
-        let default = default.as_ref().filter(|default| default.agrees)?;
-        if !limits.speed || !checker.plan.iter().any(Option::is_some) {
-            return None;
-        }
-
-        report.against_default = checker.against_default();
-        // Without rounds to read, one timing of each is judged by the same rule.
-        let loses = report
-            .against_default
-            .or_else(|| Comparison::of(&[default.median], &[plan_time]))
-            .is_some_and(|comparison| comparison.loses());
-        loses.then_some(DropReason::Slower)
-    });
-    if let Some(reason) = lose_everything {
+    if let Some(reason) = checker.whole_plan_fault(&measured, default.as_ref(), limits, &mut report)
+    {
         for index in 0..checker.plan.len() {
             if checker.plan[index].is_some() {
                 checker.drop_choice(index, reason.clone());

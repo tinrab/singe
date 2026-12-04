@@ -1,20 +1,17 @@
 // The choices a hand-written kernel leaves open, stated outright so a tuning record never depends on a list that can change.
 // The planner gives each kernel's untuned choice, and reads a record only if the record's choice is among those valid for the operands and target.
 
-use std::fmt::Write as _;
-
 use serde::{Deserialize, Serialize};
 use singe_codegen::gpu::STATIC_SHARED_BYTES;
 use singe_cuda::architecture::{ComputeCapability, GpuArchitecture};
 
 use crate::{
     backend::cuda::{
-        kernel_plan::source::{KernelInput, KernelPlanner, mma::MmaTiling},
+        kernel_plan::source::{KernelPlanner, mma::MmaTiling},
         tuning::TunedChoice,
     },
     data_type::DataType,
     error::Error,
-    graph::NumericalPolicy,
 };
 
 // Fused attention on tensor cores, plain or over a paged cache: a block is `warps` warps of 16 query rows each, reading `key_tile` keys at a time.
@@ -24,22 +21,21 @@ pub struct AttentionParameters {
     pub key_tile: usize,
     // How many tiles of keys and values shared memory holds, so that with more than one the next is on its way while a block folds this one, as FlashInfer's `NUM_STAGES_SMEM` does.
     pub stages: usize,
-    // A launch of fewer blocks than this splits its keys to fill the GPU, and zero never splits.
-    pub split_below_blocks: usize,
     pub min_blocks: Option<u32>,
 }
 
-impl AttentionParameters {
-    pub const fn untuned(split_below_blocks: usize) -> Self {
+impl Default for AttentionParameters {
+    fn default() -> Self {
         Self {
             warps: 4,
             key_tile: 64,
             stages: 1,
-            split_below_blocks,
             min_blocks: None,
         }
     }
+}
 
+impl AttentionParameters {
     pub const fn query_rows(self) -> usize {
         self.warps * 16
     }
@@ -60,17 +56,14 @@ impl AttentionParameters {
 pub struct MlaParameters {
     pub warps: usize,
     pub key_tile: usize,
-    // The blocks a few long sequences split their keys into.
-    pub target_blocks: usize,
     pub min_blocks: Option<u32>,
 }
 
-impl MlaParameters {
-    pub const fn untuned(target_blocks: usize) -> Self {
+impl Default for MlaParameters {
+    fn default() -> Self {
         Self {
             warps: 4,
             key_tile: 32,
-            target_blocks,
             min_blocks: None,
         }
     }
@@ -100,10 +93,10 @@ pub struct MmaParameters {
     pub min_blocks: Option<u32>,
 }
 
-// A matmul of a few rows as dot products: `warps` output columns per block, a warp per column, each lane reading one vector of the weight at a time.
+// A matmul of a few rows as dot products: `columns` output columns per block, each taken by the lanes the depth calls for, each lane reading one vector of the weight at a time.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct DotProductParameters {
-    pub warps: usize,
+    pub columns: usize,
     // Whether lanes read 32 bytes at a time, on targets that have 256-bit loads, rather than 16.
     pub wide_loads: bool,
     pub min_blocks: Option<u32>,
@@ -112,7 +105,7 @@ pub struct DotProductParameters {
 impl Default for DotProductParameters {
     fn default() -> Self {
         Self {
-            warps: 8,
+            columns: 8,
             wide_loads: false,
             min_blocks: None,
         }
@@ -135,32 +128,6 @@ impl SplitParameters {
     }
 }
 
-// Query and key rotation with the cache write: the threads that take one head, the threads of a block, and the launch bound.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-pub struct RotaryCacheParameters {
-    pub threads_per_head: u32,
-    pub threads_per_block: u32,
-    pub min_blocks: Option<u32>,
-}
-
-impl RotaryCacheParameters {
-    // The threads per head vLLM's kernel fixes from the head size.
-    #[must_use]
-    pub const fn for_head(head_dim: usize) -> Self {
-        Self {
-            threads_per_head: if head_dim <= 64 {
-                8
-            } else if head_dim <= 192 {
-                16
-            } else {
-                32
-            },
-            threads_per_block: 128,
-            min_blocks: None,
-        }
-    }
-}
-
 // What a kernel's parameters were, and so which kernel runs where a node has several.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum KernelParameters {
@@ -170,7 +137,6 @@ pub enum KernelParameters {
     Mma(MmaParameters),
     DotProduct(DotProductParameters),
     Split(SplitParameters),
-    RotaryCache(RotaryCacheParameters),
     // The kernel IR's general kernel, whose own choices are its schedule.
     General,
 }
@@ -203,30 +169,6 @@ pub const fn has_tcgen05(target: Option<GpuArchitecture>) -> bool {
         target,
         Some(GpuArchitecture::Sm100a | GpuArchitecture::Sm100f | GpuArchitecture::Sm103a)
     )
-}
-
-// An input's type and the elements its layout addresses, as `value_key` writes them.
-fn input_key(input: &KernelInput, key: &mut String) {
-    let _ = write!(
-        key,
-        " {:?}{:?}{:?}+{}",
-        input.data_type(),
-        input.layout().dimensions(),
-        input.layout().addressing_strides(),
-        input.layout().addressing_offset() % 8,
-    );
-}
-
-// The key of a kernel's parameters: what it computes, on what, under which numerical policy.
-pub fn parameter_key(label: &str, inputs: &[KernelInput], attributes: &str) -> String {
-    let mut key = format!(
-        "kernel|{label}|{:?}|{attributes}",
-        NumericalPolicy::current()
-    );
-    for input in inputs {
-        input_key(input, &mut key);
-    }
-    key
 }
 
 impl KernelPlanner {

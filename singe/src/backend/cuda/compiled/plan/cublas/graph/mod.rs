@@ -16,15 +16,18 @@ pub use self::{
     },
 };
 
-/// A captured cuBLASLt matrix multiplication child graph and the workspace its captured call reads.
+// The most workspace one compiled cuBLAS or cuBLASLt matmul takes, which its graph keeps: enough for a split reduction, and small beside the weights.
+pub const COMPILED_WORKSPACE_BYTES: usize = 1 << 20;
+
+/// A captured cuBLAS or cuBLASLt matrix multiplication child graph and the workspace its captured call reads.
 #[derive(Debug)]
-pub struct CublasLtMatmulGraph {
+pub struct CublasMatmulGraph {
     child_graph: NativeCudaGraph,
     // The workspace the captured call reads, which every replay reads again.
     workspace: Option<DeviceMemory<MaybeUninit<u8>>>,
 }
 
-impl CublasLtMatmulGraph {
+impl CublasMatmulGraph {
     pub(crate) fn new(
         child_graph: NativeCudaGraph,
         workspace: Option<DeviceMemory<MaybeUninit<u8>>>,

@@ -21,6 +21,7 @@ use crate::{
 };
 
 // Normalizations of fewer rows than this split them, so each row's reduction spreads over several blocks.
+// No reference gives this count; it was measured on one GPU.
 pub const SPLIT_BELOW_ROWS: PerMultiprocessor = PerMultiprocessor::new(16, 5);
 
 // The fewest points a split row has; shorter rows reduce fast enough in one block.

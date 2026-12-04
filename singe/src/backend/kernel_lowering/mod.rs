@@ -92,5 +92,25 @@ pub fn element_type(data_type: DataType) -> Result<ElementType> {
     })
 }
 
+pub const fn data_type(element: ElementType) -> DataType {
+    match element {
+        ElementType::Bool => DataType::Bool,
+        ElementType::U8 => DataType::U8,
+        ElementType::I8 => DataType::I8,
+        ElementType::U16 => DataType::U16,
+        ElementType::I16 => DataType::I16,
+        ElementType::U32 => DataType::U32,
+        ElementType::I32 => DataType::I32,
+        ElementType::U64 => DataType::U64,
+        ElementType::I64 => DataType::I64,
+        ElementType::F16 => DataType::F16,
+        ElementType::Bf16 => DataType::Bf16,
+        ElementType::F32 => DataType::F32,
+        ElementType::F64 => DataType::F64,
+        ElementType::F8E4M3 => DataType::F8E4M3,
+        ElementType::F8E5M2 => DataType::F8E5M2,
+    }
+}
+
 #[cfg(test)]
 mod tests;

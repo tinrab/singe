@@ -19,8 +19,8 @@ use crate::{
                 },
                 reference::{Expected, agrees, evaluate},
                 report::{DropReason, SecondReference},
-                small_graph::{SmallGraph, subgraph, whole_graph},
-                tune::{forced_records, held_record},
+                timed_graph::{TimedGraph, subgraph, whole_graph},
+                tune::{forced_records, untimed_record},
                 tune_graph, way_key,
             },
         },
@@ -42,13 +42,13 @@ use crate::{
 const DEVICE: Device = Device::Cuda(0);
 
 fn measure(
-    small: &SmallGraph,
+    timed: &TimedGraph,
     records: &TuningRecordSet,
     device: Device,
     options: &GraphTuneOptions,
     refuse_over: Option<u64>,
 ) -> Result<Measured, MeasureError> {
-    Measurer::new(device, options).measure(small, records, refuse_over)
+    Measurer::new(device, options).measure(timed, records, refuse_over)
 }
 
 fn tensor(dimensions: &[i64], data_type: DataType, seed: u32) -> Tensor {
@@ -66,7 +66,6 @@ fn tensor(dimensions: &[i64], data_type: DataType, seed: u32) -> Tensor {
         .unwrap()
 }
 
-// A decoder step's shapes in small: a matmul of a few rows and attention, which each have several ways to run.
 fn small_step() -> Option<(Graph, Vec<(&'static str, Tensor)>)> {
     let lhs = skip_if_stub(Ok(tensor(&[2, 64], DataType::Bf16, 1)))?;
     let inputs = vec![
@@ -157,7 +156,7 @@ fn test_a_record_chooses_how_a_node_runs_and_one_that_cannot_hold_is_an_error() 
     let key = way_key(ir, attention).unwrap();
     let with_way = |way| {
         let mut records = TuningRecordSet::new(None);
-        records.insert(key.clone(), held_record(&TunedChoice::Way(way)));
+        records.insert(key.clone(), untimed_record(&TunedChoice::Way(way)));
         records
     };
     let (_, report) = run_with(&graph, &inputs, with_way(TunedWay::Generated));
@@ -246,7 +245,7 @@ fn test_a_tuned_graph_reads_back_from_its_file_and_exports_only_its_winners() {
             let id = operation.result_values().next().unwrap();
             generated.insert(
                 way_key(compiled.ir(), id).unwrap(),
-                held_record(&TunedChoice::Way(TunedWay::Generated)),
+                untimed_record(&TunedChoice::Way(TunedWay::Generated)),
             );
         }
     }
@@ -296,7 +295,7 @@ fn test_a_record_can_keep_a_fusion_group_apart() {
     let mut records = TuningRecordSet::new(None);
     records.insert(
         group_key(compiled.ir(), &members).unwrap(),
-        held_record(&TunedChoice::Way(TunedWay::Separate)),
+        untimed_record(&TunedChoice::Way(TunedWay::Separate)),
     );
     let (actual, report) = run_with(&graph, &named_inputs, records);
     assert!(report.contains("reads used"), "{report}");
@@ -306,7 +305,6 @@ fn test_a_record_can_keep_a_fusion_group_apart() {
     }
 }
 
-// Records hold only for the way they were measured, since a graph replay says nothing about a program's host cost, and the reverse, and using them elsewhere is an error that says what differs.
 #[test]
 fn test_records_are_read_only_where_they_were_measured() {
     let Some(_lock) = maybe_lock_device() else {
@@ -320,7 +318,7 @@ fn test_records_are_read_only_where_they_were_measured() {
         let mut records = TuningRecordSet::new(Some(environment));
         records.insert(
             "unused".to_owned(),
-            held_record(&TunedChoice::Way(TunedWay::Generated)),
+            untimed_record(&TunedChoice::Way(TunedWay::Generated)),
         );
         records
     };
@@ -377,7 +375,6 @@ fn test_records_are_read_only_where_they_were_measured() {
     }
 }
 
-// A cache write stays in place in its small graph, so no cache copy is timed, and each candidate is judged on what it wrote.
 #[test]
 fn test_a_small_graph_keeps_a_cache_write_in_place_and_compares_it() {
     let Some(_lock) = maybe_lock_device() else {
@@ -430,7 +427,7 @@ fn test_a_small_graph_keeps_a_cache_write_in_place_and_compares_it() {
         .find(|&id| ir.required_operation_for_value(id).unwrap().opcode() == Some(Operation::Relu))
         .unwrap();
     let evaluated = evaluate(&ir, &order, &named(&inputs(cache)), DEVICE).unwrap();
-    let mut small = subgraph(
+    let mut timed = subgraph(
         &ir,
         &evaluated,
         &[write, relu],
@@ -439,7 +436,7 @@ fn test_a_small_graph_keeps_a_cache_write_in_place_and_compares_it() {
         DEVICE,
     )
     .unwrap();
-    assert_eq!(small.written.len(), 1);
+    assert_eq!(timed.written.len(), 1);
     let options = GraphTuneOptions::default();
     let environment = TuningEnvironment::current(DEVICE, Measurement::GraphReplay).unwrap();
     let candidate = Candidate {
@@ -447,14 +444,14 @@ fn test_a_small_graph_keeps_a_cache_write_in_place_and_compares_it() {
     };
     let records = forced_records(&candidate, &environment);
     assert!(
-        measure(&small, &records, DEVICE, &options, None)
+        measure(&timed, &records, DEVICE, &options, None)
             .unwrap()
             .agrees
     );
     // The output, then the cache, which holds the write and starts again from where it began.
-    assert_eq!(small.expected.len(), 2);
-    let (name, before) = small.written[0].clone();
-    let written = small.inputs[&name]
+    assert_eq!(timed.expected.len(), 2);
+    let (name, before) = timed.written[0].clone();
+    let written = timed.inputs[&name]
         .cast(DataType::F64)
         .unwrap()
         .to_vec::<f64>()
@@ -462,24 +459,23 @@ fn test_a_small_graph_keeps_a_cache_write_in_place_and_compares_it() {
     assert_eq!(written.len(), 3 * 4 * 2 * 16);
     let original = before.cast(DataType::F64).unwrap().to_vec::<f64>().unwrap();
     assert_ne!(written, original);
-    small.inputs[&name]
+    timed.inputs[&name]
         .assign(&before.add_scalar(1.0).unwrap())
         .unwrap();
     assert!(
-        measure(&small, &records, DEVICE, &options, None)
+        measure(&timed, &records, DEVICE, &options, None)
             .unwrap()
             .agrees
     );
     // A candidate that left the cache otherwise would not agree.
-    small.expected[1] = small.expected[1].shifted(1.0).unwrap();
+    timed.expected[1] = timed.expected[1].shifted(1.0).unwrap();
     assert!(
-        !measure(&small, &records, DEVICE, &options, None)
+        !measure(&timed, &records, DEVICE, &options, None)
             .unwrap()
             .agrees
     );
 }
 
-// More elements than one comparison reads at a time, so a difference in the last has to be reached.
 #[test]
 fn test_agreement_reads_every_chunk_of_a_tensor() {
     const COUNT: usize = 600_000;
@@ -532,8 +528,7 @@ fn every_write(ir: &IrGraph, order: &[ValueId]) -> InPlaceWritePlan {
     .unwrap()
 }
 
-// A small graph of one relu, as a stand-in for any choice point.
-fn relu_small() -> Option<SmallGraph> {
+fn relu_graph() -> Option<TimedGraph> {
     let input = skip_if_stub(Ok(tensor(&[2, 8], DataType::F32, 40)))?;
     let inputs = [("x", input)];
     let (graph, _) = Graph::capture(inputs.clone(), |inputs| Ok(vec![inputs[0].relu()?])).unwrap();
@@ -604,7 +599,6 @@ fn test_a_tuned_plan_holds_as_a_whole_and_explains_itself() {
     }
 }
 
-// What the evaluated graph says wins over every plan: a whole plan judged wrong keeps nothing.
 #[test]
 fn test_a_plan_the_whole_graph_disagrees_with_loses_its_records() {
     let Some(_lock) = maybe_lock_device() else {
@@ -686,7 +680,6 @@ fn library_options() -> GraphTuneOptions {
     }
 }
 
-// What `provider` lists for `operation` reaches the plan and a program, and what it refuses falls back and is counted.
 fn check_library_choices(
     graph: &Graph,
     inputs: &HashMap<String, Tensor>,
@@ -717,10 +710,10 @@ fn check_library_choices(
         let mut records = TuningRecordSet::new(Some(environment));
         records.insert(
             way_key(&ir, id).unwrap(),
-            held_record(&TunedChoice::Way(TunedWay::Library(provider))),
+            untimed_record(&TunedChoice::Way(TunedWay::Library(provider))),
         );
         if let Some(choice) = choice {
-            records.insert(library_key(&ir, id).unwrap(), held_record(&choice));
+            records.insert(library_key(&ir, id).unwrap(), untimed_record(&choice));
         }
         records
     };
@@ -916,19 +909,18 @@ fn test_library_configurations_are_choices_and_a_refused_one_falls_back() {
     }
 }
 
-// One set of inputs can hide a kernel's error, so every candidate is also judged on a second set, of other signs and magnitudes, and a value wrong only there is a disagreement.
 #[test]
 fn test_a_candidate_is_judged_on_a_second_set_of_inputs() {
     let Some(_lock) = maybe_lock_device() else {
         return;
     };
-    let Some(mut small) = relu_small() else {
+    let Some(mut timed) = relu_graph() else {
         return;
     };
-    let second = small.second.as_ref().unwrap();
+    let second = timed.second.as_ref().unwrap();
     assert_eq!(second.reference, SecondReference::Host);
     let name = second.values[0].0.clone();
-    let first = small.inputs[&name].to_vec::<f32>().unwrap();
+    let first = timed.inputs[&name].to_vec::<f32>().unwrap();
     let other = second.values[0].1.to_vec::<f32>().unwrap();
     assert!(
         first
@@ -944,18 +936,17 @@ fn test_a_candidate_is_judged_on_a_second_set_of_inputs() {
         &environment,
     );
     let options = options(LoweringPolicy::default());
-    let measured = measure(&small, &records, DEVICE, &options, None).unwrap();
+    let measured = measure(&timed, &records, DEVICE, &options, None).unwrap();
     assert!(measured.agrees);
     // The first inputs are back in place, so what is timed reads them.
-    assert_eq!(small.inputs[&name].to_vec::<f32>().unwrap(), first);
+    assert_eq!(timed.inputs[&name].to_vec::<f32>().unwrap(), first);
     // A value wrong only on the second inputs, which the first alone would never show.
-    let second = small.second.as_mut().unwrap();
+    let second = timed.second.as_mut().unwrap();
     second.expected[0] = second.expected[0].shifted(1000.0).unwrap();
-    let measured = measure(&small, &records, DEVICE, &options, None).unwrap();
+    let measured = measure(&timed, &records, DEVICE, &options, None).unwrap();
     assert!(!measured.agrees);
 }
 
-// A record keys a matmul by the elements its operands address, so a view whose axis of extent one has another stride reads the same record.
 #[test]
 fn test_a_record_holds_whatever_stride_an_axis_of_extent_one_has() {
     let Some(_lock) = maybe_lock_device() else {

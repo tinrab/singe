@@ -26,7 +26,7 @@ pub struct CudaCompiledGraphStats {
     /// Bytes allocated for cuDNN backend graph workspaces owned for the compiled graph lifetime.
     cudnn_workspace_bytes: usize,
     /// Bytes allocated for cuBLASLt graph workspaces owned for the compiled graph lifetime.
-    cublaslt_workspace_bytes: usize,
+    cublas_workspace_bytes: usize,
     /// Bytes allocated for cuTENSOR graph workspaces owned for the compiled graph lifetime.
     cutensor_workspace_bytes: usize,
     /// Number of graph work buffers reused by the memory planner.
@@ -220,10 +220,10 @@ impl CudaCompiledGraphStats {
         self.cudnn_workspace_bytes
     }
 
-    /// Returns bytes allocated for cuBLASLt graph workspaces.
+    /// Returns bytes allocated for cuBLAS and cuBLASLt graph workspaces.
     #[must_use]
-    pub fn cublaslt_workspace_bytes(&self) -> usize {
-        self.cublaslt_workspace_bytes
+    pub fn cublas_workspace_bytes(&self) -> usize {
+        self.cublas_workspace_bytes
     }
 
     /// Returns bytes allocated for cuTENSOR graph workspaces.
@@ -236,7 +236,7 @@ impl CudaCompiledGraphStats {
     #[must_use]
     pub fn library_workspace_bytes(&self) -> usize {
         self.cudnn_workspace_bytes
-            .saturating_add(self.cublaslt_workspace_bytes)
+            .saturating_add(self.cublas_workspace_bytes)
             .saturating_add(self.cutensor_workspace_bytes)
     }
 }

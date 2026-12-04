@@ -1,11 +1,13 @@
 use std::collections::{HashMap, HashSet};
 
+#[cfg(feature = "onnx")]
+use crate::graph::interpreter::execute_values;
 use crate::{
     error::{Error, Result},
     graph::{
         CompiledGraph, Graph, GraphSignature,
         generators::with_generator_states,
-        interpreter::{execute_ir, execute_values, value_releases},
+        interpreter::{execute_ir, value_releases},
         ir::{CountedOutput, OperationId, ValueId},
         symbolic::SymbolicShapeEnv,
     },

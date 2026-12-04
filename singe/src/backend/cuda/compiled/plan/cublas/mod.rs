@@ -7,7 +7,7 @@ mod tuning;
 
 pub use self::{
     graph::{
-        CublasLtMatmulGraph, build_cublas_matmul_graph, build_cublaslt_matmul_activation_graph,
+        CublasMatmulGraph, build_cublas_matmul_graph, build_cublaslt_matmul_activation_graph,
         build_cublaslt_matmul_add_graph, build_cublaslt_matmul_graph,
         build_cublaslt_matmul_residual_graph, list_cublaslt_matmul_configs,
     },

@@ -12,7 +12,7 @@ use crate::{
                 CublasLtMatmulTuningOptions, CublasLtMatmulTuningResult,
                 autotune::cached_cublaslt_matmul_tuning_candidates,
                 best_cublaslt_matmul_tuning_result, cublaslt_average_elapsed_ms,
-                validation::{cublaslt_workspace, validate_cublaslt_matmul_tensors},
+                validation::{cublas_workspace, validate_cublaslt_matmul_tensors},
             },
         },
         graph_value::CudaGraphValue,
@@ -79,7 +79,7 @@ pub fn tuning_cublaslt_matmul_algorithm(
     let a_layout = CublasLtMatrixLayout::create(a, "left-hand input")?;
     let b_layout = CublasLtMatrixLayout::create(b, "right-hand input")?;
     validate_cublaslt_matmul_problem_dimensions(&a_layout, &b_layout)?;
-    let mut workspace = cublaslt_workspace(runtime.context(), entry.workspace_bytes())?;
+    let mut workspace = cublas_workspace(runtime.context(), entry.workspace_bytes())?;
 
     // Keep workspace outside the draining scope so errors and unwinding cannot release it while a tuning kernel is still using it.
     stream.scope(|| {

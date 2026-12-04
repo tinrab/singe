@@ -41,9 +41,10 @@ pub fn launch_cublas_matmul(
     a: &CudaGraphValue,
     b: &CudaGraphValue,
     output: &CudaGraphValue,
+    workspace: Option<&mut DeviceMemory<MaybeUninit<u8>>>,
 ) -> Result<()> {
     let gemm = validate_cublas_matmul_launch(a, b, output)?;
-    with_cublas_stream(runtime, a.device(), |cublas| {
+    with_cublas_stream(runtime, a.device(), workspace, |cublas| {
         gemm.launch(cublas, a, b, output.region()?)
     })
 }

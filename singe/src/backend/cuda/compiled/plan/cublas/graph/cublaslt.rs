@@ -11,10 +11,13 @@ use crate::{
                 configured_cublaslt_matmul_algorithm, cublaslt_matmul_algorithm,
                 cublaslt_matmul_configs, validate_cublaslt_bias,
             },
-            graph::{CublasLtMatmulGraph, validation::validate_cublaslt_matmul_input},
+            graph::{
+                COMPILED_WORKSPACE_BYTES, CublasMatmulGraph,
+                validation::validate_cublaslt_matmul_input,
+            },
             launch::{CublasLtMatmulLaunch, launch_cublaslt_matmul},
             layout::CublasLtMatrixLayout,
-            tuning::cublaslt_workspace,
+            tuning::cublas_workspace,
         },
         gemm::{cublaslt_takes_bias, cublaslt_takes_strides},
         graph_binding::{
@@ -26,9 +29,6 @@ use crate::{
     error::{Error, Result},
     graph::ir::{Graph, ValueId},
 };
-
-// The most workspace one compiled cuBLASLt matmul takes, which its graph keeps: enough for a split reduction, and small beside the weights.
-pub const COMPILED_WORKSPACE_BYTES: usize = 1 << 20;
 
 /// Captures cuBLASLt matrix multiplication into a child CUDA graph.
 /// The compiled graph retains input, output, and any workspace allocations through replay.
@@ -44,7 +44,7 @@ pub fn build_cublaslt_matmul_graph(
     output: &CudaGraphValue,
     cache: &HashMap<ValueId, CudaGraphValue, RandomState>,
     config: Option<&CublasLtMatmulAlgorithmFingerprint>,
-) -> Result<CublasLtMatmulGraph> {
+) -> Result<CublasMatmulGraph> {
     build_matmul_graph(runtime, ir, id, inputs, None, output, cache, config)
 }
 
@@ -90,7 +90,7 @@ pub fn build_cublaslt_matmul_residual_graph(
     addend: ValueId,
     output: &CudaGraphValue,
     cache: &HashMap<ValueId, CudaGraphValue, RandomState>,
-) -> Result<CublasLtMatmulGraph> {
+) -> Result<CublasMatmulGraph> {
     let addend = cache
         .get(&addend)
         .ok_or_else(|| Error::missing_input("build cublaslt matmul residual graph"))?;
@@ -138,7 +138,7 @@ fn build_matmul_graph(
     output: &CudaGraphValue,
     cache: &HashMap<ValueId, CudaGraphValue, RandomState>,
     config: Option<&CublasLtMatmulAlgorithmFingerprint>,
-) -> Result<CublasLtMatmulGraph> {
+) -> Result<CublasMatmulGraph> {
     validate_graph_matmul(ir, id, inputs)?;
 
     let a = cache
@@ -200,13 +200,13 @@ pub fn capture_matmul(
     output_value: ValueId,
     algorithm: &CublasLtMatmulAlgorithmEntry,
     launch: impl FnOnce(Option<&mut DeviceMemory<MaybeUninit<u8>>>) -> Result<()>,
-) -> Result<CublasLtMatmulGraph> {
-    let mut workspace = cublaslt_workspace(runtime.context(), algorithm.workspace_bytes())?;
+) -> Result<CublasMatmulGraph> {
+    let mut workspace = cublas_workspace(runtime.context(), algorithm.workspace_bytes())?;
     let stream = CudaStream::create(ir.required_value(output_value)?.device())?;
     let (graph, ()) = stream.capture(StreamCaptureMode::ThreadLocal, || {
         launch(workspace.as_mut())
     })?;
-    Ok(CublasLtMatmulGraph::new(graph.into_native(), workspace))
+    Ok(CublasMatmulGraph::new(graph.into_native(), workspace))
 }
 
 /// Captures cuBLASLt matrix multiplication with a bias epilogue into a child CUDA graph.
@@ -224,7 +224,7 @@ pub fn build_cublaslt_matmul_add_graph(
     bias: ValueId,
     output: &CudaGraphValue,
     cache: &HashMap<ValueId, CudaGraphValue, RandomState>,
-) -> Result<CublasLtMatmulGraph> {
+) -> Result<CublasMatmulGraph> {
     validate_graph_matmul(ir, id, inputs)?;
     validate_graph_matmul_add(ir, id, add, bias)?;
 

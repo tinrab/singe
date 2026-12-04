@@ -542,6 +542,7 @@ fn weight_value(
 }
 
 /// The fewest blocks a default tensor-core tile gives the GPU: smaller tiles read the weight more often, so they are worth it only below about one block per multiprocessor.
+/// No reference gives this count; it was measured on one GPU.
 const MMA_BLOCKS: PerMultiprocessor = PerMultiprocessor::new(8, 5);
 
 /// The most shared memory the default tensor-core tile of a matmul takes; larger tiles leave fewer blocks on each multiprocessor, so only tuning chooses them.
@@ -551,6 +552,7 @@ const MMA_DEFAULT_SHARED_BYTES: u64 = STATIC_SHARED_BYTES;
 pub const DEQUANTIZED_MMA_ROWS: u64 = 9;
 
 /// The most blocks a tensor-core product of a dequantized weight splits its contraction to reach: a few blocks leave each multiprocessor waiting on one fill at a time, and splits give it several, at the cost of adding their sums.
+/// No reference gives this count; it was measured on one GPU.
 const MMA_SPLIT_BLOCKS: PerMultiprocessor = PerMultiprocessor::new(32, 5);
 
 /// Returns the default schedule of a matmul: tensor cores for products of half-precision factors that fill their tiles, and otherwise, for contractions of at least 256 points, a warp per output with the widest vectors and parallel tiles that share the weight across rows and the inputs across columns, which the decoder benchmark's linears ran fastest under, and otherwise the row default.

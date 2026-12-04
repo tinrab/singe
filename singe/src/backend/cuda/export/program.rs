@@ -470,8 +470,6 @@ pub struct CudaProgram {
     pub record_coverage: RecordCoverage,
     // Whether each tensor in `state` has functions that read and replace it.
     pub state_functions: bool,
-    // Whether its kernels overlap the kernels they follow, which they make safe themselves.
-    pub dependent_launch: bool,
     // Whether what its records force on its libraries is read from a table given at creation rather than written as literals, so a tuning candidate needs no build of its own.
     pub library_table: bool,
     // What the program's libraries may do to its numbers, as the policy stood at export.

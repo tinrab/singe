@@ -80,17 +80,17 @@ impl CudaCompiledGraphStats {
         Ok(())
     }
 
-    /// Adds `byte_size` to the accumulated cuBLASLt workspace byte count.
+    /// Adds `byte_size` to the accumulated cuBLAS and cuBLASLt workspace byte count.
     ///
     /// # Errors
     ///
     /// Returns an error if the accumulated workspace byte count overflows.
     /// The previous count remains unchanged on error.
-    pub fn add_cublaslt_workspace_bytes(&mut self, byte_size: usize) -> Result<()> {
-        self.cublaslt_workspace_bytes = checked_add(
-            self.cublaslt_workspace_bytes,
+    pub fn add_cublas_workspace_bytes(&mut self, byte_size: usize) -> Result<()> {
+        self.cublas_workspace_bytes = checked_add(
+            self.cublas_workspace_bytes,
             byte_size,
-            "cuda graph cuBLASLt workspace bytes",
+            "cuda graph cuBLAS workspace bytes",
         )?;
         Ok(())
     }

@@ -1,25 +1,18 @@
-use std::{collections::HashMap, time::Duration};
+use std::collections::HashMap;
 
 use crate::{
     backend::{
         cuda::{
             self,
-            codegen::PlanningContext,
             compiled::{
                 executable::CudaCompiledGraph,
                 plan::{
                     fusion::{FusionPlan, GroupKind},
-                    group::module_parameters,
                     lowering::{LoweringPolicy, ModuleKernel},
                 },
             },
-            export::CudaExport,
-            kernel_plan::{KernelParameters, KernelPlanner},
             runtime::runtime_for_device,
-            tuning::{
-                GraphTuneOptions, Measurement, TunedChoice, TunedRecord, TunedWay, TuningRecordSet,
-                group_key, tune_graph,
-            },
+            tuning::{TunedChoice, TunedRecord, TunedWay, TuningRecordSet, group_key},
         },
         registry::{LayerNormalizationAttributes, Operation, OperationAttributes},
     },
@@ -31,7 +24,7 @@ use crate::{
     index::TensorIndex,
     shape::Shape,
     tensor::Tensor,
-    testing::{CompiledProgram, maybe_lock_device, program_target, skip_if_stub},
+    testing::{maybe_lock_device, skip_if_stub},
 };
 
 const DEVICE: Device = Device::Cuda(0);
@@ -525,139 +518,5 @@ fn test_modules_take_query_and_key_norms() {
             tolerance(data_type),
             &format!("{data_type:?}"),
         );
-    }
-}
-
-#[test]
-fn test_every_module_parameter_computes_what_the_default_does() {
-    let Some(_lock) = ready() else {
-        return;
-    };
-    let shape = StepShape {
-        tokens: 5,
-        query_heads: 4,
-        cache_heads: 2,
-        head_dim: 64,
-        pages: 3,
-        slots: 8,
-    };
-    let inputs = step_inputs(shape, DataType::Bf16);
-    let (graph, eager) = Graph::capture(inputs.clone(), step).unwrap();
-    let default = compile(&graph, LoweringPolicy::generated_kernels(), None);
-    let plan = plan_of(&default);
-    let group = plan
-        .groups()
-        .iter()
-        .find(|group| matches!(group.kind, GroupKind::Module(_)))
-        .unwrap();
-    let GroupKind::Module(kind) = &group.kind else {
-        unreachable!();
-    };
-    let target = runtime_for_device(DEVICE).unwrap().architecture();
-    let planner = KernelPlanner::new(PlanningContext {
-        target: Some(target),
-        ..PlanningContext::default()
-    });
-    let (key, candidates) = module_parameters(&planner, default.ir(), kind).unwrap();
-    assert!(candidates.len() > 3);
-    for parameters in candidates {
-        let KernelParameters::RotaryCache(_) = parameters else {
-            panic!("{parameters:?}");
-        };
-        let mut records = TuningRecordSet::new(None);
-        records.insert(
-            key.clone(),
-            TunedRecord {
-                choice: TunedChoice::Parameters(parameters),
-                default_ns: None,
-                best_ns: 0,
-                bytes: 0,
-            },
-        );
-        let mut compiled = compile(&graph, LoweringPolicy::generated_kernels(), Some(records));
-        let outputs = compiled.run(&named(&inputs)).unwrap();
-        assert_all_close(
-            &values(&outputs),
-            &values(&eager),
-            tolerance(DataType::Bf16),
-            &format!("{parameters:?}"),
-        );
-    }
-}
-
-#[test]
-fn test_a_tuned_module_compiles_and_exports_from_its_records() {
-    let Some(_lock) = ready() else {
-        return;
-    };
-    let Some(architecture) = program_target(DEVICE) else {
-        return;
-    };
-    let shape = StepShape {
-        tokens: 5,
-        query_heads: 4,
-        cache_heads: 2,
-        head_dim: 16,
-        pages: 3,
-        slots: 8,
-    };
-    let inputs = step_inputs(shape, DataType::F32);
-    let (graph, eager) = Graph::capture(inputs.clone(), step).unwrap();
-    let records = tune_graph(
-        &graph,
-        &named(&inputs),
-        DEVICE,
-        &GraphTuneOptions {
-            policy: LoweringPolicy::generated_kernels(),
-            choice_budget: Duration::from_millis(500),
-            runs: 2,
-            schedules: false,
-            plan_speed: false,
-            ..GraphTuneOptions::default()
-        },
-    )
-    .unwrap();
-    let mut compiled = compile(
-        &graph,
-        LoweringPolicy::generated_kernels(),
-        Some(records.clone()),
-    );
-    let outputs = compiled.run(&named(&inputs)).unwrap();
-    assert_all_close(&values(&outputs), &values(&eager), 1e-5, "compiled");
-
-    let export = CudaExport::new(architecture).without_libraries();
-    // A record may choose to run the module's nodes separately, so only the untuned program must hold its kernel.
-    for (export, tuned) in [
-        (export.clone(), false),
-        // Records hold only for the way they were measured, so the program reads these replay records as its own, which only a test does.
-        (
-            export.with_tuning_records(records.measured_as(Measurement::Program)),
-            true,
-        ),
-    ] {
-        let program = export.export(&graph).unwrap();
-        assert!(
-            tuned
-                || program
-                    .steps
-                    .iter()
-                    .any(|step| format!("{step:?}").contains("rotary_cache_write")),
-            "the program has no module kernel",
-        );
-        let binary = CompiledProgram::create(&program, "rotary_cache").unwrap();
-        let operands = program
-            .inputs
-            .iter()
-            .map(|input| {
-                inputs
-                    .iter()
-                    .find(|(name, _)| *name == input.name)
-                    .unwrap()
-                    .1
-                    .clone()
-            })
-            .collect::<Vec<_>>();
-        let outputs = binary.instance(DEVICE).unwrap().run(&operands, 2).unwrap();
-        assert_all_close(&values(&outputs), &values(&eager), 1e-5, "program");
     }
 }

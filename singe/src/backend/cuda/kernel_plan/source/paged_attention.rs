@@ -10,10 +10,10 @@ use crate::{
             codegen::CompileRequirements,
             kernel_plan::source::{
                 KernelInput, KernelPlan, KernelPlanner,
-                attention::PAD,
+                attention::{PAD, SplitCombiner, combine_splits},
                 paged_general::{GeneralPaged, ScoreTerm, general_paged},
                 paging::{PagedSequence, leading_dimension, paged_indices, report_index_error},
-                parameters::{AttentionParameters, has_tcgen05, parameter_key},
+                parameters::{AttentionParameters, has_tcgen05},
                 rotary_cache::RotationNorm,
                 tcgen05_attention::{EngineAttention, engine_attention},
                 tensor_core::{
@@ -23,6 +23,7 @@ use crate::{
                 },
                 writer::{KernelWriter, value_type},
             },
+            tuning::parameter_key,
         },
         kernel_lowering::element_type,
         registry::{Operation, ScaledDotProductAttentionAttributes},
@@ -338,6 +339,16 @@ impl KernelPlanner {
         };
         let row = dim + PAD;
         let (steps, fragments) = (dim / 16, dim / 8);
+        let page_table = to_usize(
+            leading_dimension(pages, "cuda paged attention page table dimensions")?,
+            "cuda paged attention page table",
+        )?;
+        let splits = self.key_splits(
+            blocks,
+            parameters.shared_bytes(row),
+            (page_table * page_size).div_ceil(key_tile),
+        );
+        let rows_total = tokens * heads;
         let threads = u32::try_from(warps * 32)
             .map_err(|_| Error::invalid_argument("cuda attention threads"))?;
 
@@ -354,12 +365,11 @@ impl KernelPlanner {
             lp,
         } = paged_inputs(&mut writer, inputs)?;
         let os = writer.output(data_type, "output")?;
-        // A fused kernel's module is what nothing reads the log-sum-exp of, so it goes to scratch.
-        let ls = if rotation.is_some() {
-            writer.scratch(DataType::F32, tokens * heads, "lse")?
-        } else {
-            writer.output(DataType::F32, "lse")?
-        };
+        // Nothing reads the fused rotary kernel's log-sum-exp, so it has none.
+        let ls = rotation
+            .is_none()
+            .then(|| writer.output(DataType::F32, "lse"))
+            .transpose()?;
         let rotation_operands = rotation
             .map(|rotation| {
                 Ok::<_, Error>((
@@ -374,8 +384,16 @@ impl KernelPlanner {
                 ))
             })
             .transpose()?;
+        let scratch = if splits > 1 {
+            Some((
+                writer.scratch(DataType::F32, splits * rows_total * dim, "partials")?,
+                writer.scratch(DataType::F32, splits * rows_total * 2, "statistics")?,
+            ))
+        } else {
+            None
+        };
         writer.status();
-        let mut launch = writer.blocks(blocks, threads);
+        let mut launch = writer.blocks(blocks * splits, threads);
         launch.shared_bytes = tile_launch_bytes(parameters, row)?;
         let report = report_index_error();
         let page_total = cache_pages(inputs)?;
@@ -423,19 +441,86 @@ __syncthreads();",
                 row_chunks = dim / 8,
             ),
         };
+        let lse_store = ls.as_ref().map_or_else(String::new, |ls| {
+            format!(
+                "
+#pragma unroll
+for (int h = 0; h < 2; ++h) {{
+    if (rows[h] >= packed || warp_lane % 4 != 0) continue;
+    {ls}[output_rows[h]] = total[h] > 0.0f ? largest[h] + log2f(total[h]) : -__uint_as_float(0x7f800000U);
+}}"
+            )
+        });
+        // Unsplit, the block normalizes and stores its rows; split, it leaves each row's unnormalized output, maximum, and sum for the combining kernel.
+        let finish = match &scratch {
+            None => format!(
+                "// A row that sees no key stays zero, and has a log-sum-exp of negative infinity.
+#pragma unroll
+for (int j = 0; j < {fragments}; ++j)
+#pragma unroll
+    for (int h = 0; h < 2; ++h) {{
+        if (rows[h] >= packed) continue;
+        const float inverse = total[h] > 0.0f ? 1.0f / total[h] : 0.0f;
+        const unsigned int column = j * 8 + (warp_lane % 4) * 2;
+        *reinterpret_cast<unsigned int*>({os} + output_rows[h] * {dim}ULL + column) = singe_pack(accumulated[j][h * 2] * inverse, accumulated[j][h * 2 + 1] * inverse);
+    }}{lse_store}"
+            ),
+            Some((partials, statistics)) => format!(
+                "#pragma unroll
+for (int j = 0; j < {fragments}; ++j)
+#pragma unroll
+    for (int h = 0; h < 2; ++h) {{
+        if (rows[h] >= packed) continue;
+        float* partial = {partials} + ({rows_total}ULL * split + output_rows[h]) * {dim}ULL + j * 8 + (warp_lane % 4) * 2;
+        partial[0] = accumulated[j][h * 2];
+        partial[1] = accumulated[j][h * 2 + 1];
+    }}
+if (warp_lane % 4 == 0)
+#pragma unroll
+    for (int h = 0; h < 2; ++h) {{
+        if (rows[h] >= packed) continue;
+        {statistics}[({rows_total}ULL * split + output_rows[h]) * 2ULL] = largest[h];
+        {statistics}[({rows_total}ULL * split + output_rows[h]) * 2ULL + 1ULL] = total[h];
+    }}"
+            ),
+        };
+        // The splits cover the longest sequence the cache holds, so in a shorter one the last find no keys; such a split writes only its rows' statistics, which the combining kernel skips.
+        let idle = match &scratch {
+            None => String::new(),
+            Some((_, statistics)) => format!(
+                "if (max(split * chunk, {first_key}) >= key_end) {{
+    for (unsigned int r = lane; r < {query_rows}U && first_row + r < packed; r += blockDim.x) {{
+        const unsigned int row = first_row + r;
+        const unsigned long long output_row = (static_cast<unsigned long long>(query_start) + row / {groups}U) * {heads}ULL + kv_head * {groups}U + row % {groups}U;
+        {statistics}[({rows_total}ULL * split + output_row) * 2ULL] = -__uint_as_float(0x7f800000U);
+        {statistics}[({rows_total}ULL * split + output_row) * 2ULL + 1ULL] = 0.0f;
+    }}
+    return;
+}}"
+            ),
+        };
         writer.lines(&format!(
             "
 {tiles_declared}
 const unsigned int warp = lane / 32;
 const unsigned int warp_lane = lane % 32;
-const unsigned int sequence = blockIdx.x / ({kv_heads}U * {tiles}U);
-const unsigned int kv_head = (blockIdx.x / {tiles}U) % {kv_heads}U;
-const unsigned int first_row = (blockIdx.x % {tiles}U) * {query_rows}U;
+// Blocks of one split of the keys are consecutive.
+const unsigned int split = blockIdx.x / {blocks}U;
+const unsigned int block = blockIdx.x % {blocks}U;
+const unsigned int sequence = block / ({kv_heads}U * {tiles}U);
+const unsigned int kv_head = (block / {tiles}U) % {kv_heads}U;
+const unsigned int first_row = (block % {tiles}U) * {query_rows}U;
 if (sequence >= {sequences}U) return;
 // The sequence's queries, `{groups}` rows each, and its keys, all of its pages full but the last.
 {sequence_values}
 // The queries are the sequence's last tokens, so query `q` sits at key position `keys - queries + q`.
 const long long delta = static_cast<long long>(keys) - static_cast<long long>(queries);
+// A causal block's last key is its last query's.
+{first_position}const long long last_position = delta + (min(first_row + {query_rows}U, packed) - 1U) / {groups}U;
+// A split takes `chunk` keys from its first, whole key tiles that together cover the sequence's keys.
+const unsigned int chunk = (keys + {split_keys}U - 1U) / {split_keys}U * {key_tile}U;
+const unsigned int key_end = min({causal} ? (last_position < 0LL ? 0U : min(keys, static_cast<unsigned int>(last_position + 1LL))) : keys, (split + 1U) * chunk);
+{idle}
 {query_stage}
 {query_fragments}
 // Each lane holds two rows of the warp's 16, `group` and `group + 8`.
@@ -444,34 +529,19 @@ const unsigned int row_low = first_row + warp * 16 + group;
 const unsigned int rows[2] = {{row_low, row_low + 8}};
 const long long positions[2] = {{delta + row_low / {groups}U, delta + (row_low + 8) / {groups}U}};
 {accumulators}
-// A causal block's last key is its last query's.
-{first_position}const long long last_position = delta + (min(first_row + {query_rows}U, packed) - 1U) / {groups}U;
-const unsigned int key_end = {causal} ? (last_position < 0LL ? 0U : min(keys, static_cast<unsigned int>(last_position + 1LL))) : keys;
 {key_loop}
 {COMBINE_ROW_TOTALS}
-// A row that sees no key stays zero.
+// Each lane's two rows, as indices of the output's rows.
+unsigned long long output_rows[2];
 #pragma unroll
-for (int j = 0; j < {fragments}; ++j)
-#pragma unroll
-    for (int h = 0; h < 2; ++h) {{
-        if (rows[h] >= packed) continue;
-        const float inverse = total[h] > 0.0f ? 1.0f / total[h] : 0.0f;
-        const unsigned int column = j * 8 + (warp_lane % 4) * 2;
-        const unsigned long long offset = ((static_cast<unsigned long long>(query_start) + rows[h] / {groups}U) * {heads}ULL + kv_head * {groups}U + rows[h] % {groups}U) * {dim}ULL + column;
-        *reinterpret_cast<unsigned int*>({os} + offset) = singe_pack(accumulated[j][h * 2] * inverse, accumulated[j][h * 2 + 1] * inverse);
-    }}
-// A row that sees no key has a log-sum-exp of negative infinity.
-#pragma unroll
-for (int h = 0; h < 2; ++h) {{
-    if (rows[h] >= packed || warp_lane % 4 != 0) continue;
-    const unsigned long long row = (static_cast<unsigned long long>(query_start) + rows[h] / {groups}U) * {heads}ULL + kv_head * {groups}U + rows[h] % {groups}U;
-    {ls}[row] = total[h] > 0.0f ? largest[h] + log2f(total[h]) : -__uint_as_float(0x7f800000U);
-}}",
+for (int h = 0; h < 2; ++h) output_rows[h] = (static_cast<unsigned long long>(query_start) + rows[h] / {groups}U) * {heads}ULL + kv_head * {groups}U + rows[h] % {groups}U;
+{finish}",
             query_fragments = load_query_fragments(steps),
             accumulators = row_accumulators(fragments),
             tiles_declared = shared_tiles(parameters, row),
+            split_keys = splits * key_tile,
             key_loop = key_tile_loop(
-                &first_key,
+                &format!("max(split * chunk, {first_key})"),
                 (key_tile, stages),
                 &|first| format!(
                     "    singe_load_page_tile(key_tile, {ks}, {pg}, page_start, {first}, keys, kv_head, status);
@@ -489,29 +559,39 @@ for (int h = 0; h < 2; ++h) {{
             ),
         ));
         let output = ValueSpec::new(data_type, query.layout.shape().clone());
-        if rotation.is_some() {
-            return Ok(writer.finish(
-                "rotary_paged_attention",
-                launch,
-                vec![output],
-                inputs,
-                &[Operation::PagedAttention],
-            ));
-        }
-
-        Ok(writer.finish(
-            "paged_attention",
-            launch,
-            vec![
-                output,
-                ValueSpec::new(
+        let (label, lse) = if rotation.is_some() {
+            ("rotary_paged_attention", None)
+        } else {
+            (
+                "paged_attention",
+                Some(ValueSpec::new(
                     DataType::F32,
                     Shape::create([problem.tokens, problem.heads])?,
-                ),
-            ],
+                )),
+            )
+        };
+        let mut outputs = vec![output.clone()];
+        outputs.extend(lse.clone());
+        let attend = writer.finish(label, launch, outputs, inputs, &[Operation::PagedAttention]);
+        if splits == 1 {
+            return Ok(attend);
+        }
+        combine_splits(
+            attend,
+            &SplitCombiner {
+                label: "paged_attention_combine",
+                operation: Operation::PagedAttention,
+                data_type,
+                splits,
+                rows_total,
+                dim,
+                masked: false,
+                sink: None,
+                output,
+                lse,
+            },
             inputs,
-            &[Operation::PagedAttention],
-        ))
+        )
     }
 }
 

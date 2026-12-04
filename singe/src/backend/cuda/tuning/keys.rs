@@ -4,16 +4,18 @@ use sha2::{Digest, Sha256};
 use singe_codegen::{abi::Bindings, ir::Kernel};
 
 use crate::{
+    backend::cuda::{compiled::build::lower::results::projected_node, kernel_plan::KernelInput},
+    data_type::DataType,
     error::Result,
     graph::{
         NumericalPolicy,
         ir::{Graph, ValueId},
     },
+    layout::Layout,
 };
 
-// What tells a model's steps apart in the records of choices for a whole graph: its run-time inputs' names, types and sizes, which differ between a prompt step and a decoding step, and between sizes of one step.
-// Passes keep run-time inputs as they are, so a logical graph and what it compiles to give the same step.
 fn step_key(graph: &Graph) -> String {
+    // Passes keep run-time inputs as they are, so a logical graph and what it compiles to give the same step, and a prompt step differs from a decoding step by its inputs' sizes.
     let mut inputs = graph
         .values()
         .iter()
@@ -33,90 +35,59 @@ fn step_key(graph: &Graph) -> String {
     inputs.join(";")
 }
 
-// The record that says how a whole program launches its kernels.
-#[must_use]
-pub fn dependent_launch_key(graph: &Graph) -> String {
-    format!("dependent_launch|{}", step_key(graph))
-}
-
-// The record that says whether a whole graph's attention runs with its query's rotation.
 #[must_use]
 pub fn fused_attention_key(graph: &Graph) -> String {
     format!("fused_attention|{}", step_key(graph))
 }
 
-// A value's type and the elements its layout addresses, since a kernel's choices depend on both, and a stride that addresses nothing does not.
-fn value_key(ir: &Graph, value: ValueId, key: &mut String) -> Result<()> {
-    let layout = ir.required_value_layout(value)?;
+fn layout_key(data_type: DataType, layout: &Layout, key: &mut String) {
+    // A kernel's choices depend on the elements a layout addresses, and not on a stride that addresses nothing.
     let _ = write!(
         key,
-        "{:?}{:?}{:?}+{}",
-        ir.required_value_data_type(value)?,
+        " {data_type:?}{:?}{:?}+{}",
         layout.dimensions(),
         layout.addressing_strides(),
         layout.addressing_offset() % 8,
     );
+}
+
+fn value_key(ir: &Graph, value: ValueId, key: &mut String) -> Result<()> {
+    layout_key(
+        ir.required_value_data_type(value)?,
+        ir.required_value_layout(value)?,
+        key,
+    );
     Ok(())
 }
 
-fn operation_key(ir: &Graph, id: ValueId, key: &mut String) -> Result<()> {
+fn operation_key(ir: &Graph, id: ValueId, output: bool, key: &mut String) -> Result<()> {
     let operation = ir.required_operation_for_value(id)?;
-    let _ = write!(
-        key,
-        "{}({:?})",
-        operation.opcode().map_or("none", |opcode| opcode.name()),
-        operation.attributes()
-    );
+    // The results of one node share its key, so they are one choice.
+    let name = operation
+        .opcode()
+        .map_or("none", |opcode| projected_node(opcode).name());
+    let _ = write!(key, "{name}({:?})", operation.attributes());
     for &input in operation.inputs() {
-        key.push(' ');
         value_key(ir, input, key)?;
     }
 
-    key.push_str(" -> ");
-    value_key(ir, id, key)
+    if output {
+        key.push_str(" ->");
+        value_key(ir, id, key)?;
+    }
+    Ok(())
 }
 
-// The key of the choice among the ways to run the node producing `id`.
-// Attention's two results are one choice, so its result operations share a key.
-//
-// # Errors
-//
-// Returns an error if the node or one of its values is missing.
 pub fn way_key(ir: &Graph, id: ValueId) -> Result<String> {
     let mut key = format!("way|{:?}|", NumericalPolicy::current());
-    let operation = ir.required_operation_for_value(id)?;
-    let _ = write!(
-        key,
-        "{}({:?})",
-        operation.opcode().map_or("none", |opcode| {
-            opcode
-                .name()
-                .trim_end_matches("_output")
-                .trim_end_matches("_lse")
-        }),
-        operation.attributes()
-    );
-    for &input in operation.inputs() {
-        key.push(' ');
-        value_key(ir, input, &mut key)?;
-    }
+    operation_key(ir, id, false, &mut key)?;
     Ok(key)
 }
 
-// The key of the choice of how a library runs the node producing `id`, which a way record sends to it.
-//
-// # Errors
-//
-// Returns an error if the node or one of its values is missing.
 pub fn library_key(ir: &Graph, id: ValueId) -> Result<String> {
     Ok(format!("library|{}", way_key(ir, id)?))
 }
 
-// The key of the choice whether `members` run as one group.
-//
-// # Errors
-//
-// Returns an error if a node or one of its values is missing.
 pub fn group_key(ir: &Graph, members: &[ValueId]) -> Result<String> {
     members_key("group", ir, members)
 }
@@ -128,15 +99,27 @@ pub fn weight_key(ir: &Graph, members: &[ValueId]) -> Result<String> {
 fn members_key(kind: &str, ir: &Graph, members: &[ValueId]) -> Result<String> {
     let mut key = format!("{kind}|{:?}|", NumericalPolicy::current());
     for &member in members {
-        operation_key(ir, member, &mut key)?;
+        operation_key(ir, member, true, &mut key)?;
         key.push(';');
     }
     Ok(key)
 }
 
-// The key of a generated kernel's schedule: its IR's hash, since schedules depend on all of it, and its sizes.
+#[must_use]
+pub fn parameter_key(label: &str, inputs: &[KernelInput], attributes: &str) -> String {
+    let mut key = format!(
+        "kernel|{label}|{:?}|{attributes}",
+        NumericalPolicy::current()
+    );
+    for input in inputs {
+        layout_key(input.data_type(), input.layout(), &mut key);
+    }
+    key
+}
+
 #[must_use]
 pub fn schedule_key(kernel: &Kernel, bindings: &Bindings) -> String {
+    // Schedules depend on all of a kernel's IR, which its hash stands for.
     let digest = Sha256::digest(format!("{kernel:?}").as_bytes());
     let mut key = format!("schedule|{}|", kernel.name);
     for byte in digest.iter().take(16) {

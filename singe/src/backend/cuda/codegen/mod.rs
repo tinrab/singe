@@ -26,6 +26,5 @@ pub use self::{
         ScratchBuffer,
     },
     planning::{KernelDestination, KernelRecorder, PlanningContext},
-    render::{KernelOutput, ProgramLaunch},
-    tile::version as tile_compiler_version,
+    render::KernelOutput,
 };

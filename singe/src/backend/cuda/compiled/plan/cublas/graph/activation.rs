@@ -7,8 +7,7 @@ use crate::{
         compiled::plan::cublas::{
             algorithm::cublaslt_matmul_algorithm,
             graph::{
-                CublasLtMatmulGraph,
-                cublaslt::{COMPILED_WORKSPACE_BYTES, capture_matmul},
+                COMPILED_WORKSPACE_BYTES, CublasMatmulGraph, cublaslt::capture_matmul,
                 validation::validate_cublaslt_matmul_input,
             },
             launch::{CublasLtMatmulLaunch, launch_cublaslt_matmul},
@@ -37,7 +36,7 @@ pub fn build_cublaslt_matmul_activation_graph(
     output: &CudaGraphValue,
     cache: &HashMap<ValueId, CudaGraphValue, RandomState>,
     epilogue: Epilogue,
-) -> Result<CublasLtMatmulGraph> {
+) -> Result<CublasMatmulGraph> {
     validate_graph_matmul(ir, id, inputs)?;
 
     let a = cache

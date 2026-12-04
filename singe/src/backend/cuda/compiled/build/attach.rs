@@ -10,7 +10,7 @@ use crate::{
                 GraphPrivateBuffers, LibraryResource,
             },
             plan::{
-                cublas::CublasLtMatmulGraph,
+                cublas::CublasMatmulGraph,
                 cutensor::CutensorContractionGraph,
                 lowering::{CudaGraphProvider, RealizedLoweringPlan},
             },
@@ -48,11 +48,11 @@ pub fn attach_cublaslt_graph(
     library_resources: &mut Vec<LibraryResource>,
     ir: &Graph,
     id: ValueId,
-    graph: CublasLtMatmulGraph,
+    graph: CublasMatmulGraph,
 ) -> Result<GraphNode> {
-    stats.add_cublaslt_workspace_bytes(graph.workspace_byte_size())?;
+    stats.add_cublas_workspace_bytes(graph.workspace_byte_size())?;
     let graph_node = native_graph.add_child_graph_node(dependencies, graph.child_graph())?;
-    library_resources.push(LibraryResource::CublasLt(graph));
+    library_resources.push(LibraryResource::Cublas(graph));
     stats.record_cublas_child_graph_node();
     record_realized_cuda_lowering(realized_lowering, id, ir, CudaGraphProvider::CublasLt)?;
     Ok(graph_node)
@@ -66,10 +66,11 @@ pub fn attach_cublas_graph(
     library_resources: &mut Vec<LibraryResource>,
     ir: &Graph,
     id: ValueId,
-    child_graph: NativeCudaGraph,
+    graph: CublasMatmulGraph,
 ) -> Result<GraphNode> {
-    let graph_node = native_graph.add_child_graph_node(dependencies, &child_graph)?;
-    library_resources.push(LibraryResource::Graph(child_graph));
+    stats.add_cublas_workspace_bytes(graph.workspace_byte_size())?;
+    let graph_node = native_graph.add_child_graph_node(dependencies, graph.child_graph())?;
+    library_resources.push(LibraryResource::Cublas(graph));
     stats.record_cublas_child_graph_node();
     record_realized_cuda_lowering(realized_lowering, id, ir, CudaGraphProvider::Cublas)?;
     Ok(graph_node)

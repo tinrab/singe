@@ -734,7 +734,6 @@ pub fn build_program(
         tuned_kernels,
         record_coverage,
         state_functions: false,
-        dependent_launch: false,
         library_table: false,
         numerics: NumericalPolicy::current(),
         decoding: None,

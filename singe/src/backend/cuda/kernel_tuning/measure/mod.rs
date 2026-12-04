@@ -16,10 +16,11 @@ use singe_cuda::{
 
 use crate::{
     backend::cuda::{
-        CudaEvent, CudaStream, EventTiming,
+        CudaStream,
         codegen::KernelArtifact,
         runtime::{CudaRuntime, runtime_for_device},
         tensor_region::CudaTensorSource,
+        tuning::timing::EventTimer,
     },
     data_type::DataType,
     device::Device,
@@ -34,15 +35,6 @@ const BATCH: Duration = Duration::from_micros(50);
 
 /// A compiled kernel, its launch shape, its argument layout, and its zeroed scratch buffers, or `None` for a kernel with no blocks.
 type Prepared = Option<(KernelFunction, LaunchConfig, KernelArtifact, Vec<Tensor>)>;
-
-/// Returns the median of `samples`, which hold one time per round.
-pub(crate) fn median(mut samples: Vec<Duration>) -> Duration {
-    samples.sort_unstable();
-    samples
-        .get(samples.len().saturating_sub(1) / 2)
-        .copied()
-        .unwrap_or_default()
-}
 
 /// Buffers for every launch of one kernel, filled once so every schedule of it sees the same data.
 pub struct KernelBench {
@@ -131,7 +123,7 @@ impl KernelBench {
         // The buffers come from eager work, which the bench's stream follows before its first capture.
         self.runtime.order_after_eager(self.stream.raw())?;
         self.stream.synchronize()?;
-        let timer = self.timer()?;
+        let timer = EventTimer::create(self.device)?;
         let buffers = self.buffers()?;
         // Each kernel's batch length comes from a graph of ten, whose first replay also warms its module and the clocks.
         let mut graphs = Vec::with_capacity(launches.len());
@@ -151,37 +143,15 @@ impl KernelBench {
         })
     }
 
-    /// Returns a start and an end event for timing replays on the bench's stream.
-    fn timer(&self) -> Result<(CudaEvent, CudaEvent)> {
-        Ok((
-            CudaEvent::create(self.device, EventTiming::Recorded)?,
-            CudaEvent::create(self.device, EventTiming::Recorded)?,
-        ))
-    }
-
-    /// Returns how long one replay of `graph` takes.
-    fn replay(
-        &self,
-        (start, end): &(CudaEvent, CudaEvent),
-        graph: &ExecutableGraph,
-    ) -> Result<Duration> {
-        let hold = self.stream.hold()?;
-        start.record(&self.stream)?;
-        // SAFETY: the graph's launches address the bench's buffers, which `Batches` borrows the bench to keep, and their kernel's scratch buffers, which it keeps beside the graph, and the replay is synchronized before the next one or any read.
-        unsafe {
-            graph.launch_async(self.stream.raw())?;
-        }
-
-        end.record(&self.stream)?;
-        hold.release();
-        end.synchronize()?;
-        if hold.overran() {
-            return Err(Error::unsupported_operation(
-                "a kernel replay that waits for a stream held until it is enqueued",
-            ));
-        }
-
-        end.elapsed_since(start)
+    fn replay(&self, timer: &EventTimer, graph: &ExecutableGraph) -> Result<Duration> {
+        let (elapsed, ()) = timer.time(&self.stream, |finish| {
+            // SAFETY: the graph's launches address the bench's buffers, which `Batches` borrows the bench to keep, and their kernel's scratch buffers, which it keeps beside the graph, and the replay is synchronized before the next one or any read.
+            unsafe {
+                graph.launch_async(self.stream.raw())?;
+            }
+            finish(&self.stream)
+        })?;
+        Ok(elapsed)
     }
 
     /// Returns a CUDA graph of `count` runs of `body`, which enqueues work on the bench's stream.
@@ -275,7 +245,7 @@ impl Batches<'_> {
     ///
     /// Returns an error if a replay fails.
     pub fn time_rounds(&self, rounds: usize) -> Result<Vec<Vec<Duration>>> {
-        let timer = self.bench.timer()?;
+        let timer = EventTimer::create(self.bench.device)?;
         let mut samples = vec![Vec::with_capacity(rounds); self.graphs.len()];
         for _ in 0..rounds.max(1) {
             for ((graph, count, _), samples) in self.graphs.iter().zip(&mut samples) {

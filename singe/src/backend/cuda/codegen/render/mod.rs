@@ -24,18 +24,7 @@ pub enum KernelOutput {
     // A `.cu` file of its own for `nvcc`: the runtime include, the helpers, the kernel, and an inline `launch_<name>` that launches it with its planned grid and values.
     File { documentation: bool },
     // One kernel of a program's translation unit, which holds the includes and helpers and puts the kernel and its launcher in a namespace, so kernels may share names.
-    ProgramUnit(ProgramLaunch),
-}
-
-// How a program launches a kernel on its stream.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ProgramLaunch {
-    // One kernel after another, each starting once the one before has finished.
-    Serial,
-    // The kernel waits for what ran before it, and lets what follows start, but starts in turn itself.
-    Dependent,
-    // As `Dependent`, and the kernel may start before the kernel it follows has finished.
-    DependentOnKernel,
+    ProgramUnit,
 }
 
 impl KernelArtifact {
@@ -49,7 +38,7 @@ impl KernelArtifact {
             KernelOutput::File { documentation } => {
                 (true, documentation, true, true, EntryLinkage::C)
             }
-            KernelOutput::ProgramUnit(_) => (false, false, true, false, EntryLinkage::Cpp),
+            KernelOutput::ProgramUnit => (false, false, true, false, EntryLinkage::Cpp),
         };
         let parameters = source.entry().parameters();
         if (documentation || launches) && parameters.len() != self.abi.arguments.len() {
@@ -80,16 +69,7 @@ impl KernelArtifact {
             push_piece(&mut out, &kernel_documentation(self, &arguments));
         }
 
-        let launch = match output {
-            KernelOutput::ProgramUnit(launch) => launch,
-            _ => ProgramLaunch::Serial,
-        };
-        let definition = if launch == ProgramLaunch::Serial {
-            source.render_definition(linkage)
-        } else {
-            source.render_dependent_definition(linkage)
-        };
-        push_piece(&mut out, &definition);
+        push_piece(&mut out, &source.render_definition(linkage));
         if launches {
             if includes {
                 out.push('\n');
@@ -99,7 +79,7 @@ impl KernelArtifact {
                 out.push_str(&launcher_documentation(self, &arguments));
             }
 
-            out.push_str(&launcher(self, source, &arguments, launch));
+            out.push_str(&launcher(self, source, &arguments));
         }
         Ok(out)
     }
@@ -273,7 +253,6 @@ fn launcher(
     artifact: &KernelArtifact,
     source: &KernelSource,
     arguments: &[Argument<'_>],
-    launch: ProgramLaunch,
 ) -> String {
     let mut parameters = arguments
         .iter()
@@ -304,24 +283,13 @@ fn launcher(
         } else {
             String::new()
         };
-        if launch == ProgramLaunch::DependentOnKernel {
-            // The runtime leaves ordering this kernel against the one before to its `griddepcontrol.wait`.
-            format!(
-                "{limit}    cudaLaunchAttribute attribute;\n    attribute.id = cudaLaunchAttributeProgrammaticStreamSerialization;\n    attribute.val.programmaticStreamSerializationAllowed = 1;\n    cudaLaunchConfig_t config;\n    config.gridDim = dim3({grid});\n    config.blockDim = dim3({threads});\n    config.dynamicSmemBytes = {shared};\n    config.stream = stream;\n    config.numAttrs = 1;\n    config.attrs = &attribute;\n    return cudaLaunchKernelEx(&config, {name}, {values});\n",
-                grid = grid_expression(artifact.launch),
-                threads = artifact.launch.threads,
-                name = source.entry().name(),
-                values = values.join(", ")
-            )
-        } else {
-            format!(
-                "{limit}    {}<<<{}, {}, {shared}, stream>>>({});\n    return cudaGetLastError();\n",
-                source.entry().name(),
-                grid_expression(artifact.launch),
-                artifact.launch.threads,
-                values.join(", ")
-            )
-        }
+        format!(
+            "{limit}    {}<<<{}, {}, {shared}, stream>>>({});\n    return cudaGetLastError();\n",
+            source.entry().name(),
+            grid_expression(artifact.launch),
+            artifact.launch.threads,
+            values.join(", ")
+        )
     };
     format!(
         "inline cudaError_t launch_{}({}) {{\n{body}}}\n",

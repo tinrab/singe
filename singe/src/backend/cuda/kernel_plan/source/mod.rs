@@ -39,6 +39,7 @@ use crate::{
             },
             runtime::CudaRuntime,
             tensor_region::CudaTensorSource,
+            tuning::parameter_key,
         },
         kernel_lowering::{
             self, ArgumentLabels, ConvolutionGrouping, ElementGroup, Epilogue, Lhs, RowEpilogue,
@@ -63,7 +64,7 @@ pub use self::{
     },
     grouped::{DecodedWeights, GroupedWeights},
     paged_attention::QueryRotation,
-    parameters::{KernelParameters, SplitParameters, has_tcgen05, parameter_key},
+    parameters::{KernelParameters, SplitParameters, has_tcgen05},
     rotary_cache::{RotaryCacheInputs, RotationNorm},
     writer::value_type,
 };

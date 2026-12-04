@@ -11,52 +11,45 @@ use std::{
 };
 
 use singe_codegen::schedule::space::operand_lengths;
-use singe_cuda::architecture::ComputeCapability;
 
 use crate::{
-    backend::{
-        cuda::{
-            codegen::{KernelRecorder, PlanningContext},
-            compiled::{
-                build::prepare::channels_last_convolution_chains,
-                plan::{
-                    fusion::{FusionPlan, GroupKind, ModuleKind, fusible_weights, plan_fusion},
-                    group::module_parameters,
-                    kernel::KernelFeasibility,
-                    lowering::{CudaGraphProvider, LoweringPlan, LoweringPolicy},
-                },
-            },
-            graph_binding::{InPlaceWritePlan, WritableInputs, graph_users},
-            kernel_plan::{KernelInput, KernelParameters, KernelPlanner},
-            kernel_tuning::{self, Outcome, PlannedKernel, TuningResult},
-            runtime::runtime_for_device,
-            tuning::{
-                comparison::Comparison,
-                keys::{
-                    dependent_launch_key, fused_attention_key, group_key, library_key,
-                    schedule_key, way_key, weight_key,
-                },
-                measure::{
-                    Measurer, WholeGraphRunner, listed_library_choices, remove_abandoned_candidates,
-                },
-                plan::{
-                    Alternative, Candidate, ChoicePoint, MeasureError, Plan, PlanLimits,
-                    PlanRunner, check_plan, confirm, decide, decide_in_two, nanoseconds,
-                    plan_records,
-                },
-                records::{
-                    Measurement, TunedChoice, TunedRecord, TunedWay, TuningEnvironment,
-                    TuningRecordSet,
-                },
-                reference::{Evaluated, evaluate},
-                report::{
-                    CandidateFailure, CandidateOutcome, CandidateReport, ChoiceReport,
-                    ComparisonReport, FailureStage, TuningReport, milliseconds,
-                },
-                small_graph::{SmallGraph, restore_written, subgraph, whole_graph},
+    backend::cuda::{
+        codegen::{KernelRecorder, PlanningContext},
+        compiled::{
+            build::{lower::results::projected_node, prepare::channels_last_convolution_chains},
+            plan::{
+                fusion::{FusionPlan, GroupKind, ModuleKind, fusible_weights, plan_fusion},
+                group::module_parameters,
+                kernel::KernelFeasibility,
+                lowering::{CudaGraphProvider, LoweringPlan, LoweringPolicy},
             },
         },
-        registry::Operation,
+        graph_binding::{InPlaceWritePlan, WritableInputs, graph_users},
+        kernel_plan::{KernelInput, KernelPlanner},
+        kernel_tuning::{self, Outcome, PlannedKernel, TuningResult},
+        runtime::runtime_for_device,
+        tuning::{
+            comparison::Comparison,
+            keys::{
+                fused_attention_key, group_key, library_key, schedule_key, way_key, weight_key,
+            },
+            measure::{
+                Measurer, WholeGraphRunner, listed_library_choices, remove_abandoned_candidates,
+            },
+            plan::{
+                Alternative, Candidate, ChoicePoint, MeasureError, Plan, PlanLimits, PlanRunner,
+                check_plan, confirm, decide, decide_with_libraries, nanoseconds, plan_records,
+            },
+            records::{
+                Measurement, TunedChoice, TunedRecord, TunedWay, TuningEnvironment, TuningRecordSet,
+            },
+            reference::{Evaluated, evaluate},
+            report::{
+                CandidateFailure, CandidateOutcome, CandidateReport, ChoiceReport,
+                ComparisonReport, FailureStage, TuningReport, milliseconds,
+            },
+            timed_graph::{TimedGraph, restore_written, subgraph, whole_graph},
+        },
     },
     device::Device,
     error::Result,
@@ -67,30 +60,18 @@ use crate::{
     tensor::Tensor,
 };
 
-// How the tuning step runs.
 #[derive(Debug, Clone)]
 pub struct GraphTuneOptions {
-    // The providers and libraries candidates may use.
     pub policy: LoweringPolicy,
-    // The time after which a choice point times no more candidates, which does not count building them.
     pub choice_budget: Duration,
-    // How many replays each candidate is timed over.
     pub runs: usize,
-    // Whether generated kernels' schedules are searched too, once the other choices are made.
     pub schedules: bool,
-    // How candidates are timed, which decides what can read the records: graphs, or programs.
     pub measurement: Measurement,
-    // Where `Measurement::Program` builds its candidates.
     pub build_directory: PathBuf,
-    // The most a whole plan may allocate for itself, without inputs, outputs, state, driver resources, or libraries' internal memory.
     pub memory_limit: Option<u64>,
-    // Whether a whole plan slower than the path with no records loses its records.
     pub plan_speed: bool,
-    // The time the search of generated kernels' schedules takes in all, which goes first to the kernels addressing the most bytes.
     pub schedule_budget: Duration,
-    // How many programs compile at once under `Measurement::Program`, which never run beside a timing.
     pub build_jobs: usize,
-    // Whether to time each choice point and whole plan against itself too, which says how far timing alone moves a comparison.
     pub self_comparisons: bool,
 }
 
@@ -113,8 +94,7 @@ impl Default for GraphTuneOptions {
     }
 }
 
-// A record of `choice` no timing has decided yet.
-pub fn held_record(choice: &TunedChoice) -> TunedRecord {
+pub fn untimed_record(choice: &TunedChoice) -> TunedRecord {
     TunedRecord {
         choice: choice.clone(),
         default_ns: None,
@@ -123,29 +103,29 @@ pub fn held_record(choice: &TunedChoice) -> TunedRecord {
     }
 }
 
-fn holding(mut records: TuningRecordSet, choices: &[(String, TunedChoice)]) -> TuningRecordSet {
+fn with_choices(
+    mut records: TuningRecordSet,
+    choices: &[(String, TunedChoice)],
+) -> TuningRecordSet {
     for (key, choice) in choices {
-        records.insert(key.clone(), held_record(choice));
+        records.insert(key.clone(), untimed_record(choice));
     }
     records
 }
 
-// The records that force `candidate`.
 pub fn forced_records(candidate: &Candidate, environment: &TuningEnvironment) -> TuningRecordSet {
-    holding(
+    with_choices(
         TuningRecordSet::new(Some(environment.clone())),
         &candidate.choices,
     )
 }
 
-// Which libraries' own configurations a choice point lists, and the key their records go under.
 #[derive(Default)]
 struct LibraryChoices {
     providers: Vec<CudaGraphProvider>,
     key: String,
 }
 
-// What tuning reads of a graph compiled for the device it tunes on.
 struct Analysis {
     ir: Arc<IrGraph>,
     order: Vec<ValueId>,
@@ -189,9 +169,8 @@ impl Analysis {
         })
     }
 
-    // The fusion groups the graph runs when records hold `assumed`.
     fn fusion(&self, assumed: &[(String, TunedChoice)]) -> Result<FusionPlan> {
-        let records = holding(TuningRecordSet::new(None), assumed);
+        let records = with_choices(TuningRecordSet::new(None), assumed);
         plan_fusion(
             &self.ir,
             &self.order,
@@ -205,7 +184,6 @@ impl Analysis {
     }
 }
 
-// What every choice point of one tuning run reads.
 #[derive(Clone, Copy)]
 struct Shared<'a> {
     analysis: &'a Analysis,
@@ -215,14 +193,11 @@ struct Shared<'a> {
     options: &'a GraphTuneOptions,
 }
 
-// One search of choice points, with what it has found so far.
 struct ChoiceSearch<'a, 'o> {
     shared: Shared<'a>,
     measurer: &'a mut Measurer<'o>,
     report: &'a mut TuningReport,
-    // What this search assumes, which every candidate of it runs with.
     assumed: Vec<(String, TunedChoice)>,
-    // The choice points decided already, by this search or an earlier one.
     keys: HashSet<String>,
     points: Vec<ChoicePoint>,
 }
@@ -245,7 +220,6 @@ impl<'a, 'o> ChoiceSearch<'a, 'o> {
         }
     }
 
-    // What won each choice point this search decided.
     fn chosen(&self) -> Vec<(String, TunedChoice)> {
         self.points
             .iter()
@@ -254,7 +228,6 @@ impl<'a, 'o> ChoiceSearch<'a, 'o> {
             .collect()
     }
 
-    // Times one choice point's candidates on the small graph of `members`, and keeps what they came to.
     fn decide(
         &mut self,
         key: String,
@@ -270,7 +243,7 @@ impl<'a, 'o> ChoiceSearch<'a, 'o> {
             options,
             device,
         } = self.shared;
-        let small = match subgraph(
+        let timed = match subgraph(
             &analysis.ir,
             evaluated,
             members,
@@ -278,7 +251,7 @@ impl<'a, 'o> ChoiceSearch<'a, 'o> {
             &analysis.in_place,
             device,
         ) {
-            Ok(small) => small,
+            Ok(timed) => timed,
             Err(error) => {
                 self.report.choices.push(ChoiceReport::failed(
                     key,
@@ -289,27 +262,27 @@ impl<'a, 'o> ChoiceSearch<'a, 'o> {
         };
         // What libraries could run this with comes last, with a budget of its own, since a program's candidates take seconds to build.
         let ways = candidates.len();
-        candidates.extend(self.library_candidates(&small, &key, libraries));
+        candidates.extend(self.library_candidates(&timed, &key, libraries));
         let assumed = Candidate {
             choices: self.assumed.clone(),
         };
         let records_of = |candidate: &Candidate| {
-            holding(forced_records(&assumed, environment), &candidate.choices)
+            with_choices(forced_records(&assumed, environment), &candidate.choices)
         };
         let all_records = candidates.iter().map(&records_of).collect::<Vec<_>>();
-        self.measurer.build_ahead(&small, &all_records);
+        self.measurer.build_ahead(&timed, &all_records);
         let measurer = &mut *self.measurer;
-        let (mut point, mut report) = decide_in_two(
+        let (mut point, mut report) = decide_with_libraries(
             key.clone(),
             &candidates,
             ways,
             options.choice_budget,
-            |candidate| measurer.measure(&small, &records_of(candidate), options.memory_limit),
+            |candidate| measurer.measure(&timed, &records_of(candidate), options.memory_limit),
         );
         confirm(&mut point, &mut report, |first, candidate| {
-            measurer.compare(&small, &records_of(first), &records_of(candidate))
+            measurer.compare(&timed, &records_of(first), &records_of(candidate))
         });
-        report.second_reference = small.second.as_ref().map(|second| second.reference);
+        report.second_reference = timed.second.as_ref().map(|second| second.reference);
         tracing::info!(
             key = point.key.as_str(),
             "choice point {} of this graph chose {}",
@@ -323,7 +296,7 @@ impl<'a, 'o> ChoiceSearch<'a, 'o> {
                 ),
         );
         if options.self_comparisons {
-            match measurer.self_comparison(&key, &small, &all_records[0]) {
+            match measurer.self_comparison(&key, &timed, &all_records[0]) {
                 Ok(compared) => self.report.self_comparisons.push(compared),
                 Err(error) => self.report.choices.push(ChoiceReport::failed(
                     format!("{key} timed against itself"),
@@ -336,10 +309,9 @@ impl<'a, 'o> ChoiceSearch<'a, 'o> {
         self.report.choices.push(report);
     }
 
-    // The configurations each of `libraries` lists for the choice point `key` on `small`, taken from each list in turns, so one library's long list does not take the other's budget.
     fn library_candidates(
         &self,
-        small: &SmallGraph,
+        timed: &TimedGraph,
         key: &str,
         libraries: &LibraryChoices,
     ) -> Vec<Candidate> {
@@ -355,8 +327,8 @@ impl<'a, 'o> ChoiceSearch<'a, 'o> {
                     choices: vec![way.clone()],
                 };
                 listed_library_choices(
-                    small,
-                    &holding(
+                    timed,
+                    &with_choices(
                         forced_records(&forced, self.shared.environment),
                         &self.assumed,
                     ),
@@ -373,13 +345,13 @@ impl<'a, 'o> ChoiceSearch<'a, 'o> {
             })
             .collect::<Vec<_>>();
         let mut candidates = Vec::new();
+        // Taking from each list in turn keeps one library's long list from taking the other's budget.
         while lists.iter().any(|list| !list.is_empty()) {
             candidates.extend(lists.iter_mut().filter_map(VecDeque::pop_front));
         }
         candidates
     }
 
-    // Finds and times what the graph can choose that is not decided already: fusion groups first, since whether a group runs at all decides which nodes have choices of their own, and then each node with more than one way to run.
     fn find(&mut self, fusion: &FusionPlan) -> Result<()> {
         if self
             .shared
@@ -388,11 +360,11 @@ impl<'a, 'o> ChoiceSearch<'a, 'o> {
             .provider_enabled(CudaGraphProvider::Fusion)
         {
             self.find_groups(fusion)?;
+            self.find_weights(fusion)?;
         }
         self.find_nodes()
     }
 
-    // Times each fusion group's parameters and running its members apart.
     fn find_groups(&mut self, fusion: &FusionPlan) -> Result<()> {
         let analysis = self.shared.analysis;
         let ir = &*analysis.ir;
@@ -405,17 +377,27 @@ impl<'a, 'o> ChoiceSearch<'a, 'o> {
             let mut candidates = vec![Candidate {
                 choices: Vec::new(),
             }];
+            let module = match &group.kind {
+                GroupKind::Module(kind) => module_parameters(&analysis.planner, ir, kind)?,
+                _ => None,
+            };
             // The first of a module's parameters is its default, which the empty candidate runs.
-            if let GroupKind::Module(kind) = &group.kind {
-                let (parameter_key, parameters) = module_parameters(&analysis.planner, ir, kind)?;
+            if let Some((parameter_key, parameters)) = module {
                 candidates.extend(parameters.into_iter().skip(1).map(|parameters| Candidate {
                     choices: vec![(parameter_key.clone(), TunedChoice::Parameters(parameters))],
                 }));
             }
 
-            candidates.push(Candidate {
-                choices: vec![(key.clone(), TunedChoice::Way(TunedWay::Separate))],
-            });
+            if is_separable(&group.kind) {
+                candidates.push(Candidate {
+                    choices: vec![(key.clone(), TunedChoice::Way(TunedWay::Separate))],
+                });
+            }
+
+            if candidates.len() < 2 {
+                continue;
+            }
+
             self.decide(
                 key,
                 &group.members,
@@ -424,7 +406,12 @@ impl<'a, 'o> ChoiceSearch<'a, 'o> {
                 &LibraryChoices::default(),
             );
         }
+        Ok(())
+    }
 
+    fn find_weights(&mut self, fusion: &FusionPlan) -> Result<()> {
+        let analysis = self.shared.analysis;
+        let ir = &*analysis.ir;
         let weights = fusible_weights(ir, &analysis.order, &analysis.users, &analysis.outputs)?;
         for (matmul, weight) in weights {
             if fusion
@@ -460,7 +447,6 @@ impl<'a, 'o> ChoiceSearch<'a, 'o> {
         Ok(())
     }
 
-    // Times the ways each node can run, the libraries and generated kernel parameters its lowering lists.
     fn find_nodes(&mut self) -> Result<()> {
         let analysis = self.shared.analysis;
         let ir = &*analysis.ir;
@@ -469,10 +455,7 @@ impl<'a, 'o> ChoiceSearch<'a, 'o> {
             let Ok(operation) = ir.required_operation_for_value(id) else {
                 continue;
             };
-            let Some(opcode) = operation.opcode() else {
-                continue;
-            };
-            if !seen.insert(operation.id()) {
+            if operation.opcode().is_none() || !seen.insert(operation.id()) {
                 continue;
             }
 
@@ -481,21 +464,48 @@ impl<'a, 'o> ChoiceSearch<'a, 'o> {
                 continue;
             }
 
-            let providers = analysis
-                .lowering
-                .candidates(id)
-                .iter()
-                .map(|candidate| candidate.provider())
-                .filter(|provider| {
-                    !matches!(
-                        provider,
-                        CudaGraphProvider::Alias
-                            | CudaGraphProvider::Kernel
-                            | CudaGraphProvider::Fusion
-                    )
-                })
-                .collect::<Vec<_>>();
-            let metadata = operation
+            let (candidates, libraries) = self.node_candidates(id, &key)?;
+            if candidates.len() < 2 {
+                continue;
+            }
+
+            let members = node_results(ir, &analysis.order, id)?;
+            self.keys.insert(key.clone());
+            self.decide(key, &members, &members, candidates, &libraries);
+        }
+        Ok(())
+    }
+
+    fn node_candidates(&self, id: ValueId, key: &str) -> Result<(Vec<Candidate>, LibraryChoices)> {
+        let analysis = self.shared.analysis;
+        let ir = &*analysis.ir;
+        let operation = ir.required_operation_for_value(id)?;
+        let providers = analysis
+            .lowering
+            .candidates(id)
+            .iter()
+            .map(|candidate| candidate.provider())
+            .filter(|provider| {
+                !matches!(
+                    provider,
+                    CudaGraphProvider::Alias
+                        | CudaGraphProvider::Kernel
+                        | CudaGraphProvider::Fusion
+                )
+            })
+            .collect::<Vec<_>>();
+        let way = |way| (key.to_owned(), TunedChoice::Way(way));
+        let mut candidates = providers
+            .iter()
+            .map(|&provider| Candidate {
+                choices: vec![way(TunedWay::Library(provider))],
+            })
+            .collect::<Vec<_>>();
+        if analysis
+            .lowering
+            .node_supports(id, CudaGraphProvider::Kernel)
+        {
+            let inputs = operation
                 .inputs()
                 .iter()
                 .map(|&input| {
@@ -505,74 +515,49 @@ impl<'a, 'o> ChoiceSearch<'a, 'o> {
                     ))
                 })
                 .collect::<Result<Vec<_>>>()?;
-            let (parameter_key, parameters) = analysis
-                .planner
-                .parameter_candidates(opcode, operation.attributes(), &metadata)
-                .unwrap_or_else(|| (String::new(), Vec::new()));
-            let mut candidates = providers
-                .iter()
-                .map(|&provider| Candidate {
-                    choices: vec![(key.clone(), TunedChoice::Way(TunedWay::Library(provider)))],
-                })
-                .collect::<Vec<_>>();
-            if analysis
-                .lowering
-                .node_supports(id, CudaGraphProvider::Kernel)
-            {
-                if parameters.is_empty() {
-                    candidates.push(Candidate {
-                        choices: vec![(key.clone(), TunedChoice::Way(TunedWay::Generated))],
-                    });
-                }
-
-                candidates.extend(parameters.iter().map(|&parameters: &KernelParameters| {
-                    Candidate {
+            let parameters = operation.opcode().and_then(|opcode| {
+                analysis
+                    .planner
+                    .parameter_candidates(opcode, operation.attributes(), &inputs)
+            });
+            match parameters {
+                Some((parameter_key, parameters)) if !parameters.is_empty() => {
+                    candidates.extend(parameters.into_iter().map(|parameters| Candidate {
                         choices: vec![
-                            (key.clone(), TunedChoice::Way(TunedWay::Generated)),
+                            way(TunedWay::Generated),
                             (parameter_key.clone(), TunedChoice::Parameters(parameters)),
                         ],
-                    }
-                }));
+                    }));
+                }
+                _ => candidates.push(Candidate {
+                    choices: vec![way(TunedWay::Generated)],
+                }),
             }
-
-            if candidates.len() < 2 {
-                continue;
-            }
-
-            let members = if is_paged_attention(opcode) {
-                attention_results(ir, &analysis.order, id)?
-            } else {
-                operation.result_values().collect::<Vec<_>>()
-            };
-            // A library's own configurations are choices too, for those the policy enables.
-            let libraries = LibraryChoices {
-                providers: providers
-                    .iter()
-                    .copied()
-                    .filter(|provider| {
-                        matches!(
-                            provider,
-                            CudaGraphProvider::CublasLt | CudaGraphProvider::CudnnBackend
-                        )
-                    })
-                    .collect(),
-                key: library_key(ir, id)?,
-            };
-            self.keys.insert(key.clone());
-            self.decide(key, &members, &members, candidates, &libraries);
         }
-        Ok(())
+
+        // A library's own configurations are choices too, for those the policy enables.
+        let libraries = LibraryChoices {
+            providers: providers
+                .into_iter()
+                .filter(|provider| {
+                    matches!(
+                        provider,
+                        CudaGraphProvider::CublasLt | CudaGraphProvider::CudnnBackend
+                    )
+                })
+                .collect(),
+            key: library_key(ir, id)?,
+        };
+        Ok((candidates, libraries))
     }
 }
 
-// A choice only a whole plan can judge, with what it leaves new already tuned for it.
 struct WholeChoice {
     key: String,
     choice: TunedChoice,
     tuned: Vec<(String, TunedChoice)>,
 }
 
-// What one tuning run has decided, and what it reports.
 struct Tuning<'a> {
     device: Device,
     options: &'a GraphTuneOptions,
@@ -592,7 +577,6 @@ impl<'a> Tuning<'a> {
         })
     }
 
-    // The plan of every choice point's own winner.
     fn chosen(&self) -> Plan {
         self.points.iter().map(|point| point.chosen).collect()
     }
@@ -601,7 +585,6 @@ impl<'a> Tuning<'a> {
         plan_records(&self.points, plan, Some(&self.environment))
     }
 
-    // Times each choice point of `analysis` alone, and returns the choices only a whole plan can judge.
     fn tune_choice_points(
         &mut self,
         analysis: &Analysis,
@@ -646,23 +629,9 @@ impl<'a> Tuning<'a> {
             });
         }
 
-        // How a program launches its kernels, on targets that have the instructions.
-        if self.options.measurement == Measurement::Program
-            && runtime_for_device(self.device)?
-                .architecture()
-                .compute_capability()
-                >= ComputeCapability::new(9, 0)
-        {
-            whole.push(WholeChoice {
-                key: dependent_launch_key(&analysis.ir),
-                choice: TunedChoice::DependentLaunch,
-                tuned: Vec::new(),
-            });
-        }
         Ok(whole)
     }
 
-    // Decides each whole-plan choice against the plan without it.
     fn decide_whole_choices(
         &mut self,
         runner: &mut WholeGraphRunner<'_>,
@@ -678,7 +647,7 @@ impl<'a> Tuning<'a> {
                     choices: iter::once((key.clone(), choice)).chain(tuned).collect(),
                 },
             ];
-            let records_of = |candidate: &Candidate| holding(base.clone(), &candidate.choices);
+            let records_of = |candidate: &Candidate| with_choices(base.clone(), &candidate.choices);
             // Each is one decision of two whole plans, and a budget meant for many small graphs would skip the second on a large model.
             let (mut point, mut report) = decide(key, &candidates, Duration::MAX, |candidate| {
                 runner
@@ -705,7 +674,6 @@ impl<'a> Tuning<'a> {
         }
     }
 
-    // Runs `plan` whole, and returns it without whatever failed, disagreed, did not fit, or made it slower.
     fn check(&mut self, plan: Plan, runner: &mut WholeGraphRunner<'_>) -> Plan {
         let limits = PlanLimits {
             memory: self.options.memory_limit,
@@ -722,88 +690,28 @@ impl<'a> Tuning<'a> {
         plan
     }
 
-    // Searches the schedules of the generated kernels `plan` leaves, most bytes first, and returns `plan` with the schedules that win together.
     fn tune_schedules(
         &mut self,
         placed: &Graph,
-        whole: &SmallGraph,
+        whole: &TimedGraph,
         plan: Plan,
         runner: &mut WholeGraphRunner<'_>,
     ) -> Result<Plan> {
-        let recorder = KernelRecorder::new();
-        let cuda = whole
-            .cuda_options(
-                &self.options.policy,
-                self.records(&plan).measured_as(Measurement::GraphReplay),
-            )
-            .with_kernel_recorder(recorder.clone());
-        let mut prepared =
-            placed.prepare(GraphPrepareOptions::new(self.device).with_cuda_options(cuda))?;
-        prepared.run(&whole.inputs)?;
-        let started = Instant::now();
-        let mut kernels = recorder
-            .take()?
-            .into_iter()
-            .map(|planned| (launch_bytes(&planned), planned))
-            .collect::<Vec<_>>();
-        kernels.sort_by_key(|(bytes, _)| Reverse(*bytes));
+        let kernels = self.planned_kernels(placed, whole, &plan)?;
         tracing::info!(
             "searching the schedules of {} generated kernels for up to {:?}",
             kernels.len(),
             self.options.schedule_budget,
         );
+        let started = Instant::now();
         let mut tuned = plan.clone();
-        for (_, planned) in kernels {
-            let key = schedule_key(&planned.kernel, &planned.bindings);
+        for planned in kernels {
             let left = self
                 .options
                 .schedule_budget
                 .saturating_sub(started.elapsed());
-            if left.is_zero() {
-                self.report.choices.push(ChoiceReport::failed(
-                    key,
-                    CandidateFailure::at(
-                        FailureStage::Run,
-                        "the schedule budget ran out before this kernel",
-                    ),
-                ));
-                continue;
-            }
-
-            let search = kernel_tuning::tune(
-                self.device,
-                &planned.kernel,
-                planned.schedule,
-                &planned.bindings,
-                kernel_tuning::TuneOptions {
-                    budget: self.options.choice_budget.min(left),
-                    rounds: self.options.runs,
-                    ..kernel_tuning::TuneOptions::default()
-                },
-            );
-            let result = match search {
-                Ok(result) => result,
-                Err(error) => {
-                    self.report.choices.push(ChoiceReport::failed(
-                        key,
-                        CandidateFailure::from_error(FailureStage::Run, &error),
-                    ));
-                    continue;
-                }
-            };
-            self.report.choices.push(ChoiceReport::new(
-                key.clone(),
-                result
-                    .candidates
-                    .iter()
-                    .map(|(schedule, outcome)| CandidateReport {
-                        choice: format!("{schedule:?}"),
-                        outcome: schedule_outcome(outcome),
-                    })
-                    .collect(),
-            ));
-            if result.best != result.default {
-                self.points.push(schedule_point(key, &result));
+            if let Some(point) = self.search_schedule(&planned, left) {
+                self.points.push(point);
                 tuned.push(Some(0));
             }
         }
@@ -831,6 +739,75 @@ impl<'a> Tuning<'a> {
         })
     }
 
+    fn planned_kernels(
+        &self,
+        placed: &Graph,
+        whole: &TimedGraph,
+        plan: &Plan,
+    ) -> Result<Vec<PlannedKernel>> {
+        let recorder = KernelRecorder::new();
+        let cuda = whole
+            .cuda_options(
+                &self.options.policy,
+                self.records(plan).measured_as(Measurement::GraphReplay),
+            )
+            .with_kernel_recorder(recorder.clone());
+        let mut prepared =
+            placed.prepare(GraphPrepareOptions::new(self.device).with_cuda_options(cuda))?;
+        prepared.run(&whole.inputs)?;
+        let mut kernels = recorder.take()?;
+        // The budget goes first to the kernels addressing the most bytes, since most generated kernels are bound by memory, and bytes need no timing to count.
+        kernels.sort_by_cached_key(|planned| Reverse(launch_bytes(planned)));
+        Ok(kernels)
+    }
+
+    fn search_schedule(&mut self, planned: &PlannedKernel, left: Duration) -> Option<ChoicePoint> {
+        let key = schedule_key(&planned.kernel, &planned.bindings);
+        if left.is_zero() {
+            self.report.choices.push(ChoiceReport::failed(
+                key,
+                CandidateFailure::at(
+                    FailureStage::Run,
+                    "the schedule budget ran out before this kernel",
+                ),
+            ));
+            return None;
+        }
+
+        let search = kernel_tuning::tune(
+            self.device,
+            &planned.kernel,
+            planned.schedule,
+            &planned.bindings,
+            kernel_tuning::TuneOptions {
+                budget: self.options.choice_budget.min(left),
+                rounds: self.options.runs,
+            },
+        );
+        let result = match search {
+            Ok(result) => result,
+            Err(error) => {
+                self.report.choices.push(ChoiceReport::failed(
+                    key,
+                    CandidateFailure::from_error(FailureStage::Run, &error),
+                ));
+                return None;
+            }
+        };
+        self.report.choices.push(ChoiceReport::new(
+            key.clone(),
+            result
+                .candidates
+                .iter()
+                .map(|(schedule, outcome)| CandidateReport {
+                    choice: format!("{schedule:?}"),
+                    outcome: schedule_outcome(outcome),
+                })
+                .collect(),
+        ));
+        (result.best != result.default).then(|| schedule_point(key, &result))
+    }
+
     fn into_records(self, plan: &Plan) -> TuningRecordSet {
         let mut records = self.records(plan);
         records.set_report(self.report);
@@ -838,13 +815,6 @@ impl<'a> Tuning<'a> {
     }
 }
 
-// Measures what `graph` can choose on `device`, on `inputs`, and returns records that compiling and exporting read.
-// Each choice point is timed alone, as its records will be read, against the values the graph evaluates to, and identical choice points are timed once.
-// The whole plan is then checked, and what it returns loses whatever failed, disagreed, did not fit, or made it slower, which `TuningRecordSet::report` explains.
-//
-// # Errors
-//
-// Returns an error if the graph cannot be analyzed or evaluated, or a candidate list cannot be made.
 pub fn tune_graph<S: BuildHasher>(
     graph: &Graph,
     inputs: &HashMap<String, Tensor, S>,
@@ -899,7 +869,6 @@ pub fn tune_graph<S: BuildHasher>(
     Ok(tuning.into_records(&plan))
 }
 
-// The choice point of a schedule that won its own search.
 fn schedule_point(key: String, result: &TuningResult) -> ChoicePoint {
     let median_ns = |schedule| result.median(schedule).map_or(0, nanoseconds);
     ChoicePoint {
@@ -929,27 +898,29 @@ fn schedule_outcome(outcome: &Outcome) -> CandidateOutcome {
     }
 }
 
-// Whether `opcode` is one of the two results of paged attention, which run as one node.
-const fn is_paged_attention(opcode: Operation) -> bool {
-    matches!(
-        opcode,
-        Operation::PagedAttentionOutput
-            | Operation::PagedAttentionLse
-            | Operation::PagedMlaAttentionOutput
-            | Operation::PagedMlaAttentionLse
-    )
+fn is_separable(kind: &GroupKind) -> bool {
+    // Fusing memory-bound members only saves traffic, as vLLM and FlashInfer fuse norms, activations and residual adds by rule.
+    // A group whose separate form can run a library matmul or attention may lose to it, and the rotary cache write's kernel lost to its members run apart at every SmolLM2 size, by up to 29%.
+    matches!(kind, GroupKind::Contraction { .. } | GroupKind::Module(_))
 }
 
-// The values of both results of the attention node producing `id`, in order, so a small graph computes them together.
-fn attention_results(ir: &IrGraph, order: &[ValueId], id: ValueId) -> Result<Vec<ValueId>> {
+fn node_results(ir: &IrGraph, order: &[ValueId], id: ValueId) -> Result<Vec<ValueId>> {
     let operation = ir.required_operation_for_value(id)?;
-    let inputs = operation.inputs();
+    let Some(opcode) = operation.opcode() else {
+        return Ok(operation.result_values().collect());
+    };
+    let node = projected_node(opcode);
+    if node == opcode {
+        return Ok(operation.result_values().collect());
+    }
+
+    // A node projected into several results runs once for all of them, so a small graph computes them together.
     let mut results = Vec::new();
     for &other in order {
         let candidate = ir.required_operation_for_value(other)?;
-        if candidate.inputs() == inputs
+        if candidate.inputs() == operation.inputs()
             && candidate.attributes() == operation.attributes()
-            && candidate.opcode().is_some_and(is_paged_attention)
+            && candidate.opcode().map(projected_node) == Some(node)
         {
             results.push(other);
         }
@@ -957,7 +928,6 @@ fn attention_results(ir: &IrGraph, order: &[ValueId], id: ValueId) -> Result<Vec
     Ok(results)
 }
 
-// The bytes `planned` addresses in one launch, which ranks kernels for the search of schedules: most generated kernels are bound by memory, and bytes need no timing to count.
 fn launch_bytes(planned: &PlannedKernel) -> u64 {
     operand_lengths(&planned.kernel, &planned.bindings.sizes).map_or(0, |lengths| {
         lengths

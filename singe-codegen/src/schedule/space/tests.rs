@@ -70,30 +70,23 @@ fn row_sums() -> Kernel {
 
 #[test]
 fn test_spaces_follow_the_kernel_structure() {
-    let elements = candidates(&addition(), &[100], true, Gpu::default());
+    let elements = candidates(&addition(), &[100], Gpu::default());
     assert!(elements.contains(&Schedule::Elements {
         threads: 256,
         vector: 4
     }));
     assert!(!elements.iter().any(|schedule| matches!(
         schedule,
-        Schedule::Elements { vector: 8, .. } | Schedule::Rows { .. } | Schedule::TileRows { .. }
+        Schedule::Elements { vector: 8, .. } | Schedule::Rows { .. }
     )));
-    assert!(elements.contains(&Schedule::Tiles { size: 1024 }));
-    assert!(
-        !candidates(&addition(), &[100], false, Gpu::default())
-            .iter()
-            .any(|schedule| matches!(schedule, Schedule::Tiles { .. }))
-    );
 
-    let rows = candidates(&row_sums(), &[512, 128], true, Gpu::default());
+    let rows = candidates(&row_sums(), &[512, 128], Gpu::default());
     assert!(rows.contains(&Schedule::Warps {
         threads: 256,
         vector: 8,
         lanes: 16,
         tiles: [1, 1]
     }));
-    assert!(rows.contains(&Schedule::TileRows { width: 128 }));
     // Rows of 128 never take more threads than points.
     assert!(!rows.contains(&Schedule::Rows {
         threads: 256,
@@ -199,13 +192,6 @@ fn test_plain_contractions_get_tensor_core_tiles_over_their_rows_and_columns() {
         (lhs, rhs, i, j)
     );
     assert!(contraction.batch.is_empty());
-    let tensor_cores = |tile| {
-        candidates(&kernel, &[], tile, Gpu::default())
-            .into_iter()
-            .any(|schedule| matches!(schedule, Schedule::TileMatmul { .. }))
-    };
-    assert!(tensor_cores(true));
-    assert!(!tensor_cores(false));
     let schedule = Schedule::TileMatmul {
         m: 16,
         n: 32,

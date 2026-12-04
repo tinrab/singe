@@ -91,7 +91,6 @@ fn test_a_comparison_that_fails_loses_and_says_so() {
     assert_eq!(whole.counts().failed, 1);
 }
 
-// The second candidate is no reference: it is judged like the rest, and with the first gone the fastest that agrees wins.
 #[test]
 fn test_a_first_candidate_that_fails_makes_no_other_the_reference() {
     let mut results = vec![
@@ -125,7 +124,6 @@ fn test_a_first_candidate_that_fails_makes_no_other_the_reference() {
     ));
 }
 
-// Choice points named `p0`, `p1`, and so on, whose alternatives are `Generated` then `Separate`.
 fn points(count: usize, bytes: &[u64]) -> Vec<ChoicePoint> {
     (0..count)
         .map(|index| {
@@ -156,7 +154,6 @@ fn chosen(points: &[ChoicePoint]) -> Plan {
     points.iter().map(|point| point.chosen).collect()
 }
 
-// A fake device: what a plan does is what `behave` says of its records.
 struct Fake<F> {
     behave: F,
 }

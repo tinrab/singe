@@ -1,5 +1,5 @@
 use std::{
-    collections::BTreeMap,
+    collections::HashMap,
     sync::{Arc, Mutex},
 };
 
@@ -17,10 +17,8 @@ use crate::{
     utility::Locked,
 };
 
-// What a node's key and provider listed.
-type Listed = BTreeMap<(String, String), Vec<TunedChoice>>;
+type Listed = HashMap<(String, CudaGraphProvider), Vec<TunedChoice>>;
 
-// What libraries could run each node with, which compiling a graph lists when asked, since only a library knows.
 #[derive(Debug, Clone, Default)]
 pub struct LibraryRecorder {
     listed: Arc<Mutex<Listed>>,
@@ -35,21 +33,19 @@ impl LibraryRecorder {
     ) -> Result<()> {
         self.listed
             .locked("library recorder")?
-            .insert((key.to_owned(), format!("{provider:?}")), choices);
+            .insert((key.to_owned(), provider), choices);
         Ok(())
     }
 
-    // What `provider` listed for the node under `key`.
     pub(crate) fn take(&self, key: &str, provider: CudaGraphProvider) -> Result<Vec<TunedChoice>> {
         Ok(self
             .listed
             .locked("library recorder")?
-            .remove(&(key.to_owned(), format!("{provider:?}")))
+            .remove(&(key.to_owned(), provider))
             .unwrap_or_default())
     }
 }
 
-// What records say a library should run a node with, and what to tell them about it.
 #[derive(Debug, Clone)]
 pub struct ForcedLibrary {
     pub(crate) records: Arc<TuningRecordSet>,
@@ -66,7 +62,6 @@ impl ForcedLibrary {
         }
     }
 
-    // The library the record's choice is for.
     #[must_use]
     pub(crate) const fn library(&self) -> &'static str {
         match &self.choice {
@@ -85,11 +80,6 @@ impl ForcedLibrary {
     }
 }
 
-// Builds with what records force, when they force something this library reads, and with the library's own choice when they force nothing.
-//
-// # Errors
-//
-// Returns `Error::ConfigurationRefused` if the library refuses what the records force, and otherwise what `build` returns.
 pub fn build_forced<'a, C: ?Sized + 'a, T>(
     forced: Option<&'a ForcedLibrary>,
     read: impl Fn(&'a ForcedLibrary) -> Option<&'a C>,

@@ -12,18 +12,14 @@ use crate::{
     tensor::Tensor,
 };
 
-// How many elements of a tensor one comparison holds as `f64` at a time, so comparing a model's caches costs the host little.
 const COMPARED_ELEMENTS: usize = 1 << 18;
 
-// An evaluated result of at least this many bytes waits on the host, as a model's written caches would otherwise fill the device.
 const EVALUATED_ON_HOST_BYTES: usize = 1 << 24;
 
-// The values of a graph, computed once, which every candidate must match.
 pub struct Evaluated {
     pub values: HashMap<ValueId, Tensor>,
 }
 
-// The tensor a graph holds for `id` itself, a constant or bound state such as a model's weights.
 pub fn held_tensor(ir: &IrGraph, id: ValueId) -> Option<&Tensor> {
     ir.constant_tensor(id).or_else(|| ir.initializer_tensor(id))
 }
@@ -68,6 +64,7 @@ pub fn evaluate(
         let outputs = call(opcode, operation.attributes().clone(), &operand_references)?;
         for (result, output) in operation.result_values().zip(outputs) {
             let bytes = output.element_count() * output.data_type().size_bytes();
+            // A model's written caches would fill the device, so large results wait on the host.
             let output = if bytes >= EVALUATED_ON_HOST_BYTES {
                 output.to_device(Device::Cpu)?
             } else {
@@ -80,7 +77,6 @@ pub fn evaluate(
 }
 
 impl Evaluated {
-    // What `id` evaluated to, as a candidate's result is compared.
     pub fn expected(&self, ir: &IrGraph, id: ValueId) -> Result<Expected> {
         Expected::create(
             self.values
@@ -91,7 +87,6 @@ impl Evaluated {
     }
 }
 
-// Decodes `bytes`, native-endian values of `data_type`, into `out` as `f64`.
 fn decode(data_type: DataType, bytes: &[u8], out: &mut Vec<f64>) -> Result<()> {
     out.clear();
     match data_type {
@@ -152,7 +147,6 @@ fn decode(data_type: DataType, bytes: &[u8], out: &mut Vec<f64>) -> Result<()> {
     Ok(())
 }
 
-// Calls `visit` with successive chunks of `values`, and of `other` when given, decoded to `f64`, until it returns false.
 fn all_chunks(
     values: (DataType, &[u8]),
     other: Option<(DataType, &[u8])>,
@@ -162,6 +156,7 @@ fn all_chunks(
     let count = values.1.len() / values.0.size_bytes().max(1);
     let mut start = 0;
     while start < count {
+        // Decoding in chunks keeps comparing a model's caches cheap for the host.
         let length = COMPARED_ELEMENTS.min(count - start);
         let size = values.0.size_bytes();
         decode(
@@ -188,38 +183,37 @@ fn all_chunks(
     Ok(true)
 }
 
-// What a candidate's result should hold, on the host, as its bytes in its own type, so a model's caches cost no device memory and no `f64`s while they wait.
 #[derive(Debug, Clone)]
 pub struct Expected {
     data_type: DataType,
     bytes: Vec<u8>,
-    // The largest finite magnitude it holds, at least one, which its tolerance is relative to.
     magnitude: f64,
 }
 
 impl Expected {
     pub fn create(tensor: &Tensor) -> Result<Self> {
-        let bytes = tensor.to_bytes()?;
+        Self::from_bytes(tensor.data_type(), tensor.to_bytes()?)
+    }
+
+    pub fn from_bytes(data_type: DataType, bytes: Vec<u8>) -> Result<Self> {
         let mut magnitude = 1.0_f64;
-        all_chunks((tensor.data_type(), &bytes), None, |chunk, _| {
+        all_chunks((data_type, &bytes), None, |chunk, _| {
             for entry in chunk.iter().filter(|entry| entry.is_finite()) {
                 magnitude = magnitude.max(entry.abs());
             }
             true
         })?;
         Ok(Self {
-            data_type: tensor.data_type(),
+            data_type,
             bytes,
             magnitude,
         })
     }
 
-    // How many values it holds.
     const fn element_count(&self) -> usize {
         self.bytes.len() / self.data_type.size_bytes()
     }
 
-    // These values with `amount` added, for a test to make a candidate wrong.
     #[cfg(test)]
     pub fn shifted(&self, amount: f64) -> Result<Self> {
         let count = i64::try_from(self.element_count())
@@ -232,41 +226,48 @@ impl Expected {
         )?;
         Self::create(&values.add_scalar(amount)?)
     }
+
+    pub fn agrees(&self, data_type: DataType, actual: &[u8], tolerance: f64) -> Result<bool> {
+        if actual.len() / data_type.size_bytes() != self.element_count() {
+            return Ok(false);
+        }
+
+        let tolerance = tolerance * self.magnitude;
+        all_chunks(
+            (data_type, actual),
+            Some((self.data_type, &self.bytes)),
+            |value, reference| {
+                value.iter().zip(reference).all(|(value, reference)| {
+                    value == reference
+                        || (value.is_nan() && reference.is_nan())
+                        || (value - reference).abs() <= tolerance
+                })
+            },
+        )
+    }
 }
 
-// Whether `tensor` agrees with `expected` within `scale` times what `data_type`'s rounding allows, relative to `expected`'s largest magnitude.
-//
-// # Errors
-//
-// Returns an error if a tensor cannot be read.
+pub fn tolerance(data_type: DataType, reduced: u64) -> f64 {
+    // Relative to the reference's largest magnitude: the type's rounding, and what summing `reduced` terms in another order adds, which grows with the square root of the length.
+    let (rounding, accumulated) = match data_type {
+        DataType::F16 => (1e-2, f64::from(f32::EPSILON)),
+        DataType::Bf16 => (4e-2, f64::from(f32::EPSILON)),
+        DataType::F32 => (1e-4, f64::from(f32::EPSILON)),
+        DataType::F64 => (1e-9, f64::EPSILON),
+        _ => return 0.0,
+    };
+    rounding + 2.0 * accumulated * (reduced as f64).sqrt()
+}
+
 pub fn agrees(
-    data_type: DataType,
+    rounding: DataType,
     scale: f64,
     tensor: &Tensor,
     expected: &Expected,
 ) -> Result<bool> {
-    let tolerance = scale
-        * expected.magnitude
-        * match data_type {
-            DataType::F16 => 1e-2,
-            DataType::Bf16 => 4e-2,
-            DataType::F32 => 1e-4,
-            _ => 1e-9,
-        };
-    if tensor.element_count() != expected.element_count() {
-        return Ok(false);
-    }
-
-    let actual = tensor.to_bytes()?;
-    all_chunks(
-        (tensor.data_type(), &actual),
-        Some((expected.data_type, &expected.bytes)),
-        |value, reference| {
-            value.iter().zip(reference).all(|(value, reference)| {
-                value == reference
-                    || (value.is_nan() && reference.is_nan())
-                    || (value - reference).abs() <= tolerance
-            })
-        },
+    expected.agrees(
+        tensor.data_type(),
+        &tensor.to_bytes()?,
+        scale * tolerance(rounding, 0),
     )
 }

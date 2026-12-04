@@ -1,7 +1,4 @@
-use singe_cuda::{
-    graph::{Graph as NativeCudaGraph, GraphNode},
-    stream::StreamCaptureMode,
-};
+use singe_cuda::{graph::GraphNode, stream::StreamCaptureMode};
 
 use crate::{
     backend::{
@@ -22,7 +19,7 @@ use crate::{
                 },
                 plan::{
                     cublas::{
-                        build_cublas_matmul_graph, build_cublaslt_matmul_graph,
+                        CublasMatmulGraph, build_cublas_matmul_graph, build_cublaslt_matmul_graph,
                         list_cublaslt_matmul_configs,
                     },
                     cudnn::build_cudnn_matmul_graph,
@@ -273,7 +270,7 @@ fn build_scaled_matmul_graph(
     request: &GraphProviderRequest<'_>,
     inputs: [ValueId; 4],
     output_type: DataType,
-) -> Result<NativeCudaGraph> {
+) -> Result<CublasMatmulGraph> {
     let values = inputs
         .iter()
         .map(|input| {
@@ -330,5 +327,5 @@ fn build_scaled_matmul_graph(
             )
         }
     })?;
-    Ok(graph.into_native())
+    Ok(CublasMatmulGraph::new(graph.into_native(), None))
 }

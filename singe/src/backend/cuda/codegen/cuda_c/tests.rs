@@ -486,15 +486,10 @@ fn test_column_schedules_match_the_interpreter_on_outer_reductions() {
             None,
         )
         .unwrap();
-        let columns = candidates(
-            &lowered.kernel,
-            &lowered.bindings.sizes,
-            false,
-            Gpu::default(),
-        )
-        .into_iter()
-        .filter(|schedule| matches!(schedule, Schedule::Columns { .. }))
-        .collect::<Vec<_>>();
+        let columns = candidates(&lowered.kernel, &lowered.bindings.sizes, Gpu::default())
+            .into_iter()
+            .filter(|schedule| matches!(schedule, Schedule::Columns { .. }))
+            .collect::<Vec<_>>();
         assert!(!columns.is_empty(), "{operation:?} over {dimensions:?}");
         let count = usize::try_from(shape.iter().product::<i64>()).unwrap();
         let reduced = usize::try_from(
@@ -544,12 +539,7 @@ fn test_argument_reductions_match_the_interpreter_under_every_schedule() {
                 None,
             )
             .unwrap();
-            let schedules = candidates(
-                &lowered.kernel,
-                &lowered.bindings.sizes,
-                false,
-                Gpu::default(),
-            );
+            let schedules = candidates(&lowered.kernel, &lowered.bindings.sizes, Gpu::default());
             assert!(!schedules.is_empty());
             for schedule in schedules {
                 assert_matches(&lowered.kernel, schedule, &lowered.bindings, &buffers, 0.0);

@@ -1,21 +1,14 @@
-use std::{
-    env, fs,
-    path::{Path, PathBuf},
-    slice,
-};
+use std::{env, fs, path::Path, slice};
 
 use serde_json::{Value, json};
-use singe_cuda::architecture::{ComputeCapability, GpuArchitecture};
+use singe_cuda::architecture::GpuArchitecture;
 
 use crate::{
     backend::{
-        cuda::{
-            export::{
-                CudaExport, CudaProgram, Library, ProgramArtifact, ProgramStep, StateKind,
-                program::BufferKind,
-                writer::{LIBRARY_VERSIONS, fill_template},
-            },
-            tuning::{TunedChoice, TunedRecord, TuningRecordSet, dependent_launch_key},
+        cuda::export::{
+            CudaExport, CudaProgram, Library, ProgramArtifact, ProgramStep, StateKind,
+            program::BufferKind,
+            writer::{LIBRARY_VERSIONS, fill_template},
         },
         registry::Operation,
     },
@@ -41,10 +34,6 @@ fn values(dimensions: &[i64], seed: usize) -> Tensor {
 fn target() -> Option<(GpuArchitecture, impl Sized)> {
     let lock = maybe_lock_device()?;
     Some((program_target(Device::Cuda(0))?, lock))
-}
-
-fn programs_directory() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../target/programs/tuning")
 }
 
 fn compile_program(program: &CudaProgram, name: &str) -> CompiledProgram {
@@ -633,121 +622,6 @@ fn test_programs_keep_colliding_names_apart() {
     assert!(header.contains("a_b;"), "{header}");
     assert!(header.contains("a_b_1;"), "{header}");
     assert!(header.contains("class_;"), "{header}");
-}
-
-// Kernels that overlap compute what they do in turn, and what makes that safe is seen to matter: the same program reads too early only without its wait.
-#[test]
-fn test_dependent_launch_is_safe_because_a_kernel_waits() {
-    let Some((architecture, _lock)) = target() else {
-        return;
-    };
-    if architecture.compute_capability() < ComputeCapability::new(9, 0) {
-        return;
-    }
-    // A large product a softmax and another product then read.
-    let inputs = [
-        ("x", values(&[1, 1024, 512], 1)),
-        ("w", values(&[1, 512, 1024], 2)),
-        ("y", values(&[1, 1024, 64], 3)),
-    ];
-    let chain = |inputs: &[Tensor]| {
-        Ok(vec![
-            inputs[0]
-                .matmul(&inputs[1])?
-                .softmax(-1)?
-                .matmul(&inputs[2])?,
-        ])
-    };
-    let (keyed, _) = Graph::capture(inputs.to_vec(), chain).unwrap();
-    let mut records = TuningRecordSet::new(None);
-    records.insert(
-        dependent_launch_key(&keyed),
-        TunedRecord {
-            choice: TunedChoice::DependentLaunch,
-            default_ns: None,
-            best_ns: 0,
-            bytes: 0,
-        },
-    );
-    let export = CudaExport::new(architecture)
-        .without_libraries()
-        .with_tuning_records(records);
-    let program = check(&export, "dependent", &inputs, 1e-2, chain);
-    assert!(program.dependent_launch);
-    let files = program.render("model").unwrap();
-    assert!(files.source.contains("griddepcontrol.wait"));
-    assert!(files.source.contains("cudaLaunchKernelEx"));
-
-    let on_device = inputs
-        .iter()
-        .map(|(name, tensor)| (*name, tensor.to_device(Device::Cuda(0)).unwrap()))
-        .collect::<Vec<_>>();
-    let (graph, eager) = Graph::capture(on_device.clone(), chain).unwrap();
-    let program = export.export(&graph).unwrap();
-    let ordered = |of: &[(&str, Tensor)]| {
-        program
-            .inputs
-            .iter()
-            .map(|input| {
-                of.iter()
-                    .find(|(name, _)| *name == input.name)
-                    .unwrap()
-                    .1
-                    .to_device(Device::Cuda(0))
-                    .unwrap()
-            })
-            .collect::<Vec<_>>()
-    };
-    // Runs alternate between two inputs, since a kernel reading too early would otherwise find the same values the last run left.
-    let other = [
-        ("x", values(&[1, 1024, 512], 4)),
-        ("w", values(&[1, 512, 1024], 5)),
-        ("y", values(&[1, 1024, 64], 6)),
-    ];
-    let other_expected = chain(
-        &other
-            .iter()
-            .map(|(_, tensor)| tensor.to_device(Device::Cuda(0)).unwrap())
-            .collect::<Vec<_>>(),
-    )
-    .unwrap();
-    let runs = [
-        (ordered(&inputs), floats(&eager[0])),
-        (ordered(&other), floats(&other_expected[0])),
-    ];
-    // How many of many runs compute something else, as the emitter writes each kernel, which signals its successor right after its wait, or with that wait removed.
-    let early_reads = |name: &str, keep_wait: bool| {
-        let directory = programs_directory().join(name);
-        program.write_to(&directory, "model").unwrap();
-        if !keep_wait {
-            let path = directory.join("model.cu");
-            let wait = "asm volatile(\"griddepcontrol.wait;\" ::: \"memory\");";
-            let source = fs::read_to_string(&path).unwrap().replace(wait, "");
-            fs::write(&path, source).unwrap();
-        }
-
-        let compiled = CompiledProgram::create_from_written(&program, directory).unwrap();
-        let instance = compiled.instance(Device::Cuda(0)).unwrap();
-        (0..40)
-            .filter(|run| {
-                let (inputs, expected) = &runs[run % 2];
-                let outputs = instance.run(inputs, 1).unwrap();
-                floats(&outputs[0])
-                    .iter()
-                    .zip(expected)
-                    .any(|(actual, expected)| {
-                        (actual - expected).abs() > 1e-2 * expected.abs().max(1.0)
-                    })
-            })
-            .count()
-    };
-    let (with_wait, without_wait) = (
-        early_reads("dependent-wait", true),
-        early_reads("dependent-no-wait", false),
-    );
-    eprintln!("wrong runs of 40: {with_wait} with its wait, {without_wait} without");
-    assert_eq!(with_wait, 0);
-    assert!(without_wait > 0);
 }
 
 // A policy reaches the libraries a program calls and the flags it compiles with.

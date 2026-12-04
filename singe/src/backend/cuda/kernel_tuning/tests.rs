@@ -51,7 +51,6 @@ fn test_every_listed_schedule_of_the_milestone_rows_matches_the_default() {
         .unwrap(),
     ];
     let options = TuneOptions {
-        tile: false,
         rounds: 1,
         budget: Duration::from_secs(120),
     };

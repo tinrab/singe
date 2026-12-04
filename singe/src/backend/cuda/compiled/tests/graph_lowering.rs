@@ -10,6 +10,7 @@ const LIBRARY_PROVIDERS: &[CudaGraphProvider] = &[
     CudaGraphProvider::Cublas,
     CudaGraphProvider::Cutensor,
     CudaGraphProvider::Cufft,
+    CudaGraphProvider::Nccl,
 ];
 
 #[test]

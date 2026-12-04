@@ -13,8 +13,8 @@ pub use self::{
     eager_plans::{PlanKind, plans as cached_plans},
     source::{
         DecodedWeights, GroupedWeights, KernelInput, KernelParameters, KernelPlan, KernelPlanner,
-        QueryRotation, RotaryCacheInputs, RotationNorm, cudnn_paging, parameter_key,
-        plan_cudnn_paging_indices, plan_cudnn_paging_results, plan_cudnn_query_lengths, value_type,
+        QueryRotation, RotaryCacheInputs, RotationNorm, cudnn_paging, plan_cudnn_paging_indices,
+        plan_cudnn_paging_results, plan_cudnn_query_lengths, value_type,
     },
 };
 use crate::{
