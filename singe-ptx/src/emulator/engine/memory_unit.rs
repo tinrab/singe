@@ -37,9 +37,37 @@ impl Engine {
                 let data = buffer
                     .get_mut(..size)
                     .ok_or_else(|| ExecutionError::Invalid("access wider than 64 bytes".into()))?;
-                data.copy_from_slice(&self.read_memory(global, lane, address, size, size, *space)?);
-                for (destination, chunk) in destinations.iter().zip(data.chunks_exact(bytes)) {
-                    self.write(lane, *destination, numeric::little_endian(chunk), *ty);
+                match self.read_memory(global, lane, address, size, size, *space) {
+                    Ok(read) => {
+                        data.copy_from_slice(&read);
+                        for (destination, chunk) in
+                            destinations.iter().zip(data.chunks_exact(bytes))
+                        {
+                            self.write(lane, *destination, numeric::little_endian(chunk), *ty);
+                        }
+                    }
+                    // Bytes never written load as an undefined value, element by element, which faults only where it is used.
+                    Err(ExecutionError::Indeterminate(_)) => {
+                        for (destination, element) in
+                            destinations.iter().zip((address..).step_by(bytes))
+                        {
+                            match self.read_memory(global, lane, element, bytes, bytes, *space) {
+                                Ok(read) => {
+                                    self.write(
+                                        lane,
+                                        *destination,
+                                        numeric::little_endian(&read),
+                                        *ty,
+                                    );
+                                }
+                                Err(ExecutionError::Indeterminate(_)) => {
+                                    self.write_unspecified(lane, *destination);
+                                }
+                                Err(error) => return Err(error),
+                            }
+                        }
+                    }
+                    Err(error) => return Err(error),
                 }
             }
             MemoryOperation::Store {
@@ -55,21 +83,30 @@ impl Engine {
                 let data = buffer
                     .get_mut(..bytes * sources.len())
                     .ok_or_else(|| ExecutionError::Invalid("access wider than 64 bytes".into()))?;
-                for (source, chunk) in sources.iter().zip(data.chunks_exact_mut(bytes)) {
-                    chunk.copy_from_slice(&self.source(lane, source, *ty)?.to_le_bytes()[..bytes]);
+                let mut undefined = Vec::new();
+                for ((source, chunk), element) in sources
+                    .iter()
+                    .zip(data.chunks_exact_mut(bytes))
+                    .zip((address..).step_by(bytes))
+                {
+                    match self.defined_source(lane, source, *ty)? {
+                        Some(value) => chunk.copy_from_slice(&value.to_le_bytes()[..bytes]),
+                        None => undefined.push(element),
+                    }
                 }
 
                 let data = &*data;
-                match order {
-                    StoreOrder::Weak => {
-                        global.write_weak(address, data, data.len(), *space, self.actor(lane))?;
-                    }
-                    StoreOrder::Strong => {
-                        self.store_memory(global, lane, address, data, data.len(), *space)?;
-                    }
-                    StoreOrder::Release(scope) => {
-                        global.publish(self.actor(lane), *scope);
-                        self.store_memory(global, lane, address, data, data.len(), *space)?;
+                if let StoreOrder::Release(scope) = order {
+                    global.publish(self.actor(lane), *scope);
+                }
+
+                // A store of an undefined value becomes visible at once, which the weak model allows, so no pending store holds undefined bytes.
+                if *order == StoreOrder::Weak && undefined.is_empty() {
+                    global.write_weak(address, data, data.len(), *space, self.actor(lane))?;
+                } else {
+                    self.store_memory(global, lane, address, data, data.len(), *space)?;
+                    for element in undefined {
+                        global.mark_undefined(element, bytes, *space, self.actor(lane))?;
                     }
                 }
             }

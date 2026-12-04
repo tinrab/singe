@@ -189,6 +189,7 @@ unsafe extern "C" fn device_properties(
             attribute(runtime::cudaDeviceAttr::CU_DEVICE_ATTRIBUTE_MAX_BLOCKS_PER_MULTIPROCESSOR)?;
         filled.concurrentKernels = 1;
         filled.unifiedAddressing = 1;
+        filled.cooperativeLaunch = 1;
         filled.pciBusID = device;
         // SAFETY: `properties` is the caller's output slot.
         unsafe { store(properties, filled) }

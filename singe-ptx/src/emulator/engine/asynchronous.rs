@@ -49,6 +49,12 @@ pub(crate) struct AsyncState {
     next_token: u64,
 }
 
+impl AsyncState {
+    pub(crate) fn has_ready(&self) -> bool {
+        self.ready.is_some()
+    }
+}
+
 struct Group {
     id: u64,
     through: u64,

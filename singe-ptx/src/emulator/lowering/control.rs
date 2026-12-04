@@ -113,16 +113,23 @@ pub(crate) fn barrier(
     }
 
     head.take("cta");
+    let is_reduction = head.take("red");
     require(
-        head.take("sync"),
+        is_reduction || head.take("sync"),
         instruction.span,
-        "only sync CTA barriers are supported",
+        "only sync and red CTA barriers are supported",
     )?;
     if opcode != Opcode::Bar {
         head.take("aligned");
     }
 
-    let (barrier, count) = match instruction.operands.as_slice() {
+    let (reduction, operands) = if is_reduction {
+        let (reduction, operands) = reduction(compiler, instruction, head)?;
+        (Some(reduction), operands)
+    } else {
+        (None, instruction.operands.as_slice())
+    };
+    let (barrier, count) = match operands {
         [barrier] => (barrier, None),
         [barrier, count] => (barrier, Some(compiler.source(count, ScalarType::U32)?)),
         _ => {
@@ -151,5 +158,38 @@ pub(crate) fn barrier(
     Ok(Operation::Collective(CollectiveOperation::CtaBarrier {
         barrier,
         count,
+        reduction,
     }))
+}
+
+fn reduction<'a>(
+    compiler: &FunctionCompiler<'_, '_>,
+    instruction: &'a Instruction,
+    head: &mut Head<'_>,
+) -> Result<(ir::BarrierReduction, &'a [Operand])> {
+    let span = instruction.span;
+    let (op, expected) = match head.next()? {
+        "popc" => (ir::BarrierOp::Popc, ScalarType::U32),
+        "and" => (ir::BarrierOp::And, ScalarType::Pred),
+        "or" => (ir::BarrierOp::Or, ScalarType::Pred),
+        _ => return Err(CompileError::instruction(span, "invalid barrier reduction")),
+    };
+    let ty = head.ty()?;
+    require(
+        ty == expected,
+        span,
+        "barrier reduction type does not match its operation",
+    )?;
+    let [destination, operands @ .., predicate] = instruction.operands.as_slice() else {
+        return Err(CompileError::instruction(
+            span,
+            "barrier reduction expects a destination, an id, and a predicate",
+        ));
+    };
+    let reduction = ir::BarrierReduction {
+        op,
+        destination: compiler.destination(destination, ty)?,
+        predicate: compiler.predicate(predicate)?,
+    };
+    Ok((reduction, operands))
 }

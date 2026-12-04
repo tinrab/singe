@@ -6,7 +6,10 @@ use std::sync::Arc;
 
 use crate::{
     ast::{CompareOp, FloatRoundingMode, IntRoundingMode, MulMode, ScalarType, Span, StateSpace},
-    emulator::layout::{ModuleLayout, ParameterLayout, StorageLayout},
+    emulator::{
+        decoded::Decoded,
+        layout::{ModuleLayout, ParameterLayout, StorageLayout},
+    },
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -80,12 +83,16 @@ pub(crate) enum SpecialRegister {
     SmId,
     SmCount,
     GridId,
+    Environment(u8),
+    Clock,
+    ClockLow,
+    ClockHigh,
     LaneMask(LaneMask),
 }
 
 impl SpecialRegister {
     pub(crate) fn ty(self) -> ScalarType {
-        if matches!(self, Self::GridId) {
+        if matches!(self, Self::GridId | Self::Clock) {
             ScalarType::U64
         } else {
             ScalarType::U32
@@ -282,6 +289,20 @@ pub(crate) struct Combine {
 pub(crate) struct Lop3Predicate {
     pub(crate) destination: Destination,
     pub(crate) combine: Combine,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum BarrierOp {
+    Popc,
+    And,
+    Or,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct BarrierReduction {
+    pub(crate) op: BarrierOp,
+    pub(crate) destination: Destination,
+    pub(crate) predicate: Predicate,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -677,6 +698,7 @@ pub(crate) enum CollectiveOperation {
     CtaBarrier {
         barrier: Source,
         count: Option<Source>,
+        reduction: Option<BarrierReduction>,
     },
     WarpBarrier {
         mask: Source,
@@ -1036,6 +1058,7 @@ pub(crate) struct Function {
     pub(crate) parameters: Vec<ParameterLayout>,
     pub(crate) returns: Vec<ParameterLayout>,
     pub(crate) instructions: Vec<Instruction>,
+    pub(crate) decoded: Vec<Option<Decoded>>,
 }
 
 #[derive(Debug, Clone)]

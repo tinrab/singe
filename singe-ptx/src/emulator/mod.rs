@@ -7,6 +7,7 @@
 mod budget;
 mod compiler;
 mod constants;
+mod decoded;
 mod engine;
 mod error;
 mod execution_error;

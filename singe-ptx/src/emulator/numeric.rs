@@ -282,19 +282,19 @@ pub(crate) fn float_binary(
     b: u128,
     control: FloatControl,
 ) -> u128 {
-    lanes(format, |shift| match format {
-        FloatFormat::F16 | FloatFormat::F16x2 => {
+    match format {
+        FloatFormat::F16 | FloatFormat::F16x2 => lanes(format, |shift| {
             binary::<Half>(op, (a >> shift) & 65535, (b >> shift) & 65535, control)
-        }
-        FloatFormat::Bf16 | FloatFormat::Bf16x2 => {
+        }),
+        FloatFormat::Bf16 | FloatFormat::Bf16x2 => lanes(format, |shift| {
             binary::<BFloat>(op, (a >> shift) & 65535, (b >> shift) & 65535, control)
-        }
+        }),
         // The host's IEEE 754 arithmetic rounds to nearest even exactly, so it gives `.rn` results bit for bit, much faster than `rustc_apfloat`; a NaN result falls back, since the host may pick a different payload.
         FloatFormat::F32 => host_binary::<f32>(op, a, b, control)
             .unwrap_or_else(|| binary::<Single>(op, a, b, control)),
         FloatFormat::F64 => host_binary::<f64>(op, a, b, control)
             .unwrap_or_else(|| binary::<Double>(op, a, b, control)),
-    })
+    }
 }
 
 fn fused<F: Float>(a: u128, b: u128, c: u128, control: FloatControl) -> u128 {
@@ -314,26 +314,30 @@ fn fused<F: Float>(a: u128, b: u128, c: u128, control: FloatControl) -> u128 {
 }
 
 pub(crate) fn fma(format: FloatFormat, a: u128, b: u128, c: u128, control: FloatControl) -> u128 {
-    lanes(format, |shift| match format {
-        FloatFormat::F16 | FloatFormat::F16x2 => fused::<Half>(
-            (a >> shift) & 65535,
-            (b >> shift) & 65535,
-            (c >> shift) & 65535,
-            control,
-        ),
-        FloatFormat::Bf16 | FloatFormat::Bf16x2 => fused::<BFloat>(
-            (a >> shift) & 65535,
-            (b >> shift) & 65535,
-            (c >> shift) & 65535,
-            control,
-        ),
+    match format {
+        FloatFormat::F16 | FloatFormat::F16x2 => lanes(format, |shift| {
+            fused::<Half>(
+                (a >> shift) & 65535,
+                (b >> shift) & 65535,
+                (c >> shift) & 65535,
+                control,
+            )
+        }),
+        FloatFormat::Bf16 | FloatFormat::Bf16x2 => lanes(format, |shift| {
+            fused::<BFloat>(
+                (a >> shift) & 65535,
+                (b >> shift) & 65535,
+                (c >> shift) & 65535,
+                control,
+            )
+        }),
         FloatFormat::F32 => {
             host_fused::<f32>(a, b, c, control).unwrap_or_else(|| fused::<Single>(a, b, c, control))
         }
         FloatFormat::F64 => {
             host_fused::<f64>(a, b, c, control).unwrap_or_else(|| fused::<Double>(a, b, c, control))
         }
-    })
+    }
 }
 
 pub(crate) fn float_unary(op: Unary, format: FloatFormat, value: u128, ftz: bool) -> u128 {

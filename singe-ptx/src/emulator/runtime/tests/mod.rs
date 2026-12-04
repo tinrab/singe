@@ -2546,6 +2546,7 @@ fn test_direct_and_worker_drivers_reproduce_values_faults_and_bounded_traces() {
             let mut engine =
                 Engine::create(&code, &[global], config, &[], &options, &flag, &mut memory)
                     .unwrap();
+            engine.set_fine_grained(true);
             let mut count = 0;
             let direct = loop {
                 if cancel_at == Some(count) {
@@ -2729,6 +2730,7 @@ fn test_interleaved_grids_reproduce_reports_storage_lifetimes_and_bounded_traces
                 }
                 let mut engine = builders[index].take().unwrap().finish();
                 engine.identify(index as u64, index as u64 + 1);
+                engine.set_fine_grained(true);
                 engines[index] = Some(engine);
             }
             if cancel_at == Some(issued) {

@@ -195,7 +195,8 @@ pub(crate) fn attribute_value(
         | driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_CONCURRENT_KERNELS
         | driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_UNIFIED_ADDRESSING
         | driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_VIRTUAL_MEMORY_MANAGEMENT_SUPPORTED
-        | driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MULTICAST_SUPPORTED => 1,
+        | driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MULTICAST_SUPPORTED
+        | driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_COOPERATIVE_LAUNCH => 1,
         driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_COMPUTE_CAPABILITY_MAJOR => 9,
         driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_PCI_BUS_ID => device,
         _ => 0,
@@ -618,6 +619,8 @@ unsafe extern "C" fn launch_with_config(
             return Err(driver::CUresult::CUDA_ERROR_NOT_SUPPORTED);
         }
 
+        // SAFETY: the caller passes `numAttrs` attributes at `attrs`.
+        let cooperative = unsafe { is_cooperative(config.attrs, config.numAttrs) }?;
         // SAFETY: the caller passes one argument pointer per kernel parameter.
         unsafe {
             launch(
@@ -627,7 +630,7 @@ unsafe extern "C" fn launch_with_config(
                     block: [config.blockDimX, config.blockDimY, config.blockDimZ],
                     shared_bytes: config.sharedMemBytes,
                     stream: config.hStream,
-                    cooperative: false,
+                    cooperative,
                 },
                 arguments,
             )
@@ -642,6 +645,53 @@ pub(crate) struct Launch {
     pub(crate) shared_bytes: c_uint,
     pub(crate) stream: driver::CUstream,
     pub(crate) cooperative: bool,
+}
+
+pub(crate) unsafe fn is_cooperative(
+    attributes: *const driver::CUlaunchAttribute,
+    count: c_uint,
+) -> Result<bool, driver::CUresult> {
+    if count == 0 {
+        return Ok(false);
+    }
+
+    if attributes.is_null() {
+        return Err(driver::CUresult::CUDA_ERROR_INVALID_VALUE);
+    }
+
+    // SAFETY: the caller passes `count` attributes at `attributes`.
+    let attributes = unsafe { slice::from_raw_parts(attributes, count as usize) };
+    let mut cooperative = false;
+    for attribute in attributes {
+        match attribute.id {
+            driver::CUlaunchAttributeID::CU_LAUNCH_ATTRIBUTE_COOPERATIVE => {
+                // SAFETY: the identifier selects the `cooperative` field.
+                cooperative = unsafe { attribute.value.cooperative } != 0;
+            }
+            driver::CUlaunchAttributeID::CU_LAUNCH_ATTRIBUTE_CLUSTER_DIMENSION => {
+                // SAFETY: the identifier selects the `clusterDim` field.
+                let cluster = unsafe { attribute.value.clusterDim };
+                if cluster.x > 1 || cluster.y > 1 || cluster.z > 1 {
+                    return Err(driver::CUresult::CUDA_ERROR_NOT_SUPPORTED);
+                }
+            }
+            // These attributes tune scheduling, caching, or priority, which change no result the emulator computes.
+            driver::CUlaunchAttributeID::CU_LAUNCH_ATTRIBUTE_IGNORE
+            | driver::CUlaunchAttributeID::CU_LAUNCH_ATTRIBUTE_ACCESS_POLICY_WINDOW
+            | driver::CUlaunchAttributeID::CU_LAUNCH_ATTRIBUTE_SYNCHRONIZATION_POLICY
+            | driver::CUlaunchAttributeID::CU_LAUNCH_ATTRIBUTE_CLUSTER_SCHEDULING_POLICY_PREFERENCE
+            | driver::CUlaunchAttributeID::CU_LAUNCH_ATTRIBUTE_PROGRAMMATIC_STREAM_SERIALIZATION
+            | driver::CUlaunchAttributeID::CU_LAUNCH_ATTRIBUTE_PRIORITY
+            | driver::CUlaunchAttributeID::CU_LAUNCH_ATTRIBUTE_MEM_SYNC_DOMAIN_MAP
+            | driver::CUlaunchAttributeID::CU_LAUNCH_ATTRIBUTE_MEM_SYNC_DOMAIN
+            | driver::CUlaunchAttributeID::CU_LAUNCH_ATTRIBUTE_PREFERRED_CLUSTER_DIMENSION
+            | driver::CUlaunchAttributeID::CU_LAUNCH_ATTRIBUTE_PREFERRED_SHARED_MEMORY_CARVEOUT
+            | driver::CUlaunchAttributeID::CU_LAUNCH_ATTRIBUTE_NVLINK_UTIL_CENTRIC_SCHEDULING
+            | driver::CUlaunchAttributeID::CU_LAUNCH_ATTRIBUTE_PORTABLE_CLUSTER_SIZE_MODE => {}
+            _ => return Err(driver::CUresult::CUDA_ERROR_NOT_SUPPORTED),
+        }
+    }
+    Ok(cooperative)
 }
 
 pub(crate) unsafe fn launch(

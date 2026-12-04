@@ -1,7 +1,7 @@
 use std::{
     borrow::Cow,
-    cell::Cell,
-    collections::{BTreeMap, HashSet},
+    cell::{Cell, RefCell},
+    collections::{BTreeMap, BTreeSet, HashSet},
     iter, mem,
     ops::{Index, Range, RangeBounds},
     result::Result as StdResult,
@@ -379,14 +379,17 @@ impl Allocations {
         self.index.is_empty()
     }
 
-    fn forget_recent(&self) {
+    fn forget_recent(&self, base: u64) {
+        // Live allocations never overlap, so only an entry for the allocation at `base` can be stale.
         for recent in &self.recent {
-            recent.set(Recent::default());
+            if recent.get().start == base {
+                recent.set(Recent::default());
+            }
         }
     }
 
     fn insert(&mut self, base: u64, allocation: Allocation) {
-        self.forget_recent();
+        self.forget_recent(base);
         if let Some(&slot) = self.index.get(&base) {
             self.slots[slot] = Some(allocation);
             return;
@@ -404,7 +407,7 @@ impl Allocations {
 
     fn remove(&mut self, base: u64) -> Option<Allocation> {
         let slot = self.index.remove(&base)?;
-        self.forget_recent();
+        self.forget_recent(base);
         self.free.push(slot);
         self.slots[slot].take()
     }
@@ -488,6 +491,7 @@ pub(crate) struct Memory {
     topology: Topology,
     peers: Vec<bool>,
     faulted: Vec<bool>,
+    peer_accesses: RefCell<BTreeSet<(GridId, usize)>>,
     ranges: BTreeMap<u64, VirtualRange>,
     next_range: u64,
     multicasts: BTreeMap<u64, Multicast>,
@@ -544,6 +548,7 @@ impl Memory {
             topology,
             peers: vec![false; devices * devices],
             faulted: vec![false; devices],
+            peer_accesses: RefCell::default(),
             ranges: BTreeMap::new(),
             next_range: RANGE_START,
             multicasts: BTreeMap::new(),
@@ -703,6 +708,44 @@ impl Memory {
             deliver(key, &allocation.bytes[offset..offset + size]);
         }
         Ok(())
+    }
+
+    pub(crate) fn warp_span(
+        &self,
+        addresses: &[(usize, u64)],
+        size: usize,
+        space: Option<StateSpace>,
+        actor: impl Fn(usize) -> Actor,
+    ) -> Option<(u64, &[u8])> {
+        // A converged warp usually reads defined bytes of one allocation every lane may access, so one lookup and one defined check cover it; anything else returns `None` and goes lane by lane.
+        if self.has_pending() {
+            return None;
+        }
+
+        let &(lane, first) = addresses.first()?;
+        let (mut low, mut high) = (first, first);
+        for &(_, address) in addresses {
+            if !address.is_multiple_of(size as u64) {
+                return None;
+            }
+
+            low = low.min(address);
+            high = high.max(address);
+        }
+
+        let (base, _) = self
+            .locate(first, size, size, space, Some(actor(lane)))
+            .ok()?;
+        let allocation = &self.allocations[&base];
+        let end = (high - base).checked_add(size as u64)?;
+        let is_covered = low >= base
+            && end <= allocation.bytes.len() as u64
+            && is_shared_by_warp(allocation, low)
+            && is_shared_by_warp(allocation, high)
+            && allocation
+                .initialized
+                .all((low - base) as usize..end as usize);
+        is_covered.then_some((base, allocation.bytes.as_slice()))
     }
 
     pub(crate) fn is_weakly_ordered(&self) -> bool {
@@ -883,6 +926,12 @@ impl Memory {
     }
 
     fn refuse_faulted_peer(&self, owner: usize, actor: Option<Actor>) -> Result<()> {
+        if let Some(actor) = actor
+            && owner != actor.device
+        {
+            self.peer_accesses.borrow_mut().insert((actor.grid, owner));
+        }
+
         match actor {
             Some(actor)
                 if owner != actor.device && self.faulted.get(owner).copied().unwrap_or(false) =>
@@ -891,6 +940,18 @@ impl Memory {
             }
             _ => Ok(()),
         }
+    }
+
+    pub(crate) fn faulted_peer(&self, grid: GridId) -> Option<usize> {
+        if !self.faulted.contains(&true) {
+            return None;
+        }
+
+        self.peer_accesses
+            .borrow()
+            .range((grid, 0)..=(grid, usize::MAX))
+            .map(|&(_, device)| device)
+            .find(|&device| self.faulted[device])
     }
 
     pub(crate) fn print(&mut self, text: &[u8]) {
@@ -960,6 +1021,9 @@ impl Memory {
 
     pub(crate) fn release_grid(&mut self, grid: GridId) {
         self.publish_grid(grid);
+        self.peer_accesses
+            .get_mut()
+            .retain(|&(accessor, _)| accessor != grid);
         if let Some(storage) = self.grids.remove(&grid) {
             for address in storage.allocations {
                 self.forget_pending(address);
@@ -1832,6 +1896,20 @@ impl Memory {
         allocation
             .initialized
             .fill(offset..offset + bytes.len(), true);
+        Ok(())
+    }
+
+    pub(crate) fn mark_undefined(
+        &mut self,
+        address: u64,
+        size: usize,
+        space: Option<StateSpace>,
+        actor: Actor,
+    ) -> Result<()> {
+        let (base, offset) = self.locate(address, size, size, space, Some(actor))?;
+        if let Some(allocation) = self.allocations.get_mut(base) {
+            allocation.initialized.fill(offset..offset + size, false);
+        }
         Ok(())
     }
 

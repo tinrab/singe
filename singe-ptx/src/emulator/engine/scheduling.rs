@@ -109,6 +109,24 @@ impl WarpOrder {
             }
         }
     }
+
+    pub(crate) fn continue_running(
+        &mut self,
+        warps: &mut [Warp],
+        cursors: &[Cursor],
+    ) -> Option<usize> {
+        let Self::RoundRobin { running, left, .. } = self else {
+            return None;
+        };
+        let id = (*running)?;
+        if *left == 0 {
+            return None;
+        }
+
+        let lane = ready_lane(&mut warps[id], cursors)?;
+        *left -= 1;
+        Some(lane)
+    }
 }
 
 impl Priorities {

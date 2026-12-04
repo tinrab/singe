@@ -6,7 +6,7 @@ use crate::{
         StateSpace, Statement, TopLevelItem, VariableDecl,
     },
     emulator::{
-        constants,
+        constants, decoded,
         error::{CompileError, CompileErrorKind, Result},
         ir::{
             self, AddressBase, Axis, Destination, FrameId, FrameObject, FrameRole, FunctionId,
@@ -18,6 +18,8 @@ use crate::{
         target::{self, Architecture, MAX_FUNCTION_REGISTERS, PtxVersion},
     },
 };
+
+const ENVIRONMENT_REGISTERS: u8 = 32;
 
 /// Block dimensions a kernel accepts, from its `.reqntid` and `.maxntid` directives and the `sm_80` limits.
 #[derive(Debug, Clone)]
@@ -561,6 +563,7 @@ impl<'a, 'b> FunctionCompiler<'a, 'b> {
         }
 
         validate_control_flow(&instructions, self.function.span)?;
+        let decoded = decoded::decode_function(&self.registers, &instructions);
         Ok(ir::Function {
             name: self.function.name.clone(),
             noreturn: noreturn(self.function),
@@ -569,6 +572,7 @@ impl<'a, 'b> FunctionCompiler<'a, 'b> {
             parameters: self.parameters,
             returns: self.returns,
             instructions,
+            decoded,
         })
     }
 
@@ -1231,12 +1235,23 @@ fn special_register(name: &str) -> Option<SpecialRegister> {
         "%smid" => Some(SpecialRegister::SmId),
         "%nsmid" => Some(SpecialRegister::SmCount),
         "%gridid" => Some(SpecialRegister::GridId),
+        "%clock64" | "%globaltimer" => Some(SpecialRegister::Clock),
+        "%clock" | "%globaltimer_lo" => Some(SpecialRegister::ClockLow),
+        "%clock_hi" | "%globaltimer_hi" => Some(SpecialRegister::ClockHigh),
         "%lanemask_eq" => Some(SpecialRegister::LaneMask(LaneMask::Equal)),
         "%lanemask_le" => Some(SpecialRegister::LaneMask(LaneMask::LessEqual)),
         "%lanemask_lt" => Some(SpecialRegister::LaneMask(LaneMask::Less)),
         "%lanemask_ge" => Some(SpecialRegister::LaneMask(LaneMask::GreaterEqual)),
         "%lanemask_gt" => Some(SpecialRegister::LaneMask(LaneMask::Greater)),
         _ => {
+            if let Some(index) = name.strip_prefix("%envreg") {
+                let index = index
+                    .parse()
+                    .ok()
+                    .filter(|index| *index < ENVIRONMENT_REGISTERS)?;
+                return Some(SpecialRegister::Environment(index));
+            }
+
             let (prefix, component) = name.split_once('.')?;
             let axis = match component {
                 "x" => Axis::X,

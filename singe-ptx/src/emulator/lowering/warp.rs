@@ -50,11 +50,7 @@ pub(crate) fn vote(
     head: &mut Head<'_>,
 ) -> Result<Operation> {
     let span = instruction.span;
-    require(
-        head.take("sync"),
-        span,
-        "only synchronized vote is supported",
-    )?;
+    let is_sync = head.take("sync");
     let mode = match head.next()? {
         "all" => ir::Vote::All,
         "any" => ir::Vote::Any,
@@ -62,6 +58,12 @@ pub(crate) fn vote(
         "ballot" => ir::Vote::Ballot,
         _ => return Err(CompileError::instruction(span, "invalid vote mode")),
     };
+    // ptxas takes `.sync` on either side of the mode, and CUB writes `vote.ballot.sync`.
+    require(
+        is_sync || head.take("sync"),
+        span,
+        "only synchronized vote is supported",
+    )?;
     let ty = head.ty()?;
     let expected = if mode == ir::Vote::Ballot {
         ScalarType::B32

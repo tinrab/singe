@@ -28,7 +28,11 @@ impl Engine {
                 self.wait_matrix_multiply(lane, multiply)?;
                 return Ok(Step::Hold);
             }
-            CollectiveOperation::CtaBarrier { barrier, count } => {
+            CollectiveOperation::CtaBarrier {
+                barrier,
+                count,
+                reduction,
+            } => {
                 let barrier = self.u32_source(lane, barrier)? as usize;
                 let count = count
                     .as_ref()
@@ -43,13 +47,23 @@ impl Engine {
                     return Err(ExecutionError::Invalid("barrier number or count".into()));
                 }
 
-                let generation = self.slots[self.slot(lane)].generations[barrier];
+                let reduction = reduction
+                    .map(|reduction| {
+                        self.predicate(lane, reduction.predicate)
+                            .map(|value| (reduction, value))
+                    })
+                    .transpose()?;
+                let slot = self.slot(lane);
+                self.slots[slot].barrier_waiters += 1;
+                self.slots[slot].counted_waiters += usize::from(count.is_some());
+                let generation = self.slots[slot].generations[barrier];
                 self.park(
                     lane,
                     Waiting::Cta {
                         barrier,
                         generation,
                         count,
+                        reduction,
                     },
                 );
                 self.mark_waiting(lane);
@@ -74,7 +88,7 @@ impl Engine {
                     mode: *mode,
                     destination: *destination,
                     valid: *valid,
-                    value: self.source(lane, value, ScalarType::B32)?,
+                    value: self.defined_source(lane, value, ScalarType::B32)?,
                     lane: self.u32_source(lane, source_lane)?,
                     control: self.u32_source(lane, control)?,
                 };

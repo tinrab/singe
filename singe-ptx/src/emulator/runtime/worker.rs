@@ -417,11 +417,13 @@ impl LaunchWork {
         let launch_id = engine.launch_id();
         // Under a seed every poll is one step, so the interleaving of commands and host agents stays fine-grained and replays.
         // A test hook runs between polls, so a hooked launch also takes one step per poll.
+        // Such a step issues one instruction, where a coarse one runs a warp through its quantum.
         let slice = if is_hooked || worker.random.is_some() {
             1
         } else {
             STEPS_PER_POLL
         };
+        engine.set_fine_grained(slice == 1);
         let mut step = Ok(None);
         for _ in 0..slice {
             step = engine.step(&mut worker.memory, &worker.shared.cancel);

@@ -402,8 +402,12 @@ pub(crate) unsafe extern "C" fn launch_kernel_ex(
             shared_bytes: config.dynamicSmemBytes,
             stream: config.stream,
         };
+        // SAFETY: the caller passes `numAttrs` attributes at `attrs`, and `cudaLaunchAttribute` has `CUlaunchAttribute`'s layout and identifiers.
+        let cooperative = unsafe {
+            driver_api::is_cooperative(config.attrs.cast_const().cast(), config.numAttrs)
+        }?;
         // SAFETY: the caller passes one argument pointer per kernel parameter.
-        unsafe { launch_registered(host_function, configuration, arguments, false) }
+        unsafe { launch_registered(host_function, configuration, arguments, cooperative) }
     })
 }
 

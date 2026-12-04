@@ -84,7 +84,9 @@ pub(crate) fn storage_plan(code: &CompiledKernel, config: LaunchConfig) -> Resul
                 .functions
                 .iter()
                 .flat_map(|function| function.objects.iter())
-                .filter(|object| object.space == StateSpace::Shared)
+                .filter(|object| {
+                    object.space == StateSpace::Shared || object.role == FrameRole::KernelInput
+                })
                 .map(|object| (object.layout, object.dynamic)),
         )
         .try_fold(0usize, |sum, (layout, dynamic)| {
@@ -113,7 +115,9 @@ pub(crate) fn storage_plan(code: &CompiledKernel, config: LaunchConfig) -> Resul
         .entry_function()
         .objects
         .iter()
-        .filter(|object| object.space != StateSpace::Shared)
+        .filter(|object| {
+            object.space != StateSpace::Shared && object.role != FrameRole::KernelInput
+        })
         .try_fold(0usize, |sum, object| {
             sum.checked_add(
                 Memory::charge(storage_size(&object.layout)?)
@@ -227,6 +231,8 @@ impl Engine {
 
         state.generations = [0; NAMED_BARRIERS];
         state.remaining_lanes = self.threads;
+        state.barrier_waiters = 0;
+        state.counted_waiters = 0;
         state.allocations.clear();
         Admission {
             slot,
@@ -455,12 +461,20 @@ impl Admission {
             dynamic,
             space,
             layout,
-            ..
+            role,
         } = function.objects[id];
         let address = if dynamic {
             self.dynamic_address
         } else if space == StateSpace::Shared {
             self.reserve_shared(engine, storage_size(&layout)?, layout.alignment(), memory)?
+        } else if role == FrameRole::KernelInput && self.function == engine.code.entry.0 {
+            // Kernel arguments are read-only and the same for every thread, so the CTA's lanes share one copy.
+            self.argument += 1;
+            let owner = Owner::Cta(engine.grid, self.cta);
+            let argument = Some(self.argument - 1);
+            let address = self.reserve(engine, &layout, space, owner, argument, memory)?;
+            engine.slots[self.slot].allocations.push(address);
+            address
         } else {
             return Ok(());
         };
@@ -577,11 +591,11 @@ impl Admission {
         let id = self.object;
         self.object += 1;
         let object = engine.code.function(function).objects[id].clone();
-        if object.space == StateSpace::Shared {
+        if object.space == StateSpace::Shared || object.role == FrameRole::KernelInput {
             return Ok(());
         }
 
-        let argument = if matches!(object.role, FrameRole::Input | FrameRole::KernelInput) {
+        let argument = if object.role == FrameRole::Input {
             self.argument += 1;
             Some(self.argument - 1)
         } else {

@@ -266,6 +266,7 @@ fn test_caller_local_pointers_recursion_limits_and_indeterminate_reads() -> Resu
         ".reg .u32 r; add.u32 r,r,1;",
         ".local .u32 x; .reg .u32 r; ld.local.u32 r,[x];",
     ] {
+        let body = format!("{body} .reg .pred p; setp.eq.u32 p,r,0; @p ret;");
         let device = Emulator::create(EmulatorOptions::default())?.device(0)?;
         let loaded = device
             .load(parse(&format!(".entry run() {{ {body} ret; }}")))?
@@ -445,7 +446,7 @@ fn test_aggregate_call_padding_remains_indeterminate_until_read() -> Result {
         let device = Emulator::create(EmulatorOptions::default())?.device(0)?;
         let offset = if read_padding { 4 } else { 0 };
         let source = format!(
-            ".global .u32 output; .func (.param .align 8 .b8 result[8]) helper(.param .align 8 .b8 input[8]) {{ .reg .u32 r; ld.param.u32 r,[input]; st.param.u32 [result],r; ret; }} .entry k() {{ .param .align 8 .b8 arg[8]; .param .align 8 .b8 result[8]; .reg .u32 r; st.param.u32 [arg],37; call (result),helper,(arg); ld.param.u32 r,[result+{offset}]; st.global.u32 [output],r; ret; }}"
+            ".global .u32 output; .func (.param .align 8 .b8 result[8]) helper(.param .align 8 .b8 input[8]) {{ .reg .u32 r; ld.param.u32 r,[input]; st.param.u32 [result],r; ret; }} .entry k() {{ .param .align 8 .b8 arg[8]; .param .align 8 .b8 result[8]; .reg .u32 r; .reg .pred p; st.param.u32 [arg],37; call (result),helper,(arg); ld.param.u32 r,[result+{offset}]; setp.eq.u32 p,r,0; @p ret; st.global.u32 [output],r; ret; }}"
         );
         let loaded = device.load(parse(&source))?.wait()?;
         let result = loaded.kernel("k")?.launch(one(), [])?.wait();
@@ -538,15 +539,15 @@ fn test_integer_division_by_zero_leaves_an_indeterminate_destination() -> Result
         ("rem.u64", true),
     ] {
         let ty = &operation[operation.len() - 3..];
-        let store = if consume {
-            format!("st.global.{ty} [output],d;")
+        let consumer = if consume {
+            format!("setp.eq.{ty} p,d,0; @p st.global.{ty} [output],d;")
         } else {
             String::new()
         };
         let device = Emulator::create(EmulatorOptions::default())?.device(0)?;
         let module = device
             .load(parse(&format!(
-                ".global .{ty} output; .entry k() {{ .reg .{ty} d; {operation} d,7,0; {store} ret; }}"
+                ".global .{ty} output; .entry k() {{ .reg .{ty} d; .reg .pred p; {operation} d,7,0; {consumer} ret; }}"
             )))?
             .wait()?;
         let result = module.kernel("k")?.launch(one(), [])?.wait();

@@ -1,7 +1,10 @@
+use std::{array, iter};
+
 use crate::{
     ast::{ScalarType, StateSpace},
     emulator::{
-        engine::{Engine, Result, actor_of, combine_predicate, resolve_address},
+        decoded::{Decoded, FloatOp, IntegerOp, Operand},
+        engine::{Engine, RegisterFile, Result, actor_of, combine_predicate, resolve_address},
         execution_error::ExecutionError,
         integer,
         ir::{
@@ -14,7 +17,7 @@ use crate::{
             ACCESS_BYTES, Memory, WINDOW_BYTES, Window, canonical_address, generic_address,
             specific,
         },
-        numeric::{self, extend, mask},
+        numeric::{self, mask},
         target::WARP_SIZE,
     },
 };
@@ -73,6 +76,228 @@ impl Engine {
         })
     }
 
+    pub(crate) fn execute_decoded(
+        &mut self,
+        global: &Memory,
+        warp: usize,
+        active: u32,
+        decoded: &Decoded,
+    ) -> bool {
+        let file = &mut self.registers;
+        let rows = warp * file.count;
+        let is_defined = |source: Option<Operand>| match source {
+            Some(Operand::Register(id)) => file.defined[rows + id] & active == active,
+            _ => true,
+        };
+        if !decoded.sources().into_iter().all(is_defined) {
+            return false;
+        }
+
+        let read = |values: &[u64], operand: Operand, bit: usize| match operand {
+            Operand::Register(id) => values[(rows + id) * WARP_SIZE + bit],
+            Operand::Constant(value) => value,
+        };
+        match *decoded {
+            Decoded::Integer {
+                op,
+                ty,
+                destination,
+                a,
+                b,
+            } => {
+                let width = ty.bit_width();
+                let kept = numeric::low_u64(mask(width));
+                let is_signed = ty.is_signed();
+                let amount_kept = if matches!(op, IntegerOp::ShiftLeft | IntegerOp::ShiftRight) {
+                    u64::from(u32::MAX)
+                } else {
+                    kept
+                };
+                write_row(file, rows + destination, active, width, |values, bit| {
+                    let (a, b) = (
+                        read(values, a, bit) & kept,
+                        read(values, b, bit) & amount_kept,
+                    );
+                    integer_lane(op, width, is_signed, a, b)
+                });
+            }
+            Decoded::MultiplyAdd {
+                ty,
+                result,
+                destination,
+                a,
+                b,
+                c,
+            } => {
+                let width = ty.bit_width();
+                let kept = numeric::low_u64(mask(width));
+                let result_kept = numeric::low_u64(mask(result.bit_width()));
+                let is_signed = ty.is_signed();
+                let extend = |value: u64| {
+                    if is_signed {
+                        sign_extend(value, width).cast_unsigned()
+                    } else {
+                        value
+                    }
+                };
+                write_row(
+                    file,
+                    rows + destination,
+                    active,
+                    result.bit_width(),
+                    |values, bit| {
+                        let a = extend(read(values, a, bit) & kept);
+                        let b = extend(read(values, b, bit) & kept);
+                        a.wrapping_mul(b)
+                            .wrapping_add(read(values, c, bit) & result_kept)
+                    },
+                );
+            }
+            Decoded::Float {
+                op,
+                format,
+                control,
+                destination,
+                a,
+                b,
+                c,
+            } => {
+                let width = format.storage().bit_width();
+                let kept = numeric::low_u64(mask(width));
+                write_row(file, rows + destination, active, width, |values, bit| {
+                    let a = u128::from(read(values, a, bit) & kept);
+                    let b = u128::from(read(values, b, bit) & kept);
+                    let c = u128::from(read(values, c, bit) & kept);
+                    numeric::low_u64(match op {
+                        FloatOp::Binary(op) => numeric::float_binary(op, format, a, b, control),
+                        FloatOp::Fma => numeric::fma(format, a, b, c, control),
+                    })
+                });
+            }
+            Decoded::Convert {
+                from,
+                to,
+                control,
+                destination,
+                source,
+            } => {
+                let kept = numeric::low_u64(mask(from.bit_width()));
+                write_row(
+                    file,
+                    rows + destination,
+                    active,
+                    to.bit_width(),
+                    |values, bit| {
+                        let value = u128::from(read(values, source, bit) & kept);
+                        numeric::low_u64(numeric::convert(value, from, to, control))
+                    },
+                );
+            }
+            Decoded::Compare {
+                op,
+                ty,
+                ftz,
+                destination,
+                inverse,
+                a,
+                b,
+            } => {
+                let kept = numeric::low_u64(mask(ty.bit_width()));
+                let mut set = 0;
+                for bit in set_bits(active) {
+                    let a = u128::from(read(&file.values, a, bit) & kept);
+                    let b = u128::from(read(&file.values, b, bit) & kept);
+                    if numeric::compare(op, ty, a, b, ftz) {
+                        set |= 1 << bit;
+                    }
+                }
+
+                write_row(file, rows + destination, active, 1, |_, bit| {
+                    u64::from(set & (1 << bit) != 0)
+                });
+                if let Some(inverse) = inverse {
+                    write_row(file, rows + inverse, active, 1, |_, bit| {
+                        u64::from(set & (1 << bit) == 0)
+                    });
+                }
+            }
+            Decoded::Select {
+                ty,
+                destination,
+                a,
+                b,
+                predicate,
+                is_negated,
+            } => {
+                write_row(
+                    file,
+                    rows + destination,
+                    active,
+                    ty.bit_width(),
+                    |values, bit| {
+                        let is_set =
+                            (read(values, Operand::Register(predicate), bit) != 0) != is_negated;
+                        read(values, if is_set { a } else { b }, bit)
+                    },
+                );
+            }
+            Decoded::Move {
+                ty,
+                destination,
+                source,
+            } => {
+                write_row(
+                    file,
+                    rows + destination,
+                    active,
+                    ty.bit_width(),
+                    |values, bit| read(values, source, bit),
+                );
+            }
+            Decoded::Load {
+                ty,
+                space,
+                destination,
+                base,
+                offset,
+            } => {
+                let start = self.warps[warp].lanes.start;
+                let mut addresses = [(0, 0); WARP_SIZE];
+                let mut locations = [0; WARP_SIZE];
+                for (slot, bit) in addresses.iter_mut().zip(set_bits(active)) {
+                    let base = read(&file.values, Operand::Register(base), bit);
+                    let Ok(location) = resolve_address(base, offset, space) else {
+                        return false;
+                    };
+                    *slot = (start + bit, location);
+                    locations[bit] = location;
+                }
+
+                let size = (ty.bit_width() / 8) as usize;
+                let lanes = active.count_ones() as usize;
+                let actor =
+                    |lane| actor_of(&self.lanes, self.device, self.grid, self.threads, lane);
+                // Anything but defined bytes of one allocation every lane may access goes through the warp path, which reports faults lane by lane.
+                let Some((origin, span)) =
+                    global.warp_span(&addresses[..lanes], size, space, actor)
+                else {
+                    return false;
+                };
+                write_row(
+                    file,
+                    rows + destination,
+                    active,
+                    ty.bit_width(),
+                    |_, bit| {
+                        let offset = (locations[bit] - origin) as usize;
+                        numeric::low_u64(numeric::little_endian(&span[offset..][..size]))
+                    },
+                );
+            }
+        }
+        true
+    }
+
     pub(crate) fn warp_guard(&self, warp: usize, lanes: &[usize], guard: Predicate) -> Option<u32> {
         let active = Active::new(warp, self.warps[warp].lanes.start, lanes);
         self.gather_predicate(&active, guard)
@@ -80,31 +305,33 @@ impl Engine {
 
     fn gather(&self, active: &Active, source: &Source, ty: ScalarType) -> Option<Values> {
         let bits = mask(ty.bit_width());
-        let mut values = [0; WARP_SIZE];
         match source {
             Source::Register(id) => {
                 let (defined, low, high) = self.registers.row(active.warp, id.0);
-                if defined & active.mask != active.mask
-                    && !self.options.zero_uninitialized_registers
-                {
+                let undefined = active.mask & !defined;
+                if undefined != 0 && !self.options.zero_uninitialized_registers {
                     return None;
                 }
 
-                for (_, bit) in active.bits() {
-                    if defined & (1 << bit) != 0 {
-                        let high = high.map_or(0, |high| u128::from(high[bit]) << 64);
-                        values[bit] = (u128::from(low[bit]) | high) & bits;
+                // Every lane of the row is read, since a straight loop is cheaper than visiting the active lanes, and inactive lanes' values go unused.
+                Some(array::from_fn(|bit| {
+                    if undefined & (1 << bit) != 0 {
+                        return 0;
                     }
-                }
+
+                    let high = high.map_or(0, |high| u128::from(high[bit]) << 64);
+                    (u128::from(low[bit]) | high) & bits
+                }))
             }
-            Source::Immediate(value) => values = [value & bits; WARP_SIZE],
+            Source::Immediate(value) => Some([value & bits; WARP_SIZE]),
             Source::Special(_) | Source::Address { .. } => {
+                let mut values = [0; WARP_SIZE];
                 for (lane, bit) in active.bits() {
                     values[bit] = self.source(lane, source, ty).ok()?;
                 }
+                Some(values)
             }
         }
-        Some(values)
     }
 
     fn gather_optional(
@@ -164,14 +391,32 @@ impl Engine {
         ty: ScalarType,
         unspecified: u32,
     ) {
+        self.scatter_with(active, destination, ty, unspecified, |bit| values[bit]);
+    }
+
+    fn scatter_with(
+        &mut self,
+        active: &Active,
+        destination: Destination,
+        ty: ScalarType,
+        unspecified: u32,
+        mut value: impl FnMut(usize) -> u128,
+    ) {
         let Destination::Register(id) = destination else {
             return;
         };
         let declared = mask(self.code.entry_function().registers[id.0].ty.bit_width());
+        let (width, is_signed) = (ty.bit_width(), ty.is_signed());
+        let kept = mask(width) & declared;
         let (defined, low, mut high) = self.registers.row_mut(active.warp, id.0);
         *defined = (*defined | active.mask) & !unspecified;
-        for (_, bit) in active.bits() {
-            let value = extend(values[bit], ty) & declared;
+        for bit in set_bits(active.mask) {
+            // This is `extend` with the type's width and sign read once for the warp.
+            let value = if is_signed {
+                numeric::sign(value(bit), width).cast_unsigned() & declared
+            } else {
+                value(bit) & kept
+            };
             low[bit] = numeric::low_u64(value);
             if let Some(high) = high.as_deref_mut() {
                 high[bit] = numeric::low_u64(value >> 64);
@@ -221,9 +466,9 @@ impl Engine {
                 ) else {
                     return false;
                 };
-                let values = active
-                    .each(|bit| integer::multiply(a[bit], b[bit], c[bit], *ty, *mode, *saturate));
-                self.scatter(active, *destination, &values, result_ty, 0);
+                self.scatter_with(active, *destination, result_ty, 0, |bit| {
+                    integer::multiply(a[bit], b[bit], c[bit], *ty, *mode, *saturate)
+                });
             }
             IntegerOperation::Bitwise {
                 op,
@@ -236,12 +481,11 @@ impl Engine {
                 else {
                     return false;
                 };
-                let values = active.each(|bit| match op {
+                self.scatter_with(active, *destination, *ty, 0, |bit| match op {
                     BitwiseBinary::And => a[bit] & b[bit],
                     BitwiseBinary::Or => a[bit] | b[bit],
                     BitwiseBinary::Xor => a[bit] ^ b[bit],
                 });
-                self.scatter(active, *destination, &values, *ty, 0);
             }
             IntegerOperation::Not {
                 ty,
@@ -251,8 +495,7 @@ impl Engine {
                 let Some(source) = self.gather(active, source, *ty) else {
                     return false;
                 };
-                let values = active.each(|bit| !source[bit]);
-                self.scatter(active, *destination, &values, *ty, 0);
+                self.scatter_with(active, *destination, *ty, 0, |bit| !source[bit]);
             }
             IntegerOperation::Shift {
                 direction,
@@ -267,9 +510,9 @@ impl Engine {
                 ) else {
                     return false;
                 };
-                let values =
-                    active.each(|bit| integer::shift(value[bit], amount[bit], *ty, *direction));
-                self.scatter(active, *destination, &values, *ty, 0);
+                self.scatter_with(active, *destination, *ty, 0, |bit| {
+                    integer::shift(value[bit], amount[bit], *ty, *direction)
+                });
             }
             IntegerOperation::Unary {
                 op,
@@ -280,8 +523,9 @@ impl Engine {
                 let Some(source) = self.gather(active, source, *ty) else {
                     return false;
                 };
-                let values = active.each(|bit| integer::unary(*op, *ty, source[bit]));
-                self.scatter(active, *destination, &values, *ty, 0);
+                self.scatter_with(active, *destination, *ty, 0, |bit| {
+                    integer::unary(*op, *ty, source[bit])
+                });
             }
             IntegerOperation::BitUnary {
                 op,
@@ -297,8 +541,9 @@ impl Engine {
                 } else {
                     ScalarType::U32
                 };
-                let values = active.each(|bit| integer::bit_unary(*op, *ty, source[bit]));
-                self.scatter(active, *destination, &values, result_ty, 0);
+                self.scatter_with(active, *destination, result_ty, 0, |bit| {
+                    integer::bit_unary(*op, *ty, source[bit])
+                });
             }
             IntegerOperation::Extract {
                 ty,
@@ -314,7 +559,7 @@ impl Engine {
                 ) else {
                     return false;
                 };
-                let values = active.each(|bit| {
+                self.scatter_with(active, *destination, *ty, 0, |bit| {
                     integer::extract(
                         value[bit],
                         numeric::low_u32(position[bit]),
@@ -322,7 +567,6 @@ impl Engine {
                         *ty,
                     )
                 });
-                self.scatter(active, *destination, &values, *ty, 0);
             }
             IntegerOperation::Insert {
                 ty,
@@ -340,7 +584,7 @@ impl Engine {
                 ) else {
                     return false;
                 };
-                let values = active.each(|bit| {
+                self.scatter_with(active, *destination, *ty, 0, |bit| {
                     integer::insert(
                         value[bit],
                         base[bit],
@@ -349,7 +593,6 @@ impl Engine {
                         ty.bit_width(),
                     )
                 });
-                self.scatter(active, *destination, &values, *ty, 0);
             }
             IntegerOperation::Lop3 {
                 destination,
@@ -366,7 +609,7 @@ impl Engine {
                 ) else {
                     return false;
                 };
-                let values = active.each(|bit| {
+                self.scatter_with(active, *destination, ScalarType::B32, 0, |bit| {
                     u128::from(integer::lop3(
                         numeric::low_u32(a[bit]),
                         numeric::low_u32(b[bit]),
@@ -374,7 +617,6 @@ impl Engine {
                         *lut,
                     ))
                 });
-                self.scatter(active, *destination, &values, ScalarType::B32, 0);
             }
             IntegerOperation::Funnel {
                 direction,
@@ -391,7 +633,7 @@ impl Engine {
                 ) else {
                     return false;
                 };
-                let values = active.each(|bit| {
+                self.scatter_with(active, *destination, ScalarType::B32, 0, |bit| {
                     u128::from(integer::funnel(
                         numeric::low_u32(a[bit]),
                         numeric::low_u32(b[bit]),
@@ -400,7 +642,6 @@ impl Engine {
                         *range,
                     ))
                 });
-                self.scatter(active, *destination, &values, ScalarType::B32, 0);
             }
             IntegerOperation::Permute {
                 mode,
@@ -416,7 +657,7 @@ impl Engine {
                 ) else {
                     return false;
                 };
-                let values = active.each(|bit| {
+                self.scatter_with(active, *destination, ScalarType::B32, 0, |bit| {
                     u128::from(integer::permute(
                         *mode,
                         numeric::low_u32(a[bit]),
@@ -424,7 +665,6 @@ impl Engine {
                         numeric::low_u32(control[bit]),
                     ))
                 });
-                self.scatter(active, *destination, &values, ScalarType::B32, 0);
             }
             _ => return false,
         }
@@ -443,9 +683,9 @@ impl Engine {
                 let Some(source) = self.gather(active, source, format.storage()) else {
                     return false;
                 };
-                let values =
-                    active.each(|bit| numeric::float_unary(*op, *format, source[bit], *ftz));
-                self.scatter(active, *destination, &values, format.storage(), 0);
+                self.scatter_with(active, *destination, format.storage(), 0, |bit| {
+                    numeric::float_unary(*op, *format, source[bit], *ftz)
+                });
             }
             FloatOperation::Binary {
                 op,
@@ -460,9 +700,9 @@ impl Engine {
                 else {
                     return false;
                 };
-                let values = active
-                    .each(|bit| numeric::float_binary(*op, *format, a[bit], b[bit], *control));
-                self.scatter(active, *destination, &values, ty, 0);
+                self.scatter_with(active, *destination, ty, 0, |bit| {
+                    numeric::float_binary(*op, *format, a[bit], b[bit], *control)
+                });
             }
             FloatOperation::Fma {
                 format,
@@ -480,9 +720,9 @@ impl Engine {
                 ) else {
                     return false;
                 };
-                let values =
-                    active.each(|bit| numeric::fma(*format, a[bit], b[bit], c[bit], *control));
-                self.scatter(active, *destination, &values, ty, 0);
+                self.scatter_with(active, *destination, ty, 0, |bit| {
+                    numeric::fma(*format, a[bit], b[bit], c[bit], *control)
+                });
             }
             FloatOperation::Exponential {
                 ftz,
@@ -492,8 +732,9 @@ impl Engine {
                 let Some(source) = self.gather(active, source, ScalarType::F32) else {
                     return false;
                 };
-                let values = active.each(|bit| math::exponential(source[bit], *ftz));
-                self.scatter(active, *destination, &values, ScalarType::F32, 0);
+                self.scatter_with(active, *destination, ScalarType::F32, 0, |bit| {
+                    math::exponential(source[bit], *ftz)
+                });
             }
             FloatOperation::Math {
                 op,
@@ -505,8 +746,9 @@ impl Engine {
                 let Some(source) = self.gather(active, source, *ty) else {
                     return false;
                 };
-                let values = active.each(|bit| math::evaluate(*op, *ty, source[bit], *control));
-                self.scatter(active, *destination, &values, *ty, 0);
+                self.scatter_with(active, *destination, *ty, 0, |bit| {
+                    math::evaluate(*op, *ty, source[bit], *control)
+                });
             }
             FloatOperation::Test {
                 property,
@@ -517,9 +759,9 @@ impl Engine {
                 let Some(source) = self.gather(active, source, *ty) else {
                     return false;
                 };
-                let values =
-                    active.each(|bit| u128::from(numeric::test_float(*property, *ty, source[bit])));
-                self.scatter(active, *destination, &values, ScalarType::Pred, 0);
+                self.scatter_with(active, *destination, ScalarType::Pred, 0, |bit| {
+                    u128::from(numeric::test_float(*property, *ty, source[bit]))
+                });
             }
             FloatOperation::CopySign {
                 ty,
@@ -534,9 +776,9 @@ impl Engine {
                     return false;
                 };
                 let sign_bit = 1 << (ty.bit_width() - 1);
-                let values =
-                    active.each(|bit| (magnitude[bit] & !sign_bit) | (sign[bit] & sign_bit));
-                self.scatter(active, *destination, &values, *ty, 0);
+                self.scatter_with(active, *destination, *ty, 0, |bit| {
+                    (magnitude[bit] & !sign_bit) | (sign[bit] & sign_bit)
+                });
             }
             FloatOperation::PackedConvert { .. } => return false,
         }
@@ -565,8 +807,9 @@ impl Engine {
                 let Some(source) = self.gather(active, source, *from) else {
                     return false;
                 };
-                let values = active.each(|bit| numeric::convert(source[bit], *from, *to, *control));
-                self.scatter(active, *destination, &values, *to, 0);
+                self.scatter_with(active, *destination, *to, 0, |bit| {
+                    numeric::convert(source[bit], *from, *to, *control)
+                });
             }
             DataOperation::Compare {
                 comparison,
@@ -597,7 +840,7 @@ impl Engine {
                 let packed = *ty == ScalarType::F16x2;
                 let compare_ty = if packed { ScalarType::F16 } else { *ty };
                 let mut seconds = [0; WARP_SIZE];
-                let values = active.each(|bit| {
+                self.scatter_with(active, *destination, ScalarType::Pred, 0, |bit| {
                     let (a, b) = (a[bit], b[bit]);
                     let result = numeric::compare(
                         *comparison,
@@ -614,7 +857,6 @@ impl Engine {
                     seconds[bit] = u128::from(combine_predicate(second, combined(bit)));
                     u128::from(combine_predicate(result, combined(bit)))
                 });
-                self.scatter(active, *destination, &values, ScalarType::Pred, 0);
                 if let Some(inverse) = inverse {
                     self.scatter(active, *inverse, &seconds, ScalarType::Pred, 0);
                 }
@@ -633,14 +875,13 @@ impl Engine {
                 ) else {
                     return false;
                 };
-                let values = active.each(|bit| {
+                self.scatter_with(active, *destination, *ty, 0, |bit| {
                     if set & (1 << bit) != 0 {
                         a[bit]
                     } else {
                         b[bit]
                     }
                 });
-                self.scatter(active, *destination, &values, *ty, 0);
             }
             DataOperation::Pack {
                 ty,
@@ -672,9 +913,9 @@ impl Engine {
                 };
                 let width = part.bit_width();
                 for (index, destination) in destinations.iter().enumerate() {
-                    let values =
-                        active.each(|bit| (source[bit] >> (index as u32 * width)) & mask(width));
-                    self.scatter(active, *destination, &values, *part, 0);
+                    self.scatter_with(active, *destination, *part, 0, |bit| {
+                        (source[bit] >> (index as u32 * width)) & mask(width)
+                    });
                 }
             }
             _ => return false,
@@ -706,25 +947,47 @@ impl Engine {
                     return Ok(false);
                 };
                 let addresses = &addresses[..active.lanes.len()];
-                let mut loaded = [[0; WARP_SIZE]; VECTOR_ELEMENTS];
-                let mut delivered = 0;
                 let actor =
                     |lane| actor_of(&self.lanes, self.device, self.grid, self.threads, lane);
-                let read = global.read_lanes(addresses, size, *space, actor, |lane, data| {
-                    for (index, values) in loaded[..destinations.len()].iter_mut().enumerate() {
-                        values[lane - active.start] =
-                            numeric::little_endian(&data[index * bytes..][..bytes]);
+                if let Some((base, span)) = global.warp_span(addresses, size, *space, actor) {
+                    let mut offsets = [0; WARP_SIZE];
+                    for &(lane, address) in addresses {
+                        offsets[lane - active.start] = (address - base) as usize;
                     }
 
+                    for (index, destination) in destinations.iter().enumerate() {
+                        self.scatter_with(active, *destination, *ty, 0, |bit| {
+                            numeric::little_endian(&span[offsets[bit] + index * bytes..][..bytes])
+                        });
+                    }
+                    return Ok(true);
+                }
+
+                let mut buffer = [0; WARP_SIZE * ACCESS_BYTES];
+                let mut delivered = 0;
+                let read = global.read_lanes(addresses, size, *space, actor, |lane, data| {
+                    copy_bytes(&mut buffer[(lane - active.start) * size..][..size], data);
                     delivered += 1;
                 });
                 // The lanes read before a faulting lane keep their values, as they would one lane at a time.
                 let done = Active::new(active.warp, active.start, &active.lanes[..delivered]);
-                for (destination, values) in destinations.iter().zip(&loaded) {
-                    self.scatter(&done, *destination, values, *ty, 0);
+                for (index, destination) in destinations.iter().enumerate() {
+                    self.scatter_with(&done, *destination, *ty, 0, |bit| {
+                        numeric::little_endian(&buffer[bit * size + index * bytes..][..bytes])
+                    });
                 }
 
-                read.map_err(|(lane, error)| self.fault(active, lane, error))?;
+                match read {
+                    Ok(()) => {}
+                    // The lane that read bytes never written, and the lanes after it, load one lane at a time, which leaves their destinations undefined where the bytes were.
+                    Err((_, ExecutionError::Indeterminate(_))) => {
+                        for &lane in &active.lanes[delivered..] {
+                            self.execute_memory(global, lane, operation)
+                                .map_err(|error| self.fault(active, lane, error))?;
+                        }
+                    }
+                    Err((lane, error)) => return Err(self.fault(active, lane, error)),
+                }
             }
             MemoryOperation::Store {
                 ty,
@@ -828,8 +1091,19 @@ impl Engine {
         address: Address,
         space: Option<StateSpace>,
     ) -> Option<[(usize, u64); WARP_SIZE]> {
-        let bases = self.gather_base(active, address, space)?;
         let mut addresses = [(0, 0); WARP_SIZE];
+        if let AddressBase::Register(id) = address.base {
+            // A defined base register is read in place; an undefined one goes through `gather_base`, which knows what an undefined lane reads.
+            let (defined, low, high) = self.registers.row(active.warp, id.0);
+            if defined & active.mask == active.mask && high.is_none() {
+                for ((lane, bit), slot) in active.bits().zip(&mut addresses) {
+                    *slot = (lane, resolve_address(low[bit], address.offset, space).ok()?);
+                }
+                return Some(addresses);
+            }
+        }
+
+        let bases = self.gather_base(active, address, space)?;
         for ((lane, bit), slot) in active.bits().zip(&mut addresses) {
             let location =
                 resolve_address(numeric::low_u64(bases[bit]), address.offset, space).ok()?;
@@ -843,4 +1117,82 @@ impl Engine {
         self.report.instructions += active.lanes.partition_point(|&other| other < lane) as u64 + 1;
         self.location(lane, error)
     }
+}
+
+fn copy_bytes(target: &mut [u8], source: &[u8]) {
+    // A copy whose length is a constant here compiles to moves, where a run-time length calls `memcpy` for every lane.
+    match source.len() {
+        4 => target.copy_from_slice(&source[..4]),
+        8 => target.copy_from_slice(&source[..8]),
+        16 => target.copy_from_slice(&source[..16]),
+        _ => target.copy_from_slice(source),
+    }
+}
+
+pub(crate) fn set_bits(mut mask: u32) -> impl Iterator<Item = usize> {
+    iter::from_fn(move || {
+        if mask == 0 {
+            return None;
+        }
+
+        let bit = mask.trailing_zeros() as usize;
+        mask &= mask - 1;
+        Some(bit)
+    })
+}
+
+fn write_row(
+    file: &mut RegisterFile,
+    row: usize,
+    active: u32,
+    width: u32,
+    mut value: impl FnMut(&[u64], usize) -> u64,
+) {
+    // Each lane reads only its own cells, so writing one lane's result never changes what a later lane reads.
+    let kept = numeric::low_u64(mask(width));
+    let cells = row * WARP_SIZE;
+    for bit in set_bits(active) {
+        let value = value(&file.values, bit) & kept;
+        file.values[cells + bit] = value;
+    }
+
+    file.defined[row] |= active;
+}
+
+fn integer_lane(op: IntegerOp, width: u32, is_signed: bool, a: u64, b: u64) -> u64 {
+    match op {
+        IntegerOp::Add => a.wrapping_add(b),
+        IntegerOp::Sub => a.wrapping_sub(b),
+        IntegerOp::Min | IntegerOp::Max => {
+            let is_less = if is_signed {
+                sign_extend(a, width) < sign_extend(b, width)
+            } else {
+                a < b
+            };
+            if is_less == matches!(op, IntegerOp::Min) {
+                a
+            } else {
+                b
+            }
+        }
+        IntegerOp::And => a & b,
+        IntegerOp::Or => a | b,
+        IntegerOp::Xor => a ^ b,
+        IntegerOp::ShiftLeft => a.checked_shl(shift_amount(b, width)).unwrap_or(0),
+        IntegerOp::ShiftRight if is_signed => {
+            // Shifting a sign-extended value by the width or more leaves only sign bits, as one bit less does.
+            (sign_extend(a, width) >> shift_amount(b, width).min(width - 1)).cast_unsigned()
+        }
+        IntegerOp::ShiftRight => a.checked_shr(shift_amount(b, width)).unwrap_or(0),
+    }
+}
+
+fn shift_amount(amount: u64, width: u32) -> u32 {
+    // Every amount of the width or more shifts all bits out, so capping it there keeps it in `u32`.
+    u32::try_from(amount.min(u64::from(width))).unwrap_or(width)
+}
+
+fn sign_extend(value: u64, width: u32) -> i64 {
+    let unused = u64::BITS - width;
+    (value << unused).cast_signed() >> unused
 }

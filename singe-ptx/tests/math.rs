@@ -53,7 +53,10 @@ fn test_exponential_preserves_carry_and_predication_and_diagnoses_uninitialized_
          }
          .entry uninitialized() {
              .reg .f32 value;
+             .reg .pred p;
              ex2.approx.ftz.f32 value, value;
+             setp.eq.f32 p, value, 0f00000000;
+             @p ret;
              ret;
          }",
     )?;
