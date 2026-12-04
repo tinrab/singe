@@ -2,7 +2,7 @@
 //!
 //! Operands are resolved to register indices, immediates, and memory references, so the engine never looks at names or qualifier strings.
 
-use std::sync::Arc;
+use std::{collections::BTreeMap, sync::Arc};
 
 use crate::{
     ast::{CompareOp, FloatRoundingMode, IntRoundingMode, MulMode, ScalarType, Span, StateSpace},
@@ -303,6 +303,12 @@ pub(crate) struct BarrierReduction {
     pub(crate) op: BarrierOp,
     pub(crate) destination: Destination,
     pub(crate) predicate: Predicate,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Match {
+    Any,
+    All,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -672,6 +678,13 @@ pub(crate) enum ControlOperation {
         arguments: Vec<MemoryRef>,
         returns: Vec<MemoryRef>,
     },
+    IndirectCall {
+        target: Source,
+        parameters: Vec<ParameterLayout>,
+        results: Vec<ParameterLayout>,
+        arguments: Vec<MemoryRef>,
+        returns: Vec<MemoryRef>,
+    },
     Builtin {
         builtin: Builtin,
         arguments: Vec<MemoryRef>,
@@ -716,6 +729,14 @@ pub(crate) enum CollectiveOperation {
         mode: Vote,
         destination: Destination,
         predicate: Predicate,
+        mask: Source,
+    },
+    Match {
+        mode: Match,
+        destination: Destination,
+        all_equal: Option<Destination>,
+        value: Source,
+        ty: ScalarType,
         mask: Source,
     },
     ActiveMask {
@@ -1065,6 +1086,7 @@ pub(crate) struct Function {
 pub(crate) struct Executable {
     pub(crate) entry: FunctionId,
     pub(crate) functions: Vec<Function>,
+    pub(crate) function_addresses: BTreeMap<u64, FunctionId>,
     pub(crate) module: ModuleLayout,
 }
 

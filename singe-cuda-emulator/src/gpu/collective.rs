@@ -1331,11 +1331,9 @@ impl Backend for Gpu {
         &self,
         layout: &Layout,
         device: usize,
-        clique: usize,
-        rank: usize,
-        owner: u64,
+        owner: gin::Owner,
     ) -> Result<Placement, sys::ncclResult_t> {
-        self.place_gin(layout, device, clique, rank, owner)
+        self.place_gin(layout, device, owner)
     }
 
     fn uninstall_gin(&self, owner: u64) -> Outcome {

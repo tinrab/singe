@@ -1,27 +1,32 @@
 #![allow(dead_code)]
 
-use std::io;
+use std::{env, io};
 
 use anyhow::Result;
 use singe_cuda::device::Device;
 
 use singe_nccl::local::LocalCommunicatorGroup;
 
+pub(crate) fn create_ranks() -> Result<LocalCommunicatorGroup> {
+    let rank_count = env::args().nth(1).map_or(Ok(2), |count| count.parse())?;
+    device_count(rank_count)?;
+    Ok(LocalCommunicatorGroup::create(&first_devices(rank_count)?)?)
+}
+
 pub(crate) fn create_rank_contexts(min_rank_count: usize) -> Result<LocalCommunicatorGroup> {
-    singe_cuda_emulator::install_from_env()?;
-    let count = usize::try_from(Device::count()?)?;
-    if count < min_rank_count {
-        return Err(io::Error::other(format!(
-            "this example needs at least {min_rank_count} CUDA devices, found {count}"
-        ))
-        .into());
-    }
+    let count = device_count(min_rank_count)?;
     Ok(LocalCommunicatorGroup::create(&first_devices(count)?)?)
 }
 
 pub(crate) fn create_power_of_two_rank_contexts(
     min_rank_count: usize,
 ) -> Result<LocalCommunicatorGroup> {
+    let count = device_count(min_rank_count)?;
+    let rank_count = 1usize << (count.bit_width() - 1);
+    Ok(LocalCommunicatorGroup::create(&first_devices(rank_count)?)?)
+}
+
+fn device_count(min_rank_count: usize) -> Result<usize> {
     singe_cuda_emulator::install_from_env()?;
     let count = usize::try_from(Device::count()?)?;
     if count < min_rank_count {
@@ -30,9 +35,7 @@ pub(crate) fn create_power_of_two_rank_contexts(
         ))
         .into());
     }
-
-    let rank_count = 1usize << (count.bit_width() - 1);
-    Ok(LocalCommunicatorGroup::create(&first_devices(rank_count)?)?)
+    Ok(count)
 }
 
 pub(crate) fn first_devices(count: usize) -> Result<Vec<Device>> {

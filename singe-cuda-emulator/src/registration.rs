@@ -7,22 +7,14 @@ use std::{
 };
 
 use singe_cuda_sys::{driver, runtime};
-use singe_ptx::emulator::{
-    Kernel, LaunchConfig, MAX_RESIDENT_CTAS, Module, ParsedModule, SubmitError,
-};
+use singe_ptx::emulator::{Kernel, Module, ParsedModule};
 
 use crate::{
-    driver_api::{self, Launch, MAX_SHARED_BYTES, MAX_THREADS_PER_BLOCK},
+    driver_api::{self, Launch},
     fatbinary, library,
     machine::{Status, installed, machine, size, store},
     runtime_api::{self, INVALID_DEVICE_FUNCTION, INVALID_SYMBOL, MISSING_CONFIGURATION, status},
 };
-
-const REGISTERS_PER_THREAD: c_int = 32;
-
-const PTX_VERSION: c_int = 80;
-
-const BINARY_VERSION: c_int = 90;
 
 static REGISTRY: LazyLock<Mutex<Registry>> = LazyLock::new(Mutex::default);
 
@@ -90,9 +82,15 @@ impl Registry {
         let module = machine()?
             .device(device)?
             .load(parsed)
-            .map_err(|_| driver::CUresult::CUDA_ERROR_INVALID_PTX)?
+            .map_err(|error| {
+                library::report(&format!("the program's PTX does not load: {error}"));
+                driver::CUresult::CUDA_ERROR_INVALID_PTX
+            })?
             .wait()
-            .map_err(|_| driver::CUresult::CUDA_ERROR_INVALID_IMAGE)?;
+            .map_err(|error| {
+                library::report(&format!("the program's PTX does not load: {error}"));
+                driver::CUresult::CUDA_ERROR_INVALID_IMAGE
+            })?;
         fatbin.modules.insert(device, module.clone());
         Ok(module)
     }
@@ -417,13 +415,43 @@ unsafe extern "C" fn function_attributes(
     host_function: *const c_void,
 ) -> runtime::cudaError_t {
     status(|| {
-        kernel(host_function)?;
+        let kernel = kernel(host_function)?;
+        let get =
+            |attribute| driver_api::function_attribute(host_function.addr(), &kernel, attribute);
+        let bytes = |attribute| get(attribute).map(|value| value as driver::size_t);
         let filled = runtime::cudaFuncAttributes {
-            maxThreadsPerBlock: MAX_THREADS_PER_BLOCK,
-            numRegs: REGISTERS_PER_THREAD,
-            ptxVersion: PTX_VERSION,
-            binaryVersion: BINARY_VERSION,
-            maxDynamicSharedSizeBytes: MAX_SHARED_BYTES,
+            sharedSizeBytes: bytes(
+                runtime::cudaFuncAttribute::CU_FUNC_ATTRIBUTE_SHARED_SIZE_BYTES,
+            )?,
+            constSizeBytes: bytes(runtime::cudaFuncAttribute::CU_FUNC_ATTRIBUTE_CONST_SIZE_BYTES)?,
+            localSizeBytes: bytes(runtime::cudaFuncAttribute::CU_FUNC_ATTRIBUTE_LOCAL_SIZE_BYTES)?,
+            maxThreadsPerBlock: get(
+                runtime::cudaFuncAttribute::CU_FUNC_ATTRIBUTE_MAX_THREADS_PER_BLOCK,
+            )?,
+            numRegs: get(runtime::cudaFuncAttribute::CU_FUNC_ATTRIBUTE_NUM_REGS)?,
+            ptxVersion: get(runtime::cudaFuncAttribute::CU_FUNC_ATTRIBUTE_PTX_VERSION)?,
+            binaryVersion: get(runtime::cudaFuncAttribute::CU_FUNC_ATTRIBUTE_BINARY_VERSION)?,
+            maxDynamicSharedSizeBytes: get(
+                runtime::cudaFuncAttribute::CU_FUNC_ATTRIBUTE_MAX_DYNAMIC_SHARED_SIZE_BYTES,
+            )?,
+            preferredShmemCarveout: get(
+                runtime::cudaFuncAttribute::CU_FUNC_ATTRIBUTE_PREFERRED_SHARED_MEMORY_CARVEOUT,
+            )?,
+            requiredClusterWidth: get(
+                runtime::cudaFuncAttribute::CU_FUNC_ATTRIBUTE_REQUIRED_CLUSTER_WIDTH,
+            )?,
+            requiredClusterHeight: get(
+                runtime::cudaFuncAttribute::CU_FUNC_ATTRIBUTE_REQUIRED_CLUSTER_HEIGHT,
+            )?,
+            requiredClusterDepth: get(
+                runtime::cudaFuncAttribute::CU_FUNC_ATTRIBUTE_REQUIRED_CLUSTER_DEPTH,
+            )?,
+            clusterSchedulingPolicyPreference: get(
+                runtime::cudaFuncAttribute::CU_FUNC_ATTRIBUTE_CLUSTER_SCHEDULING_POLICY_PREFERENCE,
+            )?,
+            nonPortableClusterSizeAllowed: get(
+                runtime::cudaFuncAttribute::CU_FUNC_ATTRIBUTE_NON_PORTABLE_CLUSTER_SIZE_ALLOWED,
+            )?,
             ..runtime::cudaFuncAttributes::default()
         };
         // SAFETY: `attributes` is the caller's output slot.
@@ -438,13 +466,12 @@ unsafe extern "C" fn set_function_attribute(
     value: c_int,
 ) -> runtime::cudaError_t {
     status(|| {
-        kernel(host_function)?;
-        if attribute == runtime::cudaFuncAttribute::CU_FUNC_ATTRIBUTE_MAX_DYNAMIC_SHARED_SIZE_BYTES
-            && value > MAX_SHARED_BYTES
-        {
-            return Err(driver::CUresult::CUDA_ERROR_INVALID_VALUE);
-        }
-        Ok(())
+        driver_api::set_function_attribute(
+            host_function.addr(),
+            &kernel(host_function)?,
+            attribute,
+            value,
+        )
     })
 }
 
@@ -454,21 +481,8 @@ fn occupancy(
     block_size: c_int,
     dynamic_shared_bytes: driver::size_t,
 ) -> Status {
-    let kernel = kernel(host_function)?;
-    let threads = u32::try_from(block_size)
-        .ok()
-        .filter(|threads| *threads > 0)
-        .ok_or(driver::CUresult::CUDA_ERROR_INVALID_VALUE)?;
-    let ctas = u32::try_from(MAX_RESIDENT_CTAS).expect("the resident CTA bound fits a grid");
-    let config = LaunchConfig::create([ctas, 1, 1], [threads, 1, 1], size(dynamic_shared_bytes)?)
-        .map_err(|_| driver::CUresult::CUDA_ERROR_INVALID_VALUE)?;
-    let fitting = match kernel.get_resident_ctas(config) {
-        Ok(fitting) => fitting,
-        Err(SubmitError::ExecutionStateLimit) => 0,
-        Err(_) => return Err(driver::CUresult::CUDA_ERROR_INVALID_VALUE),
-    };
-    let resident = (MAX_THREADS_PER_BLOCK / block_size)
-        .min(c_int::try_from(fitting).expect("the resident CTA count fits a C int"));
+    let resident =
+        driver_api::resident_blocks(&kernel(host_function)?, block_size, dynamic_shared_bytes)?;
     // SAFETY: `blocks` is the caller's output slot.
     unsafe { store(blocks, resident) }
 }

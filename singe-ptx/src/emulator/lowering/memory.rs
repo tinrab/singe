@@ -201,7 +201,7 @@ pub(crate) fn atomic(
 ) -> Result<Operation> {
     use ir::Atomic::{Add, And, CompareSwap, Decrement, Exchange, Increment, Max, Min, Or, Xor};
 
-    use ScalarType::{B32, B64, F32, S32, S64, U32, U64};
+    use ScalarType::{B32, B64, F32, F64, S32, S64, U32, U64};
 
     // ptxas also accepts the operation before the ordering, scope, and space, as NCCL's inline assembly writes it.
     let mut name = None;
@@ -249,7 +249,7 @@ pub(crate) fn atomic(
     };
     let ty = head.ty()?;
     let valid = match name {
-        "add" => matches!(ty, U32 | S32 | U64) || (ty == F32 && space == Some(StateSpace::Global)),
+        "add" => matches!(ty, U32 | S32 | U64 | F32 | F64),
         "min" | "max" => matches!(ty, U32 | S32 | U64 | S64),
         "inc" | "dec" => ty == U32,
         "and" | "or" | "xor" | "exch" | "cas" => matches!(ty, B32 | B64),

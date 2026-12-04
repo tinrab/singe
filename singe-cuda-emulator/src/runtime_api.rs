@@ -1,5 +1,4 @@
 use std::{
-    alloc::{self, Layout},
     cell::Cell,
     ffi::{CStr, c_char, c_int, c_uint, c_ulonglong, c_void},
     ptr,
@@ -17,11 +16,11 @@ use crate::{
     },
     graph,
     machine::{
-        Machine, Recorded, Status, index, machine, provide_symbols, set_current_context, size,
-        store, submit_status,
+        Machine, Recorded, Status, index, machine, provide_symbols, set_current_context, store,
+        submit_status,
     },
-    memory::Side,
-    pitched,
+    memory::{HostKind, Side},
+    pitched, pool,
 };
 
 pub(crate) const INVALID_SYMBOL: driver::CUresult = driver::CUresult(13);
@@ -29,8 +28,6 @@ pub(crate) const INVALID_SYMBOL: driver::CUresult = driver::CUresult(13);
 pub(crate) const MISSING_CONFIGURATION: driver::CUresult = driver::CUresult(52);
 
 pub(crate) const INVALID_DEVICE_FUNCTION: driver::CUresult = driver::CUresult(98);
-
-const PINNED_ALIGNMENT: usize = 256;
 
 const INVALID_DEVICE_ID: c_int = -2;
 
@@ -101,6 +98,22 @@ pub(crate) fn provide(name: &CStr) -> Option<*const ()> {
         cudaMallocHost => malloc_host,
         cudaHostAlloc => host_alloc,
         cudaFreeHost => free_host,
+        cudaMallocManaged => malloc_managed,
+        cudaDeviceGetDefaultMemPool => pool::default_pool,
+        cudaDeviceGetMemPool => pool::current_pool,
+        cudaDeviceSetMemPool => pool::set_current_pool,
+        cudaMemPoolCreate => pool::create,
+        cudaMemPoolDestroy => pool::destroy,
+        cudaMemPoolSetAttribute => pool::set_attribute,
+        cudaMemPoolGetAttribute => pool::get_attribute,
+        cudaMemPoolSetAccess => pool::set_access,
+        cudaMemPoolGetAccess => pool::get_access,
+        cudaMemPoolTrimTo => pool::trim,
+        cudaMallocFromPoolAsync => pool::allocate_async,
+        cudaHostGetDevicePointer => host_device_pointer,
+        cudaMemPrefetchAsync => prefetch_async,
+        cudaMemAdvise => advise,
+        cudaStreamAttachMemAsync => stream_attach_memory,
         cudaHostRegister => host_register,
         cudaHostUnregister => host_unregister,
         cudaLaunchHostFunc => launch_host_function,
@@ -133,12 +146,26 @@ pub(crate) fn provide(name: &CStr) -> Option<*const ()> {
         cudaMemset3DAsync => pitched::memset_3d_async,
         cudaStreamBeginCapture => graph::begin_capture,
         cudaStreamEndCapture => graph::end_capture,
+        cudaGraphCreate => graph::graph_create,
+        cudaGraphAddEmptyNode => graph::add_empty_node,
+        cudaGraphAddMemcpyNode => graph::add_memcpy_node,
+        cudaGraphAddMemcpyNode1D => graph::add_memcpy_node_1d,
+        cudaGraphAddMemsetNode => graph::add_memset_node,
+        cudaGraphAddHostNode => graph::add_host_node,
+        cudaGraphAddMemAllocNode => graph::add_memory_allocation_node,
+        cudaGraphAddMemFreeNode => graph::add_memory_free_node,
+        cudaGraphAddDependencies => graph::add_dependencies,
+        cudaGraphGetNodes => graph::get_nodes,
         cudaGraphInstantiate => graph::graph_instantiate,
         cudaGraphInstantiateWithFlags => graph::graph_instantiate_with_flags,
+        cudaGraphExecUpdate => graph::graph_executable_update,
         cudaGraphLaunch => graph::graph_launch,
         cudaGraphUpload => graph::graph_upload,
         cudaGraphExecDestroy => graph::graph_executable_destroy,
         cudaGraphDestroy => graph::graph_destroy,
+        cudaDeviceGetGraphMemAttribute => graph::get_graph_memory_attribute,
+        cudaDeviceSetGraphMemAttribute => graph::set_graph_memory_attribute,
+        cudaDeviceGraphMemTrim => graph::trim_graph_memory,
     )
 }
 
@@ -189,7 +216,14 @@ unsafe extern "C" fn device_properties(
             attribute(runtime::cudaDeviceAttr::CU_DEVICE_ATTRIBUTE_MAX_BLOCKS_PER_MULTIPROCESSOR)?;
         filled.concurrentKernels = 1;
         filled.unifiedAddressing = 1;
+        filled.canMapHostMemory = 1;
+        filled.managedMemory = 1;
         filled.cooperativeLaunch = 1;
+        filled.l2CacheSize = attribute(runtime::cudaDeviceAttr::CU_DEVICE_ATTRIBUTE_L2_CACHE_SIZE)?;
+        filled.persistingL2CacheMaxSize =
+            attribute(runtime::cudaDeviceAttr::CU_DEVICE_ATTRIBUTE_MAX_PERSISTING_L2_CACHE_SIZE)?;
+        filled.accessPolicyMaxWindowSize =
+            attribute(runtime::cudaDeviceAttr::CU_DEVICE_ATTRIBUTE_MAX_ACCESS_POLICY_WINDOW_SIZE)?;
         filled.pciBusID = device;
         // SAFETY: `properties` is the caller's output slot.
         unsafe { store(properties, filled) }
@@ -256,23 +290,21 @@ unsafe extern "C" fn memory_info(
     })
 }
 
-fn allocate_pinned(address: *mut *mut c_void, bytes: driver::size_t) -> Status {
-    let allocated = if bytes == 0 {
-        ptr::null_mut()
-    } else {
-        let layout = Layout::from_size_align(size(bytes)?, PINNED_ALIGNMENT)
-            .map_err(|_| driver::CUresult::CUDA_ERROR_INVALID_VALUE)?;
-        // SAFETY: the layout has a nonzero size.
-        let allocated = unsafe { alloc::alloc(layout) };
-        if allocated.is_null() {
-            return Err(driver::CUresult::CUDA_ERROR_OUT_OF_MEMORY);
-        }
+pub(crate) fn allocate_pinned(address: *mut *mut c_void, bytes: driver::size_t) -> Status {
+    let allocated = machine()?.allocate_host(bytes, HostKind::Pinned)?;
+    store_host_pointer(address, allocated)
+}
 
-        machine()?.state().pinned.insert(allocated.addr(), layout);
-        allocated.cast()
-    };
+fn store_host_pointer(address: *mut *mut c_void, allocated: u64) -> Status {
+    let allocated = usize::try_from(allocated).map_err(|_| driver::CUresult::CUDA_ERROR_UNKNOWN)?;
     // SAFETY: `address` is the caller's output slot.
-    unsafe { store(address, allocated) }
+    unsafe { store(address, ptr::with_exposed_provenance_mut(allocated)) }
+}
+
+pub(crate) fn store_device_pointer(address: *mut *mut c_void, allocated: u64) -> Status {
+    let allocated = usize::try_from(allocated).map_err(|_| driver::CUresult::CUDA_ERROR_UNKNOWN)?;
+    // SAFETY: `address` is the caller's output slot.
+    unsafe { store(address, ptr::without_provenance_mut(allocated)) }
 }
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cudaMallocHost"))]
@@ -294,21 +326,77 @@ unsafe extern "C" fn host_alloc(
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cudaFreeHost"))]
 unsafe extern "C" fn free_host(address: *mut c_void) -> runtime::cudaError_t {
+    status(|| machine()?.free_host(address.addr() as u64, HostKind::Pinned))
+}
+
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cudaMallocManaged"))]
+unsafe extern "C" fn malloc_managed(
+    address: *mut *mut c_void,
+    bytes: driver::size_t,
+    flags: c_uint,
+) -> runtime::cudaError_t {
+    status(|| store_host_pointer(address, machine()?.allocate_managed(bytes, flags)?))
+}
+
+#[cfg_attr(
+    feature = "c-library",
+    unsafe(export_name = "cudaHostGetDevicePointer")
+)]
+unsafe extern "C" fn host_device_pointer(
+    device_pointer: *mut *mut c_void,
+    host_pointer: *mut c_void,
+    flags: c_uint,
+) -> runtime::cudaError_t {
     status(|| {
-        if address.is_null() {
-            return Ok(());
+        machine()?.host_device_pointer(host_pointer.addr() as u64, flags)?;
+        // SAFETY: `device_pointer` is the caller's output slot.
+        unsafe { store(device_pointer, host_pointer) }
+    })
+}
+
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cudaMemPrefetchAsync"))]
+unsafe extern "C" fn prefetch_async(
+    address: *const c_void,
+    bytes: driver::size_t,
+    _location: runtime::cudaMemLocation,
+    _flags: c_uint,
+    _stream: runtime::cudaStream_t,
+) -> runtime::cudaError_t {
+    status(|| machine()?.require_managed(address.addr() as u64, bytes))
+}
+
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cudaMemAdvise"))]
+unsafe extern "C" fn advise(
+    address: *const c_void,
+    bytes: driver::size_t,
+    _advice: runtime::cudaMemoryAdvise,
+    _location: runtime::cudaMemLocation,
+) -> runtime::cudaError_t {
+    status(|| machine()?.require_managed(address.addr() as u64, bytes))
+}
+
+#[cfg_attr(
+    feature = "c-library",
+    unsafe(export_name = "cudaStreamAttachMemAsync")
+)]
+unsafe extern "C" fn stream_attach_memory(
+    _stream: runtime::cudaStream_t,
+    address: *mut c_void,
+    bytes: driver::size_t,
+    flags: c_uint,
+) -> runtime::cudaError_t {
+    status(|| {
+        if !matches!(
+            driver::CUmemAttach_flags(flags),
+            driver::CUmemAttach_flags::CU_MEM_ATTACH_GLOBAL
+                | driver::CUmemAttach_flags::CU_MEM_ATTACH_HOST
+                | driver::CUmemAttach_flags::CU_MEM_ATTACH_SINGLE
+        ) {
+            return Err(driver::CUresult::CUDA_ERROR_INVALID_VALUE);
         }
 
-        let machine = machine()?;
-        machine.synchronize_device(machine.runtime_device()?)?;
-        let layout = machine
-            .state()
-            .pinned
-            .remove(&address.addr())
-            .ok_or(driver::CUresult::CUDA_ERROR_INVALID_VALUE)?;
-        // SAFETY: `cudaMallocHost` or `cudaHostAlloc` allocated `address` with `layout`, and no copy still uses it.
-        unsafe { alloc::dealloc(address.cast(), layout) };
-        Ok(())
+        // A length of zero attaches the whole allocation.
+        machine()?.require_managed(address.addr() as u64, bytes)
     })
 }
 
@@ -528,7 +616,7 @@ unsafe extern "C" fn error_name(error: runtime::cudaError_t) -> *const c_char {
     name.as_ptr()
 }
 
-fn create_stream(handle: *mut runtime::cudaStream_t, flags: c_uint) -> Status {
+pub(crate) fn create_stream(handle: *mut runtime::cudaStream_t, flags: c_uint) -> Status {
     let machine = machine()?;
     let stream = machine
         .device(machine.runtime_device()?)?
@@ -580,7 +668,7 @@ unsafe extern "C" fn stream_create_with_priority(
 unsafe extern "C" fn stream_destroy(handle: runtime::cudaStream_t) -> runtime::cudaError_t {
     status(|| {
         let machine = machine()?;
-        let stream = {
+        let (stream, released) = {
             let mut state = machine.state();
             let stream = state
                 .streams
@@ -588,10 +676,12 @@ unsafe extern "C" fn stream_destroy(handle: runtime::cudaStream_t) -> runtime::c
                 .ok_or(driver::CUresult::CUDA_ERROR_INVALID_HANDLE)?;
             state.queries.remove(&stream.id());
             state.non_blocking.remove(&stream.id());
-            state.captures.remove(&stream.id());
-            stream
+            let released = state.leave_capture(stream.id());
+            drop(state);
+            (stream, released)
         };
-        machine.wait(stream.synchronize())
+        machine.wait(stream.synchronize())?;
+        machine.free_released(released)
     })
 }
 
@@ -661,7 +751,18 @@ pub(crate) unsafe extern "C" fn stream_wait_event(
     status(|| {
         let machine = machine()?;
         let device = machine.runtime_device()?;
-        machine.refuse_capture(handle, device)?;
+        let captured = machine.state().captured_events.get(&event.addr()).copied();
+        match (captured, machine.capture_origin(handle, device)?) {
+            (Some(origin), None) => {
+                let id = machine.named_stream(handle, device)?.id();
+                machine.state().join_capture(id, origin);
+                return Ok(());
+            }
+            (Some(origin), Some(joined)) if origin == joined => return Ok(()),
+            (_, Some(_)) => return Err(driver::CUresult::CUDA_ERROR_STREAM_CAPTURE_ISOLATION),
+            (None, None) => {}
+        }
+
         let stream = machine.stream(handle, device)?;
         let recorded = machine
             .state()
@@ -712,11 +813,18 @@ unsafe extern "C" fn event_create_with_flags(
 fn record(event: runtime::cudaEvent_t, handle: runtime::cudaStream_t) -> Status {
     let machine = machine()?;
     let device = machine.runtime_device()?;
-    machine.refuse_capture(handle, device)?;
-    let stream = machine.stream(handle, device)?;
     if !machine.state().events.contains_key(&event.addr()) {
         return Err(driver::CUresult::CUDA_ERROR_INVALID_HANDLE);
     }
+
+    // An event recorded in a capture marks a point in the capture for other streams to join it from.
+    if let Some(origin) = machine.capture_origin(handle, device)? {
+        machine.state().captured_events.insert(event.addr(), origin);
+        return Ok(());
+    }
+
+    let stream = machine.stream(handle, device)?;
+    machine.state().captured_events.remove(&event.addr());
 
     let (recorded, submission) = stream
         .record_event()
@@ -826,9 +934,7 @@ unsafe extern "C" fn event_elapsed_time(
 fn allocate(address: *mut *mut c_void, bytes: driver::size_t) -> Status {
     let machine = machine()?;
     let allocated = machine.allocate(machine.runtime_device()?, bytes)?;
-    let allocated = usize::try_from(allocated).map_err(|_| driver::CUresult::CUDA_ERROR_UNKNOWN)?;
-    // SAFETY: `address` is the caller's output slot.
-    unsafe { store(address, ptr::without_provenance_mut(allocated)) }
+    store_device_pointer(address, allocated)
 }
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cudaMalloc"))]
@@ -847,8 +953,12 @@ pub(crate) unsafe extern "C" fn malloc_async(
 ) -> runtime::cudaError_t {
     status(|| {
         let machine = machine()?;
-        machine.refuse_capture(stream, machine.runtime_device()?)?;
-        allocate(address, bytes)
+        let device = machine.runtime_device()?;
+        let allocated = match machine.capture_allocation(stream, device, bytes)? {
+            Some(captured) => captured,
+            None => machine.allocate_from_pool(machine.current_pool(device)?, bytes)?,
+        };
+        store_device_pointer(address, allocated)
     })
 }
 
@@ -865,9 +975,13 @@ pub(crate) unsafe extern "C" fn free_async(
     status(|| {
         let machine = machine()?;
         let device = machine.runtime_device()?;
-        machine.refuse_capture(stream, device)?;
+        let address = address.addr() as u64;
+        if machine.is_capturing(stream, device)? {
+            return machine.capture_free(stream, device, address);
+        }
+
         machine.wait(machine.stream(stream, device)?.synchronize())?;
-        machine.free(address.addr() as u64)
+        machine.free(address)
     })
 }
 
@@ -1164,13 +1278,17 @@ unsafe extern "C" fn device_reset() -> runtime::cudaError_t {
         let machine = machine()?;
         let device = machine.runtime_device()?;
         machine.synchronize_device(device)?;
-        let owned = machine
-            .state()
-            .allocations
-            .iter()
-            .filter(|(_, (owner, _))| *owner == device)
-            .map(|(address, _)| *address)
-            .collect::<Vec<_>>();
+        let owned = {
+            let mut state = machine.state();
+            // Graph memory goes with the device, so it frees like any other allocation, and the graphs that use it fail when they next run.
+            state.forget_graph_memory(device);
+            state
+                .allocations
+                .iter()
+                .filter(|(_, (owner, _))| *owner == device)
+                .map(|(address, _)| *address)
+                .collect::<Vec<_>>()
+        };
         for address in owned {
             machine.free(address)?;
         }
@@ -1182,18 +1300,19 @@ unsafe extern "C" fn device_reset() -> runtime::cudaError_t {
             .filter(|(_, stream)| stream.device() == device)
             .map(|(key, stream)| (*key, stream.id()))
             .collect::<Vec<_>>();
+        let mut released = Vec::new();
         for (key, id) in removed {
             state.streams.remove(&key);
             state.non_blocking.remove(&id);
             state.queries.remove(&id);
-            state.captures.remove(&id);
+            released.extend(state.leave_capture(id));
         }
 
         state.per_thread.retain(|(_, owner), _| *owner != device);
         state.limits.retain(|(owner, _), _| *owner != device);
         state.device_flags.remove(&device);
         drop(state);
-        Ok(())
+        machine.free_released(released)
     })
 }
 
@@ -1208,7 +1327,7 @@ unsafe extern "C" fn pointer_attributes(
     status(|| {
         let machine = machine()?;
         let address = pointer.addr() as u64;
-        let (allocated, is_device_address, is_pinned) = {
+        let (allocated, is_device_address, host) = {
             let state = machine.state();
             let allocated = state
                 .allocations
@@ -1216,17 +1335,24 @@ unsafe extern "C" fn pointer_attributes(
                 .next_back()
                 .filter(|(start, (_, bytes))| address - *start < *bytes)
                 .map(|(_, (device, _))| *device);
-            let is_pinned = state
-                .pinned
-                .iter()
-                .any(|(start, layout)| (*start..*start + layout.size()).contains(&pointer.addr()));
-            (allocated, state.is_device_address(address), is_pinned)
+            let host = state.host_allocation(address).map(|(_, _, kind)| kind);
+            (allocated, state.is_device_address(address), host)
         };
-        let (is_device, device) = match allocated {
-            Some(device) => (true, device),
-            None if is_device_address => (true, machine.runtime_device()?),
-            None if is_pinned => (false, machine.runtime_device()?),
-            None => {
+        let (memory_type, device) = match (allocated, host) {
+            (Some(device), _) => (runtime::cudaMemoryType::cudaMemoryTypeDevice, device),
+            (None, _) if is_device_address => (
+                runtime::cudaMemoryType::cudaMemoryTypeDevice,
+                machine.runtime_device()?,
+            ),
+            (None, Some(HostKind::Pinned)) => (
+                runtime::cudaMemoryType::cudaMemoryTypeHost,
+                machine.runtime_device()?,
+            ),
+            (None, Some(HostKind::Managed)) => (
+                runtime::cudaMemoryType::cudaMemoryTypeManaged,
+                machine.runtime_device()?,
+            ),
+            (None, None) => {
                 let unregistered = runtime::cudaPointerAttributes {
                     device: INVALID_DEVICE_ID,
                     ..runtime::cudaPointerAttributes::default()
@@ -1236,20 +1362,17 @@ unsafe extern "C" fn pointer_attributes(
             }
         };
         let device = c_int::try_from(device).map_err(|_| driver::CUresult::CUDA_ERROR_UNKNOWN)?;
-        let filled = if is_device {
-            runtime::cudaPointerAttributes {
-                type_: runtime::cudaMemoryType::cudaMemoryTypeDevice,
-                device,
-                devicePointer: pointer.cast_mut(),
-                ..runtime::cudaPointerAttributes::default()
-            }
-        } else {
-            runtime::cudaPointerAttributes {
-                type_: runtime::cudaMemoryType::cudaMemoryTypeHost,
-                device,
-                hostPointer: pointer.cast_mut(),
-                ..runtime::cudaPointerAttributes::default()
-            }
+        // Host memory is mapped at its own address, so its device pointer is the host pointer.
+        let filled = runtime::cudaPointerAttributes {
+            type_: memory_type,
+            device,
+            devicePointer: pointer.cast_mut(),
+            hostPointer: if host.is_some() {
+                pointer.cast_mut()
+            } else {
+                ptr::null_mut()
+            },
+            ..runtime::cudaPointerAttributes::default()
         };
         // SAFETY: `attributes` is the caller's output slot.
         unsafe { store(attributes, filled) }

@@ -1,2 +1,10 @@
 all-reduce: ok
 device all-reduce: ok
+after a simulated group: ok
+scalable init: ok
+shrink: ok
+grow: ok
+suspend: ok
+resume: ok
+revoke: ok
+parameters: 0 keys, binding refused

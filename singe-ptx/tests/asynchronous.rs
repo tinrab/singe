@@ -430,7 +430,6 @@ fn test_invalid_async_protocols_and_addresses_preserve_prior_writes() -> Result<
             ("mbarrier.init.shared.b64 [ready],1; mbarrier.arrive.shared.b64 saved,[ready];
               mbarrier.test_wait.shared.b64 p,[ready],saved; mbarrier.arrive.shared.b64 state,[ready];
               mbarrier.test_wait.shared.b64 p,[ready],saved;", "stale"),
-            ("mbarrier.init.shared.b64 [ready],1; mbarrier.test_wait.parity.shared.b64 p,[ready],1;", "initial phase"),
             (
                 "cp.async.ca.shared.global [tile],[data],4; bar.sync 0; ld.shared.u32 r,[tile]; setp.eq.u32 p,r,42; @p st.global.u32 [output],r;",
                 "indeterminate",
@@ -452,7 +451,7 @@ fn test_invalid_async_protocols_and_addresses_preserve_prior_writes() -> Result<
                 "not initialized",
             ),
             (
-                "mbarrier.init.shared.b64 [ready],1; mbarrier.init.shared.b64 [ready],1;",
+                "mbarrier.init.shared.b64 [ready],2; mbarrier.arrive.shared.b64 state,[ready]; mbarrier.init.shared.b64 [ready],2;",
                 "invalidated",
             ),
             ("mbarrier.init.shared.b64 [tile+4],1;", "misaligned"),

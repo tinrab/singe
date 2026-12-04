@@ -16,7 +16,7 @@ use crate::{
         layout::{ModuleVariable, StorageLayout},
         memory::{CHUNK_BYTES, Memory, Owner, validate_address_size},
         runtime::{EmulatorOptions, LaunchConfig},
-        target::NAMED_BARRIERS,
+        target::{NAMED_BARRIERS, WARP_SIZE},
     },
 };
 
@@ -521,17 +521,21 @@ impl Admission {
 
     fn clear_registers(&mut self, engine: &mut Engine) {
         let count = engine.registers.count;
-        let end = self
-            .register
-            .saturating_add(CHUNK_BYTES / size_of::<Register>())
-            .min(count);
         let lane = &engine.lanes[self.slot * engine.threads + self.thread];
-        let (warp, bit) = (lane.warp, lane.warp_lane());
-        for id in self.register..end {
-            engine.registers.clear(warp, bit, id);
+        // A warp's rows are contiguous, so its first lane clears them for every lane at once.
+        if lane.warp_lane() != 0 {
+            self.phase = Phase::Objects;
+            return;
         }
 
-        self.work_bytes += (end - self.register) * size_of::<Register>();
+        let row_bytes = size_of::<Register>() * WARP_SIZE;
+        let end = self
+            .register
+            .saturating_add(CHUNK_BYTES / row_bytes)
+            .max(self.register + 1)
+            .min(count);
+        engine.registers.clear_rows(lane.warp, self.register..end);
+        self.work_bytes += (end - self.register) * row_bytes;
         self.register = end;
         if end == count {
             self.phase = Phase::Objects;
@@ -583,6 +587,7 @@ impl Admission {
                 depth: 1,
                 waiting: false,
             };
+            engine.diverge(self.slot * engine.threads + self.thread);
             self.thread += 1;
             self.phase = Phase::Lane;
             return Ok(());

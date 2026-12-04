@@ -22,7 +22,7 @@ mod printf;
 mod random;
 mod runtime;
 mod snapshot;
-mod target;
+pub mod target;
 
 use std::{
     collections::BTreeMap,
@@ -43,11 +43,10 @@ pub use crate::emulator::{
         PtxScalar, Schedule, Shutdown, ShutdownMode, Stream, Submission, Topology,
     },
     snapshot::{FrameSnapshot, LaneSnapshot, RegisterSnapshot},
-    target::MAX_RESIDENT_CTAS,
 };
 use crate::{
     ast,
-    ast::Span,
+    ast::{Span, StateSpace},
     parser::{self, ParseError},
 };
 
@@ -192,6 +191,48 @@ impl CompiledKernel {
     #[must_use]
     pub fn launch_requirements(&self) -> &LaunchRequirements {
         &self.artifact.launch
+    }
+
+    #[must_use]
+    pub fn static_shared_bytes(&self) -> u64 {
+        let executable = &self.artifact.executable;
+        let variables = executable
+            .module
+            .variables
+            .iter()
+            .filter(|variable| variable.space == StateSpace::Shared && !variable.dynamic)
+            .map(|variable| variable.layout.byte_len());
+        let objects = executable
+            .functions
+            .iter()
+            .flat_map(|function| function.objects.iter())
+            .filter(|object| object.space == StateSpace::Shared && !object.dynamic)
+            .map(|object| object.layout.byte_len());
+        variables.chain(objects).sum()
+    }
+
+    #[must_use]
+    pub fn local_bytes(&self) -> u64 {
+        self.artifact
+            .executable
+            .functions
+            .iter()
+            .flat_map(|function| function.objects.iter())
+            .filter(|object| object.space == StateSpace::Local)
+            .map(|object| object.layout.byte_len())
+            .sum()
+    }
+
+    #[must_use]
+    pub fn const_bytes(&self) -> u64 {
+        self.artifact
+            .executable
+            .module
+            .variables
+            .iter()
+            .filter(|variable| variable.space == StateSpace::Const)
+            .map(|variable| variable.layout.byte_len())
+            .sum()
     }
 
     /// Returns the number of compiled functions: the entry point and each function it calls.

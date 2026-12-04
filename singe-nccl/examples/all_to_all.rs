@@ -1,14 +1,14 @@
 mod common;
 
 use singe_cuda::memory::DeviceMemory;
-use singe_nccl::local::{LocalCommunicatorGroup, RankVec};
+use singe_nccl::local::RankVec;
 
-use crate::common::{check_all_equal, first_devices};
+use crate::common::{check_all_equal, create_ranks};
 
 const ELEMENTS_PER_PEER: usize = 4;
 
 fn main() -> anyhow::Result<()> {
-    let group = LocalCommunicatorGroup::create(&first_devices(2)?)?;
+    let group = create_ranks()?;
     let rank_count = group.rank_count();
     let element_count = ELEMENTS_PER_PEER * rank_count;
 

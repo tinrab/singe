@@ -7,8 +7,10 @@ use crate::{
     emulator::{
         engine::{Engine, PausedAt, Result, Step, frame_charge},
         execution_error::ExecutionError,
-        ir::{ControlOperation, FrameRole},
+        ir::{ControlOperation, FrameRole, FunctionId, MemoryRef},
+        layout::ParameterLayout,
         memory::Memory,
+        numeric,
     },
 };
 
@@ -31,31 +33,32 @@ impl Engine {
                 returns,
                 ..
             } => {
-                if self.lanes[lane].frames.len() >= self.options.call_depth {
-                    return Err(ExecutionError::CallDepth);
+                self.enter(global, lane, *function, arguments, returns, cancellation)?;
+                return Ok(Step::Hold);
+            }
+            ControlOperation::IndirectCall {
+                target,
+                parameters,
+                results,
+                arguments,
+                returns,
+            } => {
+                let address = numeric::low_u64(self.source(lane, target, ScalarType::U64)?);
+                let function = *self.code.function_addresses.get(&address).ok_or_else(|| {
+                    ExecutionError::Invalid(
+                        "indirect call to an address that is not a function".into(),
+                    )
+                })?;
+                let callee = self.code.function(function);
+                if !is_same_signature(&callee.parameters, parameters)
+                    || !is_same_signature(&callee.returns, results)
+                {
+                    return Err(ExecutionError::Invalid(
+                        "indirect call target does not match its prototype".into(),
+                    ));
                 }
 
-                let charge = frame_charge(self.code.function(*function))?;
-                global.reserve_execution(self.grid, charge)?;
-                let values: Vec<_> = arguments
-                    .iter()
-                    .map(|arg| self.object(lane, *arg))
-                    .collect();
-                let returns = returns.iter().map(|r| self.object(lane, *r)).collect();
-                let frame = self.frame(*function, lane, &values, returns, cancellation, global)?;
-                self.lanes[lane]
-                    .frames
-                    .try_reserve_exact(1)
-                    .map_err(|_| ExecutionError::ExecutionStateLimit)?;
-                let cursor = &mut self.cursors[lane];
-                let item = &mut self.lanes[lane];
-                if let Some(caller) = item.frames.last_mut() {
-                    caller.resume_pc = cursor.pc + 1;
-                }
-
-                item.carry = None;
-                item.frames.push(frame);
-                (cursor.function, cursor.pc, cursor.depth) = (*function, 0, item.frames.len());
+                self.enter(global, lane, function, arguments, returns, cancellation)?;
                 return Ok(Step::Hold);
             }
             ControlOperation::Return => {
@@ -123,4 +126,51 @@ impl Engine {
         }
         Ok(Step::Advance)
     }
+
+    fn enter(
+        &mut self,
+        global: &mut Memory,
+        lane: usize,
+        function: FunctionId,
+        arguments: &[MemoryRef],
+        returns: &[MemoryRef],
+        cancellation: &AtomicBool,
+    ) -> Result<()> {
+        if self.lanes[lane].frames.len() >= self.options.call_depth {
+            return Err(ExecutionError::CallDepth);
+        }
+
+        let charge = frame_charge(self.code.function(function))?;
+        global.reserve_execution(self.grid, charge)?;
+        let values: Vec<_> = arguments
+            .iter()
+            .map(|argument| self.object(lane, *argument))
+            .collect();
+        let returns = returns
+            .iter()
+            .map(|result| self.object(lane, *result))
+            .collect();
+        let frame = self.frame(function, lane, &values, returns, cancellation, global)?;
+        self.lanes[lane]
+            .frames
+            .try_reserve_exact(1)
+            .map_err(|_| ExecutionError::ExecutionStateLimit)?;
+        let cursor = &mut self.cursors[lane];
+        let item = &mut self.lanes[lane];
+        if let Some(caller) = item.frames.last_mut() {
+            caller.resume_pc = cursor.pc + 1;
+        }
+
+        item.carry = None;
+        item.frames.push(frame);
+        (cursor.function, cursor.pc, cursor.depth) = (function, 0, item.frames.len());
+        Ok(())
+    }
+}
+
+fn is_same_signature(a: &[ParameterLayout], b: &[ParameterLayout]) -> bool {
+    a.len() == b.len()
+        && a.iter()
+            .zip(b)
+            .all(|(a, b)| (a.layout, a.offset) == (b.layout, b.offset))
 }

@@ -13,6 +13,7 @@ use crate::{
     emulator::{
         error::{CompileError, CompileErrorKind, Result},
         ir::GlobalId,
+        layout::ModuleSymbol,
         target::PtxVersion,
     },
 };
@@ -90,23 +91,25 @@ impl Constant {
 
 pub(crate) fn evaluate(
     value: &Initializer,
-    symbols: &BTreeMap<String, GlobalId>,
+    symbols: &BTreeMap<String, ModuleSymbol>,
 ) -> Result<Constant> {
     match value {
         Initializer::Integer { value, .. } => Ok(Constant::Signed(*value)),
         Initializer::UnsignedInteger { value, .. } => Ok(Constant::Unsigned(*value)),
         Initializer::Float { span, value } => float_constant(value, *span),
-        Initializer::Symbol { span, name } => {
-            let target = *symbols.get(name).ok_or_else(|| {
-                CompileError::new(*span, CompileErrorKind::UndefinedSymbol(name.clone()))
-            })?;
-            Ok(Constant::Address(Relocation {
+        Initializer::Symbol { span, name } => match symbols.get(name) {
+            Some(&ModuleSymbol::Variable(target)) => Ok(Constant::Address(Relocation {
                 target,
                 offset: 0,
                 generic: false,
                 mask: None,
-            }))
-        }
+            })),
+            Some(&ModuleSymbol::Function(address)) => Ok(Constant::Unsigned(address)),
+            None => Err(CompileError::new(
+                *span,
+                CompileErrorKind::UndefinedSymbol(name.clone()),
+            )),
+        },
         Initializer::Generic { span, expr } => match evaluate(expr, symbols)? {
             Constant::Address(mut address) => {
                 address.generic = true;

@@ -6,7 +6,8 @@ use crate::{
         CompileError, CompileErrorKind, CompiledKernel, ParsedModule,
         engine::Engine,
         execution_error::SubmitError,
-        layout::{ModuleLayout, ParameterLayout},
+        ir::GlobalId,
+        layout::{ModuleLayout, ModuleSymbol, ParameterLayout},
         memory::{generic_address, specific},
         runtime::{
             Client, CommandKind, Lease,
@@ -81,13 +82,12 @@ impl Module {
     ///
     /// Returns an error if no global or constant variable is named `name`, the variable is `.shared` (which has one instance per CTA), or its size does not fit in `usize`.
     pub fn global(&self, name: &str) -> Result<BufferView<u8>, SubmitError> {
-        let id = self
-            .loaded
-            .layout
-            .symbols
-            .get(name)
-            .ok_or_else(|| SubmitError::InvalidArgument(format!("unknown global `{name}`")))?
-            .0;
+        let Some(&ModuleSymbol::Variable(GlobalId(id))) = self.loaded.layout.symbols.get(name)
+        else {
+            return Err(SubmitError::InvalidArgument(format!(
+                "unknown global `{name}`"
+            )));
+        };
         let variable = &self.loaded.layout.variables[id];
         if variable.space == StateSpace::Shared {
             return Err(SubmitError::InvalidArgument(
@@ -129,6 +129,11 @@ impl Kernel {
     #[must_use]
     pub fn parameters(&self) -> &[ParameterLayout] {
         self.code.parameters()
+    }
+
+    #[must_use]
+    pub fn compiled(&self) -> &CompiledKernel {
+        &self.code
     }
 
     /// Returns the module the kernel belongs to.

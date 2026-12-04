@@ -2,16 +2,21 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::{
     ast::{
-        AddressSize, Initializer, LinkingDirective, Module, Parameter, PointerAnnotation,
-        ScalarType, Span, StateSpace, TopLevelItem, VariableDecl, VectorSize,
+        AddressSize, Initializer, LinkingDirective, Module, Operand, Parameter, PointerAnnotation,
+        ScalarType, Span, StateSpace, Statement, TopLevelItem, VariableDecl, VectorSize,
     },
     emulator::{
         constants::{self, Constant, Relocation},
         error::{CompileError, CompileErrorKind, Result},
         ir::GlobalId,
+        memory::WINDOW_BYTES,
         target::{self, PtxVersion},
     },
 };
+
+const FUNCTION_ADDRESSES: u64 = 15 * WINDOW_BYTES;
+
+const FUNCTION_STRIDE: u64 = 16;
 
 /// Size and alignment of a variable or parameter, in bytes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -158,12 +163,19 @@ pub(crate) enum InitialBits {
     Address(Relocation),
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ModuleSymbol {
+    Variable(GlobalId),
+    Function(u64),
+}
+
 /// Layouts of a module's variables.
 #[derive(Debug, Clone)]
 pub struct ModuleLayout {
     pub(crate) address_size: AddressSize,
     pub(crate) variables: Vec<ModuleVariable>,
-    pub(crate) symbols: BTreeMap<String, GlobalId>,
+    pub(crate) symbols: BTreeMap<String, ModuleSymbol>,
+    pub(crate) address_taken: BTreeSet<String>,
 }
 
 impl ModuleLayout {
@@ -183,19 +195,49 @@ impl ModuleLayout {
         target::validate_module(module)?;
         let mut variables = Vec::new();
         let mut symbols = BTreeMap::new();
+        let mut address_taken = BTreeSet::new();
+        let mut functions = 0;
         for item in &module.items {
             match item {
                 TopLevelItem::Variable(variable) => {
                     let layout = module_variable(variable, PtxVersion::of(module))?;
                     let id = GlobalId(variables.len());
-                    if symbols.insert(variable.name.clone(), id).is_some() {
+                    if symbols
+                        .insert(variable.name.clone(), ModuleSymbol::Variable(id))
+                        .is_some()
+                    {
                         return Err(CompileError::new(
                             variable.span,
                             CompileErrorKind::DuplicateSymbol(variable.name.clone()),
                         ));
                     }
 
+                    if let Some(initializer) = &variable.initializer {
+                        initializer_names(initializer, &mut address_taken);
+                    }
+
                     variables.push(layout);
+                }
+                TopLevelItem::Function(function) => {
+                    match symbols.get(&function.name) {
+                        Some(ModuleSymbol::Variable(_)) => {
+                            return Err(CompileError::new(
+                                function.span,
+                                CompileErrorKind::DuplicateSymbol(function.name.clone()),
+                            ));
+                        }
+                        Some(ModuleSymbol::Function(_)) => {}
+                        None => {
+                            // Function addresses sit in window 15, which no state space uses, so a load or store through one faults.
+                            let address = FUNCTION_ADDRESSES + FUNCTION_STRIDE * functions;
+                            functions += 1;
+                            symbols.insert(function.name.clone(), ModuleSymbol::Function(address));
+                        }
+                    }
+
+                    if let Some(body) = &function.body {
+                        moved_names(body, &mut address_taken);
+                    }
                 }
                 TopLevelItem::Pragma { span, value } => validate_pragma(value, *span)?,
                 TopLevelItem::Alias { span, .. } => {
@@ -207,9 +249,7 @@ impl ModuleLayout {
                         format!("section {}", section.name),
                     ));
                 }
-                TopLevelItem::Function(_)
-                | TopLevelItem::File { .. }
-                | TopLevelItem::Section(_) => {}
+                TopLevelItem::File { .. } | TopLevelItem::Section(_) => {}
             }
         }
 
@@ -225,7 +265,9 @@ impl ModuleLayout {
                     ));
                 }
 
-                let id = symbols[&variable.name];
+                let Some(&ModuleSymbol::Variable(id)) = symbols.get(&variable.name) else {
+                    continue;
+                };
                 let dimensions = variable_dimensions(variable)?;
                 let mut initial_values = Vec::new();
                 initialize(
@@ -254,10 +296,13 @@ impl ModuleLayout {
                 variables[id.0].initial_values = initial_values;
             }
         }
+
+        address_taken.retain(|name| matches!(symbols.get(name), Some(ModuleSymbol::Function(_))));
         Ok(Self {
             address_size: module.address_size,
             variables,
             symbols,
+            address_taken,
         })
     }
 }
@@ -316,7 +361,8 @@ pub(crate) fn parameters(
             ));
         }
 
-        if !names.insert(&parameter.name) {
+        // A `.callprototype` names every parameter `_`, which declares no symbol.
+        if parameter.name != "_" && !names.insert(&parameter.name) {
             return Err(CompileError::new(
                 parameter.span,
                 CompileErrorKind::DuplicateSymbol(parameter.name.clone()),
@@ -479,7 +525,7 @@ fn initialize(
     dimensions: &[u64],
     offset: u64,
     ty: ScalarType,
-    symbols: &BTreeMap<String, GlobalId>,
+    symbols: &BTreeMap<String, ModuleSymbol>,
     output: &mut Vec<InitialValue>,
     span: Span,
 ) -> Result<()> {
@@ -573,4 +619,54 @@ fn module_variable(variable: &VariableDecl, version: PtxVersion) -> Result<Modul
         dynamic,
         initial_values: Vec::new(),
     })
+}
+
+fn initializer_names(initializer: &Initializer, names: &mut BTreeSet<String>) {
+    match initializer {
+        Initializer::Symbol { name, .. } => {
+            names.insert(name.clone());
+        }
+        Initializer::Cast { expr, .. }
+        | Initializer::Generic { expr, .. }
+        | Initializer::Unary { expr, .. } => initializer_names(expr, names),
+        Initializer::Masked { value, .. } => initializer_names(value, names),
+        Initializer::List { values, .. } => {
+            for value in values {
+                initializer_names(value, names);
+            }
+        }
+        Initializer::Binary { left, right, .. } => {
+            initializer_names(left, names);
+            initializer_names(right, names);
+        }
+        Initializer::Conditional {
+            condition,
+            then_expr,
+            else_expr,
+            ..
+        } => {
+            initializer_names(condition, names);
+            initializer_names(then_expr, names);
+            initializer_names(else_expr, names);
+        }
+        Initializer::Integer { .. }
+        | Initializer::UnsignedInteger { .. }
+        | Initializer::Float { .. } => {}
+    }
+}
+
+fn moved_names(statements: &[Statement], names: &mut BTreeSet<String>) {
+    for statement in statements {
+        match statement {
+            Statement::Instruction(instruction)
+                if instruction.head.split('.').next() == Some("mov") =>
+            {
+                if let [_, Operand::Symbol { name, .. }] = instruction.operands.as_slice() {
+                    names.insert(name.clone());
+                }
+            }
+            Statement::Block { statements, .. } => moved_names(statements, names),
+            _ => {}
+        }
+    }
 }

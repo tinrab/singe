@@ -1,20 +1,20 @@
 use std::{
     ffi::{CStr, c_char, c_int, c_uint, c_ulonglong, c_void},
-    ptr, slice,
+    iter, ptr, slice,
 };
 
 use singe_cuda_sys::driver;
-use singe_ptx::emulator::{
-    Kernel, KernelArg, LaunchConfig, MAX_RESIDENT_CTAS, ParsedModule, SubmitError,
-};
+use singe_ptx::emulator::{Kernel, KernelArg, LaunchConfig, ParsedModule, SubmitError, target};
 
 #[cfg(feature = "c-library")]
-use crate::library;
+use crate::{fatbinary, library};
 use crate::{
+    link,
     machine::{
-        Physical, Status, current_context, index, is_default_stream, machine, provide_symbols,
-        set_current_context, size, status, store, submit_status,
+        Physical, Status, current_context, index, is_default_stream, machine, pop_context,
+        provide_symbols, push_context, set_current_context, size, status, store, submit_status,
     },
+    memory::HostKind,
     runtime_api,
 };
 
@@ -26,7 +26,21 @@ pub(crate) const VERSION: c_int = 13040;
 
 pub(crate) const MAX_SHARED_BYTES: c_int = 49_152;
 
-pub(crate) const MAX_THREADS_PER_BLOCK: c_int = 1024;
+pub(crate) const MAX_THREADS_PER_BLOCK: c_int = target::MAX_BLOCK_THREADS.cast_signed();
+
+const REGISTERS_PER_THREAD: c_int = 32;
+
+const PTX_VERSION: c_int = 80;
+
+const BINARY_VERSION: c_int = 90;
+
+const WARP_THREADS: c_int = (target::WARP_SIZE as u32).cast_signed();
+
+const L2_CACHE_BYTES: c_int = 1 << 20;
+
+const PERSISTING_L2_CACHE_BYTES: c_int = 3 << 18;
+
+const ACCESS_POLICY_WINDOW_BYTES: c_int = 128 << 20;
 
 pub(crate) fn provide(name: &CStr) -> Option<*const ()> {
     provide_symbols!(
@@ -43,6 +57,8 @@ pub(crate) fn provide(name: &CStr) -> Option<*const ()> {
         cuDevicePrimaryCtxRelease_v2 => primary_release,
         cuCtxGetCurrent => context_current,
         cuCtxSetCurrent => context_set_current,
+        cuCtxPushCurrent_v2 => context_push,
+        cuCtxPopCurrent_v2 => context_pop,
         cuCtxGetDevice => context_device,
         cuCtxCreate_v4 => context_create,
         cuCtxDestroy_v2 => context_destroy,
@@ -51,9 +67,17 @@ pub(crate) fn provide(name: &CStr) -> Option<*const ()> {
         cuCtxDisablePeerAccess => disable_peer_access,
         cuModuleLoadData => module_load,
         cuModuleLoadDataEx => module_load_with_options,
+        cuLinkCreate_v2 => link::create,
+        cuLinkAddData_v2 => link::add_data,
+        cuLinkComplete => link::complete,
+        cuLinkDestroy => link::destroy,
         cuModuleGetFunction => module_function,
         cuModuleUnload => module_unload,
         cuModuleGetGlobal_v2 => module_global,
+        cuOccupancyMaxActiveBlocksPerMultiprocessor => max_active_blocks,
+        cuOccupancyMaxPotentialBlockSize => max_potential_block_size,
+        cuFuncGetAttribute => function_get_attribute,
+        cuFuncSetAttribute => function_set_attribute,
         cuFuncGetParamCount => function_parameter_count,
         cuFuncGetParamInfo => function_parameter_info,
         cuLaunchKernel => launch_kernel,
@@ -61,12 +85,18 @@ pub(crate) fn provide(name: &CStr) -> Option<*const ()> {
         cuStreamSynchronize => stream_synchronize,
         cuMemAlloc_v2 => memory_allocate,
         cuMemFree_v2 => memory_free,
+        cuMemAllocManaged => memory_allocate_managed,
+        cuMemAllocHost_v2 => memory_allocate_host,
+        cuMemHostAlloc => memory_host_allocate,
+        cuMemFreeHost => memory_free_host,
+        cuMemHostGetDevicePointer_v2 => memory_host_device_pointer,
         cuMemcpy => memory_copy,
         cuMemcpyAsync => memory_copy_async,
         cuMemcpyHtoD_v2 => copy_to_device,
         cuMemcpyDtoH_v2 => copy_to_host,
         cuMemGetAllocationGranularity => allocation_granularity,
         cuMemCreate => physical_create,
+        cuMemGetAllocationPropertiesFromHandle => physical_properties,
         cuMemRelease => physical_release,
         cuMemAddressReserve => address_reserve,
         cuMemAddressFree => address_free,
@@ -168,15 +198,27 @@ pub(crate) fn attribute_value(
     machine()?.device(index(device)?)?;
     Ok(match attribute {
         driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_THREADS_PER_BLOCK
-        | driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_BLOCK_DIM_X
-        | driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_BLOCK_DIM_Y
         | driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_THREADS_PER_MULTIPROCESSOR => {
             MAX_THREADS_PER_BLOCK
         }
-        driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_BLOCK_DIM_Z => 64,
-        driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_GRID_DIM_X => c_int::MAX,
-        driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_GRID_DIM_Y
-        | driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_GRID_DIM_Z => 65_535,
+        driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_BLOCK_DIM_X => {
+            target::MAX_BLOCK_DIMENSIONS[0].cast_signed()
+        }
+        driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_BLOCK_DIM_Y => {
+            target::MAX_BLOCK_DIMENSIONS[1].cast_signed()
+        }
+        driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_BLOCK_DIM_Z => {
+            target::MAX_BLOCK_DIMENSIONS[2].cast_signed()
+        }
+        driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_GRID_DIM_X => {
+            target::MAX_GRID_DIMENSIONS[0].cast_signed()
+        }
+        driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_GRID_DIM_Y => {
+            target::MAX_GRID_DIMENSIONS[1].cast_signed()
+        }
+        driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_GRID_DIM_Z => {
+            target::MAX_GRID_DIMENSIONS[2].cast_signed()
+        }
         driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_SHARED_MEMORY_PER_BLOCK
         | driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_SHARED_MEMORY_PER_BLOCK_OPTIN
         | driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_SHARED_MEMORY_PER_MULTIPROCESSOR => {
@@ -187,13 +229,24 @@ pub(crate) fn attribute_value(
         | driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_REGISTERS_PER_MULTIPROCESSOR => {
             65_536
         }
-        driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_WARP_SIZE => 32,
+        driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_WARP_SIZE => WARP_THREADS,
+        // The emulated device has one multiprocessor, so it reports a small L2 to keep programs that size buffers by it small.
+        driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_L2_CACHE_SIZE => L2_CACHE_BYTES,
+        driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_PERSISTING_L2_CACHE_SIZE => {
+            PERSISTING_L2_CACHE_BYTES
+        }
+        driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_ACCESS_POLICY_WINDOW_SIZE => {
+            ACCESS_POLICY_WINDOW_BYTES
+        }
         driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MAX_BLOCKS_PER_MULTIPROCESSOR => {
-            c_int::try_from(MAX_RESIDENT_CTAS).expect("the resident CTA bound fits a C int")
+            c_int::try_from(target::MAX_RESIDENT_CTAS).expect("the resident CTA bound fits a C int")
         }
         driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MULTIPROCESSOR_COUNT
         | driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_CONCURRENT_KERNELS
         | driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_UNIFIED_ADDRESSING
+        | driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MANAGED_MEMORY
+        | driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_CAN_MAP_HOST_MEMORY
+        | driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MEMORY_POOLS_SUPPORTED
         | driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_VIRTUAL_MEMORY_MANAGEMENT_SUPPORTED
         | driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_MULTICAST_SUPPORTED
         | driver::CUdevice_attribute::CU_DEVICE_ATTRIBUTE_COOPERATIVE_LAUNCH => 1,
@@ -276,6 +329,36 @@ unsafe extern "C" fn context_set_current(context: driver::CUcontext) -> driver::
     })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cuCtxPushCurrent_v2"))]
+unsafe extern "C" fn context_push(context: driver::CUcontext) -> driver::CUresult {
+    status(|| {
+        if context.is_null() {
+            return Err(driver::CUresult::CUDA_ERROR_INVALID_CONTEXT);
+        }
+
+        machine()?.context_device(context.addr())?;
+        push_context(context.addr());
+        Ok(())
+    })
+}
+
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cuCtxPopCurrent_v2"))]
+unsafe extern "C" fn context_pop(context: *mut driver::CUcontext) -> driver::CUresult {
+    status(|| {
+        if current_context() == 0 {
+            return Err(driver::CUresult::CUDA_ERROR_INVALID_CONTEXT);
+        }
+
+        let popped = pop_context();
+        if context.is_null() {
+            return Ok(());
+        }
+
+        // SAFETY: `context` is the caller's output slot.
+        unsafe { store(context, ptr::without_provenance_mut(popped)) }
+    })
+}
+
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cuCtxGetDevice"))]
 unsafe extern "C" fn context_device(device: *mut driver::CUdevice) -> driver::CUresult {
     status(|| {
@@ -304,7 +387,7 @@ unsafe extern "C" fn context_create(
             state.contexts.insert(handle, device);
             handle
         };
-        set_current_context(handle);
+        push_context(handle);
         // SAFETY: `context` is the caller's output slot.
         unsafe { store(context, ptr::without_provenance_mut(handle)) }
     })
@@ -319,7 +402,7 @@ unsafe extern "C" fn context_destroy(context: driver::CUcontext) -> driver::CUre
             .remove(&context.addr())
             .ok_or(driver::CUresult::CUDA_ERROR_INVALID_CONTEXT)?;
         if current_context() == context.addr() {
-            set_current_context(0);
+            pop_context();
         }
         Ok(())
     })
@@ -399,12 +482,15 @@ unsafe extern "C" fn module_load(
             return Err(driver::CUresult::CUDA_ERROR_INVALID_VALUE);
         }
 
-        // SAFETY: CUDA takes PTX images as nul-terminated text, which singe-cuda appends.
-        let text = unsafe { CStr::from_ptr(image.cast()) }
-            .to_str()
-            .map_err(|_| driver::CUresult::CUDA_ERROR_INVALID_IMAGE)?;
-        let parsed =
-            ParsedModule::parse(text).map_err(|_| driver::CUresult::CUDA_ERROR_INVALID_PTX)?;
+        // SAFETY: the caller passes a module image, PTX text or a fatbin.
+        let text = unsafe { module_text(image) }?;
+        let parsed = ParsedModule::parse(&text).map_err(|error| {
+            #[cfg(feature = "c-library")]
+            library::report(&format!("the module's PTX does not parse: {error}"));
+            #[cfg(not(feature = "c-library"))]
+            let _ = error;
+            driver::CUresult::CUDA_ERROR_INVALID_PTX
+        })?;
         let device = machine.current_device()?;
         let loaded = machine
             .device(device)?
@@ -421,6 +507,32 @@ unsafe extern "C" fn module_load(
         // SAFETY: `module` is the caller's output slot.
         unsafe { store(module, ptr::without_provenance_mut(handle)) }
     })
+}
+
+#[cfg(feature = "c-library")]
+pub(crate) unsafe fn module_text(image: *const c_void) -> Result<String, driver::CUresult> {
+    if fatbinary::is_blob(image.cast()) {
+        // SAFETY: the image starts with a fatbin blob's magic, so it is one.
+        return unsafe { fatbinary::blob_ptx(image.cast()) }?
+            .ok_or(driver::CUresult::CUDA_ERROR_NO_BINARY_FOR_GPU);
+    }
+
+    // SAFETY: an image that is not a fatbin is PTX text.
+    unsafe { ptx_text(image) }
+}
+
+#[cfg(not(feature = "c-library"))]
+pub(crate) unsafe fn module_text(image: *const c_void) -> Result<String, driver::CUresult> {
+    // SAFETY: Rust users load PTX text.
+    unsafe { ptx_text(image) }
+}
+
+unsafe fn ptx_text(image: *const c_void) -> Result<String, driver::CUresult> {
+    // SAFETY: CUDA takes PTX images as nul-terminated text, which singe-cuda appends.
+    unsafe { CStr::from_ptr(image.cast()) }
+        .to_str()
+        .map(str::to_owned)
+        .map_err(|_| driver::CUresult::CUDA_ERROR_INVALID_IMAGE)
 }
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cuModuleLoadDataEx"))]
@@ -533,6 +645,203 @@ fn kernel(function: driver::CUfunction) -> Result<Kernel, driver::CUresult> {
         .get(&function.addr())
         .map(|(_, kernel)| kernel.clone())
         .ok_or(driver::CUresult::CUDA_ERROR_INVALID_HANDLE)
+}
+
+pub(crate) fn resident_blocks(
+    kernel: &Kernel,
+    block_size: c_int,
+    dynamic_shared_bytes: driver::size_t,
+) -> Result<c_int, driver::CUresult> {
+    let threads = u32::try_from(block_size)
+        .ok()
+        .filter(|threads| *threads > 0)
+        .ok_or(driver::CUresult::CUDA_ERROR_INVALID_VALUE)?;
+    let ctas =
+        u32::try_from(target::MAX_RESIDENT_CTAS).expect("the resident CTA bound fits a grid");
+    let config = LaunchConfig::create([ctas, 1, 1], [threads, 1, 1], size(dynamic_shared_bytes)?)
+        .map_err(|_| driver::CUresult::CUDA_ERROR_INVALID_VALUE)?;
+    let fitting = match kernel.get_resident_ctas(config) {
+        Ok(fitting) => fitting,
+        Err(SubmitError::ExecutionStateLimit) => 0,
+        Err(_) => return Err(driver::CUresult::CUDA_ERROR_INVALID_VALUE),
+    };
+    Ok((MAX_THREADS_PER_BLOCK / block_size)
+        .min(c_int::try_from(fitting).expect("the resident CTA count fits a C int")))
+}
+
+#[cfg_attr(
+    feature = "c-library",
+    unsafe(export_name = "cuOccupancyMaxActiveBlocksPerMultiprocessor")
+)]
+unsafe extern "C" fn max_active_blocks(
+    blocks: *mut c_int,
+    function: driver::CUfunction,
+    block_size: c_int,
+    dynamic_shared_bytes: driver::size_t,
+) -> driver::CUresult {
+    status(|| {
+        let resident = resident_blocks(&kernel(function)?, block_size, dynamic_shared_bytes)?;
+        // SAFETY: `blocks` is the caller's output slot.
+        unsafe { store(blocks, resident) }
+    })
+}
+
+#[cfg_attr(
+    feature = "c-library",
+    unsafe(export_name = "cuOccupancyMaxPotentialBlockSize")
+)]
+unsafe extern "C" fn max_potential_block_size(
+    grid_size: *mut c_int,
+    block_size: *mut c_int,
+    function: driver::CUfunction,
+    shared_bytes_of: driver::CUoccupancyB2DSize,
+    dynamic_shared_bytes: driver::size_t,
+    block_size_limit: c_int,
+) -> driver::CUresult {
+    status(|| {
+        let kernel = kernel(function)?;
+        let limit = if block_size_limit <= 0 {
+            MAX_THREADS_PER_BLOCK
+        } else {
+            block_size_limit.min(MAX_THREADS_PER_BLOCK)
+        };
+        // As CUDA does, try each whole number of warps from the limit down and keep the first block size with the most resident threads.
+        let candidates = (1..=limit / WARP_THREADS)
+            .rev()
+            .map(|warps| warps * WARP_THREADS);
+        let mut best = (0, 0, 0);
+        for threads in iter::once(limit)
+            .filter(|limit| *limit < WARP_THREADS)
+            .chain(candidates)
+        {
+            // SAFETY: the caller passes a function that maps a block size to its dynamic shared memory.
+            let shared = shared_bytes_of.map_or(dynamic_shared_bytes, |shared_bytes_of| unsafe {
+                shared_bytes_of(threads)
+            });
+            let blocks = resident_blocks(&kernel, threads, shared)?;
+            if blocks * threads > best.0 {
+                best = (blocks * threads, threads, blocks);
+            }
+        }
+
+        let (_, threads, blocks) = best;
+        // SAFETY: `grid_size` is the caller's output slot.
+        unsafe { store(grid_size, blocks) }?;
+        // SAFETY: `block_size` is the caller's output slot.
+        unsafe { store(block_size, threads) }
+    })
+}
+
+pub(crate) fn function_attribute(
+    key: usize,
+    kernel: &Kernel,
+    attribute: driver::CUfunction_attribute,
+) -> Result<c_int, driver::CUresult> {
+    if let Some(&value) = machine()?
+        .state()
+        .function_attributes
+        .get(&(key, attribute))
+    {
+        return Ok(value);
+    }
+
+    let compiled = kernel.compiled();
+    let bytes =
+        |count: u64| c_int::try_from(count).map_err(|_| driver::CUresult::CUDA_ERROR_INVALID_VALUE);
+    Ok(match attribute {
+        driver::CUfunction_attribute::CU_FUNC_ATTRIBUTE_MAX_THREADS_PER_BLOCK => {
+            let requirements = compiled.launch_requirements();
+            let limit = requirements.required_block().map_or_else(
+                || requirements.maximum_threads().unwrap_or(u64::MAX),
+                |block| block.into_iter().map(u64::from).product(),
+            );
+            c_int::try_from(limit).map_or(MAX_THREADS_PER_BLOCK, |limit| {
+                limit.min(MAX_THREADS_PER_BLOCK)
+            })
+        }
+        driver::CUfunction_attribute::CU_FUNC_ATTRIBUTE_SHARED_SIZE_BYTES => {
+            bytes(compiled.static_shared_bytes())?
+        }
+        driver::CUfunction_attribute::CU_FUNC_ATTRIBUTE_CONST_SIZE_BYTES => {
+            bytes(compiled.const_bytes())?
+        }
+        driver::CUfunction_attribute::CU_FUNC_ATTRIBUTE_LOCAL_SIZE_BYTES => {
+            bytes(compiled.local_bytes())?
+        }
+        driver::CUfunction_attribute::CU_FUNC_ATTRIBUTE_NUM_REGS => REGISTERS_PER_THREAD,
+        driver::CUfunction_attribute::CU_FUNC_ATTRIBUTE_PTX_VERSION => PTX_VERSION,
+        driver::CUfunction_attribute::CU_FUNC_ATTRIBUTE_BINARY_VERSION => BINARY_VERSION,
+        // As in CUDA, dynamic shared memory past 48 KiB needs an opt-in, and the emulated device has no more.
+        driver::CUfunction_attribute::CU_FUNC_ATTRIBUTE_MAX_DYNAMIC_SHARED_SIZE_BYTES => {
+            (MAX_SHARED_BYTES - bytes(compiled.static_shared_bytes())?).max(0)
+        }
+        driver::CUfunction_attribute::CU_FUNC_ATTRIBUTE_PREFERRED_SHARED_MEMORY_CARVEOUT => -1,
+        driver::CUfunction_attribute::CU_FUNC_ATTRIBUTE_CACHE_MODE_CA
+        | driver::CUfunction_attribute::CU_FUNC_ATTRIBUTE_CLUSTER_SIZE_MUST_BE_SET
+        | driver::CUfunction_attribute::CU_FUNC_ATTRIBUTE_REQUIRED_CLUSTER_WIDTH
+        | driver::CUfunction_attribute::CU_FUNC_ATTRIBUTE_REQUIRED_CLUSTER_HEIGHT
+        | driver::CUfunction_attribute::CU_FUNC_ATTRIBUTE_REQUIRED_CLUSTER_DEPTH
+        | driver::CUfunction_attribute::CU_FUNC_ATTRIBUTE_NON_PORTABLE_CLUSTER_SIZE_ALLOWED
+        | driver::CUfunction_attribute::CU_FUNC_ATTRIBUTE_CLUSTER_SCHEDULING_POLICY_PREFERENCE => 0,
+        _ => return Err(driver::CUresult::CUDA_ERROR_INVALID_VALUE),
+    })
+}
+
+pub(crate) fn set_function_attribute(
+    key: usize,
+    kernel: &Kernel,
+    attribute: driver::CUfunction_attribute,
+    value: c_int,
+) -> Status {
+    let is_valid = match attribute {
+        driver::CUfunction_attribute::CU_FUNC_ATTRIBUTE_MAX_DYNAMIC_SHARED_SIZE_BYTES => {
+            let static_bytes = c_int::try_from(kernel.compiled().static_shared_bytes())
+                .map_err(|_| driver::CUresult::CUDA_ERROR_INVALID_VALUE)?;
+            value >= 0 && value.saturating_add(static_bytes) <= MAX_SHARED_BYTES
+        }
+        driver::CUfunction_attribute::CU_FUNC_ATTRIBUTE_PREFERRED_SHARED_MEMORY_CARVEOUT => {
+            (-1..=100).contains(&value)
+        }
+        driver::CUfunction_attribute::CU_FUNC_ATTRIBUTE_REQUIRED_CLUSTER_WIDTH
+        | driver::CUfunction_attribute::CU_FUNC_ATTRIBUTE_REQUIRED_CLUSTER_HEIGHT
+        | driver::CUfunction_attribute::CU_FUNC_ATTRIBUTE_REQUIRED_CLUSTER_DEPTH
+        | driver::CUfunction_attribute::CU_FUNC_ATTRIBUTE_NON_PORTABLE_CLUSTER_SIZE_ALLOWED
+        | driver::CUfunction_attribute::CU_FUNC_ATTRIBUTE_CLUSTER_SCHEDULING_POLICY_PREFERENCE => {
+            value >= 0
+        }
+        _ => false,
+    };
+    if !is_valid {
+        return Err(driver::CUresult::CUDA_ERROR_INVALID_VALUE);
+    }
+
+    machine()?
+        .state()
+        .function_attributes
+        .insert((key, attribute), value);
+    Ok(())
+}
+
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cuFuncGetAttribute"))]
+unsafe extern "C" fn function_get_attribute(
+    value: *mut c_int,
+    attribute: driver::CUfunction_attribute,
+    function: driver::CUfunction,
+) -> driver::CUresult {
+    status(|| {
+        let found = function_attribute(function.addr(), &kernel(function)?, attribute)?;
+        // SAFETY: `value` is the caller's output slot.
+        unsafe { store(value, found) }
+    })
+}
+
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cuFuncSetAttribute"))]
+unsafe extern "C" fn function_set_attribute(
+    function: driver::CUfunction,
+    attribute: driver::CUfunction_attribute,
+    value: c_int,
+) -> driver::CUresult {
+    status(|| set_function_attribute(function.addr(), &kernel(function)?, attribute, value))
 }
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "cuFuncGetParamCount"))]
@@ -786,6 +1095,57 @@ unsafe extern "C" fn memory_free(address: driver::CUdeviceptr) -> driver::CUresu
     status(|| machine()?.free(address))
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cuMemAllocManaged"))]
+unsafe extern "C" fn memory_allocate_managed(
+    address: *mut driver::CUdeviceptr,
+    bytes: driver::size_t,
+    flags: c_uint,
+) -> driver::CUresult {
+    status(|| {
+        let allocated = machine()?.allocate_managed(bytes, flags)?;
+        // SAFETY: `address` is the caller's output slot.
+        unsafe { store(address, allocated) }
+    })
+}
+
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cuMemAllocHost_v2"))]
+unsafe extern "C" fn memory_allocate_host(
+    address: *mut *mut c_void,
+    bytes: driver::size_t,
+) -> driver::CUresult {
+    status(|| runtime_api::allocate_pinned(address, bytes))
+}
+
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cuMemHostAlloc"))]
+unsafe extern "C" fn memory_host_allocate(
+    address: *mut *mut c_void,
+    bytes: driver::size_t,
+    _flags: c_uint,
+) -> driver::CUresult {
+    status(|| runtime_api::allocate_pinned(address, bytes))
+}
+
+#[cfg_attr(feature = "c-library", unsafe(export_name = "cuMemFreeHost"))]
+unsafe extern "C" fn memory_free_host(address: *mut c_void) -> driver::CUresult {
+    status(|| machine()?.free_host(address.addr() as u64, HostKind::Pinned))
+}
+
+#[cfg_attr(
+    feature = "c-library",
+    unsafe(export_name = "cuMemHostGetDevicePointer_v2")
+)]
+unsafe extern "C" fn memory_host_device_pointer(
+    device_pointer: *mut driver::CUdeviceptr,
+    host_pointer: *mut c_void,
+    flags: c_uint,
+) -> driver::CUresult {
+    status(|| {
+        let address = machine()?.host_device_pointer(host_pointer.addr() as u64, flags)?;
+        // SAFETY: `device_pointer` is the caller's output slot.
+        unsafe { store(device_pointer, address) }
+    })
+}
+
 /// Copies `count` bytes between unified addresses in `stream`'s order on the current device.
 ///
 /// # Safety
@@ -865,7 +1225,7 @@ unsafe extern "C" fn allocation_granularity(
     status(|| unsafe { store(granularity, GRANULARITY as driver::size_t) })
 }
 
-fn location_device(location: driver::CUmemLocation) -> Result<usize, driver::CUresult> {
+pub(crate) fn location_device(location: driver::CUmemLocation) -> Result<usize, driver::CUresult> {
     if location.type_ != driver::CUmemLocationType::CU_MEM_LOCATION_TYPE_DEVICE {
         return Err(driver::CUresult::CUDA_ERROR_NOT_SUPPORTED);
     }
@@ -900,10 +1260,43 @@ unsafe extern "C" fn physical_create(
             Physical {
                 released: false,
                 mappings: 0,
+                handle_types: properties.requestedHandleTypes,
+                location: properties.location,
+                // The emulator stores memory uncompressed, so it grants no compression, as a GPU without it does.
+                flags: driver::CUmemAllocationProp_st__bindgen_ty_1 {
+                    compressionType: 0,
+                    ..properties.allocFlags
+                },
             },
         );
         // SAFETY: `handle` is the caller's output slot.
         unsafe { store(handle, physical) }
+    })
+}
+
+#[cfg_attr(
+    feature = "c-library",
+    unsafe(export_name = "cuMemGetAllocationPropertiesFromHandle")
+)]
+unsafe extern "C" fn physical_properties(
+    properties: *mut driver::CUmemAllocationProp,
+    handle: driver::CUmemGenericAllocationHandle,
+) -> driver::CUresult {
+    status(|| {
+        let filled = machine()?
+            .state()
+            .physical
+            .get(&handle)
+            .map(|physical| driver::CUmemAllocationProp {
+                type_: driver::CUmemAllocationType::CU_MEM_ALLOCATION_TYPE_PINNED,
+                requestedHandleTypes: physical.handle_types,
+                location: physical.location,
+                win32HandleMetaData: ptr::null_mut(),
+                allocFlags: physical.flags,
+            })
+            .ok_or(driver::CUresult::CUDA_ERROR_INVALID_VALUE)?;
+        // SAFETY: `properties` is the caller's output slot.
+        unsafe { store(properties, filled) }
     })
 }
 

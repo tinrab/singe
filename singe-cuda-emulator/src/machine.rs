@@ -1,8 +1,7 @@
 use std::{
-    alloc::Layout,
-    cell::Cell,
+    cell::{Cell, RefCell},
     collections::{BTreeMap, BTreeSet, HashMap, HashSet},
-    ffi::c_uint,
+    ffi::{c_int, c_uint},
     io::{self, Write},
     ptr,
     sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError},
@@ -20,7 +19,13 @@ use singe_ptx::emulator::{
 #[cfg(feature = "c-library")]
 use crate::library;
 
-use crate::InstallError;
+use crate::{
+    InstallError,
+    graph::{Captured, Executable, Graph, GraphMemory},
+    link::Link,
+    memory::HostKind,
+    pool::Pool,
+};
 
 pub(crate) type Status = Result<(), driver::CUresult>;
 
@@ -62,6 +67,9 @@ pub(crate) struct Recorded {
 pub(crate) struct Physical {
     pub(crate) released: bool,
     pub(crate) mappings: usize,
+    pub(crate) handle_types: driver::CUmemAllocationHandleType,
+    pub(crate) location: driver::CUmemLocation,
+    pub(crate) flags: driver::CUmemAllocationProp_st__bindgen_ty_1,
 }
 
 #[derive(Default)]
@@ -87,12 +95,22 @@ pub(crate) struct State {
     /// Pairs of accessing and owning devices with peer access enabled.
     pub(crate) peers: BTreeSet<(usize, usize)>,
     pub(crate) globals: BTreeMap<u64, u64>,
-    pub(crate) pinned: HashMap<usize, Layout>,
+    pub(crate) host: BTreeMap<u64, (u64, HostKind)>,
+    pub(crate) links: HashMap<usize, Link>,
+    pub(crate) pools: HashMap<usize, Pool>,
+    pub(crate) default_pools: HashMap<usize, usize>,
+    pub(crate) current_pools: HashMap<usize, usize>,
+    pub(crate) pooled: HashMap<u64, (usize, u64)>,
     pub(crate) fault: Option<ExecutionError>,
     pub(crate) per_thread: HashMap<(ThreadId, usize), usize>,
-    pub(crate) captures: HashMap<u64, Vec<Node>>,
-    pub(crate) graphs: HashMap<usize, Arc<[Node]>>,
-    pub(crate) executables: HashMap<usize, Arc<[Node]>>,
+    pub(crate) function_attributes: HashMap<(usize, driver::CUfunction_attribute), c_int>,
+    pub(crate) captures: HashMap<u64, Vec<Captured>>,
+    pub(crate) capture_streams: HashMap<u64, u64>,
+    pub(crate) captured_events: HashMap<usize, u64>,
+    pub(crate) graphs: HashMap<usize, Graph>,
+    pub(crate) executables: HashMap<usize, Executable>,
+    pub(crate) graph_memory: BTreeMap<u64, GraphMemory>,
+    pub(crate) graph_memory_high: HashMap<usize, (u64, u64)>,
     pub(crate) limits: HashMap<(usize, c_uint), u64>,
     pub(crate) device_flags: HashMap<usize, c_uint>,
 }
@@ -127,6 +145,18 @@ impl State {
         is_allocated || is_in(&self.reservations) || is_in(&self.globals)
     }
 
+    pub(crate) fn host_kind(&self, address: u64) -> Option<HostKind> {
+        self.host.get(&address).map(|(_, kind)| *kind)
+    }
+
+    pub(crate) fn host_allocation(&self, address: u64) -> Option<(u64, u64, HostKind)> {
+        self.host
+            .range(..=address)
+            .next_back()
+            .filter(|(start, (bytes, _))| address - **start < *bytes)
+            .map(|(&start, &(bytes, kind))| (start, bytes, kind))
+    }
+
     fn is_blocking(&self, stream: &Stream) -> bool {
         !self.non_blocking.contains(&stream.id())
     }
@@ -136,6 +166,7 @@ static MACHINE: OnceLock<Machine> = OnceLock::new();
 
 thread_local! {
     static CURRENT: Cell<usize> = const { Cell::new(0) };
+    static PUSHED: RefCell<Vec<usize>> = const { RefCell::new(Vec::new()) };
 }
 
 /// Installs `machine` for the process, or fails if another machine is already installed.
@@ -248,11 +279,17 @@ impl Machine {
         device: usize,
         work: impl Fn(&Stream) -> Status + Send + Sync + 'static,
     ) -> Status {
-        let id = self.named_stream(handle, device)?.id();
-        if let Some(nodes) = self.state().captures.get_mut(&id) {
-            nodes.push(Arc::new(work));
+        if let Some(origin) = self.capture_origin(handle, device)? {
+            self.state().capture(
+                origin,
+                Captured {
+                    work: Arc::new(work),
+                    allocation: None,
+                },
+            );
             return Ok(());
         }
+
         work(&self.stream(handle, device)?)
     }
 
@@ -268,12 +305,20 @@ impl Machine {
         handle: driver::CUstream,
         device: usize,
     ) -> Result<bool, driver::CUresult> {
+        Ok(self.capture_origin(handle, device)?.is_some())
+    }
+
+    pub(crate) fn capture_origin(
+        &self,
+        handle: driver::CUstream,
+        device: usize,
+    ) -> Result<Option<u64>, driver::CUresult> {
         if is_default_stream(handle) {
-            return Ok(false);
+            return Ok(None);
         }
 
         let id = self.named_stream(handle, device)?.id();
-        Ok(self.state().captures.contains_key(&id))
+        Ok(self.state().capture_streams.get(&id).copied())
     }
 
     /// Resolves a stream handle for new work, as [`named_stream`](Self::named_stream) does, and drops the stream's pending `cudaStreamQuery` event, which no longer covers all of its work.
@@ -423,6 +468,15 @@ pub(crate) fn current_context() -> usize {
 
 pub(crate) fn set_current_context(context: usize) {
     CURRENT.set(context);
+}
+
+pub(crate) fn push_context(context: usize) {
+    PUSHED.with_borrow_mut(|pushed| pushed.push(CURRENT.replace(context)));
+}
+
+pub(crate) fn pop_context() -> usize {
+    let previous = PUSHED.with_borrow_mut(Vec::pop).unwrap_or(0);
+    CURRENT.replace(previous)
 }
 
 pub(crate) fn is_default_stream(handle: driver::CUstream) -> bool {

@@ -2,8 +2,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::{
     ast::{
-        self, DirectiveStatement, FunctionDirective, Immediate, Operand, ScalarType, Span,
-        StateSpace, Statement, TopLevelItem, VariableDecl,
+        self, CallPrototype, DirectiveStatement, FunctionDirective, Immediate, Operand, ScalarType,
+        Span, StateSpace, Statement, TopLevelItem, VariableDecl,
     },
     emulator::{
         constants, decoded,
@@ -13,7 +13,7 @@ use crate::{
             GlobalId, LaneMask, MemoryRef, Predicate, ProgramCounter, RegisterId, Source,
             SpecialRegister,
         },
-        layout::{self, ModuleLayout, ParameterLayout, StorageLayout},
+        layout::{self, ModuleLayout, ModuleSymbol, ParameterLayout, StorageLayout},
         lowering,
         target::{self, Architecture, MAX_FUNCTION_REGISTERS, PtxVersion},
     },
@@ -75,13 +75,6 @@ pub(crate) fn compile(
     let mut definitions: BTreeMap<&str, &ast::Function> = BTreeMap::new();
     for item in &module.items {
         if let TopLevelItem::Function(function) = item {
-            if layout.symbols.contains_key(&function.name) {
-                return Err(CompileError::new(
-                    function.span,
-                    CompileErrorKind::DuplicateSymbol(function.name.clone()),
-                ));
-            }
-
             if let Some(previous) = definitions.get(function.name.as_str()) {
                 if (previous.body.is_some() && function.body.is_some())
                     || !same_signature(previous, function)
@@ -116,10 +109,7 @@ pub(crate) fn compile(
         ids: BTreeMap::new(),
         pending: Vec::new(),
     };
-    linker
-        .ids
-        .insert(entry_function.name.as_str(), FunctionId(0));
-    linker.pending.push(entry_function);
+    linker.id(entry_function);
     let architecture = Architecture::of(module).unwrap_or(Architecture::Sm80);
     let mut functions = Vec::new();
     while functions.len() < linker.pending.len() {
@@ -135,10 +125,20 @@ pub(crate) fn compile(
         .compile()?;
         functions.push(compiled);
     }
+
+    let function_addresses = linker
+        .ids
+        .iter()
+        .filter_map(|(name, id)| match layout.symbols.get(*name) {
+            Some(&ModuleSymbol::Function(address)) => Some((address, *id)),
+            _ => None,
+        })
+        .collect();
     Ok((
         ir::Executable {
             entry: FunctionId(0),
             functions,
+            function_addresses,
             module: layout,
         },
         launch,
@@ -294,11 +294,21 @@ struct Linker<'a> {
     pending: Vec<&'a ast::Function>,
 }
 
+impl<'a> Linker<'a> {
+    fn id(&mut self, function: &'a ast::Function) -> FunctionId {
+        *self.ids.entry(function.name.as_str()).or_insert_with(|| {
+            self.pending.push(function);
+            FunctionId(self.pending.len() - 1)
+        })
+    }
+}
+
 #[derive(Debug, Clone, Copy)]
 enum Symbol {
     Register(RegisterId),
     Memory(MemoryRef),
     Label(ProgramCounter),
+    Prototype(usize),
 }
 
 struct Scope {
@@ -314,6 +324,7 @@ pub(crate) struct FunctionCompiler<'a, 'b> {
     registers: Vec<ir::RegisterLayout>,
     objects: Vec<FrameObject>,
     raw: Vec<(&'a ast::Instruction, usize)>,
+    prototypes: Vec<&'a CallPrototype>,
     parameters: Vec<ParameterLayout>,
     returns: Vec<ParameterLayout>,
     version: PtxVersion,
@@ -346,6 +357,7 @@ impl<'a, 'b> FunctionCompiler<'a, 'b> {
             registers: Vec::new(),
             objects: Vec::new(),
             raw: Vec::new(),
+            prototypes: Vec::new(),
             parameters,
             returns,
             version,
@@ -406,15 +418,23 @@ impl<'a, 'b> FunctionCompiler<'a, 'b> {
     }
 
     fn collect(&mut self, statements: &'a [Statement], scope: usize) -> Result<()> {
-        for statement in statements {
+        for (index, statement) in statements.iter().enumerate() {
             match statement {
                 Statement::Instruction(instruction) => self.raw.push((instruction, scope)),
-                Statement::Label { span, name } => self.insert(
-                    scope,
-                    name,
-                    Symbol::Label(ProgramCounter(self.raw.len())),
-                    *span,
-                )?,
+                Statement::Label { span, name } => {
+                    // A label names the `.callprototype` after it, which indirect calls refer to.
+                    let symbol = match statements.get(index + 1) {
+                        Some(Statement::Directive(DirectiveStatement::CallPrototype {
+                            prototype,
+                            ..
+                        })) => {
+                            self.prototypes.push(prototype);
+                            Symbol::Prototype(self.prototypes.len() - 1)
+                        }
+                        _ => Symbol::Label(ProgramCounter(self.raw.len())),
+                    };
+                    self.insert(scope, name, symbol, *span)?;
+                }
                 Statement::Block { statements, .. } => {
                     let child = self.scopes.len();
                     self.scopes.push(Scope {
@@ -432,13 +452,12 @@ impl<'a, 'b> FunctionCompiler<'a, 'b> {
                     }
                 }
                 Statement::Directive(directive) => match directive {
-                    DirectiveStatement::Loc(_) => {}
+                    DirectiveStatement::Loc(_) | DirectiveStatement::CallPrototype { .. } => {}
                     DirectiveStatement::Pragma { span, value } => {
                         layout::validate_pragma(value, *span)?;
                     }
                     DirectiveStatement::BranchTargets { span, .. }
-                    | DirectiveStatement::CallTargets { span, .. }
-                    | DirectiveStatement::CallPrototype { span, .. } => {
+                    | DirectiveStatement::CallTargets { span, .. } => {
                         return Err(CompileError::unsupported(
                             *span,
                             "indirect branch or call directives",
@@ -585,10 +604,10 @@ impl<'a, 'b> FunctionCompiler<'a, 'b> {
 
             scope = self.scopes[index].parent;
         }
-        self.module
-            .symbols
-            .get(name)
-            .map(|id| Symbol::Memory(MemoryRef::Global(*id)))
+        match self.module.symbols.get(name) {
+            Some(&ModuleSymbol::Variable(id)) => Some(Symbol::Memory(MemoryRef::Global(id))),
+            _ => None,
+        }
     }
 
     fn symbol(&self, name: &str, span: Span) -> Result<Symbol> {
@@ -856,6 +875,19 @@ impl<'a, 'b> FunctionCompiler<'a, 'b> {
             }
             return Ok(Source::Address { object, offset: 0 });
         }
+
+        if let Operand::Symbol { name, span } = operand
+            && self.find_symbol(name).is_none()
+            && let Some(&ModuleSymbol::Function(address)) = self.module.symbols.get(name)
+        {
+            if !matches!(ty, ScalarType::U64 | ScalarType::B64) {
+                return Err(CompileError::instruction(
+                    *span,
+                    "function addresses require a 64-bit integer destination",
+                ));
+            }
+            return Ok(Source::Immediate(u128::from(address)));
+        }
         self.source(operand, ty)
     }
 
@@ -976,7 +1008,7 @@ impl<'a, 'b> FunctionCompiler<'a, 'b> {
                 }
                 AddressBase::Object(object)
             }
-            Symbol::Label(_) => {
+            Symbol::Label(_) | Symbol::Prototype(_) => {
                 return Err(CompileError::instruction(
                     *span,
                     "label is not a memory address",
@@ -1046,17 +1078,51 @@ impl<'a, 'b> FunctionCompiler<'a, 'b> {
             &layout::parameters(&function.return_params, self.module.address_size)?,
             *span,
         )?;
-        let id = if let Some(id) = self.linker.ids.get(name.as_str()) {
-            *id
-        } else {
-            let id = FunctionId(self.linker.pending.len());
-            self.linker.ids.insert(function.name.as_str(), id);
-            self.linker.pending.push(function);
-            id
-        };
+        let id = self.linker.id(function);
         Ok(ir::Operation::Control(ir::ControlOperation::Call {
             function: id,
             noreturn: noreturn(function),
+            arguments,
+            returns,
+        }))
+    }
+
+    pub(crate) fn indirect_call(
+        &mut self,
+        target: &Operand,
+        prototype: &Operand,
+        arguments: &[Operand],
+        returns: &[Operand],
+    ) -> Result<ir::Operation> {
+        let span = prototype.span();
+        let symbol = match prototype {
+            Operand::Symbol { name, span } => Some(self.symbol(name, *span)?),
+            _ => None,
+        };
+        let Some(Symbol::Prototype(index)) = symbol else {
+            return Err(CompileError::instruction(
+                span,
+                "indirect call requires a .callprototype label",
+            ));
+        };
+        let prototype = self.prototypes[index];
+        let parameters = layout::parameters(&prototype.params, self.module.address_size)?;
+        let results = layout::parameters(&prototype.return_params, self.module.address_size)?;
+        let arguments = self.call_arguments(arguments, &parameters, span)?;
+        let returns = self.call_arguments(returns, &results, span)?;
+        // Any function whose address the module takes may be the target, so each joins the executable.
+        for name in &self.module.address_taken {
+            if let Some(&function) = self.linker.definitions.get(name.as_str())
+                && !function.entry
+                && function.body.is_some()
+            {
+                self.linker.id(function);
+            }
+        }
+        Ok(ir::Operation::Control(ir::ControlOperation::IndirectCall {
+            target: self.source(target, ScalarType::U64)?,
+            parameters,
+            results,
             arguments,
             returns,
         }))

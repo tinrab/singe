@@ -40,46 +40,36 @@ pub(crate) fn sleep(
     }))
 }
 
-/// Lowers a direct `call` with optional return and argument tuples.
+/// Lowers a direct `call`, or an indirect one through a register and a `.callprototype` label, with optional return and argument tuples.
 pub(crate) fn call(
     compiler: &mut FunctionCompiler<'_, '_>,
     instruction: &Instruction,
     head: &mut Head<'_>,
 ) -> Result<Operation> {
     head.take("uni");
-    let (returns, function, arguments) = match instruction.operands.as_slice() {
-        [
-            Operand::Tuple {
-                elements: returns, ..
-            },
-            function,
-            Operand::Tuple {
-                elements: arguments,
-                ..
-            },
-        ] => (returns.as_slice(), function, arguments.as_slice()),
-        [
-            Operand::Tuple {
-                elements: returns, ..
-            },
-            function,
-        ] => (returns.as_slice(), function, &[][..]),
-        [
-            function,
-            Operand::Tuple {
-                elements: arguments,
-                ..
-            },
-        ] => (&[][..], function, arguments.as_slice()),
-        [function] => (&[][..], function, &[][..]),
-        _ => {
-            return Err(CompileError::instruction(
-                instruction.span,
-                "call requires an optional return tuple, direct function, and optional argument tuple",
-            ));
-        }
+    let (returns, operands) = split_tuple(&instruction.operands);
+    let Some((function, operands)) = operands.split_first() else {
+        return Err(CompileError::instruction(
+            instruction.span,
+            "call requires a function",
+        ));
     };
-    compiler.call(function, arguments, returns)
+    let (arguments, operands) = split_tuple(operands);
+    match operands {
+        [] => compiler.call(function, arguments, returns),
+        [prototype] => compiler.indirect_call(function, prototype, arguments, returns),
+        _ => Err(CompileError::instruction(
+            instruction.span,
+            "call requires an optional return tuple, a function, an optional argument tuple, and a prototype for an indirect call",
+        )),
+    }
+}
+
+fn split_tuple(operands: &[Operand]) -> (&[Operand], &[Operand]) {
+    match operands {
+        [Operand::Tuple { elements, .. }, rest @ ..] => (elements.as_slice(), rest),
+        _ => (&[], operands),
+    }
 }
 
 pub(crate) fn ret(instruction: &Instruction, head: &mut Head<'_>) -> Result<Operation> {

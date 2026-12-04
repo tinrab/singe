@@ -1,10 +1,13 @@
 use std::{
+    alloc::{self, Layout},
     borrow::Cow,
     cell::{Cell, RefCell},
     collections::{BTreeMap, BTreeSet, HashSet},
     iter, mem,
-    ops::{Index, Range, RangeBounds},
+    ops::{Deref, DerefMut, Index, Range, RangeBounds},
+    ptr::NonNull,
     result::Result as StdResult,
+    slice,
     sync::{
         Arc,
         atomic::{AtomicBool, Ordering},
@@ -51,6 +54,8 @@ pub(crate) const ACCESS_BYTES: usize = 64;
 const RECENT: usize = 8;
 
 const PENDING_STORES: usize = 128;
+
+const PAGE_BYTES: usize = 4096;
 
 /// One canonical address window per addressable state space.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -151,7 +156,11 @@ fn is_inside(base: u64, len: usize, address: u64, size: usize) -> bool {
 
 fn is_shared_by_warp(allocation: &Allocation, address: u64) -> bool {
     // The lanes of one warp share a device and a CTA, so where one lane may access an allocation a device or a CTA owns, every lane may.
-    !is_in_reserved_range(address) && matches!(allocation.owner, Owner::Device(_) | Owner::Cta(..))
+    !is_in_reserved_range(address)
+        && matches!(
+            allocation.owner,
+            Owner::Device(_) | Owner::Cta(..) | Owner::Host
+        )
 }
 
 pub(crate) fn validate_address_size(
@@ -196,12 +205,13 @@ pub(crate) enum Owner {
     Device(usize),
     Cta(GridId, usize),
     Lane(GridId, usize),
+    Host,
 }
 
 impl Owner {
     fn grid(self) -> Option<GridId> {
         match self {
-            Self::Device(_) => None,
+            Self::Device(_) | Self::Host => None,
             Self::Cta(grid, _) | Self::Lane(grid, _) => Some(grid),
         }
     }
@@ -292,7 +302,7 @@ impl DefinedBytes {
 }
 
 pub(crate) struct Allocation {
-    bytes: Vec<u8>,
+    bytes: Storage,
     initialized: DefinedBytes,
     writable: bool,
     space: StateSpace,
@@ -302,6 +312,62 @@ pub(crate) struct Allocation {
     /// Physical memory is reachable only through a mapping, never at its own address.
     physical: bool,
 }
+
+enum Storage {
+    Owned(Vec<u8>),
+    Host(HostPages),
+}
+
+impl Deref for Storage {
+    type Target = [u8];
+
+    fn deref(&self) -> &[u8] {
+        match self {
+            Self::Owned(bytes) => bytes,
+            // SAFETY: the pages hold `len` zeroed or written bytes while `pages` lives.
+            Self::Host(pages) => unsafe { slice::from_raw_parts(pages.start.as_ptr(), pages.len) },
+        }
+    }
+}
+
+impl DerefMut for Storage {
+    fn deref_mut(&mut self) -> &mut [u8] {
+        match self {
+            Self::Owned(bytes) => bytes,
+            // SAFETY: the pages hold `len` zeroed or written bytes while `pages` lives, and `&mut self` excludes other references to them.
+            Self::Host(pages) => unsafe {
+                slice::from_raw_parts_mut(pages.start.as_ptr(), pages.len)
+            },
+        }
+    }
+}
+
+struct HostPages {
+    start: NonNull<u8>,
+    len: usize,
+    layout: Layout,
+}
+
+impl HostPages {
+    fn allocate(len: usize) -> Result<Self> {
+        let layout = Layout::from_size_align(len.max(1), PAGE_BYTES)
+            .map_err(|_| ExecutionError::MemoryLimit)?;
+        // SAFETY: the layout has a nonzero size.
+        let start = NonNull::new(unsafe { alloc::alloc_zeroed(layout) })
+            .ok_or(ExecutionError::MemoryLimit)?;
+        Ok(Self { start, len, layout })
+    }
+}
+
+impl Drop for HostPages {
+    fn drop(&mut self) {
+        // SAFETY: `allocate` allocated `start` with `layout`, and the allocation that owned the pages is gone.
+        unsafe { alloc::dealloc(self.start.as_ptr(), self.layout) };
+    }
+}
+
+// SAFETY: only this value reaches the pages from Rust; host code reaches them through their address between the kernels and copies that use them, as a program must on a device without concurrent managed access.
+unsafe impl Send for HostPages {}
 
 /// Physical memory mapped into a reserved range, with the devices allowed to access it.
 struct Mapping {
@@ -745,7 +811,7 @@ impl Memory {
             && allocation
                 .initialized
                 .all((low - base) as usize..end as usize);
-        is_covered.then_some((base, allocation.bytes.as_slice()))
+        is_covered.then_some((base, &*allocation.bytes))
     }
 
     pub(crate) fn is_weakly_ordered(&self) -> bool {
@@ -1143,6 +1209,7 @@ impl Memory {
                     .ok_or(ExecutionError::MemoryLimit)?;
                 None
             }
+            Owner::Host => None,
             Owner::Cta(grid, _) | Owner::Lane(grid, _) => {
                 let storage = self
                     .grids
@@ -1187,7 +1254,7 @@ impl Memory {
         self.allocations.insert(
             address,
             Allocation {
-                bytes,
+                bytes: Storage::Owned(bytes),
                 initialized,
                 writable: space != StateSpace::Const,
                 space,
@@ -1212,7 +1279,10 @@ impl Memory {
             .len()
             .saturating_add(CHUNK_BYTES)
             .min(allocation.size);
-        allocation.bytes.resize(end, 0);
+        if let Storage::Owned(bytes) = &mut allocation.bytes {
+            bytes.resize(end, 0);
+        }
+
         allocation.initialized.resize(end, initialized);
         Ok(end == allocation.size)
     }
@@ -1312,6 +1382,7 @@ impl Memory {
                 }
                 Owner::Cta(grid, id) => grid == actor.grid && id == actor.cta,
                 Owner::Lane(grid, id) => grid == actor.grid && id == actor.lane,
+                Owner::Host => true,
             };
             if !visible {
                 return Err(ExecutionError::Memory(
@@ -1405,7 +1476,7 @@ impl Memory {
         }
         match allocation.owner {
             Owner::Device(device) => Some(device),
-            Owner::Cta(..) | Owner::Lane(..) => None,
+            Owner::Cta(..) | Owner::Lane(..) | Owner::Host => None,
         }
     }
 
@@ -1423,6 +1494,55 @@ impl Memory {
             allocation.physical = physical;
         }
         Ok(address)
+    }
+
+    pub(crate) fn allocate_host(&mut self, size: usize) -> Result<u64> {
+        let pages = HostPages::allocate(size)?;
+        let address = pages.start.as_ptr().expose_provenance() as u64;
+        let end = address + (size as u64).max(1);
+        let overlaps = self
+            .allocations
+            .range(..end)
+            .next_back()
+            .is_some_and(|(&base, allocation)| base + (allocation.size as u64).max(1) > address);
+        if address < GLOBAL_WIDE_START || end > RANGE_START || overlaps {
+            return Err(ExecutionError::Memory(format!(
+                "host memory at {address:#x} lies where kernel addresses do"
+            )));
+        }
+
+        let mut initialized = DefinedBytes::default();
+        initialized.try_reserve_exact(size)?;
+        initialized.resize(size, true);
+        self.allocations.insert(
+            address,
+            Allocation {
+                bytes: Storage::Host(pages),
+                initialized,
+                writable: true,
+                space: StateSpace::Global,
+                owner: Owner::Host,
+                charge: 0,
+                size,
+                physical: false,
+            },
+        );
+        Ok(address)
+    }
+
+    pub(crate) fn free_host(&mut self, address: u64) -> Result<()> {
+        if self
+            .allocations
+            .get(address)
+            .is_none_or(|allocation| allocation.owner != Owner::Host)
+        {
+            return Err(ExecutionError::Memory(
+                "no host allocation starts at this address".into(),
+            ));
+        }
+
+        self.release(address);
+        Ok(())
     }
 
     /// Reserves `size` bytes of virtual addresses, aligned to `alignment`, with nothing mapped.
@@ -2092,7 +2212,7 @@ mod tests {
         memory.allocations.insert(
             blocker,
             Allocation {
-                bytes: Vec::new(),
+                bytes: Storage::Owned(Vec::new()),
                 initialized: DefinedBytes::default(),
                 writable: true,
                 space: StateSpace::Local,

@@ -147,6 +147,14 @@ impl HostMemory<'_> {
         Ok(())
     }
 
+    pub fn allocate_host(&mut self, size: usize) -> Result<u64> {
+        self.memory.allocate_host(size)
+    }
+
+    pub fn free_host(&mut self, address: u64) -> Result<()> {
+        self.memory.free_host(address)
+    }
+
     /// Allocates `size` bytes of physical memory on `device`, reachable only once mapped, and returns its handle.
     ///
     /// # Errors

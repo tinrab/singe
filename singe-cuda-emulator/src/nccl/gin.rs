@@ -26,12 +26,22 @@ const OP_VA_SIGNAL: u64 = 1 << 5;
 const OP_GET: u64 = 1 << 6;
 const OP_FLUSH: u64 = 1 << 7;
 
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Owner {
+    pub(crate) clique: usize,
+    pub(crate) rank: usize,
+    pub(crate) window: u64,
+    pub(crate) sequence: u64,
+}
+
 /// One proxy context of one rank: the device addresses of its queues, indices, counters, and signals.
 struct Context {
     clique: usize,
     rank: usize,
+    sequence: u64,
     index: usize,
     ranks: usize,
+    stride: usize,
     queue_size: u32,
     queues: u64,
     producers: u64,
@@ -136,6 +146,7 @@ pub(crate) fn queue_size(depth: c_int) -> u32 {
 pub(crate) struct Layout {
     pub(crate) contexts: usize,
     pub(crate) ranks: usize,
+    pub(crate) stride: usize,
     pub(crate) queue_size: u32,
     pub(crate) signals: u32,
     pub(crate) counters: u32,
@@ -177,14 +188,12 @@ pub(crate) fn write_at(bytes: &mut [u8], offset: usize, value: &[u8]) {
 /// Lays out a rank's GIN state in the block at `base`, hands the block's bytes to `write`, and proxies its queues from now on.
 ///
 /// The block holds `layout.bytes()` bytes: the context array, then zeros.
-/// `owner` is the device communicator's resource window, which [`uninstall`] takes.
+/// `owner.window` is the device communicator's resource window, which [`uninstall`] takes, and `owner.sequence` the window's number on every rank.
 /// The backend must call [`poll`] repeatedly once this returns.
 pub(crate) fn install(
     layout: &Layout,
     base: u64,
-    clique: usize,
-    rank: usize,
-    owner: u64,
+    owner: Owner,
     write: impl FnOnce(Vec<u8>) -> Outcome,
 ) -> Result<Placement, sys::ncclResult_t> {
     let ranks = layout.ranks as u64;
@@ -220,10 +229,12 @@ pub(crate) fn install(
 
         entry[FLUSHES_OFFSET] = 1;
         contexts.push(Context {
-            clique,
-            rank,
+            clique: owner.clique,
+            rank: owner.rank,
+            sequence: owner.sequence,
             index,
             ranks: layout.ranks,
+            stride: layout.stride,
             queue_size: layout.queue_size,
             queues,
             producers,
@@ -232,14 +243,14 @@ pub(crate) fn install(
             signals,
             last_visible_get,
             consumed: vec![0; layout.ranks],
-            owner,
+            owner: owner.window,
         });
     }
 
     write(block)?;
     with_registry(|registry| {
         registry.contexts.extend(contexts);
-        registry.blocks.insert(owner, base);
+        registry.blocks.insert(owner.window, base);
     });
     Ok(Placement {
         handle: base,
@@ -329,7 +340,7 @@ fn add(memory: &mut impl ProxyMemory, address: u64, value: u64) -> Result<(), Ex
     memory.write(address, &current.wrapping_add(value).to_le_bytes())
 }
 
-/// Performs one descriptor that rank `context.rank` posted for `peer`.
+/// Performs one descriptor that rank `context.rank` posted for its connected peer `peer`.
 fn perform(
     memory: &mut impl ProxyMemory,
     registry: &Registry,
@@ -337,6 +348,8 @@ fn perform(
     peer: usize,
     descriptor: &Descriptor,
 ) -> Result<(), ExecutionError> {
+    // A strided connection numbers its peers by world rank divided by the stride, and every peer shares this rank's remainder.
+    let peer = peer * context.stride + context.rank % context.stride;
     let op = descriptor.op;
     if op & OP_FLUSH != 0 {
         return Ok(());
@@ -413,7 +426,10 @@ fn perform(
             .contexts
             .iter()
             .find(|other| {
-                other.clique == clique && other.rank == peer && other.index == context.index
+                other.clique == clique
+                    && other.sequence == context.sequence
+                    && other.rank == peer
+                    && other.index == context.index
             })
             .ok_or_else(|| {
                 ExecutionError::Invalid(format!(

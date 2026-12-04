@@ -83,6 +83,7 @@ opcodes! {
     Mad = "mad",
     Mad24 = "mad24",
     MadCarry = "madc",
+    Match = "match",
     Max = "max",
     Mbarrier = "mbarrier",
     Membar = "membar",
@@ -382,6 +383,7 @@ pub(crate) fn lower(
         Opcode::Bar | Opcode::Barrier => control::barrier(compiler, instruction, head, opcode)?,
         Opcode::Shfl => warp::shuffle(compiler, instruction, head)?,
         Opcode::Vote => warp::vote(compiler, instruction, head)?,
+        Opcode::Match => warp::match_lanes(compiler, instruction, head)?,
         Opcode::ActiveMask => warp::active_mask(compiler, instruction, head)?,
         Opcode::Redux => warp::reduce(compiler, instruction, head)?,
     };

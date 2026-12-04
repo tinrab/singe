@@ -210,6 +210,8 @@ pub(crate) struct Clique {
     pub(crate) splits: Mutex<HashMap<u64, Arc<Split>>>,
     /// Host signals that arrived and no wait has taken yet, by receiver, sender, signal, and context.
     pub(crate) signals: Mutex<HashMap<SignalKey, u64>>,
+    growth: Mutex<Option<sys::ncclUniqueId>>,
+    grown: Condvar,
 }
 
 pub(crate) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -226,6 +228,8 @@ impl Clique {
             spaces: Mutex::new(Spaces::default()),
             splits: Mutex::new(HashMap::new()),
             signals: Mutex::new(HashMap::new()),
+            growth: Mutex::new(None),
+            grown: Condvar::new(),
         }
     }
 
@@ -247,6 +251,22 @@ impl Clique {
             .iter()
             .copied()
             .collect::<Option<Vec<usize>>>()
+            .ok_or(sys::ncclResult_t::ncclInvalidUsage)
+    }
+
+    pub(crate) fn set_growth(&self, id: sys::ncclUniqueId) {
+        *lock(&self.growth) = Some(id);
+        self.grown.notify_all();
+    }
+
+    pub(crate) fn growth(&self) -> Result<sys::ncclUniqueId, sys::ncclResult_t> {
+        // Ranks other than the coordinator grow without the identifier, so they wait for the coordinator to make it.
+        self.grown
+            .wait_timeout_while(lock(&self.growth), RENDEZVOUS_TIMEOUT, |growth| {
+                growth.is_none()
+            })
+            .unwrap_or_else(PoisonError::into_inner)
+            .0
             .ok_or(sys::ncclResult_t::ncclInvalidUsage)
     }
 
@@ -539,9 +559,20 @@ impl Split {
         state.takers
     }
 
-    /// Records a rank's color, key, and device; a negative color leaves the rank out of every new communicator.
-    pub(crate) fn arrive(&self, rank: usize, color: c_int, key: c_int, device: usize) {
+    /// Records a rank's color, key, and device, and leaves the `excluded` ranks, which never call, without a color; a negative color leaves the rank out of every new communicator.
+    pub(crate) fn arrive(
+        &self,
+        rank: usize,
+        color: c_int,
+        key: c_int,
+        device: usize,
+        excluded: &[usize],
+    ) {
         let mut state = lock(&self.state);
+        for &other in excluded {
+            state.arrivals[other].get_or_insert((sys::NCCL_SPLIT_NOCOLOR, 0, 0));
+        }
+
         state.arrivals[rank] = Some((color, key, device));
         let Some(arrivals) = state.arrivals.iter().copied().collect::<Option<Vec<_>>>() else {
             return;

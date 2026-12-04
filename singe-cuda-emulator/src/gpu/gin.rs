@@ -96,9 +96,7 @@ impl Gpu {
         &self,
         layout: &Layout,
         device: usize,
-        clique: usize,
-        rank: usize,
-        owner: u64,
+        owner: gin::Owner,
     ) -> Result<Placement, sys::ncclResult_t> {
         self.start_proxy().map_err(cuda)?;
         let bytes = usize::try_from(layout.bytes()).map_err(invalid)?;
@@ -106,7 +104,7 @@ impl Gpu {
         let (host, address) = self
             .with_context(context, || self.allocate_mapped(bytes))
             .map_err(cuda)?;
-        let placement = gin::install(layout, address, clique, rank, owner, |block| {
+        let placement = gin::install(layout, address, owner, |block| {
             // SAFETY: the allocation holds `bytes` bytes, as many as the block, and no kernel reads it before this returns.
             unsafe {
                 ptr::copy_nonoverlapping(

@@ -87,6 +87,12 @@ struct Barrier {
     observed: bool,
 }
 
+impl Barrier {
+    fn is_untouched(&self) -> bool {
+        self.pending == self.expected && self.tracked == 0 && self.previous.is_none()
+    }
+}
+
 // Each entry is a queue or map entry; no queue retains spare capacity.
 const EVENT_CHARGE: usize = node::<PendingEvent>();
 const GROUP_CHARGE: usize = node::<Group>();
@@ -400,14 +406,20 @@ impl Engine {
             return Err(invalid("mbarrier arrival count must be in 1..=1048575"));
         }
 
-        if self.asynchronous.barriers.contains_key(&address) {
-            return Err(invalid(
-                "mbarrier must be invalidated before reinitialization",
-            ));
+        match self.asynchronous.barriers.get(&address) {
+            // Programs initialize one barrier from several threads before any arrives, and a GPU overwrites the word, so only a barrier in use must be invalidated first.
+            Some(barrier) if barrier.is_untouched() => {
+                self.asynchronous.barriers.remove(&address);
+            }
+            Some(_) => {
+                return Err(invalid(
+                    "mbarrier must be invalidated before reinitialization",
+                ));
+            }
+            None => memory.reserve_execution(self.grid, BARRIER_CHARGE)?,
         }
 
         let current = self.barrier_token()?;
-        memory.reserve_execution(self.grid, BARRIER_CHARGE)?;
         memory.write(
             address,
             &current.to_le_bytes(),
@@ -529,10 +541,8 @@ impl Engine {
         parity: bool,
     ) -> Result<bool> {
         let barrier = self.barrier_mut(memory, address)?;
+        // The parity of the phase before a new barrier's first counts as complete, as on a GPU; libcu++'s `producer_acquire` waits on it.
         let complete = if parity {
-            if barrier.parity != (state & 1 != 0) && barrier.previous.is_none() {
-                return Err(invalid("mbarrier parity precedes its initial phase"));
-            }
             barrier.parity != (state & 1 != 0)
         } else if state == barrier.current {
             false

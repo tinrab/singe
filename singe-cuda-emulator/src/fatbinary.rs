@@ -50,8 +50,25 @@ pub(crate) unsafe fn ptx(wrapper: *const c_void) -> Result<Option<String>, drive
         return Err(driver::CUresult::CUDA_ERROR_NOT_SUPPORTED);
     }
 
+    // SAFETY: the wrapper points at a fatbin blob.
+    unsafe { blob_ptx(wrapper.data) }
+}
+
+pub(crate) fn is_blob(image: *const u8) -> bool {
+    BLOB_MAGIC
+        .to_le_bytes()
+        .iter()
+        .enumerate()
+        .all(|(index, &byte)| {
+            // SAFETY: no magic byte is 0, so the scan stops at the latest on the nul that ends PTX text.
+            let found = unsafe { image.add(index).read() };
+            found == byte
+        })
+}
+
+pub(crate) unsafe fn blob_ptx(data: *const u8) -> Result<Option<String>, driver::CUresult> {
     // SAFETY: a blob starts with its header.
-    let header = unsafe { slice::from_raw_parts(wrapper.data, BLOB_HEADER_BYTES) };
+    let header = unsafe { slice::from_raw_parts(data, BLOB_HEADER_BYTES) };
     if read_u32(header, 0)? != BLOB_MAGIC {
         return Err(driver::CUresult::CUDA_ERROR_INVALID_IMAGE);
     }
@@ -59,7 +76,7 @@ pub(crate) unsafe fn ptx(wrapper: *const c_void) -> Result<Option<String>, drive
     let entries_bytes = usize::try_from(read_u64(header, 8)?)
         .map_err(|_| driver::CUresult::CUDA_ERROR_INVALID_IMAGE)?;
     // SAFETY: the header gives the size of the entries that follow it.
-    let blob = unsafe { slice::from_raw_parts(wrapper.data, BLOB_HEADER_BYTES + entries_bytes) };
+    let blob = unsafe { slice::from_raw_parts(data, BLOB_HEADER_BYTES + entries_bytes) };
     select(blob)
 }
 

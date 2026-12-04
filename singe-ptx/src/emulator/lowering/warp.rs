@@ -1,4 +1,4 @@
-//! Warp-wide shuffles, votes, and reductions.
+//! Warp-wide shuffles, votes, matches, and reductions.
 
 use crate::{
     ast::{Instruction, ScalarType},
@@ -80,6 +80,45 @@ pub(crate) fn vote(
         mode,
         destination: compiler.destination(d, ty)?,
         predicate: compiler.predicate(a)?,
+        mask: compiler.source(mask, ScalarType::B32)?,
+    }))
+}
+
+pub(crate) fn match_lanes(
+    compiler: &FunctionCompiler<'_, '_>,
+    instruction: &Instruction,
+    head: &mut Head<'_>,
+) -> Result<Operation> {
+    let span = instruction.span;
+    let mode = match head.next()? {
+        "any" => ir::Match::Any,
+        "all" => ir::Match::All,
+        _ => return Err(CompileError::instruction(span, "invalid match mode")),
+    };
+    require(
+        head.take("sync"),
+        span,
+        "only synchronized match is supported",
+    )?;
+    let ty = head.ty()?;
+    require(
+        matches!(ty, ScalarType::B32 | ScalarType::B64),
+        span,
+        "match requires b32 or b64",
+    )?;
+    let [d, value, mask] = operands(instruction)?;
+    let (destination, all_equal) = paired_destination(compiler, d, ScalarType::B32)?;
+    require(
+        mode == ir::Match::All || all_equal.is_none(),
+        span,
+        "only match.all writes a predicate",
+    )?;
+    Ok(Operation::Collective(CollectiveOperation::Match {
+        mode,
+        destination,
+        all_equal,
+        value: compiler.source(value, ty)?,
+        ty,
         mask: compiler.source(mask, ScalarType::B32)?,
     }))
 }

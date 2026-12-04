@@ -1,7 +1,9 @@
 pub(crate) mod backend;
 pub(crate) mod collective;
 pub(crate) mod gin;
+mod lifecycle;
 mod one_sided;
+mod parameter;
 mod ptx;
 pub(crate) mod reduce;
 mod symmetric;
@@ -33,12 +35,15 @@ use crate::{
 /// The NCCL version the emulator reports, 2.32.3.
 const VERSION: c_int = 23203;
 
+const PRE_SHARED_KEY_BYTES: usize = 32;
+
 pub(crate) type Outcome = Result<(), sys::ncclResult_t>;
 
 struct Communicator {
     clique: Arc<Clique>,
     rank: usize,
     device: usize,
+    state: State,
     /// A split this communicator came from, until the other ranks call it and its clique is known.
     pending: Option<(Arc<Split>, usize)>,
     collectives: u64,
@@ -50,6 +55,13 @@ struct Communicator {
     /// Reductions from `ncclRedOpCreatePreMulSum`, by operation number.
     reductions: HashMap<u32, Reduction>,
     next_reduction: u32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum State {
+    Active,
+    Suspended,
+    Revoked,
 }
 
 #[derive(Default)]
@@ -108,13 +120,32 @@ struct Caller {
 }
 
 fn caller(comm: sys::ncclComm_t) -> Result<Caller, sys::ncclResult_t> {
+    with_communicator(comm, |communicator| Ok(communicator.caller()))
+}
+
+fn active_caller(comm: sys::ncclComm_t) -> Result<Caller, sys::ncclResult_t> {
     with_communicator(comm, |communicator| {
-        Ok(Caller {
-            clique: Arc::clone(&communicator.clique),
-            rank: communicator.rank,
-            device: communicator.device,
-        })
+        communicator.require_active()?;
+        Ok(communicator.caller())
     })
+}
+
+impl Communicator {
+    fn caller(&self) -> Caller {
+        Caller {
+            clique: Arc::clone(&self.clique),
+            rank: self.rank,
+            device: self.device,
+        }
+    }
+
+    fn require_active(&self) -> Outcome {
+        if self.state == State::Active {
+            Ok(())
+        } else {
+            Err(sys::ncclResult_t::ncclInvalidUsage)
+        }
+    }
 }
 
 pub(crate) fn provide(name: &CStr) -> Option<*const ()> {
@@ -136,7 +167,31 @@ pub(crate) fn provide(name: &CStr) -> Option<*const ()> {
         ncclCommUserRank => user_rank,
         ncclGroupStart => group_start,
         ncclGroupEnd => group_end,
+        ncclGroupSimulateEnd => group_simulate_end,
+        ncclSetEncryption => set_encryption,
+        ncclParamBind => parameter::bind,
+        ncclParamGetI8 => parameter::get_i8,
+        ncclParamGetI16 => parameter::get_i16,
+        ncclParamGetI32 => parameter::get_i32,
+        ncclParamGetI64 => parameter::get_i64,
+        ncclParamGetU8 => parameter::get_u8,
+        ncclParamGetU16 => parameter::get_u16,
+        ncclParamGetU32 => parameter::get_u32,
+        ncclParamGetU64 => parameter::get_u64,
+        ncclParamGetStr => parameter::get_string,
+        ncclParamGet => parameter::get,
+        ncclParamGetParameter => parameter::get_parameter,
+        ncclParamGetAllParameterKeys => parameter::keys,
+        ncclParamDumpAll => parameter::dump_all,
         ncclCommSplit => split,
+        ncclCommShrink => lifecycle::shrink,
+        ncclCommGetUniqueId => lifecycle::grow_unique_id,
+        ncclCommGrow => lifecycle::grow,
+        ncclCommInitRankScalable => lifecycle::init_rank_scalable,
+        ncclCommSuspend => lifecycle::suspend,
+        ncclCommResume => lifecycle::resume,
+        ncclCommRevoke => lifecycle::revoke,
+        ncclCommMemStats => lifecycle::memory_statistics,
         ncclCommRegister => register_buffer,
         ncclCommDeregister => deregister_buffer,
         ncclMemAlloc => symmetric::memory_allocate,
@@ -147,6 +202,8 @@ pub(crate) fn provide(name: &CStr) -> Option<*const ()> {
         ncclDevCommDestroy => symmetric::device_communicator_destroy,
         ncclLsaBarrierCreateRequirement => symmetric::lsa_barrier_requirement,
         ncclGinBarrierCreateRequirement => symmetric::gin_barrier_requirement,
+        ncclLLA2ACalcSlots => symmetric::all_to_all_slots,
+        ncclLLA2ACreateRequirement => symmetric::all_to_all_requirement,
         ncclWinGetUserPtr => symmetric::window_user_pointer,
         ncclPutSignal => one_sided::put_signal,
         ncclSignal => one_sided::signal,
@@ -155,6 +212,12 @@ pub(crate) fn provide(name: &CStr) -> Option<*const ()> {
         ncclTeamWorld => symmetric::team_world,
         ncclTeamLsa => symmetric::team_lsa,
         ncclTeamRail => symmetric::team_rail,
+        ncclTeamCft => symmetric::team_cft,
+        ncclTeamCftMultimem => symmetric::team_cft_multimem,
+        ncclCftBarrierCreateRequirement => symmetric::cft_barrier_requirement,
+        ncclGetMultimemDeviceLeInfo => symmetric::multimem_endpoint,
+        ncclGetCftDeviceLeInfo => symmetric::cft_endpoint,
+        ncclGetPeerDeviceLeInfo => symmetric::peer_endpoint,
         ncclTeamRankToWorld => symmetric::team_rank_to_world,
         ncclTeamRankToLsa => symmetric::team_rank_to_lsa,
         ncclGetLsaDevicePointer => symmetric::lsa_pointer,
@@ -192,21 +255,23 @@ unsafe extern "C" fn get_version(version: *mut c_int) -> sys::ncclResult_t {
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "ncclGetUniqueId"))]
 unsafe extern "C" fn get_unique_id(id: *mut sys::ncclUniqueId) -> sys::ncclResult_t {
-    static NEXT: AtomicU64 = AtomicU64::new(1);
-    outcome(|| {
-        let mut unique = sys::ncclUniqueId::default();
-        let tag = b"singe-cuda-emulator";
-        for (slot, byte) in unique.internal.iter_mut().zip(tag) {
-            *slot = c_char::from_ne_bytes([*byte]);
-        }
+    // SAFETY: `id` is the caller's output slot.
+    outcome(|| unsafe { store(id, unique_id()) }.map_err(invalid))
+}
 
-        let number = NEXT.fetch_add(1, Ordering::Relaxed).to_le_bytes();
-        for (slot, byte) in unique.internal[tag.len()..].iter_mut().zip(number) {
-            *slot = c_char::from_ne_bytes([byte]);
-        }
-        // SAFETY: `id` is the caller's output slot.
-        unsafe { store(id, unique) }.map_err(invalid)
-    })
+fn unique_id() -> sys::ncclUniqueId {
+    static NEXT: AtomicU64 = AtomicU64::new(1);
+    let mut unique = sys::ncclUniqueId::default();
+    let tag = b"singe-cuda-emulator";
+    for (slot, byte) in unique.internal.iter_mut().zip(tag) {
+        *slot = c_char::from_ne_bytes([*byte]);
+    }
+
+    let number = NEXT.fetch_add(1, Ordering::Relaxed).to_le_bytes();
+    for (slot, byte) in unique.internal[tag.len()..].iter_mut().zip(number) {
+        *slot = c_char::from_ne_bytes([byte]);
+    }
+    unique
 }
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "ncclGetErrorString"))]
@@ -258,6 +323,7 @@ fn add_communicator(
                 clique,
                 rank,
                 device,
+                state: State::Active,
                 pending,
                 collectives: 0,
                 splits: 0,
@@ -274,14 +340,22 @@ fn add_communicator(
 }
 
 fn init(comm: *mut sys::ncclComm_t, ranks: c_int, id: sys::ncclUniqueId, rank: c_int) -> Outcome {
-    let backend = backend()?;
     let ranks = usize::try_from(ranks).map_err(invalid)?;
     let rank = usize::try_from(rank).map_err(invalid)?;
+    create(comm, ranks, id, rank, backend()?.current_device()?)
+}
+
+fn create(
+    comm: *mut sys::ncclComm_t,
+    ranks: usize,
+    id: sys::ncclUniqueId,
+    rank: usize,
+    device: usize,
+) -> Outcome {
     if ranks == 0 || rank >= ranks {
         return Err(sys::ncclResult_t::ncclInvalidArgument);
     }
 
-    let device = backend.current_device()?;
     let clique = with_nccl(|nccl| {
         let clique = nccl
             .cliques
@@ -372,7 +446,14 @@ unsafe extern "C" fn destroy(comm: sys::ncclComm_t) -> sys::ncclResult_t {
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "ncclCommFinalize"))]
 unsafe extern "C" fn finalize(comm: sys::ncclComm_t) -> sys::ncclResult_t {
-    outcome(|| with_communicator(comm, |_| Ok(())))
+    outcome(|| {
+        with_communicator(comm, |communicator| {
+            if communicator.state == State::Revoked {
+                return Err(sys::ncclResult_t::ncclInvalidUsage);
+            }
+            Ok(())
+        })
+    })
 }
 
 fn with_communicator<T>(
@@ -411,21 +492,10 @@ unsafe extern "C" fn split(
 ) -> sys::ncclResult_t {
     outcome(|| {
         let (split, rank, device) = with_communicator(comm, |communicator| {
-            communicator.splits += 1;
-            let mut splits = lock(&communicator.clique.splits);
-            let split = Arc::clone(
-                splits
-                    .entry(communicator.splits)
-                    .or_insert_with(|| Arc::new(Split::new(communicator.clique.size))),
-            );
-            if split.take() == communicator.clique.size {
-                splits.remove(&communicator.splits);
-            }
-
-            drop(splits);
+            let split = next_split(communicator, communicator.clique.size);
             Ok((split, communicator.rank, communicator.device))
         })?;
-        split.arrive(rank, color, key, device);
+        split.arrive(rank, color, key, device, &[]);
         let handle = if color < 0 {
             0
         } else {
@@ -434,6 +504,20 @@ unsafe extern "C" fn split(
         // SAFETY: `child` is the caller's output slot.
         unsafe { store(child, ptr::without_provenance_mut(handle)) }.map_err(invalid)
     })
+}
+
+fn next_split(communicator: &mut Communicator, participants: usize) -> Arc<Split> {
+    communicator.splits += 1;
+    let mut splits = lock(&communicator.clique.splits);
+    let split = Arc::clone(
+        splits
+            .entry(communicator.splits)
+            .or_insert_with(|| Arc::new(Split::new(communicator.clique.size))),
+    );
+    if split.take() == participants {
+        splits.remove(&communicator.splits);
+    }
+    split
 }
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "ncclCommRegister"))]
@@ -508,20 +592,24 @@ unsafe extern "C" fn group_start() -> sys::ncclResult_t {
     sys::ncclResult_t::ncclSuccess
 }
 
+fn close_group() -> Result<Vec<(runtime::cudaStream_t, usize, Part)>, sys::ncclResult_t> {
+    GROUP.with_borrow_mut(|group| {
+        group.depth = group
+            .depth
+            .checked_sub(1)
+            .ok_or(sys::ncclResult_t::ncclInvalidUsage)?;
+        Ok(if group.depth == 0 {
+            mem::take(&mut group.pending)
+        } else {
+            Vec::new()
+        })
+    })
+}
+
 #[cfg_attr(feature = "c-library", unsafe(export_name = "ncclGroupEnd"))]
 unsafe extern "C" fn group_end() -> sys::ncclResult_t {
     outcome(|| {
-        let pending = GROUP.with_borrow_mut(|group| {
-            group.depth = group
-                .depth
-                .checked_sub(1)
-                .ok_or(sys::ncclResult_t::ncclInvalidUsage)?;
-            Ok(if group.depth == 0 {
-                mem::take(&mut group.pending)
-            } else {
-                Vec::new()
-            })
-        })?;
+        let pending = close_group()?;
         let mut streams: Vec<(runtime::cudaStream_t, usize, Vec<Part>)> = Vec::new();
         for (stream, device, part) in pending {
             match streams
@@ -541,6 +629,48 @@ unsafe extern "C" fn group_end() -> sys::ncclResult_t {
     })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclGroupSimulateEnd"))]
+unsafe extern "C" fn group_simulate_end(info: *mut sys::ncclSimInfo_t) -> sys::ncclResult_t {
+    outcome(|| {
+        // SAFETY: the caller passes a writable simulation structure.
+        let info = unsafe { info.as_mut() }.ok_or(sys::ncclResult_t::ncclInvalidArgument)?;
+        let pending = close_group()?;
+        // A simulated group never runs, so its operations release the slots they opened, as a capture does.
+        for (_, _, part) in pending {
+            part.capture();
+        }
+
+        // The emulator has no timing model to estimate from.
+        info.estimatedTime = 0.0;
+        Ok(())
+    })
+}
+
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclSetEncryption"))]
+unsafe extern "C" fn set_encryption(
+    config: *const sys::ncclEncryptionConfig_t,
+) -> sys::ncclResult_t {
+    outcome(|| {
+        // SAFETY: the caller passes a readable configuration.
+        let config = unsafe { config.as_ref() }.ok_or(sys::ncclResult_t::ncclInvalidArgument)?;
+        let mode = u32::try_from(config.mode).map_err(invalid)?;
+        // Ranks meet inside this process, over no socket to encrypt, so only the configuration is checked.
+        match sys::ncclEncryptionMode_t(mode) {
+            sys::ncclEncryptionMode_t::NCCL_ENCRYPTION_MODE_NONE => Ok(()),
+            sys::ncclEncryptionMode_t::NCCL_ENCRYPTION_MODE_PSK if !config.psk.is_null() => {
+                // SAFETY: a non-null key is a NUL-terminated string.
+                let key = unsafe { CStr::from_ptr(config.psk) };
+                if key.to_bytes().len() >= PRE_SHARED_KEY_BYTES {
+                    Ok(())
+                } else {
+                    Err(sys::ncclResult_t::ncclInvalidArgument)
+                }
+            }
+            _ => Err(sys::ncclResult_t::ncclInvalidArgument),
+        }
+    })
+}
+
 /// Issues one rank's part of an operation, now or when the enclosing group ends.
 fn issue(
     comm: sys::ncclComm_t,
@@ -549,6 +679,7 @@ fn issue(
     contribution: Contribution,
 ) -> Outcome {
     let (part, device) = with_communicator(comm, |communicator| {
+        communicator.require_active()?;
         let size = communicator.clique.size;
         if peer.is_some_and(|peer| peer >= size)
             || contribution.kind.root().is_some_and(|root| root >= size)

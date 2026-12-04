@@ -63,6 +63,7 @@ The `*_scoped` forms take a `StreamScope` from `Stream::sync_scope` instead of a
 ## More examples
 
 Every example needs at least two visible GPUs.
+The collective examples run two ranks, or as many as their first argument names, as in `cargo run --example all_reduce -- 8`; with `SINGE_EMULATOR=8` they run on eight emulated GPUs.
 
 - [All-reduce](./examples/all_reduce.rs): sum values across ranks.
 - [Broadcast](./examples/broadcast.rs): copy one rank's values to every rank.

@@ -7,9 +7,9 @@ use singe_cuda_sys::{driver, runtime};
 use singe_nccl_sys as sys;
 
 use crate::nccl::{
-    Caller,
+    Caller, active_caller,
     backend::{Put, backend},
-    caller, clique_key, invalid, outcome,
+    clique_key, invalid, outcome,
     reduce::DataType,
     symmetric,
 };
@@ -21,7 +21,7 @@ fn sender(
     signal: c_int,
     context: c_int,
 ) -> Result<(Caller, usize), sys::ncclResult_t> {
-    let sender = caller(comm)?;
+    let sender = active_caller(comm)?;
     let peer = usize::try_from(peer).map_err(invalid)?;
     if peer >= sender.clique.size || signal < 0 || context < 0 {
         return Err(sys::ncclResult_t::ncclInvalidArgument);
@@ -121,7 +121,7 @@ pub(crate) unsafe extern "C" fn wait_signal(
             // SAFETY: the caller passes `count` descriptors.
             unsafe { slice::from_raw_parts(descriptors, count) }.to_vec()
         };
-        let receiver = caller(comm)?;
+        let receiver = active_caller(comm)?;
         let mut waits = Vec::with_capacity(count);
         for descriptor in descriptors {
             let peer = usize::try_from(descriptor.peer).map_err(invalid)?;

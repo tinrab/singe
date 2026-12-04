@@ -1,4 +1,4 @@
-// An NCCL all-reduce over every visible device, then a device-API all-reduce through symmetric windows.
+// An NCCL all-reduce over every visible device, a device-API all-reduce through symmetric windows, and the communicator lifecycle: simulated groups, scalable initialization, shrink, grow, suspend, and revoke.
 // Device-API kernels need -DNCCL_GIN_GDAKI_ENABLE=0 -DNCCL_GIN_GPI_ENABLE=0 -DNCCL_GIN_EFA_GDA_ENABLE=0.
 #include <cstdio>
 #include <vector>
@@ -40,23 +40,16 @@ __global__ void lsa_all_reduce(ncclDevComm comm, ncclWindow_t window, size_t cou
   barrier.sync(ncclCoopCta(), cuda::memory_order_release);
 }
 
-int main() {
-  int ranks = 0;
-  CUDA(cudaGetDeviceCount(&ranks));
-  const size_t count = 256;
-  std::vector<ncclComm_t> comms(ranks);
-  NCCL(ncclCommInitAll(comms.data(), ranks, nullptr));
-
-  std::vector<float*> buffers(ranks);
-  std::vector<cudaStream_t> streams(ranks);
+// All-reduces rank + 1 over `comms`, whose rank r runs on device r, and prints whether every rank got the sum.
+static int check_all_reduce(const char* name, const std::vector<ncclComm_t>& comms,
+                            const std::vector<float*>& buffers, const std::vector<cudaStream_t>& streams,
+                            size_t count) {
+  const int ranks = int(comms.size());
   for (int rank = 0; rank < ranks; rank++) {
     CUDA(cudaSetDevice(rank));
-    CUDA(cudaStreamCreate(&streams[rank]));
     std::vector<float> host(count, float(rank + 1));
-    CUDA(cudaMalloc(&buffers[rank], count * sizeof(float)));
     CUDA(cudaMemcpy(buffers[rank], host.data(), count * sizeof(float), cudaMemcpyHostToDevice));
   }
-
   NCCL(ncclGroupStart());
   for (int rank = 0; rank < ranks; rank++) {
     NCCL(ncclAllReduce(buffers[rank], buffers[rank], count, ncclFloat, ncclSum, comms[rank], streams[rank]));
@@ -74,7 +67,27 @@ int main() {
       all_reduced = all_reduced && value == expected;
     }
   }
-  printf("all-reduce: %s\n", all_reduced ? "ok" : "wrong");
+  printf("%s: %s\n", name, all_reduced ? "ok" : "wrong");
+  return 0;
+}
+
+int main() {
+  int ranks = 0;
+  CUDA(cudaGetDeviceCount(&ranks));
+  const size_t count = 256;
+  std::vector<ncclComm_t> comms(ranks);
+  NCCL(ncclCommInitAll(comms.data(), ranks, nullptr));
+
+  std::vector<float*> buffers(ranks);
+  std::vector<cudaStream_t> streams(ranks);
+  for (int rank = 0; rank < ranks; rank++) {
+    CUDA(cudaSetDevice(rank));
+    CUDA(cudaStreamCreate(&streams[rank]));
+    CUDA(cudaMalloc(&buffers[rank], count * sizeof(float)));
+  }
+  if (check_all_reduce("all-reduce", comms, buffers, streams, count)) return 1;
+
+  const float expected = float(ranks * (ranks + 1) / 2);
 
   std::vector<float*> symmetric(ranks);
   std::vector<ncclWindow_t> windows(ranks);
@@ -115,6 +128,77 @@ int main() {
     }
   }
   printf("device all-reduce: %s\n", device_reduced ? "ok" : "wrong");
+
+  // A simulated group runs nothing, so the next all-reduce still meets every rank.
+  ncclSimInfo_t simulation = NCCL_SIM_INFO_INITIALIZER;
+  NCCL(ncclGroupStart());
+  for (int rank = 0; rank < ranks; rank++) {
+    NCCL(ncclAllReduce(buffers[rank], buffers[rank], count, ncclFloat, ncclSum, comms[rank], streams[rank]));
+  }
+  NCCL(ncclGroupSimulateEnd(&simulation));
+  if (check_all_reduce("after a simulated group", comms, buffers, streams, count)) return 1;
+
+  ncclUniqueId ids[2];
+  NCCL(ncclGetUniqueId(&ids[0]));
+  NCCL(ncclGetUniqueId(&ids[1]));
+  std::vector<ncclComm_t> scalable(ranks);
+  NCCL(ncclGroupStart());
+  for (int rank = 0; rank < ranks; rank++) {
+    CUDA(cudaSetDevice(rank));
+    NCCL(ncclCommInitRankScalable(&scalable[rank], ranks, rank, 2, ids, nullptr));
+  }
+  NCCL(ncclGroupEnd());
+  if (check_all_reduce("scalable init", scalable, buffers, streams, count)) return 1;
+
+  int excluded = ranks - 1;
+  std::vector<ncclComm_t> shrunk(ranks - 1);
+  NCCL(ncclGroupStart());
+  for (int rank = 0; rank < ranks - 1; rank++) {
+    NCCL(ncclCommShrink(comms[rank], &excluded, 1, &shrunk[rank], nullptr, NCCL_SHRINK_DEFAULT));
+  }
+  NCCL(ncclGroupEnd());
+  if (check_all_reduce("shrink", shrunk, buffers, streams, count)) return 1;
+
+  ncclUniqueId grow_id;
+  NCCL(ncclCommGetUniqueId(shrunk[0], &grow_id));
+  std::vector<ncclComm_t> grown(ranks);
+  NCCL(ncclGroupStart());
+  for (int rank = 0; rank < ranks - 1; rank++) {
+    NCCL(ncclCommGrow(shrunk[rank], ranks, nullptr, -1, &grown[rank], nullptr));
+  }
+  CUDA(cudaSetDevice(ranks - 1));
+  NCCL(ncclCommGrow(nullptr, ranks, &grow_id, ranks - 1, &grown[ranks - 1], nullptr));
+  NCCL(ncclGroupEnd());
+  if (check_all_reduce("grow", grown, buffers, streams, count)) return 1;
+
+  uint64_t suspended = 0;
+  NCCL(ncclCommSuspend(grown[0], NCCL_SUSPEND_MEM));
+  NCCL(ncclCommMemStats(grown[0], ncclStatGpuMemSuspended, &suspended));
+  ncclResult_t refused = ncclAllReduce(buffers[0], buffers[0], count, ncclFloat, ncclSum, grown[0], streams[0]);
+  NCCL(ncclCommResume(grown[0]));
+  printf("suspend: %s\n", suspended == 1 && refused == ncclInvalidUsage ? "ok" : "wrong");
+  if (check_all_reduce("resume", grown, buffers, streams, count)) return 1;
+
+  for (int rank = 0; rank < ranks; rank++) {
+    NCCL(ncclCommRevoke(grown[rank], NCCL_REVOKE_DEFAULT));
+  }
+  refused = ncclAllReduce(buffers[0], buffers[0], count, ncclFloat, ncclSum, grown[0], streams[0]);
+  printf("revoke: %s\n", refused == ncclInvalidUsage ? "ok" : "wrong");
+
+  const char** keys = nullptr;
+  int key_count = -1;
+  ncclParamHandle_t parameter = nullptr;
+  NCCL(ncclParamGetAllParameterKeys(&keys, &key_count));
+  printf("parameters: %d keys, binding %s\n", key_count,
+         ncclParamBind(&parameter, "NCCL_DEBUG") == ncclInvalidArgument ? "refused" : "accepted");
+  ncclEncryptionConfig_t encryption = NCCL_ENCRYPTION_CONFIG_INITIALIZER;
+  NCCL(ncclSetEncryption(&encryption));
+
+  for (int rank = 0; rank < ranks; rank++) {
+    NCCL(ncclCommDestroy(scalable[rank]));
+    NCCL(ncclCommDestroy(grown[rank]));
+    if (rank < ranks - 1) NCCL(ncclCommDestroy(shrunk[rank]));
+  }
 
   for (int rank = 0; rank < ranks; rank++) {
     NCCL(ncclDevCommDestroy(comms[rank], &device_comms[rank]));

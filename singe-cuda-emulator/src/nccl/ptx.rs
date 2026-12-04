@@ -412,12 +412,10 @@ impl Backend for Machine {
         &self,
         layout: &Layout,
         device: usize,
-        clique: usize,
-        rank: usize,
-        owner: u64,
+        owner: gin::Owner,
     ) -> Result<Placement, sys::ncclResult_t> {
         let base = Backend::allocate(self, device, layout.bytes())?;
-        let placement = gin::install(layout, base, clique, rank, owner, |block| {
+        let placement = gin::install(layout, base, owner, |block| {
             Backend::write(self, device, base, block)
         })
         .inspect_err(|_| {

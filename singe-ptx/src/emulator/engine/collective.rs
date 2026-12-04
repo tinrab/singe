@@ -110,6 +110,24 @@ impl Engine {
                 self.wait_warp(lane, mask, operation)?;
                 return Ok(Step::Hold);
             }
+            CollectiveOperation::Match {
+                mode,
+                destination,
+                all_equal,
+                value,
+                ty,
+                mask,
+            } => {
+                let mask = self.b32_source(lane, mask)?;
+                let operation = WarpOperation::Match {
+                    mode: *mode,
+                    destination: *destination,
+                    all_equal: *all_equal,
+                    value: self.source(lane, value, *ty)?,
+                };
+                self.wait_warp(lane, mask, operation)?;
+                return Ok(Step::Hold);
+            }
             CollectiveOperation::ReduceAdd {
                 destination,
                 value,

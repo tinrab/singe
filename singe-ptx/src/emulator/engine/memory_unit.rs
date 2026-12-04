@@ -149,25 +149,40 @@ impl Engine {
                 }
 
                 let size = (ty.bit_width() / 8) as usize;
-                let mut bytes = [0; 16];
-                bytes[..size]
-                    .copy_from_slice(&self.read_memory(global, lane, address, size, size, *space)?);
-                let old = u128::from_le_bytes(bytes);
+                let old = match self.read_memory(global, lane, address, size, size, *space) {
+                    Ok(read) => {
+                        let mut bytes = [0; 16];
+                        bytes[..size].copy_from_slice(&read);
+                        Some(u128::from_le_bytes(bytes))
+                    }
+                    // A GPU returns whatever bytes never written hold, so the old value is undefined; only an exchange stores a defined value over them.
+                    Err(ExecutionError::Indeterminate(_)) => None,
+                    Err(error) => return Err(error),
+                };
                 let value = self.source(lane, value, *ty)?;
                 let compare = match op {
                     Atomic::CompareSwap { compare } => Some(self.source(lane, compare, *ty)?),
                     _ => None,
                 };
-                let new = atomic_update(op, *ty, old, value, compare);
-                self.store_memory(
-                    global,
-                    lane,
-                    address,
-                    &new.to_le_bytes()[..size],
-                    size,
-                    *space,
-                )?;
-                self.write(lane, *destination, old, *ty);
+                let new = old.map_or_else(
+                    || (*op == Atomic::Exchange).then_some(value),
+                    |old| Some(atomic_update(op, *ty, old, value, compare)),
+                );
+                if let Some(new) = new {
+                    self.store_memory(
+                        global,
+                        lane,
+                        address,
+                        &new.to_le_bytes()[..size],
+                        size,
+                        *space,
+                    )?;
+                }
+
+                match old {
+                    Some(old) => self.write(lane, *destination, old, *ty),
+                    None => self.write_unspecified(lane, *destination),
+                }
             }
             MemoryOperation::Multicast {
                 access,
@@ -240,18 +255,26 @@ fn atomic_update(
     compare: Option<u128>,
 ) -> u128 {
     match op {
-        Atomic::Add if ty == ScalarType::F32 => numeric::float_binary(
-            ir::FloatBinary::Add,
-            ir::FloatFormat::F32,
-            old,
-            value,
-            ir::FloatControl {
-                rounding: FloatRoundingMode::Rn,
-                ftz: true,
-                clamp: ir::Clamp::None,
-                nan: false,
-            },
-        ),
+        // `atom.add.f32` flushes subnormal inputs and results to zero; `atom.add.f64` keeps them.
+        Atomic::Add if matches!(ty, ScalarType::F32 | ScalarType::F64) => {
+            let is_single = ty == ScalarType::F32;
+            numeric::float_binary(
+                ir::FloatBinary::Add,
+                if is_single {
+                    ir::FloatFormat::F32
+                } else {
+                    ir::FloatFormat::F64
+                },
+                old,
+                value,
+                ir::FloatControl {
+                    rounding: FloatRoundingMode::Rn,
+                    ftz: is_single,
+                    clamp: ir::Clamp::None,
+                    nan: false,
+                },
+            )
+        }
         Atomic::Add => old.wrapping_add(value),
         Atomic::Min => integer::binary(ir::IntegerBinary::Min, ty, old, value)
             .expect("min is defined for every input"),

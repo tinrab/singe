@@ -39,7 +39,7 @@ use crate::{
         execution_error::{ExecutionError, FaultLocation, StalledLane},
         ir::{
             self, Address, AddressBase, BooleanOp, CollectiveOperation, Combine, Destination,
-            FrameRole, FunctionId, MemoryOperation, MemoryRef, Operation, Predicate, Scope,
+            FrameRole, FunctionId, Match, MemoryOperation, MemoryRef, Operation, Predicate, Scope,
             Shuffle, Source, SpecialRegister, Vote,
         },
         memory::{
@@ -90,13 +90,14 @@ impl Register {
 
 struct RegisterFile {
     count: usize,
+    zeroes_undefined: bool,
     values: Vec<u64>,
     high: Vec<u64>,
     defined: Vec<u32>,
 }
 
 impl RegisterFile {
-    fn create(warps: usize, function: &ir::Function) -> Result<Self> {
+    fn create(warps: usize, function: &ir::Function, zeroes_undefined: bool) -> Result<Self> {
         let count = function.registers.len();
         let rows = warps
             .checked_mul(count)
@@ -110,6 +111,7 @@ impl RegisterFile {
             .any(|register| register.ty.bit_width() > 64);
         let mut file = Self {
             count,
+            zeroes_undefined,
             values: Vec::new(),
             high: Vec::new(),
             defined: Vec::new(),
@@ -154,26 +156,39 @@ impl RegisterFile {
     }
 
     fn clear(&mut self, warp: usize, lane: u32, id: usize) {
-        self.defined[warp * self.count + id] &= !(1 << lane);
+        let row = warp * self.count + id;
+        self.defined[row] &= !(1 << lane);
+        if !self.zeroes_undefined {
+            return;
+        }
+
+        // The decoded path reads an undefined cell as it is, so the cell holds the zero `zero_uninitialized_registers` reads.
+        let cell = row * WARP_SIZE + lane as usize;
+        self.values[cell] = 0;
+        if let Some(high) = self.high.get_mut(cell) {
+            *high = 0;
+        }
     }
 
-    fn row(&self, warp: usize, id: usize) -> (u32, &[u64], Option<&[u64]>) {
+    fn clear_rows(&mut self, warp: usize, ids: Range<usize>) {
+        let rows = warp * self.count + ids.start..warp * self.count + ids.end;
+        self.defined[rows.clone()].fill(0);
+        if !self.zeroes_undefined {
+            return;
+        }
+
+        let cells = rows.start * WARP_SIZE..rows.end * WARP_SIZE;
+        self.values[cells.clone()].fill(0);
+        if let Some(high) = self.high.get_mut(cells) {
+            high.fill(0);
+        }
+    }
+
+    fn row(&self, warp: usize, id: usize) -> (u32, &[u64]) {
         let row = warp * self.count + id;
-        let cells = row * WARP_SIZE..(row + 1) * WARP_SIZE;
         (
             self.defined[row],
-            &self.values[cells.clone()],
-            self.high.get(cells),
-        )
-    }
-
-    fn row_mut(&mut self, warp: usize, id: usize) -> (&mut u32, &mut [u64], Option<&mut [u64]>) {
-        let row = warp * self.count + id;
-        let cells = row * WARP_SIZE..(row + 1) * WARP_SIZE;
-        (
-            &mut self.defined[row],
-            &mut self.values[cells.clone()],
-            self.high.get_mut(cells),
+            &self.values[row * WARP_SIZE..(row + 1) * WARP_SIZE],
         )
     }
 }
@@ -221,6 +236,7 @@ impl Lane {
 struct Warp {
     lanes: Range<usize>,
     cursor: usize,
+    converged: Option<u32>,
 }
 
 #[derive(Clone)]
@@ -261,6 +277,12 @@ enum WarpOperation {
         destination: Destination,
         predicate: bool,
     },
+    Match {
+        mode: Match,
+        destination: Destination,
+        all_equal: Option<Destination>,
+        value: u128,
+    },
 }
 
 impl WarpOperation {
@@ -271,6 +293,7 @@ impl WarpOperation {
             }
             (Self::Shuffle { mode: a, .. }, Self::Shuffle { mode: b, .. }) => a == b,
             (Self::Vote { mode: a, .. }, Self::Vote { mode: b, .. }) => a == b,
+            (Self::Match { mode: a, .. }, Self::Match { mode: b, .. }) => a == b,
             _ => false,
         }
     }
@@ -509,7 +532,9 @@ fn result_charge(
         function.instructions.iter().any(|instruction| {
             matches!(
                 instruction.operation,
-                Operation::Control(ir::ControlOperation::Call { .. })
+                Operation::Control(
+                    ir::ControlOperation::Call { .. } | ir::ControlOperation::IndirectCall { .. }
+                )
             )
         })
     }) {
@@ -867,6 +892,7 @@ impl Engine {
                 warps.push(Warp {
                     lanes: start..(start + WARP_SIZE).min((slot + 1) * threads),
                     cursor: 0,
+                    converged: None,
                 });
             }
         }
@@ -881,6 +907,7 @@ impl Engine {
         let registers = RegisterFile::create(
             resident * warps_per_cta,
             code.artifact.executable.entry_function(),
+            options.zero_uninitialized_registers,
         )?;
         let dirty_slots = DirtySet::create(resident)?;
         let dirty_warps = DirtySet::create(resident * warps_per_cta)?;
@@ -1435,15 +1462,26 @@ impl Engine {
         let instruction = &code.function(function).instructions[pc];
         let warp_lanes = self.warps[warp_id].lanes.clone();
         let start = warp_lanes.start;
+        // The lanes of a converged warp share the leader's cursor, which spares comparing 32 cursors per instruction.
+        let (matched_mask, is_converged) = if let Some(mask) = self.warps[warp_id].converged {
+            (mask, true)
+        } else {
+            let (mut matched_mask, mut live_mask) = (0u32, 0u32);
+            for (bit, cursor) in self.cursors[warp_lanes].iter().enumerate() {
+                live_mask |= u32::from(cursor.depth != 0) << bit;
+                if !cursor.waiting
+                    && (cursor.function, cursor.pc, cursor.depth) == (function, pc, depth)
+                {
+                    matched_mask |= 1 << bit;
+                }
+            }
+            (matched_mask, matched_mask == live_mask)
+        };
         let mut matched = [0usize; WARP_SIZE];
         let mut matched_count = 0;
-        for (lane, cursor) in warp_lanes.clone().zip(&self.cursors[warp_lanes]) {
-            if !cursor.waiting
-                && (cursor.function, cursor.pc, cursor.depth) == (function, pc, depth)
-            {
-                matched[matched_count] = lane;
-                matched_count += 1;
-            }
+        for bit in warp::set_bits(matched_mask) {
+            matched[matched_count] = start + bit;
+            matched_count += 1;
         }
 
         let matched = &matched[..matched_count];
@@ -1457,7 +1495,7 @@ impl Engine {
 
         self.steps += matched_count as u64;
         let guards = match instruction.guard {
-            Some(guard) if depth == 1 => self.warp_guard(warp_id, matched, guard),
+            Some(guard) if depth == 1 => self.warp_guard(warp_id, matched_mask, guard),
             _ => None,
         };
         let mut active = [0usize; WARP_SIZE];
@@ -1483,25 +1521,27 @@ impl Engine {
         } else {
             active[..matched_count].copy_from_slice(matched);
             active_count = matched_count;
-            active_mask = matched
-                .iter()
-                .fold(0, |mask, lane| mask | 1 << (lane - start));
+            active_mask = matched_mask;
         }
 
         let lanes = &active[..active_count];
-        // A `bra` moves the active lanes together, and a warp in its entry frame runs a covered operation once for all of them; anything else, or an operand a lane has not defined, runs lane by lane.
+        // A `bra` moves the active lanes together, and a warp in its entry frame runs a decoded operation once for all of them; anything else, or an access whose address or stored value a lane has not defined, runs lane by lane.
         let next = if let Operation::Control(ir::ControlOperation::Branch { target }) =
             instruction.operation
         {
             Some(target.0)
-        } else if depth == 1
+        } else if let Some(decoded) = &code.function(function).decoded[pc]
+            && depth == 1
             && !lanes.is_empty()
-            && (code.function(function).decoded[pc]
-                .as_ref()
-                .is_some_and(|decoded| self.execute_decoded(global, warp_id, active_mask, decoded))
-                || self.execute_warp(global, warp_id, lanes, &instruction.operation)?)
         {
-            Some(pc + 1)
+            self.execute_decoded(
+                global,
+                warp_id,
+                active_mask,
+                decoded,
+                &instruction.operation,
+            )?
+            .then_some(pc + 1)
         } else {
             None
         };
@@ -1515,7 +1555,15 @@ impl Engine {
             for &lane in lanes {
                 self.cursors[lane].pc = next;
             }
+
+            // The warp stays converged when its lanes move together: every lane to the next instruction, or every lane along the branch.
+            self.warps[warp_id].converged = (is_converged
+                && (next == pc + 1 || active_mask == matched_mask))
+                .then_some(matched_mask);
         } else {
+            // Only guarded-off lanes, which all moved to the next instruction, keep the warp converged.
+            self.warps[warp_id].converged =
+                (is_converged && lanes.is_empty()).then_some(matched_mask);
             for &lane in lanes {
                 self.report.instructions += 1;
                 #[cfg(test)]
@@ -1602,6 +1650,7 @@ impl Engine {
 
     fn pop(&mut self, lane: usize, memory: &mut Memory) {
         self.mark_waiting(lane);
+        self.diverge(lane);
         let Some(frame) = self.lanes[lane].frames.pop() else {
             return;
         };
@@ -1678,6 +1727,7 @@ impl Engine {
     }
 
     fn park(&mut self, lane: usize, waiting: Waiting) {
+        self.diverge(lane);
         self.lanes[lane].waiting = Some(waiting);
         self.cursors[lane].waiting = true;
     }
@@ -1690,8 +1740,14 @@ impl Engine {
             slot.counted_waiters -= usize::from(count.is_some());
         }
 
+        self.diverge(lane);
         self.cursors[lane].waiting = false;
         self.cursors[lane].pc += 1;
+    }
+
+    fn diverge(&mut self, lane: usize) {
+        let warp = self.lanes[lane].warp;
+        self.warps[warp].converged = None;
     }
 
     /// Resolves waiters in the slots and warps whose state changed since the last turn.
@@ -1926,6 +1982,29 @@ impl Engine {
                         ),
                     };
                     self.write(*lane, *destination, u128::from(value), ty);
+                }
+                WarpOperation::Match {
+                    mode,
+                    destination,
+                    all_equal,
+                    value,
+                } => {
+                    let equal = arrivals
+                        .iter()
+                        .filter(|(_, other)| {
+                            matches!(other, WarpOperation::Match { value: other, .. } if other == value)
+                        })
+                        .fold(0u32, |mask, (other, _)| mask | self.lanes[*other].lane_bit());
+                    let is_uniform = equal == live_mask;
+                    let result = match mode {
+                        Match::Any => equal,
+                        Match::All if is_uniform => live_mask,
+                        Match::All => 0,
+                    };
+                    self.write(*lane, *destination, u128::from(result), ScalarType::B32);
+                    if let Some(all_equal) = all_equal {
+                        self.write(*lane, *all_equal, u128::from(is_uniform), ScalarType::Pred);
+                    }
                 }
                 WarpOperation::Shuffle {
                     destination, valid, ..

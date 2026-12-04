@@ -9,7 +9,7 @@ use crate::{
     nccl::{
         Outcome,
         collective::{Clique, Part},
-        gin::{Layout, Placement},
+        gin::{self, Layout, Placement},
     },
 };
 
@@ -129,9 +129,7 @@ pub(crate) trait Backend: Sync {
         &self,
         layout: &Layout,
         device: usize,
-        clique: usize,
-        rank: usize,
-        owner: u64,
+        owner: gin::Owner,
     ) -> Result<Placement, sys::ncclResult_t>;
 
     /// Stops proxying the GIN state of the device communicator `owner` and frees it.

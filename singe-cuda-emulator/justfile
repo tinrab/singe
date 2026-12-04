@@ -10,7 +10,7 @@ kernels:
 
     gin_backends=(-DNCCL_GIN_GDAKI_ENABLE=0 -DNCCL_GIN_GPI_ENABLE=0 -DNCCL_GIN_EFA_GDA_ENABLE=0)
     flags=(-ptx -std=c++17 -I"$NCCL_INCLUDE_PATH" "${gin_backends[@]}")
-    for kernel in kernels/fold.cu:sm_80 examples/kernels/lsa.cu:sm_80 examples/kernels/gin.cu:sm_80 examples/kernels/multimem.cu:sm_90; do
+    for kernel in kernels/fold.cu:sm_80 examples/kernels/lsa.cu:sm_80 examples/kernels/gin.cu:sm_80 examples/kernels/ring_attention.cu:sm_80 examples/kernels/multimem.cu:sm_90; do
         source=${kernel%:*}
         nvcc "${flags[@]}" -arch="${kernel##*:}" "$source" -o "${source%.cu}.ptx"
     done

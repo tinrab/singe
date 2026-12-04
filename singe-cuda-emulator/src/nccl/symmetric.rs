@@ -550,6 +550,49 @@ pub(crate) unsafe extern "C" fn lsa_barrier_requirement(
     })
 }
 
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclLLA2ACalcSlots"))]
+pub(crate) unsafe extern "C" fn all_to_all_slots(elements: c_int, element_bytes: c_int) -> c_int {
+    // An element takes one 16-byte slot per 8 bytes, and a session strides those slots by the element count.
+    let (Ok(elements), Ok(element_bytes)) = (u32::try_from(elements), u32::try_from(element_bytes))
+    else {
+        return -1;
+    };
+    elements
+        .checked_mul(element_bytes.div_ceil(8))
+        .and_then(|slots| c_int::try_from(slots).ok())
+        .unwrap_or(-1)
+}
+
+#[cfg_attr(
+    feature = "c-library",
+    unsafe(export_name = "ncclLLA2ACreateRequirement")
+)]
+pub(crate) unsafe extern "C" fn all_to_all_requirement(
+    blocks: c_int,
+    slots: c_int,
+    handle: *mut sys::ncclLLA2AHandle_t,
+    requirement: *mut sys::ncclDevResourceRequirements_t,
+) -> sys::ncclResult_t {
+    outcome(|| {
+        let blocks = u64::try_from(blocks).map_err(invalid)?;
+        let slots = u32::try_from(slots).map_err(invalid)?;
+        // SAFETY: the caller passes writable output structures.
+        let (handle, requirement) = unsafe { (handle.as_mut(), requirement.as_mut()) };
+        let (Some(handle), Some(requirement)) = (handle, requirement) else {
+            return Err(sys::ncclResult_t::ncclInvalidArgument);
+        };
+        handle.nSlots = slots;
+        // Each block keeps its epoch in one 16-byte line, then two banks of slots that alternate between epochs.
+        *requirement = sys::ncclDevResourceRequirements_t {
+            bufferSize: blocks * (1 + 2 * u64::from(slots)) * 16,
+            bufferAlign: RESOURCE_UNIT,
+            outBufferHandle: &raw mut handle.bufHandle,
+            ..sys::ncclDevResourceRequirements_t::default()
+        };
+        Ok(())
+    })
+}
+
 #[cfg_attr(
     feature = "c-library",
     unsafe(export_name = "ncclGinBarrierCreateRequirement")
@@ -586,6 +629,8 @@ pub(crate) unsafe extern "C" fn gin_barrier_requirement(
 struct Resources {
     bytes: u64,
     lsa_barriers: c_int,
+    hybrid_lsa_barrier: sys::ncclLsaBarrierHandle,
+    stride: usize,
     gin: Option<GinResources>,
 }
 
@@ -594,6 +639,8 @@ struct GinResources {
     layout: Layout,
     world_barrier: sys::ncclGinBarrierHandle,
     rail_barrier: sys::ncclGinBarrierHandle,
+    hybrid_rail_barrier: sys::ncclGinBarrierHandle,
+    hybrid_dense_barrier: sys::ncclGinBarrierHandle,
 }
 
 /// Hands out consecutive indices from a counter.
@@ -603,6 +650,21 @@ fn take(cursor: &mut u32, count: c_int) -> Result<u32, sys::ncclResult_t> {
         .checked_add(u32::try_from(count).map_err(invalid)?)
         .ok_or(sys::ncclResult_t::ncclInvalidArgument)?;
     Ok(start)
+}
+
+fn gin_barrier(
+    signals: &mut u32,
+    count: c_int,
+    ranks: usize,
+) -> Result<sys::ncclGinBarrierHandle, sys::ncclResult_t> {
+    let signal_count = count
+        .max(0)
+        .checked_mul(c_int::try_from(ranks).map_err(invalid)?)
+        .ok_or(sys::ncclResult_t::ncclInvalidArgument)?;
+    Ok(sys::ncclGinBarrierHandle {
+        signal0: take(signals, signal_count)?,
+        ..sys::ncclGinBarrierHandle::default()
+    })
 }
 
 /// Lays out the resource buffers, GIN signals, and GIN counters `requirements` asks for.
@@ -618,12 +680,25 @@ unsafe fn resources(
 ) -> Result<Resources, sys::ncclResult_t> {
     let connection = requirements.ginConnectionType;
     let is_gin = connection != sys::ncclGinConnectionType_t::NCCL_GIN_CONNECTION_NONE;
+    let stride = match connection {
+        sys::ncclGinConnectionType_t::NCCL_GIN_CONNECTION_NONE
+        | sys::ncclGinConnectionType_t::NCCL_GIN_CONNECTION_FULL => 1,
+        sys::ncclGinConnectionType_t::NCCL_GIN_CONNECTION_RAIL => lsa_size,
+        sys::ncclGinConnectionType_t::NCCL_GIN_CONNECTION_CUSTOM_STRIDE => {
+            usize::try_from(requirements.ginCustomStride).map_err(invalid)?
+        }
+        _ => return Err(sys::ncclResult_t::ncclInvalidArgument),
+    };
+    // Device barriers on the rail team expect every rail peer connected, so a stride must divide the LSA team.
+    if stride == 0 || !lsa_size.is_multiple_of(stride) {
+        return Err(sys::ncclResult_t::ncclInvalidArgument);
+    }
+
     let is_proxy = requirements.ginType == sys::ncclGinType_t::NCCL_GIN_TYPE_NONE
         || requirements.ginType == sys::ncclGinType_t::NCCL_GIN_TYPE_PROXY;
-    if (is_gin
-        && (connection != sys::ncclGinConnectionType_t::NCCL_GIN_CONNECTION_FULL || !is_proxy))
-        || requirements.barrierCount > 0
-        || requirements.lsaLLA2ABlockCount > 0
+    // The world team reaches ranks a strided connection leaves out.
+    if (is_gin && !is_proxy)
+        || (stride > 1 && requirements.worldGinBarrierCount > 0)
         || requirements.cftCaps != 0
     {
         return Err(sys::ncclResult_t::ncclInvalidUsage);
@@ -634,6 +709,14 @@ unsafe fn resources(
     let barriers = requirements.lsaBarrierCount.max(0);
     let bytes = barrier_bytes(u64::try_from(barriers).map_err(invalid)?, lsa_size as u64);
     let mut cursor = bytes.div_ceil(RESOURCE_UNIT) * RESOURCE_UNIT;
+    let hybrid = requirements.barrierCount.max(0);
+    let hybrid_lsa_barrier = sys::ncclLsaBarrierHandle {
+        bufHandle: u32::try_from(cursor / RESOURCE_UNIT).map_err(invalid)?,
+        nBarriers: hybrid,
+    };
+    let hybrid_bytes = barrier_bytes(u64::try_from(hybrid).map_err(invalid)?, lsa_size as u64);
+    cursor += hybrid_bytes.div_ceil(RESOURCE_UNIT) * RESOURCE_UNIT;
+    // No field of `ncclDevComm` holds `lsaLLA2ABlockCount` resources, so no kernel can reach them; programs ask for theirs through `ncclLLA2ACreateRequirement`.
 
     let mut resource = requirements.resourceRequirementsList;
     // SAFETY: the caller guarantees a valid list.
@@ -685,28 +768,11 @@ unsafe fn resources(
         team = request.next;
     }
 
-    let world_ranks = c_int::try_from(ranks).map_err(invalid)?;
-    let rail_ranks = c_int::try_from(ranks / lsa_size.max(1)).map_err(invalid)?;
-    let world_count = requirements.worldGinBarrierCount.max(0);
-    let rail_count = requirements.railGinBarrierCount.max(0);
-    let world_barrier = sys::ncclGinBarrierHandle {
-        signal0: take(
-            &mut signals,
-            world_count
-                .checked_mul(world_ranks)
-                .ok_or(sys::ncclResult_t::ncclInvalidArgument)?,
-        )?,
-        ..sys::ncclGinBarrierHandle::default()
-    };
-    let rail_barrier = sys::ncclGinBarrierHandle {
-        signal0: take(
-            &mut signals,
-            rail_count
-                .checked_mul(rail_ranks)
-                .ok_or(sys::ncclResult_t::ncclInvalidArgument)?,
-        )?,
-        ..sys::ncclGinBarrierHandle::default()
-    };
+    let rail_ranks = ranks / lsa_size.max(1);
+    let world_barrier = gin_barrier(&mut signals, requirements.worldGinBarrierCount, ranks)?;
+    let rail_barrier = gin_barrier(&mut signals, requirements.railGinBarrierCount, rail_ranks)?;
+    let hybrid_rail_barrier = gin_barrier(&mut signals, hybrid, rail_ranks)?;
+    let hybrid_dense_barrier = gin_barrier(&mut signals, hybrid, ranks / stride)?;
     if !is_gin && (signals > 0 || counters > 0) {
         return Err(sys::ncclResult_t::ncclInvalidUsage);
     }
@@ -716,17 +782,22 @@ unsafe fn resources(
             contexts: usize::try_from(requirements.ginContextCount)
                 .unwrap_or(0)
                 .max(1),
-            ranks,
+            ranks: ranks / stride,
+            stride,
             queue_size: gin::queue_size(requirements.ginQueueDepth),
             signals,
             counters,
         },
         world_barrier,
         rail_barrier,
+        hybrid_rail_barrier,
+        hybrid_dense_barrier,
     });
     Ok(Resources {
         bytes: cursor.max(RESOURCE_UNIT),
         lsa_barriers: barriers,
+        hybrid_lsa_barrier,
+        stride,
         gin,
     })
 }
@@ -784,20 +855,27 @@ pub(crate) unsafe extern "C" fn device_communicator_create(
             Ok(())
         })?;
         let describe = || {
-            let (base, multicast_pages) = with_nccl(|nccl| {
+            let (base, sequence, multicast_pages) = with_nccl(|nccl| {
                 let record = &nccl.symmetric.windows[&window];
                 let multicast_pages = if record.multicast.is_some() {
                     u32::try_from(record.sequence * STRIDE / 4096).map_err(invalid)?
                 } else {
                     0
                 };
-                Ok((record.base, multicast_pages))
+                Ok((record.base, record.sequence, multicast_pages))
             })?;
 
             let placement = match &resources.gin {
-                Some(gin) => {
-                    backend.install_gin(&gin.layout, device, clique_key(&clique), rank, window)?
-                }
+                Some(gin) => backend.install_gin(
+                    &gin.layout,
+                    device,
+                    gin::Owner {
+                        clique: clique_key(&clique),
+                        rank,
+                        window,
+                        sequence,
+                    },
+                )?,
                 None => Placement {
                     handle: 0,
                     shadows: 0,
@@ -855,8 +933,16 @@ pub(crate) unsafe extern "C" fn device_communicator_create(
                 ),
                 ginContextCount: u32::try_from(gin.map_or(0, |gin| gin.layout.contexts))
                     .map_err(invalid)?,
-                ginConnectionStride: 1,
-                ginContextStride: 1,
+                ginConnectionStride: c_int::try_from(resources.stride).map_err(invalid)?,
+                ginContextStride: c_int::try_from(resources.stride).map_err(invalid)?,
+                ginConnectionStride_rcp32: reciprocal(resources.stride),
+                hybridLsaBarrier: resources.hybrid_lsa_barrier,
+                hybridRailGinBarrier: gin.map_or_else(sys::ncclGinBarrierHandle::default, |gin| {
+                    gin.hybrid_rail_barrier
+                }),
+                hybridDenseGinBarrier: gin.map_or_else(sys::ncclGinBarrierHandle::default, |gin| {
+                    gin.hybrid_dense_barrier
+                }),
                 worldGinBarrier: gin
                     .map_or_else(sys::ncclGinBarrierHandle::default, |gin| gin.world_barrier),
                 railGinBarrier: gin
@@ -990,6 +1076,69 @@ pub(crate) unsafe extern "C" fn team_rail(comm: sys::ncclComm_t) -> sys::ncclTea
         rank: position.rank / position.lsa_size,
         stride: position.lsa_size,
     })
+}
+
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclTeamCft"))]
+pub(crate) unsafe extern "C" fn team_cft(
+    _comm: sys::ncclComm_t,
+    _mode: sys::ncclCftTeamMode_t,
+) -> sys::ncclTeam_t {
+    // The emulator reports no CFT support in `ncclCommQueryProperties`, so every CFT team is empty and every CFT query fails.
+    sys::ncclTeam_t::default()
+}
+
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclTeamCftMultimem"))]
+pub(crate) unsafe extern "C" fn team_cft_multimem(_comm: sys::ncclComm_t) -> sys::ncclTeam_t {
+    sys::ncclTeam_t::default()
+}
+
+#[cfg_attr(
+    feature = "c-library",
+    unsafe(export_name = "ncclCftBarrierCreateRequirement")
+)]
+pub(crate) unsafe extern "C" fn cft_barrier_requirement(
+    _team: sys::ncclTeam_t,
+    _barriers: c_int,
+    _handle: *mut sys::ncclCftBarrierHandle_t,
+    _requirement: *mut sys::ncclDevResourceRequirements_t,
+) -> sys::ncclResult_t {
+    sys::ncclResult_t::ncclInvalidUsage
+}
+
+#[cfg_attr(
+    feature = "c-library",
+    unsafe(export_name = "ncclGetMultimemDeviceLeInfo")
+)]
+pub(crate) unsafe extern "C" fn multimem_endpoint(
+    _window: sys::ncclWindow_t,
+    _offset: driver::size_t,
+    _endpoint: *mut sys::ncclCftLeId,
+    _endpoint_offset: *mut driver::size_t,
+) -> sys::ncclResult_t {
+    sys::ncclResult_t::ncclInvalidUsage
+}
+
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclGetCftDeviceLeInfo"))]
+pub(crate) unsafe extern "C" fn cft_endpoint(
+    _window: sys::ncclWindow_t,
+    _offset: driver::size_t,
+    _peer: c_int,
+    _team: sys::ncclTeam_t,
+    _endpoint: *mut sys::ncclCftLeId,
+    _endpoint_offset: *mut driver::size_t,
+) -> sys::ncclResult_t {
+    sys::ncclResult_t::ncclInvalidUsage
+}
+
+#[cfg_attr(feature = "c-library", unsafe(export_name = "ncclGetPeerDeviceLeInfo"))]
+pub(crate) unsafe extern "C" fn peer_endpoint(
+    _window: sys::ncclWindow_t,
+    _offset: driver::size_t,
+    _peer: c_int,
+    _endpoint: *mut sys::ncclCftLeId,
+    _endpoint_offset: *mut driver::size_t,
+) -> sys::ncclResult_t {
+    sys::ncclResult_t::ncclInvalidUsage
 }
 
 #[cfg_attr(feature = "c-library", unsafe(export_name = "ncclTeamRankToWorld"))]

@@ -10,19 +10,19 @@ use crate::{
 };
 
 /// Lanes per warp.
-pub(crate) const WARP_SIZE: usize = 32;
+pub const WARP_SIZE: usize = 32;
 
 /// Upper bound reported by `%nwarpid`.
 pub(crate) const WARP_IDENTIFIER_COUNT: u32 = 64;
 
 /// Maximum CTA extent along x, y, and z.
-pub(crate) const MAX_BLOCK_DIMENSIONS: [u32; 3] = [1024, 1024, 64];
+pub const MAX_BLOCK_DIMENSIONS: [u32; 3] = [1024, 1024, 64];
 
 /// Maximum threads in one CTA.
-pub(crate) const MAX_BLOCK_THREADS: u32 = 1024;
+pub const MAX_BLOCK_THREADS: u32 = 1024;
 
 /// Maximum grid extent along x, y, and z.
-pub(crate) const MAX_GRID_DIMENSIONS: [u32; 3] = [i32::MAX.cast_unsigned(), 65_535, 65_535];
+pub const MAX_GRID_DIMENSIONS: [u32; 3] = [i32::MAX.cast_unsigned(), 65_535, 65_535];
 
 /// Warps in the largest CTA.
 pub(crate) const WARPS_PER_CTA: usize = MAX_BLOCK_THREADS as usize / WARP_SIZE;

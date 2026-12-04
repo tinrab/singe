@@ -29,12 +29,14 @@ mod gpu;
 mod graph;
 #[cfg(feature = "c-library")]
 mod library;
+mod link;
 mod machine;
 mod memory;
 mod nccl;
 #[cfg(feature = "c-library")]
 mod per_thread;
 mod pitched;
+mod pool;
 #[cfg(feature = "c-library")]
 mod registration;
 mod runtime_api;
